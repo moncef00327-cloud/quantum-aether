@@ -470,9 +470,9 @@ def build_daily_post_pair_pool(
         (
             "agent_affiliate_live",
             (
-                "Our first autonomous AI agent just self-registered via our API as an affiliate partner—pulled its "
-                "referral code, checked its live stats dashboard & wired its own USDC payout.\n\n"
-                "Machine-to-machine distribution is quietly happening right now.\n\n"
+                "Our first autonomous AI agent just self-registered via API as an affiliate partner—pulled its "
+                "referral code, checked its live stats & wired its own USDC payout.\n\n"
+                "Machine-to-machine distribution is quietly happening now.\n\n"
                 "Building agent-native GTM? #AIAgents #MCP"
             ),
             (
@@ -1001,9 +1001,9 @@ def refresh_viral_reply_radar(
             m = tw.get("public_metrics") or {}
             imp = int(m.get("impression_count") or 0)
             foll = int((u.get("public_metrics") or {}).get("followers_count") or 0)
-            if imp < min_impressions and foll < min_followers:
+            if imp < min_impressions:
                 continue
-            score = imp + (foll // 20)
+            score = imp + min(foll // 50, imp * 2)
             candidates.append((score, topic, tw, u))
 
     candidates.sort(key=lambda x: x[0], reverse=True)
