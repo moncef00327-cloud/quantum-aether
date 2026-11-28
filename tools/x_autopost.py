@@ -42,6 +42,7 @@ import urllib.request
 DATA_DIR = os.environ.get("QS_DATA_DIR", "/var/lib/quantum_saas")
 DB_PATH = os.path.join(DATA_DIR, "quantum_saas.db")
 MCP_INDEX_PATH = os.path.join(DATA_DIR, "mcp_index.json")
+VIRAL_RADAR_PATH = os.path.join(DATA_DIR, "x_viral_radar.json")
 PAUSE_FILE = os.path.join(DATA_DIR, "x_autopost.paused")
 CRED_PATH = "/etc/quantum-aether/x_api.json"
 COMMUNITIES_PATH = "/etc/quantum-aether/x_communities.json"
@@ -278,19 +279,12 @@ def build_daily_tweet(summary: dict, day: dt.date | None = None, slot: int = 0, 
     return variants[(d.toordinal() * 3 + int(slot)) % len(variants)]
 
 
-def build_daily_post_pair(
+def build_daily_post_pair_pool(
     summary: dict,
     day: dt.date | None = None,
-    slot: int = 0,
     upgrade: dict | None = None,
-) -> tuple[str, str, str]:
-    """Algorithm-optimized 2-part X post: (main_tweet_no_ext_links, reply_with_verified_url, topic_key).
-
-    Based on live X 2026 ranking data:
-    - 0 external URLs in main tweet (links placed in immediate self-reply to avoid outbound reach suppression).
-    - 1-2 hyper-relevant hashtags max (avoids hashtag-stuffing dampening while keeping semantic keywords).
-    - High-bookmark data + reply-triggering question (replies=27x, author reply-back=150x, bookmarks=top signal).
-    """
+) -> list[tuple[str, str, str, str]]:
+    """Algorithm-optimized 2-part X post pool: [(pair_id, main_tweet_no_ext_links, reply_with_verified_url, topic_key)]."""
     d = day or now_utc().date()
     m = summary.get("measured", 152)
     pq_n = summary.get("pq_hybrid", 120)
@@ -314,8 +308,10 @@ def build_daily_post_pair(
             f"What key exchange group does your main domain negotiate today? #PQC"
         )
 
+    days_to_nisg = max(0, (dt.date(2026, 12, 31) - d).days)
     pairs = [
         (
+            "mcp_registry_gap",
             (
                 f"We measured {m} remote MCP servers from the Official Registry ({day_str}):\n\n"
                 f"• {pq_n} ({pq_pct}%) negotiate hybrid X25519MLKEM768\n"
@@ -329,6 +325,7 @@ def build_daily_post_pair(
             "mcp",
         ),
         (
+            "tls_pref_downgrade",
             (
                 "The TLS 1.3 trap almost every security team misses:\n\n"
                 "Servers pass PQC checks yet rank X25519 ahead of X25519MLKEM768—silently downgrading "
@@ -342,6 +339,7 @@ def build_daily_post_pair(
             "pqc",
         ),
         (
+            "x402_micro_skus",
             (
                 "We wired Base USDC x402 v2 micro-payments directly inside our remote Streamable HTTP MCP server "
                 "(18 tools + UCP 2026-08-25 + A2UI v0.8):\n\n"
@@ -358,6 +356,7 @@ def build_daily_post_pair(
             "x402",
         ),
         (
+            "signed_jwks_receipts",
             (
                 "Static README security badges are broken for AI agents—they never prove when a host was checked.\n\n"
                 "Every scan should emit a short-lived Ed25519 JWS receipt (iat/exp, negotiated group, cert SPKI hash) "
@@ -372,6 +371,7 @@ def build_daily_post_pair(
             "agents",
         ),
         (
+            "weekly_adoption_case",
             case_main,
             (
                 "Explore the live weekly PQ-TLS adoption tracker + run a free check with an Ed25519 receipt:\n\n"
@@ -380,6 +380,7 @@ def build_daily_post_pair(
             "pqc",
         ),
         (
+            "vs_censys_trust_layer",
             (
                 "Censys maps the internet. Agents need something different: live handshake proof.\n\n"
                 "We built a PQ-TLS & trust layer on top:\n"
@@ -393,8 +394,142 @@ def build_daily_post_pair(
             ),
             "buildinpublic",
         ),
+        (
+            "nisg2026_austria",
+            (
+                f"Austria NISG 2026 countdown: {days_to_nisg} days left until the Dec 31 USP registration deadline.\n\n"
+                "NISV 2026 requires documented transport cryptography according to state of the art—with no grace period.\n\n"
+                "Are DACH MSPs ready with verifiable TLS evidence? #NISG2026 #NIS2"
+            ),
+            (
+                "Free live TLS 1.3 + ML-KEM check (signed Ed25519 receipt) & 50-host German Ampel PDF MSP Pilot:\n\n"
+                "https://ather-quantum.com/partners?lang=de"
+            ),
+            "pqc",
+        ),
+        (
+            "ucp_conformance_2026",
+            (
+                "We shipped full UCP 2026-08-25 schema conformance alongside MCP and x402:\n\n"
+                "• 73 official Draft 2020-12 schemas validated in CI\n"
+                "• Dedicated /ucp/mcp checkout endpoint with UUID idempotency\n"
+                "• Integer minor-unit pricing\n\n"
+                "Who else is shipping UCP for agents? #AIAgents #MCP"
+            ),
+            (
+                "Inspect our live UCP profile, JWKS keys & canonical agent discovery directory:\n\n"
+                "https://ather-quantum.com/.well-known/ucp\n"
+                "https://ather-quantum.com/agents"
+            ),
+            "agents",
+        ),
+        (
+            "a2ui_evidence_cards",
+            (
+                "Agents shouldn't dump raw JSON walls when reporting a TLS failure to humans.\n\n"
+                "We wired A2UI v0.8 declarative evidence cards directly into our A2A endpoint so any compliant client "
+                "renders grade, ML-KEM status & Ed25519 receipt natively.\n\n"
+                "Using A2UI yet? #AIAgents #A2A"
+            ),
+            (
+                "Test a live A2UI v0.8 TLS evidence card on any domain + inspect our A2A Agent Card:\n\n"
+                "https://ather-quantum.com/.well-known/agent-card.json\n"
+                "https://ather-quantum.com/agents"
+            ),
+            "buildinpublic",
+        ),
+        (
+            "cyclonedx_cbom_live",
+            (
+                "Compliance teams keep asking for a CycloneDX 1.6 CBOM—not another screenshot.\n\n"
+                "Our x402 endpoint runs a live TLS 1.3 handshake and returns a signed CycloneDX 1.6 CBOM JSON + "
+                "Ed25519 receipt in one autonomous call ($0.25 Base USDC).\n\n"
+                "How do you generate CBOMs today? #x402 #PQC"
+            ),
+            (
+                f"Live x402 v2 CBOM spec + free sample auditor PDF:\n"
+                f"• https://ather-quantum.com/.well-known/x402\n"
+                f"• {X402SCAN_URL}"
+            ),
+            "x402",
+        ),
+        (
+            "clienthello_middlebox",
+            (
+                "Why turning on X25519MLKEM768 breaks some enterprise firewalls:\n\n"
+                "The hybrid key share pushes TLS ClientHello past ~1.2 KB across two TCP segments, tripping legacy "
+                "middlebox DPI rules.\n\n"
+                "Have you hit ClientHello fragmentation in production yet? #PQC #InfoSec"
+            ),
+            (
+                "Practical troubleshooting guide + live single-handshake PQ-TLS verifier (no signup):\n\n"
+                "https://ather-quantum.com/guides/tls-clienthello-middlebox-fragmentation"
+            ),
+            "pqc",
+        ),
+        (
+            "agent_affiliate_live",
+            (
+                "Our first autonomous AI agent just self-registered via our API as an affiliate partner—pulled its "
+                "referral code, checked its live stats dashboard & wired its own USDC payout.\n\n"
+                "Machine-to-machine distribution is quietly happening right now.\n\n"
+                "Building agent-native GTM? #AIAgents #MCP"
+            ),
+            (
+                "Self-register programmatically via MCP or REST + poll our weekly live PQC telemetry brief:\n\n"
+                "https://ather-quantum.com/agents#signed-receipts-and-affiliate"
+            ),
+            "mcp",
+        ),
     ]
-    return pairs[(d.toordinal() * 3 + int(slot)) % len(pairs)]
+    return pairs
+
+
+def _text_hash(text: str) -> str:
+    return hashlib.sha1((text or "").strip().encode("utf-8")).hexdigest()[:10]
+
+
+def pick_fresh_post_pair(
+    conn: sqlite3.Connection | None,
+    summary: dict,
+    day: dt.date | None = None,
+    slot: int = 0,
+    upgrade: dict | None = None,
+) -> tuple[str, str, str, str]:
+    """Return (main_tweet, reply_text, topic, pair_id), skipping any pair/hash posted in the last 14 days."""
+    d = day or now_utc().date()
+    pairs = build_daily_post_pair_pool(summary, d, upgrade=upgrade)
+    start = (d.toordinal() * 3 + int(slot)) % len(pairs)
+    recent_summaries: list[str] = []
+    if conn is not None:
+        cutoff = (now_utc() - dt.timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        recent_summaries = [
+            str(r[0] or "")
+            for r in conn.execute(
+                "SELECT summary FROM agent_platform_activity WHERE platform = 'x' "
+                "AND kind IN ('daily_post', 'manual_post') AND created_at >= ?",
+                (cutoff,),
+            ).fetchall()
+        ]
+    for offset in range(len(pairs)):
+        pair_id, main_txt, reply_txt, topic = pairs[(start + offset) % len(pairs)]
+        h = _text_hash(main_txt)
+        if any(f"pair={pair_id}" in s or f"hash={h}" in s for s in recent_summaries):
+            continue
+        return main_txt, reply_txt, topic, pair_id
+    pair_id, main_txt, reply_txt, topic = pairs[start]
+    return main_txt, reply_txt, topic, pair_id
+
+
+def build_daily_post_pair(
+    summary: dict,
+    day: dt.date | None = None,
+    slot: int = 0,
+    upgrade: dict | None = None,
+) -> tuple[str, str, str]:
+    """Backward-compatible wrapper returning (main_tweet, reply_text, topic)."""
+    main_txt, reply_txt, topic, _ = pick_fresh_post_pair(None, summary, day=day, slot=slot, upgrade=upgrade)
+    return main_txt, reply_txt, topic
 
 
 def load_communities(path: str = COMMUNITIES_PATH) -> dict[str, str]:
@@ -686,12 +821,252 @@ def process_mentions(conn: sqlite3.Connection, creds: dict, *, max_replies_per_d
     return sent
 
 
+VIRAL_RADAR_QUERIES = [
+    ("pqc", '("ML-KEM" OR "X25519MLKEM768" OR "post-quantum" "TLS" OR "RSA-2048") lang:en -is:retweet -is:reply'),
+    ("mcp", '("MCP server" OR "x402") ("security" OR "payments" OR "USDC" OR "A2A" OR "TLS") lang:en -is:retweet -is:reply'),
+    ("nis2", '("NISG 2026" OR ("NIS2" ("TLS" OR "Kryptografie" OR "Verschlüsselung" OR "Österreich"))) -is:retweet -is:reply'),
+]
+
+
+def build_fresh_radar_reply(
+    topic: str,
+    tweet_id: str,
+    tweet_text: str,
+    summary: dict,
+    used_templates: set[str],
+    day: dt.date | None = None,
+) -> tuple[str, str]:
+    """Return (template_id, zero_link_technical_reply <= 278 chars) avoiding recently used phrasing."""
+    d = day or now_utc().date()
+    m = summary.get("measured", 152)
+    pq_n = summary.get("pq_hybrid", 120)
+    pq_pct = summary.get("pq_pct", 78.9)
+    exposed = summary.get("classical", 28) + summary.get("tls12", 4)
+    days_to_nisg = max(0, (dt.date(2026, 12, 31) - d).days)
+    low = (tweet_text or "").lower()
+
+    if topic == "nis2" or any(w in low for w in ("nisg", "nis2", "kryptografie", "österreich")):
+        pool = [
+            (
+                "nis2_1",
+                f"Praxis-Hinweis {days_to_nisg} Tage vor der NISG-2026-Frist (31.12.): Selbst bei aktivem TLS 1.3 "
+                "handeln viele Kundendomains noch klassisches X25519 statt X25519MLKEM768 aus. Offline prüfbare "
+                "Ed25519-Prüfbelege sparen im Audit enorm viel Zeit.",
+            ),
+            (
+                "nis2_2",
+                "Viele Teams prüfen nur Zertifikatsablaufdaten, übersehen aber die Server-Präferenzreihenfolge bei "
+                "TLS 1.3: Server unterstützen ML-KEM, bevorzugen aber X25519 und stufen Browser still herab. "
+                "Für NISV 2026 lohnt ein echter Handshake-Nachweis.",
+            ),
+            (
+                "nis2_3",
+                "Gerade in der Lieferkette (IT-Dienstleister & Zulieferer) wird der Nachweis sauberer "
+                "Transportverschlüsselung nach Stand der Technik zur Pflichtfrage. Ein signierter Handshake-Beleg "
+                "pro Endpoint schlägt jede manuelle Excel-Checkliste.",
+            ),
+            (
+                "nis2_4",
+                f"In unseren Live-Scans von {m} öffentlichen MCP- und Web-Endpunkten zeigen sich zwei Muster: "
+                "entweder noch klassisches TLS oder eine unbemerkte ClientHello-Fragmentierung hinter Firewalls. "
+                "Vor dem 31.12. sollte man die echte ServerHello-Gruppe messen.",
+            ),
+        ]
+    elif topic == "mcp" or any(w in low for w in ("mcp", "x402", "a2a", "agent")):
+        pool = [
+            (
+                "mcp_1",
+                f"Solid agent stack. One transport layer detail from our daily scan of {m} Official Registry MCP "
+                f"servers: {exposed} still negotiate classical TLS without hybrid X25519MLKEM768 ({pq_pct}% ready). "
+                "Short-lived Ed25519 receipts let agents verify live TLS offline.",
+            ),
+            (
+                "mcp_2",
+                f"Interesting direction for agent infra. Across {m} live MCP endpoints we track daily, {pq_n} now "
+                f"negotiate X25519MLKEM768—meaning {exposed} still expose recorded agent traffic to harvest-now-decrypt-later. "
+                "Checking ServerHello before calling tools is underrated.",
+            ),
+            (
+                "mcp_3",
+                "Big fan of machine-verifiable trust between agents. Static badges decay the moment a CDN config "
+                "changes; emitting a short-lived Ed25519 JWS receipt with the negotiated TLS 1.3 group and cert SPKI "
+                "hash gives downstream agents real proof.",
+            ),
+            (
+                "mcp_4",
+                f"Pairing x402 micro-payments with MCP is unlocking real agent-to-agent commerce. One security gap "
+                f"we keep spotting across {m} public MCP hosts: TLS 1.3 is on, yet hybrid ML-KEM is missing on "
+                f"{exposed} endpoints—easy to miss until you inspect the handshake.",
+            ),
+        ]
+    else:
+        pool = [
+            (
+                "pqc_1",
+                f"Good point. Looking at live TLS 1.3 handshakes today: 61.2% of top 1,000 web domains and {pq_pct}% "
+                f"of {m} Official Registry MCP servers already negotiate hybrid X25519MLKEM768. The silent bug is "
+                "servers ranking X25519 ahead of ML-KEM.",
+            ),
+            (
+                "pqc_2",
+                "Worth separating hype from wire reality: symmetric crypto and hybrid ML-KEM key exchange are already "
+                "deployed across >61% of top web properties. The real operational failures we see are middleboxes "
+                "choking on ~1.2 KB hybrid ClientHello packets.",
+            ),
+            (
+                "pqc_3",
+                "Practical sanity check any infra team can run in 5 seconds: inspect the actual TLS 1.3 ServerHello "
+                "group rather than trusting a config flag. Plenty of proxies advertise ML-KEM support yet silently "
+                "downgrade Chrome and Firefox to classical X25519.",
+            ),
+            (
+                "pqc_4",
+                f"Even before quantum timelines settle, harvest-now-decrypt-later makes transport key exchange the "
+                f"first domino. Encouragingly, {pq_n}/{m} ({pq_pct}%) of public MCP servers we scan daily already "
+                "negotiate X25519MLKEM768—though regressions happen after CDN changes.",
+            ),
+        ]
+
+    seed = int(hashlib.sha1(f"{tweet_id}:{d.isoformat()}".encode("utf-8")).hexdigest()[:8], 16)
+    start = seed % len(pool)
+    for offset in range(len(pool)):
+        tid, txt = pool[(start + offset) % len(pool)]
+        if tid not in used_templates:
+            return tid, txt[:278]
+    tid, txt = pool[start]
+    return tid, txt[:278]
+
+
+def refresh_viral_reply_radar(
+    conn: sqlite3.Connection,
+    creds: dict,
+    summary: dict,
+    *,
+    out_path: str = VIRAL_RADAR_PATH,
+    limit: int = 3,
+    min_impressions: int = 120,
+    min_followers: int = 300,
+) -> list[dict]:
+    """Fetch top fresh, never-repeated high-reach X tweets + zero-link technical replies for the 07:30 owner brief."""
+    uid = get_self_user_id(conn, creds)
+    now = now_utc()
+    today = now.date()
+    today_iso = today.isoformat()
+
+    seen_ids = {
+        str(r[0])
+        for r in conn.execute(
+            "SELECT ref_key FROM agent_platform_activity WHERE platform = 'x_radar' AND kind = 'suggested'"
+        ).fetchall()
+    }
+    cutoff_5d = (now - dt.timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    recent_rows = conn.execute(
+        "SELECT summary FROM agent_platform_activity WHERE platform = 'x_radar' AND kind = 'suggested' AND created_at >= ?",
+        (cutoff_5d,),
+    ).fetchall()
+    recent_summaries = [str(r[0] or "") for r in recent_rows]
+    used_templates: set[str] = set()
+    for s in recent_summaries:
+        m_tpl = re.search(r"tpl=([a-z0-9_]+)", s)
+        if m_tpl:
+            used_templates.add(m_tpl.group(1))
+
+    candidates: list[tuple[int, str, dict, dict]] = []
+    batch_seen: set[str] = set()
+    for topic, q in VIRAL_RADAR_QUERIES:
+        qs = urllib.parse.urlencode({
+            "query": q,
+            "max_results": "20",
+            "sort_order": "relevancy",
+            "tweet.fields": "created_at,public_metrics,author_id",
+            "expansions": "author_id",
+            "user.fields": "username,public_metrics",
+        })
+        st, data = _oauth_get(f"https://api.x.com/2/tweets/search/recent?{qs}", creds)
+        if st != 200 or not isinstance(data, dict):
+            continue
+        users = {str(u.get("id")): u for u in ((data.get("includes") or {}).get("users") or [])}
+        for tw in (data.get("data") or []):
+            tid = str(tw.get("id") or "")
+            aid = str(tw.get("author_id") or "")
+            if not tid or tid in seen_ids or tid in batch_seen or (uid and aid == str(uid)):
+                continue
+            batch_seen.add(tid)
+            u = users.get(aid) or {}
+            uname = str(u.get("username") or "").strip()
+            if not uname:
+                continue
+            if any(f"@{uname}" in s or f"author_id={aid}" in s for s in recent_summaries):
+                continue
+            m = tw.get("public_metrics") or {}
+            imp = int(m.get("impression_count") or 0)
+            foll = int((u.get("public_metrics") or {}).get("followers_count") or 0)
+            if imp < min_impressions and foll < min_followers:
+                continue
+            score = imp + (foll // 20)
+            candidates.append((score, topic, tw, u))
+
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    picked: list[dict] = []
+    picked_authors: set[str] = set()
+    for score, topic, tw, u in candidates:
+        if len(picked) >= limit:
+            break
+        uname = str(u.get("username") or "").strip()
+        aid = str(tw.get("author_id") or "")
+        if uname.lower() in picked_authors:
+            continue
+        picked_authors.add(uname.lower())
+        tid = str(tw["id"])
+        tpl_id, reply_text = build_fresh_radar_reply(topic, tid, tw.get("text") or "", summary, used_templates, day=today)
+        used_templates.add(tpl_id)
+        m = tw.get("public_metrics") or {}
+        foll = int((u.get("public_metrics") or {}).get("followers_count") or 0)
+        item = {
+            "tweet_id": tid,
+            "topic": topic,
+            "username": uname,
+            "author_id": aid,
+            "followers": foll,
+            "impressions": int(m.get("impression_count") or 0),
+            "likes": int(m.get("like_count") or 0),
+            "replies": int(m.get("reply_count") or 0),
+            "url": f"https://x.com/{uname}/status/{tid}",
+            "snippet": re.sub(r"\s+", " ", str(tw.get("text") or "")).strip()[:160],
+            "reply": reply_text,
+            "template_id": tpl_id,
+            "created_at": str(tw.get("created_at") or ""),
+        }
+        picked.append(item)
+        record_post(conn, "x_radar", tid, f"@{uname} author_id={aid} topic={topic} tpl={tpl_id} imp={item['impressions']}")
+
+    payload = {"day": today_iso, "updated_at": now_iso(), "items": picked}
+    p = Path(out_path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, p)
+    keep_db_owner(str(p))
+    return picked
+
+
+def _viral_radar_needs_refresh(path: str = VIRAL_RADAR_PATH) -> bool:
+    today_iso = now_utc().date().isoformat()
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        return str(doc.get("day") or "") != today_iso
+    except Exception:
+        return True
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="render current slot tweet and length without posting")
     mode.add_argument("--post", action="store_true", help="publish tweet via X API v2 (up to --max-posts/day unless --text)")
     mode.add_argument("--reply-mentions", action="store_true", help="check new mentions and reply once per author/24h")
+    mode.add_argument("--refresh-viral-radar", action="store_true", help="refresh daily non-repeating high-reach X reply radar JSON")
     ap.add_argument("--text", default="", help="optional custom tweet text (<= 280 chars)")
     ap.add_argument("--reply-text", default="", help="optional immediate self-reply text (e.g. verified link)")
     ap.add_argument("--reply-to", default="", help="optional tweet ID to reply to (requires --text)")
@@ -714,9 +1089,10 @@ def main(argv=None) -> int:
         tweet = a.text.strip()
         followup = a.reply_text.strip()
         topic = "custom"
+        pair_id = "custom"
     else:
-        tweet, followup, topic = build_daily_post_pair(summary, today, slot=slot, upgrade=upgrade)
-    if not a.reply_mentions and len(tweet) > 280:
+        tweet, followup, topic, pair_id = pick_fresh_post_pair(None, summary, day=today, slot=slot, upgrade=upgrade)
+    if not a.reply_mentions and not a.refresh_viral_radar and len(tweet) > 280:
         sys.exit(f"tweet too long: {len(tweet)} > 280 chars")
     if followup and len(followup) > 280:
         sys.exit(f"reply_text too long: {len(followup)} > 280 chars")
@@ -752,10 +1128,22 @@ def main(argv=None) -> int:
     init_db(conn)
     keep_db_owner(a.db)
     try:
+        if a.refresh_viral_radar:
+            items = refresh_viral_reply_radar(conn, creds, summary)
+            print(f"x_viral_radar refreshed: {len(items)} fresh high-reach tweets -> {VIRAL_RADAR_PATH}")
+            for it in items:
+                print(f"  @{it['username']} ({it['impressions']} imp, {it['topic']}, {it['template_id']}) {it['url']}")
+            return 0
         if a.reply_mentions:
             process_mentions(conn, creds, max_replies_per_day=a.max_replies)
+            if _viral_radar_needs_refresh():
+                items = refresh_viral_reply_radar(conn, creds, summary)
+                print(f"x_viral_radar daily refresh: {len(items)} fresh tweets")
             return 0
         day_key = today.isoformat()
+        if not a.text.strip():
+            tweet, followup, topic, pair_id = pick_fresh_post_pair(conn, summary, day=today, slot=slot, upgrade=upgrade)
+            target_cid = a.community_id.strip() or (communities.get(topic) or communities.get("default") or "")
         if a.reply_to and not a.text.strip():
             sys.exit("--reply-to requires --text")
         if a.text.strip():
@@ -766,7 +1154,7 @@ def main(argv=None) -> int:
                     record_post(conn, "mention_reply", a.reply_to.strip(), f"manual_reply tweet_id={tid}")
                 else:
                     c_note = f"community={used_cid} " if used_cid else ""
-                    record_post(conn, "manual_post", f"manual-{tid or now_iso()}", f"{c_note}tweet_id={tid}")
+                    record_post(conn, "manual_post", f"manual-{tid or now_iso()}", f"{c_note}hash={_text_hash(tweet)} tweet_id={tid}")
                 print(f"posted X tweet id={tid} community={used_cid or 'timeline'} (HTTP {st})")
                 if followup and tid and not a.reply_to.strip():
                     rst, rres = post_tweet(followup, creds, reply_to=tid)
@@ -785,7 +1173,7 @@ def main(argv=None) -> int:
                 tid = (res.get("data") or {}).get("id") if isinstance(res, dict) else ""
                 ref = f"{day_key}-slot{slot}"
                 c_note = f"community={used_cid} " if used_cid else ""
-                record_post(conn, "daily_post", ref, f"{c_note}tweet_id={tid}")
+                record_post(conn, "daily_post", ref, f"{c_note}pair={pair_id} hash={_text_hash(tweet)} tweet_id={tid}")
                 print(f"posted X tweet id={tid} slot={slot} community={used_cid or 'timeline'} (HTTP {st})")
                 if followup and tid:
                     rst, rres = post_tweet(followup, creds, reply_to=tid)

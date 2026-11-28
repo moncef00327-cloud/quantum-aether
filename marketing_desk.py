@@ -83,6 +83,7 @@ def load_history(data_dir: str, today: dt.date) -> dict:
         "shoutout_domains": {},
         "priority_cf_domains": {},
         "regression_keys": {},
+        "x_viral_tweet_ids": {},
     }
     path = _history_path(data_dir)
     if not path.exists():
@@ -101,8 +102,8 @@ def load_history(data_dir: str, today: dt.date) -> dict:
         if not isinstance(entries, dict):
             out[bucket] = {}
             continue
-        if bucket in ("radar_urls", "news_urls", "regression_keys"):
-            # Never re-show an already-briefed radar discussion, news link, or same-week regression
+        if bucket in ("radar_urls", "news_urls", "regression_keys", "x_viral_tweet_ids"):
+            # Never re-show an already-briefed radar discussion, news link, X viral tweet, or same-week regression
             out[bucket] = {str(k): str(v) for k, v in entries.items()}
         else:
             out[bucket] = {str(k): str(v) for k, v in entries.items() if str(v) >= cutoff}
@@ -662,6 +663,32 @@ def employee_promo_studio(c: sqlite3.Connection, today: dt.date | None = None) -
 
 
 # ---------------------------------------------------------------- Render Daily Markdown Brief
+def employee_x_viral_replies(
+    data_dir: str,
+    seen_tweet_ids: set[str] | None = None,
+    limit: int = 3,
+) -> list[dict]:
+    """Read fresh, non-repeating high-reach X tweets cached by x_autopost.py into x_viral_radar.json."""
+    already = seen_tweet_ids or set()
+    path = Path(data_dir) / "x_viral_radar.json"
+    if not path.exists():
+        return []
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        items = doc.get("items") or []
+    except Exception:
+        return []
+    out: list[dict] = []
+    for it in items:
+        tid = str(it.get("tweet_id") or "").strip()
+        if not tid or tid in already:
+            continue
+        out.append(it)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def render_brief(
     day: str,
     radar_drafts: list[dict],
@@ -671,6 +698,7 @@ def render_brief(
     geo: dict,
     promo: dict | None = None,
     msp_hot: dict | None = None,
+    x_viral: list[dict] | None = None,
 ) -> str:
     L = [
         f"# Quantum Aether — حزمة موظفي التسويق اليومية ({day})",
@@ -692,6 +720,22 @@ def render_brief(
             ]
     else:
         L += ["لا توجد نقاشات جديدة غير معروضة في الرادار اليوم (تم إخفاء الروابط التي أُرسلت في أيام سابقة).", ""]
+
+    L += ["---", "", "## 🔥 رادار X الفيروسي اليوم (أقوى 3 تغريدات جديدة للردّ من هاتفك — بدون روابط وبدون تكرار)"]
+    if x_viral:
+        for i, xv in enumerate(x_viral, 1):
+            L += [
+                f"### {i}. `@{xv.get('username', '')}` ({xv.get('impressions', 0):,} مشاهدة · {xv.get('likes', 0)} إعجاب · {xv.get('replies', 0)} رد)",
+                f"- الرابط المباشر: {xv.get('url', '')}",
+                f"- الملخص: {xv.get('snippet', '')}",
+                "- **رد تقني جاهز للنسخ (بدون روابط لرفع الظهور):**",
+                "```text",
+                xv.get("reply", ""),
+                "```",
+                "",
+            ]
+    else:
+        L += ["لا توجد تغريدات فيروسية جديدة غير معروضة في رادار X اليوم (تُحدّث تلقائياً قبل 07:30 يومياً بدون تكرار).", ""]
 
     L += ["---", "", "## 2️⃣ موظف الصحفي البياني (منشورات متجددة يومياً بأرقام الأسبوع)"]
     if dj.get("week"):
@@ -841,7 +885,11 @@ def run(
     geo = employee_geo_freshness(
         data_dir, refresh_news=refresh_news, seen_news_urls=set(history["news_urls"])
     )
-    brief = render_brief(today_iso, radar_drafts, dj, badges, leads, geo, promo=promo, msp_hot=msp_hot)
+    x_viral = employee_x_viral_replies(data_dir, seen_tweet_ids=set(history["x_viral_tweet_ids"]))
+    brief = render_brief(
+        today_iso, radar_drafts, dj, badges, leads, geo,
+        promo=promo, msp_hot=msp_hot, x_viral=x_viral,
+    )
 
     out_dir = Path(data_dir) / "marketing_briefs"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -863,6 +911,9 @@ def run(
             history["shoutout_domains"][b["domain"].lower()] = today_iso
         for p in leads.get("priority_cf") or []:
             history["priority_cf_domains"][p["domain"].lower()] = today_iso
+        for xv in x_viral:
+            if xv.get("tweet_id"):
+                history["x_viral_tweet_ids"][str(xv["tweet_id"])] = today_iso
         save_history(data_dir, history)
 
     emailed = False

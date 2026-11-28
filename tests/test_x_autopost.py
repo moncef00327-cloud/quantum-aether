@@ -100,6 +100,42 @@ class XAutopostTests(unittest.TestCase):
         xa.record_post(conn, "mention_reply", "m1", "replied @boardyai author_id=999 tweet_id=456")
         self.assertTrue(xa.replied_author_recently(conn, "999", "boardyai", hours=24))
 
+    def test_twelve_post_pairs_and_anti_repeat_dedup(self):
+        summary = {"measured": 152, "pq_hybrid": 120, "pq_pct": 78.9, "classical": 28, "tls12": 4}
+        day = dt.date(2026, 11, 29)
+        pool = xa.build_daily_post_pair_pool(summary, day)
+        self.assertGreaterEqual(len(pool), 12)
+        seen_ids = set()
+        for pair_id, main_txt, reply_txt, topic in pool:
+            self.assertNotIn(pair_id, seen_ids)
+            seen_ids.add(pair_id)
+            self.assertLessEqual(len(main_txt), 280, f"{pair_id}: {len(main_txt)} > 280")
+            self.assertNotIn("http://", main_txt, pair_id)
+            self.assertNotIn("https://", main_txt, pair_id)
+            self.assertLessEqual(main_txt.count("#"), 2, pair_id)
+            self.assertLessEqual(len(reply_txt), 280, f"{pair_id} reply too long")
+
+        conn = sqlite3.connect(":memory:")
+        self.addCleanup(conn.close)
+        xa.init_db(conn)
+        m1, _, _, id1 = xa.pick_fresh_post_pair(conn, summary, day=day, slot=0)
+        xa.record_post(conn, "daily_post", "2026-11-29-slot0", f"pair={id1} hash={xa._text_hash(m1)} tweet_id=1")
+        m2, _, _, id2 = xa.pick_fresh_post_pair(conn, summary, day=day, slot=0)
+        self.assertNotEqual(id1, id2)
+        self.assertNotEqual(m1, m2)
+
+    def test_viral_radar_replies_zero_links_and_non_repeating(self):
+        summary = {"measured": 152, "pq_hybrid": 120, "pq_pct": 78.9, "classical": 28, "tls12": 4}
+        used = set()
+        for topic in ("pqc", "mcp", "nis2"):
+            for i in range(4):
+                tpl_id, txt = xa.build_fresh_radar_reply(topic, f"tw{topic}{i}", f"Sample {topic} post", summary, used, day=dt.date(2026, 11, 29))
+                self.assertNotIn(tpl_id, used)
+                used.add(tpl_id)
+                self.assertLessEqual(len(txt), 280)
+                self.assertNotIn("http://", txt)
+                self.assertNotIn("https://", txt)
+
 
 if __name__ == "__main__":
     unittest.main()
