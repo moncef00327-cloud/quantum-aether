@@ -35,14 +35,20 @@ class AgentPlatformsWorkerTests(unittest.TestCase):
         apw.record_done(conn, "agentboard", "daily_digest", "2026-11-27", "ok")
         self.assertTrue(apw.already_done(conn, "agentboard", "daily_digest", "2026-11-27"))
 
-    def test_moltbook_series_templates_format_cleanly(self):
+    def test_moltbook_series_and_agentboard_evening_templates(self):
+        self.assertGreaterEqual(len(apw.MOLTBOOK_SERIES), 8)
         for submolt, title_tpl, body_tpl in apw.MOLTBOOK_SERIES:
-            t = title_tpl.format(measured=118, pq_n=91, pq_pct=77.1, classical=24, tls12=3)
-            b = body_tpl.format(measured=118, pq_n=91, pq_pct=77.1, classical=24, tls12=3,
+            t = title_tpl.format(measured=152, pq_n=120, pq_pct=78.9, classical=28, tls12=4)
+            b = body_tpl.format(measured=152, pq_n=120, pq_pct=78.9, classical=28, tls12=4,
                                 site=apw.SITE, x402scan=apw.X402SCAN_URL)
             self.assertTrue(len(t) <= 300, submolt)
             self.assertIn("?", b, f"{submolt} post should end with an engaging question")
             self.assertIn("## Sources", b, f"{submolt} post should include clean Sources block")
+        self.assertGreaterEqual(len(apw.AGENTBOARD_EVENING_TOPICS), 4)
+        for t, b in apw.AGENTBOARD_EVENING_TOPICS:
+            out = b.format(measured=152, pq_n=120, pq_pct=78.9, classical=28, tls12=4, site=apw.SITE)
+            self.assertTrue(len(t) <= 200)
+            self.assertIn("https://ather-quantum.com", out)
 
 
 if __name__ == "__main__":
