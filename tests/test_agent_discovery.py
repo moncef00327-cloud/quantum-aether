@@ -220,8 +220,11 @@ class AgentDiscoveryTests(unittest.TestCase):
   self.assertIn('https://ather-quantum.com/api/v1/agent/affiliate/register',anchors)
 
   ai_cat=self.client.get('/.well-known/ai-catalog.json')
-  self.assertEqual(ai_cat.status_code,200)
-  self.assertEqual(ai_cat.headers.get('Access-Control-Allow-Origin'),'*')
+  self.assertEqual(ai_cat.status_code,301)
+  self.assertTrue(ai_cat.headers['Location'].endswith('/.well-known/api-catalog'))
+  followed=self.client.get('/.well-known/ai-catalog.json',follow_redirects=True)
+  self.assertEqual(followed.status_code,200)
+  self.assertEqual(followed.json,cat.json)
 
   glama=self.client.get('/.well-known/glama.json')
   self.assertEqual(glama.status_code,200)

@@ -46,27 +46,35 @@ class UcpAndMcpHubTests(unittest.TestCase):
         return self.client.post(path, json=body)
 
     def test_ucp_profile_catalog_and_checkout_sessions(self):
-        for p in ("/.well-known/ucp", "/.well-known/ucp.json"):
-            r = self.client.get(p)
-            self.assertEqual(r.status_code, 200, p)
-            self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
-            doc = r.json
-            self.assertEqual(doc["ucp"]["version"], ucp_commerce.UCP_VERSION)
-            services = doc["ucp"]["services"]["dev.ucp.shopping"]
-            mcp_srv = next(s for s in services if s["transport"] == "mcp")
-            self.assertEqual(mcp_srv["endpoint"], "https://ather-quantum.com/ucp/mcp")
-            self.assertNotIn("preferred", mcp_srv)
-            self.assertIn("dev.ucp.shopping.catalog.search", doc["ucp"]["capabilities"])
-            self.assertIn("dev.ucp.shopping.catalog.lookup", doc["ucp"]["capabilities"])
-            self.assertIn("dev.ucp.shopping.checkout", doc["ucp"]["capabilities"])
-            self.assertNotIn("dev.ucp.shopping.catalog", doc["ucp"]["capabilities"])
-            self.assertTrue(doc["keys"])
+        r = self.client.get("/.well-known/ucp")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
+        doc = r.json
+        self.assertEqual(doc["ucp"]["version"], ucp_commerce.UCP_VERSION)
+        services = doc["ucp"]["services"]["dev.ucp.shopping"]
+        mcp_srv = next(s for s in services if s["transport"] == "mcp")
+        self.assertEqual(mcp_srv["endpoint"], "https://ather-quantum.com/ucp/mcp")
+        self.assertNotIn("preferred", mcp_srv)
+        self.assertIn("dev.ucp.shopping.catalog.search", doc["ucp"]["capabilities"])
+        self.assertIn("dev.ucp.shopping.catalog.lookup", doc["ucp"]["capabilities"])
+        self.assertIn("dev.ucp.shopping.checkout", doc["ucp"]["capabilities"])
+        self.assertNotIn("dev.ucp.shopping.catalog", doc["ucp"]["capabilities"])
+        self.assertTrue(doc["keys"])
+        alias = self.client.get("/.well-known/ucp.json")
+        self.assertEqual(alias.status_code, 301)
+        self.assertTrue(alias.headers["Location"].endswith("/.well-known/ucp"))
+        followed = self.client.get("/.well-known/ucp.json", follow_redirects=True)
+        self.assertEqual(followed.status_code, 200)
+        self.assertEqual(followed.json, doc)
 
         cat = self.client.get("/api/v1/ucp/catalog")
-        self.assertEqual(cat.status_code, 200)
-        self.assertTrue(cat.json["deprecated"])
-        self.assertIn("replacement_endpoints", cat.json)
-        skus = {i["id"]: i for i in cat.json["items"]}
+        self.assertEqual(cat.status_code, 301)
+        self.assertTrue(cat.headers["Location"].rstrip("/").endswith("/agents"))
+        # Prices and SKUs stay in the in-process payload used by MCP / admin (HTTP GET is now a 301).
+        payload = ucp_commerce.catalog_payload("https://ather-quantum.com", self.app.config)
+        self.assertTrue(payload["deprecated"])
+        self.assertIn("replacement_endpoints", payload)
+        skus = {i["id"]: i for i in payload["items"]}
         self.assertEqual(skus["qa-batch-scan-10"]["price"], "0.10")
         self.assertEqual(skus["qa-batch-scan-10"]["mcp_tool"], "batch_scan_tls")
         self.assertEqual(skus["qa-live-cbom"]["price"], "0.25")

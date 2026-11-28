@@ -30,7 +30,16 @@ import sqlite3
 import uuid
 from urllib.parse import quote, urlsplit
 
-from flask import Response, current_app, jsonify, request
+from flask import Response, current_app, jsonify, request, redirect
+
+
+def _canonical_redirect(path: str):
+    """301 to a canonical path, preserving the query string."""
+    qs = request.query_string.decode() if request.query_string else ""
+    resp = redirect(path + (("?" + qs) if qs else ""), code=301)
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
 
 import agent_audit
 import receipts
@@ -1474,13 +1483,16 @@ def register(bp, services):
         return resp
 
     @bp.get("/.well-known/ucp")
-    @bp.get("/.well-known/ucp.json")
     def well_known_ucp():
         b = base().rstrip("/")
         _audit("profile", "", "ok")
         resp = jsonify(ucp_profile(b, current_app.config, services=services))
         resp.headers["Link"] = f'<{b}/.well-known/ucp>; rel="canonical"'
         return _cors(resp)
+
+    @bp.get("/.well-known/ucp.json")
+    def well_known_ucp_alias():
+        return _canonical_redirect("/.well-known/ucp")
 
     @bp.get("/ucp/handlers/<name>.json")
     def ucp_handler_schema(name):
@@ -1510,9 +1522,10 @@ def register(bp, services):
     # Legacy read-only catalog (kept for backward compatibility)
     @bp.get("/api/v1/ucp/catalog")
     def ucp_catalog_legacy():
-        cat = (request.args.get("category") or "all").strip().lower()
-        _audit("catalog_legacy", cat, "ok")
-        return _cors(jsonify(catalog_payload(base(), current_app.config, category=cat)))
+        # Deprecated JSON catalog is no longer advertised; keep the URL as a 301 to /agents.
+        # MCP resource qa://ucp/catalog and POST /api/v1/ucp/catalog/search|lookup|product are unchanged.
+        _audit("catalog_legacy", "redirect_agents", "ok")
+        return _canonical_redirect("/agents")
 
     # Official UCP 2026-08-25 REST Catalog Endpoints (matching rest.openapi.json)
     @bp.route("/api/v1/ucp/catalog/search", methods=["POST", "OPTIONS"])

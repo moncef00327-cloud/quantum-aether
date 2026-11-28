@@ -4,7 +4,16 @@ import datetime as dt
 import json
 import re
 from urllib.parse import urlsplit, quote
-from flask import Response, current_app, jsonify, make_response, render_template, request
+from flask import Response, current_app, jsonify, make_response, render_template, request, redirect
+
+
+def _canonical_redirect(path: str):
+    """301 to a canonical path, preserving the query string."""
+    qs = request.query_string.decode() if request.query_string else ""
+    resp = redirect(path + (("?" + qs) if qs else ""), code=301)
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
 from werkzeug.exceptions import HTTPException
 import a2ui_cards
 import agent_audit
@@ -533,6 +542,10 @@ def register(bp, services):
  def agent_sector(key):
   return sector_view(key)
 
+ @bp.get('/protocols')
+ def protocols_redirect():
+  return _canonical_redirect('/agents')
+
  @bp.get('/agents')
  def agents_page():
   b=base().rstrip('/')
@@ -560,7 +573,6 @@ def register(bp, services):
   return response
 
  @bp.get('/.well-known/x402')
- @bp.get('/.well-known/x402.json')
  def well_known_x402():
   """Standard x402 v2 discovery document for x402scan, Coinbase Bazaar, PayAI, and OpenClaw autonomous bots."""
   b=base().rstrip('/')
@@ -675,6 +687,10 @@ def register(bp, services):
   response.headers['Access-Control-Allow-Origin']='*'
   response.headers['Link']=f'<{b}/.well-known/x402>; rel="canonical"'
   return response
+
+ @bp.get('/.well-known/x402.json')
+ def well_known_x402_alias():
+  return _canonical_redirect('/.well-known/x402')
 
  @bp.get('/openapi.json')
  def openapi_json():
@@ -880,7 +896,6 @@ def register(bp, services):
   return resp
 
  @bp.get('/.well-known/api-catalog')
- @bp.get('/.well-known/ai-catalog.json')
  def api_catalog():
   # IETF RFC 9727 API Catalog (application/linkset+json) for automated crawler & agent API discovery.
   b=base()
@@ -930,6 +945,10 @@ def register(bp, services):
   resp.headers['Access-Control-Allow-Origin']='*'
   resp.headers['Cache-Control']='public, max-age=300'
   return resp
+
+ @bp.get('/.well-known/ai-catalog.json')
+ def api_catalog_alias():
+  return _canonical_redirect('/.well-known/api-catalog')
 
  @bp.get('/.well-known/agents.json')
  def agents_json():

@@ -86,9 +86,12 @@ class Ucp20260825ConformanceTests(unittest.TestCase):
         r1 = self.client.get("/.well-known/ucp")
         r2 = self.client.get("/.well-known/ucp.json")
         self.assertEqual(r1.status_code, 200)
-        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(r2.status_code, 301)
+        self.assertTrue(r2.headers["Location"].endswith("/.well-known/ucp"))
         self.assertIn("application/json", r1.content_type)
-        self.assertEqual(r1.json, r2.json)
+        followed = self.client.get("/.well-known/ucp.json", follow_redirects=True)
+        self.assertEqual(followed.status_code, 200)
+        self.assertEqual(r1.json, followed.json)
         profile = r1.json
 
         _assert_schema(self, profile, UCP_BASE_URI + "schemas/profile.json#/$defs/business_schema")
@@ -381,12 +384,14 @@ class Ucp20260825ConformanceTests(unittest.TestCase):
         self.assertEqual(r_x.status_code, 200)
         self.assertEqual(r_x.json["status"], "canceled")
 
-        # Legacy GET /api/v1/ucp/catalog preserved with deprecated=True
+        # Legacy GET /api/v1/ucp/catalog now redirects to /agents; payload helper stays for MCP/admin.
         leg = self.client.get("/api/v1/ucp/catalog")
-        self.assertEqual(leg.status_code, 200)
-        self.assertTrue(leg.json["deprecated"])
-        self.assertEqual(len(leg.json["items"]), 9)
-        self.assertIn("catalog_search", leg.json["replacement_endpoints"])
+        self.assertEqual(leg.status_code, 301)
+        self.assertTrue(leg.headers["Location"].rstrip("/").endswith("/agents"))
+        payload = ucp_commerce.catalog_payload("https://ather-quantum.com", self.app.config)
+        self.assertTrue(payload["deprecated"])
+        self.assertEqual(len(payload["items"]), 9)
+        self.assertIn("catalog_search", payload["replacement_endpoints"])
 
         # Existing /mcp (18) and /mcp/free (10) untouched!
         mcp_tools = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json["result"]["tools"]

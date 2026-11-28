@@ -2,13 +2,94 @@
 {% set ar = lang == 'ar' %}
 {% block title %}{{ 'قياسات TLS للوكلاء' if ar else 'TLS evidence for AI agents' }} · {{ 'الأثير الكمومي (Quantum Aether)' if ar else t.brand }}{% endblock %}
 {% block description %}{{ 'افحص تبادل مفاتيح TLS لما بعد الكم، واقرأ دليلًا مؤرخًا وحدود القياس عبر API وMCP.' if ar else 'Measure post-quantum TLS key exchange, inspect timestamped evidence, and read measurement limits through HTTP API and remote MCP.' }}{% endblock %}
-{% block head %}<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebAPI","name":"Quantum Aether TLS API","description":agent_manifest.description,"url":metadata_url(lang),"documentation":agent_manifest.documentation.openapi,"provider":{"@type":"Organization","name":"Quantum Aether","url":abs_url('site.index')},"isAccessibleForFree":true} | tojson }}</script>{% endblock %}
+{% block head %}<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebAPI","name":"Quantum Aether TLS API","description":agent_manifest.description,"url":metadata_url(lang),"documentation":agent_manifest.documentation.openapi,"provider":{"@type":"Organization","name":"Quantum Aether","url":abs_url('site.index')},"isAccessibleForFree":true} | tojson }}</script><style>
+.protocol-index{width:100%;border-collapse:collapse;font-size:.92rem;margin:0}
+.protocol-index th,.protocol-index td{padding:.55rem .7rem;border-bottom:1px solid rgba(127,127,127,.28);text-align:start;vertical-align:top}
+.protocol-index th{font-weight:600}
+.protocol-index code{font-size:.88em;word-break:break-all}
+.badge-stable,.badge-experimental{display:inline-block;padding:.1rem .45rem;border-radius:999px;font-size:.78rem;font-weight:600;letter-spacing:.01em}
+.badge-stable{background:rgba(16,140,80,.16)}
+.badge-experimental{background:rgba(180,120,20,.16)}
+</style>{% endblock %}
 {% block content %}
 <section class="hero">
  <p class="eyebrow">HTTP API / MCP / OPEN EVIDENCE</p>
  <h1>{{ 'قياس واضح. قرارك أنت.' if ar else 'Clear measurements. Your decision.' }}</h1>
  <p class="lead">{{ 'تحقّق مما يفاوض عليه نطاق عام عبر TLS: مجموعة تبادل المفاتيح، إصدار البروتوكول، وملخص الشهادة. اقرأ وقت القياس ومصدره وحدوده قبل استخدام النتيجة.' if ar else 'Check what a public domain negotiates over TLS: key-exchange group, protocol version and certificate summary. Read the measurement time, source and scope before using a result.' }}</p>
- <div class="commercial-actions"><a class="button-link" href="{{ agent_manifest.canonical_manifest }}">{{ 'تعريف الخدمة JSON' if ar else 'Service manifest JSON' }}</a><a href="{{ url_for('site.mcp_index_page', lang=lang) }}">{{ 'مؤشر أمان خوادم MCP ↗' if ar else 'MCP PQ-TLS Index ↗' }}</a><a href="{{ agent_manifest.documentation.openapi }}">OpenAPI ↗</a><a href="{{ agent_manifest.documentation.mcp_server_card }}">MCP Server Card ↗</a><a href="{{ agent_manifest.documentation.api_catalog }}">API Catalog ↗</a><a href="{{ agent_manifest.documentation.agents_json }}">agents.json ↗</a></div>
+ <div class="commercial-actions"><a class="button-link" href="{{ agent_manifest.canonical_manifest }}">{{ 'تعريف الخدمة JSON' if ar else 'Service manifest JSON' }}</a><a href="{{ url_for('site.mcp_index_page', lang=lang) }}">{{ 'مؤشر أمان خوادم MCP ↗' if ar else 'MCP PQ-TLS Index ↗' }}</a><a href="{{ agent_manifest.documentation.openapi }}">OpenAPI ↗</a><a href="{{ agent_manifest.documentation.mcp_server_card }}">MCP Server Card ↗</a><a href="{{ agent_manifest.documentation.api_catalog }}">API Catalog ↗</a><a href="{{ agent_manifest.documentation.agents_json }}">agents.json ↗</a><a href="#protocol-index">{{ 'فهرس البروتوكولات' if ar else ('Protokoll-Index' if lang == 'de' else 'Protocol index') }} ↗</a></div>
+</section>
+<section class="card" id="protocol-index">
+ <h2>{{ 'فهرس البروتوكولات المعتمدة' if ar else ('Kanonischer Protokoll-Index' if lang == 'de' else 'Canonical protocol index') }}</h2>
+ <p>{{ 'هذه الصفحة هي المرجع الواحد للبشر والآلات: كل بروتوكول مدعوم، مساره المعتمد، وحالته. النسخ المكررة من ملفات الاكتشاف تحوّل بـ 301 إلى الملف المعتمد، و/protocols تحوّل إلى هذه الصفحة. لا تُضاف بروتوكولات جديدة إلا بموافقة صريحة من المالك.' if ar else ('Diese Seite ist die einzige Quelle für Menschen und Maschinen: jedes unterstützte Protokoll, sein kanonischer Endpunkt und sein Status. Doppelte Discovery-Dateien leiten per 301 auf die kanonische Datei um, /protocols auf diese Seite. Neue Protokolle nur mit ausdrücklicher Freigabe des Eigentümers.' if lang == 'de' else 'This page is the single source of truth for humans and machines: every supported protocol, its canonical endpoint, and its status. Duplicate discovery files 301 to the canonical file; /protocols 301s here. No new protocols without the owner\'s explicit approval.') }}</p>
+ <div style="overflow-x:auto">
+ <table class="protocol-index">
+  <thead>
+   <tr>
+    <th>{{ 'البروتوكول' if ar else ('Protokoll' if lang == 'de' else 'Protocol') }}</th>
+    <th>{{ 'المسار المعتمد' if ar else ('Kanonischer Endpunkt' if lang == 'de' else 'Canonical endpoint') }}</th>
+    <th>{{ 'الحالة' if ar else 'Status' }}</th>
+   </tr>
+  </thead>
+  <tbody>
+   <tr>
+    <td>{{ 'إيصالات TLS الموقّعة (Ed25519 JWS) ومفاتيح JWKS' if ar else ('Signierte TLS-Quittungen (Ed25519 JWS) und JWKS' if lang == 'de' else 'Signed TLS receipts (Ed25519 JWS) and JWKS') }}</td>
+    <td dir="ltr"><a href="/.well-known/jwks.json"><code>/.well-known/jwks.json</code></a><br><a href="/.well-known/qa-receipt-configuration"><code>/.well-known/qa-receipt-configuration</code></a></td>
+    <td><span class="badge-stable">{{ 'مستقر' if ar else ('stabil' if lang == 'de' else 'stable') }}</span></td>
+   </tr>
+   <tr>
+    <td>MCP (Streamable HTTP)</td>
+    <td dir="ltr"><a href="/mcp"><code>/mcp</code></a><br><a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a></td>
+    <td><span class="badge-stable">{{ 'مستقر' if ar else ('stabil' if lang == 'de' else 'stable') }}</span></td>
+   </tr>
+   <tr>
+    <td>A2A 0.3.0</td>
+    <td dir="ltr"><a href="/.well-known/agent-card.json"><code>/.well-known/agent-card.json</code></a><br><a href="/a2a"><code>/a2a</code></a></td>
+    <td><span class="badge-stable">{{ 'مستقر' if ar else ('stabil' if lang == 'de' else 'stable') }}</span></td>
+   </tr>
+   <tr>
+    <td>x402 v2</td>
+    <td dir="ltr"><a href="/.well-known/x402"><code>/.well-known/x402</code></a></td>
+    <td><span class="badge-stable">{{ 'مستقر' if ar else ('stabil' if lang == 'de' else 'stable') }}</span></td>
+   </tr>
+   <tr>
+    <td>{{ 'كتالوج واجهات API (RFC 9727)' if ar else ('API-Katalog (RFC 9727)' if lang == 'de' else 'API Catalog (RFC 9727)') }}</td>
+    <td dir="ltr"><a href="/.well-known/api-catalog"><code>/.well-known/api-catalog</code></a></td>
+    <td><span class="badge-stable">{{ 'مستقر' if ar else ('stabil' if lang == 'de' else 'stable') }}</span></td>
+   </tr>
+   <tr>
+    <td>agents.json</td>
+    <td dir="ltr"><a href="/.well-known/agents.json"><code>/.well-known/agents.json</code></a></td>
+    <td><span class="badge-stable">{{ 'مستقر' if ar else ('stabil' if lang == 'de' else 'stable') }}</span></td>
+   </tr>
+   <tr>
+    <td>OpenAPI</td>
+    <td dir="ltr"><a href="/openapi.yaml"><code>/openapi.yaml</code></a></td>
+    <td><span class="badge-stable">{{ 'مستقر' if ar else ('stabil' if lang == 'de' else 'stable') }}</span></td>
+   </tr>
+   <tr>
+    <td>llms.txt</td>
+    <td dir="ltr"><a href="/llms.txt"><code>/llms.txt</code></a></td>
+    <td><span class="badge-stable">{{ 'مستقر' if ar else ('stabil' if lang == 'de' else 'stable') }}</span></td>
+   </tr>
+   <tr>
+    <td>ACP</td>
+    <td dir="ltr"><a href="/acp/agents"><code>/acp/agents</code></a></td>
+    <td><span class="badge-experimental">{{ 'تجريبي' if ar else ('experimentell' if lang == 'de' else 'experimental') }}</span></td>
+   </tr>
+   <tr>
+    <td>UCP 2026-08-25</td>
+    <td dir="ltr"><a href="/.well-known/ucp"><code>/.well-known/ucp</code></a><br><a href="/ucp/mcp"><code>/ucp/mcp</code></a></td>
+    <td><span class="badge-experimental">{{ 'تجريبي' if ar else ('experimentell' if lang == 'de' else 'experimental') }}</span></td>
+   </tr>
+   <tr>
+    <td>A2UI v0.8</td>
+    <td dir="ltr"><code>/api/v1/a2ui/evidence/&lt;domain&gt;</code> {{ 'عبر امتداد A2A' if ar else ('über die A2A-Erweiterung' if lang == 'de' else 'via the A2A extension') }}</td>
+    <td><span class="badge-experimental">{{ 'تجريبي' if ar else ('experimentell' if lang == 'de' else 'experimental') }}</span></td>
+   </tr>
+  </tbody>
+ </table>
+ </div>
+ <p>{{ 'كتالوج UCP القديم (GET /api/v1/ucp/catalog) لم يعد يُعرض؛ العنوان يحوّل إلى هذه الصفحة. البحث والاستعلام والدفع عبر POST لم يتغير. بوابة الدفع x402 على المسارات المدفوعة ما زالت تُرجع 402.' if ar else ('Der veraltete UCP-Katalog (GET /api/v1/ucp/catalog) wird nicht mehr angeboten; die URL leitet auf diese Seite um. POST-Suche, Lookup und Checkout bleiben unverändert. Das x402-Payment-Gate auf bezahlten Pfaden liefert weiterhin 402.' if lang == 'de' else 'The deprecated UCP catalog (GET /api/v1/ucp/catalog) is no longer advertised; that URL redirects here. POST search, lookup and checkout are unchanged. The x402 payment gate on paid routes still returns 402.') }}</p>
 </section>
 <section class="grid-2">
  <article class="card"><h2>{{ 'فحص جديد' if ar else 'Run a new observation' }}</h2><p>{{ 'مفيد للتحقق بعد تغيير إعدادات TLS أو CDN. يبدأ اتصالًا خارجيًا ويحفظ نتيجة عامة؛ حدود الاستخدام الحالية موضحة في ملف التعريف.' if ar else 'Useful after a TLS or CDN configuration change. Starts an external connection and stores a public result; current usage limits are listed in the manifest.' }}</p><pre dir="ltr"><code>POST {{ agent_manifest.endpoints.scan.url }}

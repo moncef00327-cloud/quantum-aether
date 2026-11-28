@@ -80,17 +80,22 @@ class DistributionPackTests(unittest.TestCase):
                 "USDC_BASE_ADDR": "0x1111111111111111111111111111111111111111",
             })
             client = app.test_client()
-            for path in ("/.well-known/x402", "/.well-known/x402.json"):
-                r = client.get(path)
-                self.assertEqual(r.status_code, 200, path)
-                self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
-                doc = r.get_json()
-                self.assertEqual(doc["x402Version"], 2)
-                self.assertEqual(doc["network"], "eip155:8453")
-                self.assertTrue(doc["enabled"])
-                self.assertGreaterEqual(len(doc["resources"]), 6)
-                ids = {e["id"] for e in doc["endpoints"]}
-                self.assertEqual(ids, {"batch_scan", "live_cbom", "sector_snapshot", "tls_attestation", "full_report"})
+            r = client.get("/.well-known/x402")
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
+            doc = r.get_json()
+            self.assertEqual(doc["x402Version"], 2)
+            self.assertEqual(doc["network"], "eip155:8453")
+            self.assertTrue(doc["enabled"])
+            self.assertGreaterEqual(len(doc["resources"]), 6)
+            ids = {e["id"] for e in doc["endpoints"]}
+            self.assertEqual(ids, {"batch_scan", "live_cbom", "sector_snapshot", "tls_attestation", "full_report"})
+            alias = client.get("/.well-known/x402.json")
+            self.assertEqual(alias.status_code, 301)
+            self.assertTrue(alias.headers["Location"].endswith("/.well-known/x402"))
+            followed = client.get("/.well-known/x402.json", follow_redirects=True)
+            self.assertEqual(followed.status_code, 200)
+            self.assertEqual(followed.get_json(), doc)
             robots = client.get("/robots.txt").get_data(as_text=True)
             self.assertIn("/.well-known/x402", robots)
 

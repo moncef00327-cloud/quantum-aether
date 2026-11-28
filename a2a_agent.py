@@ -17,7 +17,16 @@ import sqlite3
 import uuid
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from flask import current_app, jsonify, request
+from flask import current_app, jsonify, request, redirect
+
+
+def _canonical_redirect(path: str):
+    """301 to a canonical path, preserving the query string."""
+    qs = request.query_string.decode() if request.query_string else ""
+    resp = redirect(path + (("?" + qs) if qs else ""), code=301)
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
 from werkzeug.exceptions import HTTPException
 
 import a2ui_cards
@@ -653,7 +662,10 @@ def register(bp, services, version):
         return resp
 
     bp.add_url_rule("/.well-known/agent-card.json", "a2a_agent_card", well_known)
-    bp.add_url_rule("/.well-known/agent.json", "a2a_agent_card_legacy", well_known)
+    def a2a_agent_card_legacy():
+        return _canonical_redirect("/.well-known/agent-card.json")
+
+    bp.add_url_rule("/.well-known/agent.json", "a2a_agent_card_legacy", a2a_agent_card_legacy)
 
     @bp.route("/api/v1/a2ui/evidence/<path:raw_domain>", methods=["GET", "OPTIONS"])
     def a2ui_evidence_endpoint(raw_domain):

@@ -57,7 +57,7 @@ This file is a discovery index, not a certification. For a current result, use t
 
 ## Agent discovery and remote tools
 
-- Agent guide: {{ base }}/agents?lang=en{{ ua }} — implemented capabilities, examples, limitations and current payment status.
+- Protocol index (single human and machine source of truth): {{ base }}/agents?lang=en{{ ua }} — supported protocols, canonical endpoints, stable vs experimental status, and the signed-receipts JWKS. `/protocols` redirects here. Duplicate well-known aliases (`.json` twins) 301 to the canonical file. Deprecated GET `/api/v1/ucp/catalog` also redirects here; use POST `/api/v1/ucp/catalog/search` (or MCP `get_commerce_catalog`) for catalog data.
 - Service discovery JSON: {{ base }}/.well-known/agent-service.json — custom service metadata with real endpoints and configured limits; not an A2A Agent Card.
 - MCP Server Card: {{ base }}/.well-known/mcp/server-card.json — machine-readable Streamable HTTP MCP transport, live tools list, Ed25519 signed receipts, and affiliate programme metadata.
 - API Catalog (RFC 9727): {{ base }}/.well-known/api-catalog (`application/linkset+json`) and declarative agent workflows at {{ base }}/.well-known/agents.json.

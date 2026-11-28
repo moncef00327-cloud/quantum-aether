@@ -26,20 +26,25 @@ class A2ATests(unittest.TestCase):
                                               "params": {"message": {"role": "user", "messageId": "m1", "parts": parts}}})
 
     def test_agent_card(self):
-        for path in ("/.well-known/agent-card.json", "/.well-known/agent.json"):
-            c = self.client.get(path).json
-            self.assertEqual(c["protocolVersion"], a2a_agent.PROTOCOL)
-            self.assertEqual(c["url"], "https://ather-quantum.com/a2a")
-            self.assertEqual(c["preferredTransport"], "JSONRPC")
-            self.assertEqual(c["supportedInterfaces"][0]["url"], "https://ather-quantum.com/a2a")
-            self.assertEqual(c["supportedInterfaces"][0]["protocolBinding"], "JSONRPC")
-            self.assertFalse(c["supportsAuthenticatedExtendedCard"])
-            self.assertEqual(c["securitySchemes"], {})
-            self.assertEqual(
-                {s["id"] for s in c["skills"]},
-                {"tls-evidence", "tls-scan", "tls-attestation", "msp-pilot", "paid-data", "agent-affiliate", "qa-assistant"},
-            )
-            self.assertFalse(c["capabilities"]["streaming"])
+        c = self.client.get("/.well-known/agent-card.json").json
+        self.assertEqual(c["protocolVersion"], a2a_agent.PROTOCOL)
+        self.assertEqual(c["url"], "https://ather-quantum.com/a2a")
+        self.assertEqual(c["preferredTransport"], "JSONRPC")
+        self.assertEqual(c["supportedInterfaces"][0]["url"], "https://ather-quantum.com/a2a")
+        self.assertEqual(c["supportedInterfaces"][0]["protocolBinding"], "JSONRPC")
+        self.assertFalse(c["supportsAuthenticatedExtendedCard"])
+        self.assertEqual(c["securitySchemes"], {})
+        self.assertEqual(
+            {s["id"] for s in c["skills"]},
+            {"tls-evidence", "tls-scan", "tls-attestation", "msp-pilot", "paid-data", "agent-affiliate", "qa-assistant"},
+        )
+        self.assertFalse(c["capabilities"]["streaming"])
+        alias = self.client.get("/.well-known/agent.json")
+        self.assertEqual(alias.status_code, 301)
+        self.assertTrue(alias.headers["Location"].endswith("/.well-known/agent-card.json"))
+        followed = self.client.get("/.well-known/agent.json", follow_redirects=True)
+        self.assertEqual(followed.status_code, 200)
+        self.assertEqual(followed.json, c)
 
     def test_msp_pilot_skill_290_eur(self):
         r = self.send("Tell me about the 290 EUR IT-Dienstleister MSP Pilot").json["result"]

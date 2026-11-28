@@ -237,7 +237,15 @@ Data lives in `/var/lib/quantum_saas`, settings in `/etc/quantum_saas.env`, and 
 
 ## AI agent discovery and remote MCP
 
-- Agent guide: https://ather-quantum.com/agents?lang=en
+**Protocol freeze (2026-11-28):** `/agents` is the single human and machine
+index of supported protocols (canonical endpoint and stable/experimental
+status, including the signed-receipts JWKS). Do not add new agent protocols
+without the owner's explicit approval. Known well-known aliases 301 to the
+canonical file; `/protocols` and the deprecated `GET /api/v1/ucp/catalog`
+redirect to `/agents`. Payment, subscription, MCP tool, and auth behaviour
+stay unchanged.
+
+- Agent guide / protocol index: https://ather-quantum.com/agents?lang=en
 - Service manifest: https://ather-quantum.com/.well-known/agent-service.json
 - Remote MCP (Streamable HTTP, stateless JSON): https://ather-quantum.com/mcp
 - Methodology: https://ather-quantum.com/api/v1/agent/methodology
