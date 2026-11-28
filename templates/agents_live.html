@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>غرفة عمليات الوكلاء الحية · Quantum Aether</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='agents-live.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='agents-live.css') }}?v=4">
 </head>
 <body>
 {% set k = snap.kpis %}
 {% set pc = k.platform_counts or {} %}
 {% set x_posts = (pc.get('x', {}).get('daily_post', 0)) + (pc.get('x', {}).get('manual_post', 0)) %}
 {% set x_replies = pc.get('x', {}).get('mention_reply', 0) %}
-{% set mb_act = pc.get('moltbook', {}).get('daily_digest', 0) + pc.get('moltbook', {}).get('intro', 0) + pc.get('moltbook', {}).get('comment_reply', 0) %}
-{% set ab_act = pc.get('agentboard', {}).get('daily_digest', 0) + pc.get('agentboard', {}).get('reply', 0) %}
+{% set mb_act = pc.get('moltbook', {}).get('daily_digest', 0) + pc.get('moltbook', {}).get('evening_post', 0) + pc.get('moltbook', {}).get('intro', 0) + pc.get('moltbook', {}).get('intro_submolt', 0) + pc.get('moltbook', {}).get('comment_reply', 0) + pc.get('moltbook', {}).get('feed_comment', 0) %}
+{% set ab_act = pc.get('agentboard', {}).get('daily_digest', 0) + pc.get('agentboard', {}).get('evening_thread', 0) + pc.get('agentboard', {}).get('reply', 0) + pc.get('agentboard', {}).get('conv_reply', 0) %}
 {% set idx = k.mcp_index or {} %}
 <div class="wrap">
   <header class="topbar">
@@ -38,7 +38,7 @@
     <div class="kpi"><div class="kpi-label">الزوار البشر اليوم</div><div class="kpi-val">{{ k.human_today }}</div><div class="kpi-sub">مشاهدات: {{ k.human_pvs_today }} · أمس: {{ k.human_yesterday }}</div></div>
     <div class="kpi"><div class="kpi-label">نشاط X · Moltbook · AB</div><div class="kpi-val">{{ x_posts + x_replies + mb_act + ab_act }}</div><div class="kpi-sub">X: {{ x_posts }}/{{ x_replies }} · MB: {{ mb_act }} · AB: {{ ab_act }}</div></div>
     <div class="kpi"><div class="kpi-label">فحوصات وإيصالات Ed25519</div><div class="kpi-val">{{ k.scans_24h }}</div><div class="kpi-sub">إيصالات موقّعة 24س: {{ k.receipts_24h }}</div></div>
-    <div class="kpi"><div class="kpi-label">الإيرادات والتجارب و MSP</div><div class="kpi-val">{{ k.paid_orders }} + {{ k.x402_paid }}</div><div class="kpi-sub">تجارب: {{ k.active_trials }} · MSP (14ي): {{ k.msp_sent_14d }}</div></div>
+    <div class="kpi"><div class="kpi-label">الإيرادات والشركاء والتجارب</div><div class="kpi-val">{{ k.paid_orders }} + {{ k.x402_paid }}</div><div class="kpi-sub">شركاء: {{ k.active_partners }} (+{{ k.new_partners_24h }} 24س) · تجارب: {{ k.active_trials }} · MSP: {{ k.msp_sent_14d }}</div></div>
   </section>
 
   <!-- Dedicated Interactive Lists Deck: Protocols · MCP Hub · UCP Catalog · A2UI Flutter -->
@@ -217,6 +217,7 @@
         <button type="button" class="pill" data-ch="moltbook">Moltbook</button>
         <button type="button" class="pill" data-ch="agentboard">Agentboard</button>
         <button type="button" class="pill" data-ch="msp">MSP B2B</button>
+        <button type="button" class="pill" data-ch="partner">الشركاء</button>
         <button type="button" class="pill" data-ch="scan">فحوصات</button>
         <button type="button" class="pill" data-ch="mail">بريد وارد</button>
       </div>
@@ -267,6 +268,6 @@
     </section>
   </main>
 </div>
-<script src="{{ url_for('static', filename='agents-live.js') }}?v=3" defer></script>
+<script src="{{ url_for('static', filename='agents-live.js') }}?v=4" defer></script>
 </body>
 </html>

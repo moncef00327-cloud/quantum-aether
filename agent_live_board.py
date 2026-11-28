@@ -19,15 +19,19 @@ from werkzeug.security import check_password_hash
 
 import a2ui_cards
 import agent_discovery
+import partners as partners_mod
 import ucp_commerce
 
 TIMER_META = {
     "quantum_x_autopost.timer": ("X Autopost (3x/يوم)", "التسويق", "x_autopost.paused"),
-    "quantum_x_mentions.timer": ("X Mentions (كل ساعة)", "التسويق", "x_autopost.paused"),
-    "quantum_agent_platforms.timer": ("Moltbook + Agentboard", "التسويق", "agent_platforms.paused"),
+    "quantum_x_mentions.timer": ("X Mentions + رادار X (كل ساعة)", "التسويق", "x_autopost.paused"),
+    "quantum_x_nisg2026_at.timer": ("منشور X — NISG 2026 النمسا", "التسويق", "x_autopost.paused"),
+    "quantum_agent_platforms.timer": ("Moltbook + Agentboard (كل 2س)", "التسويق", "agent_platforms.paused"),
     "quantum_a2a_outreach.timer": ("A2A Outreach", "التسويق", "a2a_outreach.paused"),
+    "quantum_partner_digest.timer": ("نشرة الشركاء الأسبوعية", "التسويق", "partner_digest.paused"),
     "quantum_msp_radar.timer": ("رادار MSP الألماني", "المبيعات B2B", ""),
-    "quantum_msp_wave5.timer": ("دفعة MSP Wave-5", "المبيعات B2B", "msp_outreach.paused"),
+    "quantum_msp_wave5.timer": ("دفعة MSP Wave-5 (DE/CH)", "المبيعات B2B", "msp_outreach.paused"),
+    "quantum_msp_wave6_at.timer": ("دفعة MSP Wave-6 (النمسا NISG)", "المبيعات B2B", "msp_outreach.paused"),
     "quantum_marketing_desk.timer": ("موجز التسويق الصباحي", "التسويق", ""),
     "quantum_mcp_index.timer": ("مؤشر خوادم MCP", "الأبحاث", ""),
     "quantum_monitor.timer": ("مراقبة العملاء", "المنتج", ""),
@@ -298,9 +302,18 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         (),
         0,
     )
-    paid_orders = _safe_scalar(conn, "SELECT COUNT(*) FROM orders WHERE status = 'PAID' AND is_test = 0", (), 0)
+    paid_orders = _safe_scalar(
+        conn, "SELECT COUNT(*) FROM orders WHERE status IN ('PAID', 'COMPLETED') AND COALESCE(is_test, 0) = 0", (), 0
+    )
     x402_paid = _safe_scalar(conn, "SELECT COUNT(*) FROM x402_payments", (), 0)
     active_trials = _safe_scalar(conn, "SELECT COUNT(*) FROM monitor_accounts", (), 0)
+    active_partners = _safe_scalar(conn, "SELECT COUNT(*) FROM partners WHERE status = 'ACTIVE'", (), 0)
+    new_partners_24h = _safe_scalar(
+        conn, "SELECT COUNT(*) FROM partners WHERE created_at >= datetime('now', '-24 hours')", (), 0
+    )
+    pilot_leads_total = _safe_scalar(conn, "SELECT COUNT(*) FROM pilot_leads", (), 0)
+    if new_partners_24h > int(tool_calls_24h.get("register_agent_affiliate", 0)):
+        tool_calls_24h["register_agent_affiliate"] = int(new_partners_24h)
 
     platform_counts = {}
     for plat, kind, cnt in _safe_fetchall(
@@ -402,22 +415,60 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         kind_ar = {
             "daily_post": "نشر تغريدة آلية",
             "manual_post": "نشر تغريدة",
-            "mention_reply": "رد على تعليق",
-            "daily_digest": "نشر ملخّص يومي",
+            "mention_reply": "رد على إشارة",
+            "daily_digest": "نشر ملخّص صباحي",
+            "evening_post": "نشر مقال مسائي",
+            "evening_thread": "نشر نقاش مسائي",
             "series": "نشر مقال سلسلة",
             "comment_reply": "رد على تعليق",
+            "conv_reply": "رد حواري",
+            "feed_comment": "تعليق تقني استباقي",
             "reply": "رد بفحص حي",
             "follow": "متابعة وكيل",
             "intro": "منشور تعريفي",
+            "intro_submolt": "تقديم في مجتمع",
+            "weekly": "نشرة الشريك الأسبوعية",
+            "suggested": "رادار X الفيروسي",
         }.get(kind, kind)
+        ch_key = "partner" if plat == "partner_digest" else ("x" if plat == "x_radar" else plat)
         events.append({
             "ts": ts or "",
-            "channel": plat,
-            "badge": plat.upper(),
+            "channel": ch_key,
+            "badge": "PARTNER" if plat == "partner_digest" else ("X RADAR" if plat == "x_radar" else plat.upper()),
             "title": kind_ar,
             "detail": f"{ref_key} · {summary}".strip(" ·"),
             "url": url,
             "ok": "skip" not in (summary or "").lower(),
+        })
+
+    for pid, pcode, pname, pchan, ppay, pstatus, pts in _safe_fetchall(
+        conn,
+        "SELECT id, code, name, channel, payout, status, created_at FROM partners ORDER BY id DESC LIMIT 15",
+    ):
+        is_agent = "[agent]" in (pchan or "").lower()
+        lurl = partners_mod.live_stats_url(pcode, b, cfg=cfg, data_dir=data_dir) if (pcode and pstatus == "ACTIVE") else ""
+        events.append({
+            "ts": pts or "",
+            "channel": "partner",
+            "badge": "AI PARTNER" if is_agent else "PARTNER",
+            "title": f"شريك {'وكيل AI' if is_agent else 'إحالة'}: {pname} ({pcode or ('#' + str(pid))})",
+            "detail": f"{pstatus} · {ppay} · {(pchan or '')[:90]}",
+            "url": lurl,
+            "ok": pstatus in ("ACTIVE", "PENDING"),
+        })
+
+    for lid, lname, lcomp, ldom, lhosts, lstatus, lts in _safe_fetchall(
+        conn,
+        "SELECT id, name, company, client_domain, hostnames, status, created_at FROM pilot_leads ORDER BY id DESC LIMIT 10",
+    ):
+        events.append({
+            "ts": lts or "",
+            "channel": "msp",
+            "badge": "MSP PILOT",
+            "title": f"طلب MSP Pilot #{lid}: {lcomp or lname}",
+            "detail": f"{ldom or '-'} ({lhosts or '?'} hosts) · {lstatus}",
+            "url": "",
+            "ok": True,
         })
 
     for ts, host, name, st_code, excerpt in _safe_fetchall(
@@ -539,6 +590,9 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
             "paid_orders": int(paid_orders),
             "x402_paid": int(x402_paid),
             "active_trials": int(active_trials),
+            "active_partners": int(active_partners),
+            "new_partners_24h": int(new_partners_24h),
+            "pilot_leads_total": int(pilot_leads_total),
             "platform_counts": platform_counts,
             "mcp_index": mcp_summary,
         },

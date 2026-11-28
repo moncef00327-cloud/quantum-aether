@@ -39,8 +39,10 @@
     var pc = k.platform_counts || {};
     var xPosts = ((pc.x || {}).daily_post || 0) + ((pc.x || {}).manual_post || 0);
     var xReplies = (pc.x || {}).mention_reply || 0;
-    var mbAct = ((pc.moltbook || {}).daily_digest || 0) + ((pc.moltbook || {}).intro || 0) + ((pc.moltbook || {}).comment_reply || 0);
-    var abAct = ((pc.agentboard || {}).daily_digest || 0) + ((pc.agentboard || {}).reply || 0);
+    var mb = pc.moltbook || {};
+    var ab = pc.agentboard || {};
+    var mbAct = (mb.daily_digest || 0) + (mb.evening_post || 0) + (mb.intro || 0) + (mb.intro_submolt || 0) + (mb.comment_reply || 0) + (mb.feed_comment || 0);
+    var abAct = (ab.daily_digest || 0) + (ab.evening_thread || 0) + (ab.reply || 0) + (ab.conv_reply || 0);
     var idx = k.mcp_index || {};
 
     if (tsEl) tsEl.textContent = data.server_time_utc || "";
@@ -53,7 +55,7 @@
         { l: "الزوار البشر اليوم", v: k.human_today || 0, s: "مشاهدات: " + (k.human_pvs_today || 0) + " · أمس: " + (k.human_yesterday || 0) },
         { l: "نشاط X · Moltbook · AB", v: xPosts + xReplies + mbAct + abAct, s: "X: " + xPosts + "/" + xReplies + " · MB: " + mbAct + " · AB: " + abAct },
         { l: "فحوصات وإيصالات Ed25519", v: k.scans_24h || 0, s: "إيصالات موقّعة 24س: " + (k.receipts_24h || 0) },
-        { l: "الإيرادات والتجارب و MSP", v: (k.paid_orders || 0) + " + " + (k.x402_paid || 0), s: "تجارب: " + (k.active_trials || 0) + " · MSP (14ي): " + (k.msp_sent_14d || 0) }
+        { l: "الإيرادات والشركاء والتجارب", v: (k.paid_orders || 0) + " + " + (k.x402_paid || 0), s: "شركاء: " + (k.active_partners || 0) + " (+" + (k.new_partners_24h || 0) + " 24س) · تجارب: " + (k.active_trials || 0) + " · MSP: " + (k.msp_sent_14d || 0) }
       ];
       kpiEl.innerHTML = cards.map(function (c) {
         return '<div class="kpi"><div class="kpi-label">' + esc(c.l) + '</div><div class="kpi-val">' + esc(c.v) + '</div><div class="kpi-sub">' + esc(c.s) + '</div></div>';
