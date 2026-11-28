@@ -260,6 +260,47 @@ class PartnerTests(unittest.TestCase):
         j = r_json.get_json()
         self.assertEqual(j["partner"]["code"], code)
         self.assertEqual(j["stats"]["total_clicks"], 2)
+        self.assertIn("weekly_brief", j)
+        self.assertEqual(j["weekly_brief"]["recommended_cadence"], "weekly")
+
+    def test_partner_weekly_brief_and_digest(self):
+        payload = {"name": "Scout Agent", "contact_email": "scout@example.com", "payout_method": "paypal", "consent_terms": True}
+        reg = self.client.post("/api/v1/agent/affiliate/register", json=payload).get_json()
+        code = reg["code"]
+        self.assertEqual(reg.get("recommended_cadence"), "weekly")
+        self.assertEqual(reg.get("weekly_brief_url"), f"https://ather-quantum.com/api/v1/partners/brief?code={code}")
+
+        # Unknown code -> 404
+        self.assertEqual(self.client.get("/api/v1/partners/brief?code=UNKNOWN99").status_code, 404)
+
+        # Active code -> 200 JSON with 3 ready_to_share items carrying ?ref=CODE
+        rb = self.client.get(f"/api/v1/partners/brief?code={code}")
+        self.assertEqual(rb.status_code, 200)
+        bj = rb.get_json()
+        self.assertEqual(bj["code"], code)
+        self.assertEqual(len(bj["ready_to_share"]), 3)
+        for item in bj["ready_to_share"]:
+            self.assertIn(f"?ref={code}", item["text"])
+
+        # Partner digest rendering includes live brief URL + RFC 8058 unsubscribe
+        from tools import partner_digest
+        mail_en = partner_digest.render_digest_email(
+            {"code": code, "name": "Scout Agent", "email": "scout@example.com", "lang": "en", "total_clicks": 5, "referrals_count": 0},
+            secret="test-secret",
+            data_dir=self.app.config["DATA_DIR"],
+        )
+        self.assertIn(f"?ref={code}", mail_en["text"])
+        self.assertIn(f"/api/v1/partners/brief?code={code}", mail_en["text"])
+        self.assertIn("/u/", mail_en["text"])
+        self.assertIn("List-Unsubscribe", mail_en["headers"])
+
+        mail_ar = partner_digest.render_digest_email(
+            {"code": code, "name": "شريك تجريبي", "email": "ar@example.com", "lang": "ar", "total_clicks": 12, "referrals_count": 1},
+            secret="test-secret",
+            data_dir=self.app.config["DATA_DIR"],
+        )
+        self.assertIn("تحديث الشريك الأسبوعي", mail_ar["subject"])
+        self.assertIn(f"?ref={code}", mail_ar["text"])
 
 
 if __name__ == "__main__":

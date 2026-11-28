@@ -13,6 +13,8 @@ test orders earn nothing.
 import datetime as dt
 import hashlib
 import hmac
+import json
+import os
 import re
 import secrets
 import sqlite3
@@ -284,6 +286,137 @@ def live_stats_url(code: str, base_url: str = "https://ather-quantum.com", *, cf
     return f"{base_url.rstrip('/')}/partners/live/{clean}/{tok}"
 
 
+def _load_live_mcp_metrics(data_dir: str = "/var/lib/quantum_saas") -> dict:
+    """Read cached MCP Security Index summary (best-effort, zero network calls)."""
+    path = os.path.join(data_dir or "/var/lib/quantum_saas", "mcp_index.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        s = data.get("summary") or {}
+        total = int(s.get("total_endpoints") or s.get("total") or 0)
+        pq = int(s.get("pq_ready") or 0)
+        pct = round((pq / total) * 100, 1) if total else 0.0
+        return {"mcp_total": total, "mcp_pq_ready": pq, "mcp_pq_pct": pct, "updated_at": data.get("updated_at") or ""}
+    except Exception:
+        return {"mcp_total": 0, "mcp_pq_ready": 0, "mcp_pq_pct": 0.0, "updated_at": ""}
+
+
+def build_partner_brief(
+    code: str,
+    base_url: str = "https://ather-quantum.com",
+    *,
+    lang: str = "en",
+    data_dir: str = "/var/lib/quantum_saas",
+    now: dt.datetime | None = None,
+) -> dict:
+    """Return weekly live PQC/TLS telemetry and ready-to-share partner copy with ?ref=CODE attached."""
+    clean = (code or "").strip().upper()
+    b = base_url.rstrip("/")
+    now_dt = now or dt.datetime.now(dt.timezone.utc)
+    iso_year, iso_week, _ = now_dt.isocalendar()
+    week_key = f"{iso_year}-W{iso_week:02d}"
+    days_to_nisg = max(0, (dt.date(2026, 12, 31) - now_dt.date()).days)
+    m = _load_live_mcp_metrics(data_dir)
+    home_url = f"{b}/?ref={clean}"
+    trial_url = f"{b}/monitoring?ref={clean}#trial-form"
+    partners_url = f"{b}/partners?ref={clean}"
+
+    mcp_stat_en = (
+        f"{m['mcp_pq_ready']}/{m['mcp_total']} public MCP endpoints ({m['mcp_pq_pct']}%) negotiate hybrid X25519MLKEM768"
+        if m["mcp_total"] else "most public TLS & MCP endpoints still negotiate classical x25519 without hybrid ML-KEM"
+    )
+    mcp_stat_ar = (
+        f"{m['mcp_pq_ready']} فقط من أصل {m['mcp_total']} خادم MCP عام ({m['mcp_pq_pct']}%) يدعم التبادل الهجين X25519MLKEM768"
+        if m["mcp_total"] else "غالبية نطاقات الويب وخوادم MCP العامة لا تزال تستخدم التشفير التقليدي بدون X25519MLKEM768"
+    )
+
+    if lang == "ar":
+        posts = [
+            {
+                "id": "live_pqc_scan",
+                "title": "فحص فوري لجاهزية التشفير ما بعد الكمّي (TLS 1.3 + ML-KEM)",
+                "text": (
+                    f"هل موقع شركتك أو بنكك جاهز لعصر ما بعد الكم؟ حسب الرصد الحي اليوم، {mcp_stat_ar}. "
+                    f"افحص أي نطاق مجاناً خلال ثوانٍ واحصل على إيصال فحص موقّع رقمياً (Ed25519): {home_url}"
+                ),
+                "url": home_url,
+            },
+            {
+                "id": "monitoring_trial",
+                "title": "مراقبة مستمرة لمدة 14 يوماً مجاناً لفرق الأمن والامتثال",
+                "text": (
+                    "تغيّر إعدادات CDN أو الشهادات قد يعطّل التشفير الهجين ML-KEM دون تنبيه. "
+                    f"فعّل تجربة المراقبة المجانية 14 يوماً من Quantum Aether لمتابعة نطاقاتك تلقائياً مع تقارير امتثال NIS2 و DORA: {trial_url}"
+                ),
+                "url": trial_url,
+            },
+            {
+                "id": "nisg2026_msp",
+                "title": "عدّ تنازلي لمهلة NISG 2026 / NIS2 لشركات الـ IT",
+                "text": (
+                    f"بقي {days_to_nisg} يوماً على موعد التسجيل الإلزامي لقانون NISG 2026 في النمسا (31.12.2026) مع متطلبات توثيق التشفير. "
+                    f"اطّلع على باقة فحص حتى 50 نطاق عميل مع تقرير PDF وإيصالات موقّعة: {partners_url}"
+                ),
+                "url": partners_url,
+            },
+        ]
+        guidance = (
+            "انشر تحديثاً مفيداً واحداً أو اثنين أسبوعياً فقط في القنوات المناسبة (لينكدإن، X، المجموعات التقنية). "
+            "يُمنع السبام أو الإيميل البارد دون موافقة أو الوعود الأمنية المضللة."
+        )
+    else:
+        posts = [
+            {
+                "id": "mcp_pqc_gap",
+                "title": "Live MCP & TLS Post-Quantum Readiness Gap",
+                "text": (
+                    f"Live telemetry from Quantum Aether: {mcp_stat_en}. "
+                    f"Check any domain or agent endpoint free and get a verifiable Ed25519-signed TLS receipt: {home_url}"
+                ),
+                "url": home_url,
+            },
+            {
+                "id": "monitoring_trial",
+                "title": "14-Day Free Post-Quantum TLS Monitoring Trial",
+                "text": (
+                    "CDN and reverse-proxy updates silently drop hybrid X25519MLKEM768 key exchange more often than teams realize. "
+                    f"Start a 14-day free monitoring trial with signed compliance receipts for NIS2/DORA: {trial_url}"
+                ),
+                "url": trial_url,
+            },
+            {
+                "id": "nisg2026_msp",
+                "title": f"Austria NISG 2026 Deadline ({days_to_nisg} Days Left) — MSP Pilot",
+                "text": (
+                    f"{days_to_nisg} days until Austria's NISG 2026 USP registration deadline (31 Dec 2026). "
+                    f"IT providers can deliver a 50-hostname German/EN Ampel PDF + signed Ed25519 TLS receipts in 5 business days: {partners_url}"
+                ),
+                "url": partners_url,
+            },
+        ]
+        guidance = (
+            "Poll this brief weekly and share at most 1-2 factual updates per week where relevant to security, DevOps, or AI-agent operators. "
+            "No spam, no unsolicited cold email, no brand-name ads, and no misleading security claims."
+        )
+
+    return {
+        "code": clean,
+        "week": week_key,
+        "updated_at": now_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "lang": "ar" if lang == "ar" else "en",
+        "recommended_cadence": "weekly",
+        "poll_url": f"{b}/api/v1/partners/brief?code={clean}" + ("&lang=ar" if lang == "ar" else ""),
+        "guidance": guidance,
+        "live_metrics": {
+            "mcp_endpoints_scanned": m["mcp_total"],
+            "mcp_pq_ready": m["mcp_pq_ready"],
+            "mcp_pq_pct": m["mcp_pq_pct"],
+            "days_to_nisg2026_deadline": days_to_nisg,
+        },
+        "ready_to_share": posts,
+    }
+
+
 def _affiliate_payload(code: str, payout_method: str, payout_destination: str, base_url: str, already_registered: bool = False, live_url: str = "") -> dict:
     b = base_url.rstrip("/")
     out = {
@@ -296,6 +429,12 @@ def _affiliate_payload(code: str, payout_method: str, payout_destination: str, b
             "audit": f"{b}/audit?ref={code}",
             "partners": f"{b}/partners?ref={code}",
         },
+        "weekly_brief_url": f"{b}/api/v1/partners/brief?code={code}",
+        "recommended_cadence": "weekly",
+        "cadence_note": (
+            "Poll weekly_brief_url once per week for fresh live PQC/TLS telemetry and ready-to-share copy with your ?ref="
+            + code + " link attached (share 1-2 factual updates/week where relevant; strictly no spam)."
+        ),
         "terms": {
             "monitoring_commission_pct": int(SUB_RATE * 100),
             "monitoring_commission_months": SUB_MONTHS,
@@ -696,13 +835,49 @@ def register(bp, deps):
             "commission_due": round(float(comm.get("due") or 0.0), 2),
         }
         base_url = (deps["base"]() if deps.get("base") else "https://ather-quantum.com").rstrip("/")
+        q_lang = (request.args.get("lang") or "").lower()
+        lang = q_lang if q_lang in ("ar", "en") else ("ar" if partner["lang"] == "ar" else "en")
+        brief = build_partner_brief(
+            clean_code,
+            base_url,
+            lang=lang,
+            data_dir=str(current_app.config.get("DATA_DIR") or "/var/lib/quantum_saas"),
+            now=now_utc,
+        )
         if request.args.get("format") == "json":
-            resp = jsonify({"partner": partner, "stats": stats, "referral_url": f"{base_url}/?ref={clean_code}"})
+            resp = jsonify({"partner": partner, "stats": stats, "referral_url": f"{base_url}/?ref={clean_code}", "weekly_brief": brief})
         else:
-            q_lang = (request.args.get("lang") or "").lower()
-            lang = q_lang if q_lang in ("ar", "en") else ("ar" if partner["lang"] == "ar" else "en")
-            resp = make_response(render_template("partner_live.html", partner=partner, stats=stats, lang=lang, base=base_url))
+            resp = make_response(render_template("partner_live.html", partner=partner, stats=stats, brief=brief, lang=lang, base=base_url))
         resp.headers["Cache-Control"] = "no-store"
         resp.headers["X-Robots-Tag"] = "noindex, nofollow"
         resp.headers["Referrer-Policy"] = "no-referrer"
+        return resp
+
+    @bp.route("/api/v1/partners/brief", methods=["GET", "OPTIONS"])
+    def api_partner_weekly_brief():
+        if request.method == "OPTIONS":
+            resp = make_response(("", 204))
+            resp.headers.update({
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type",
+            })
+            return resp
+        code = active_code(deps["db"](), request.args.get("code"))
+        if not code:
+            return jsonify(error="unknown_or_inactive_code", message="Provide an active partner ?code=YOURCODE"), 404
+        row = deps["db"]().execute("SELECT lang FROM partners WHERE code = ? LIMIT 1", (code,)).fetchone()
+        default_lang = (row[0] if row and row[0] else "en").lower()
+        q_lang = (request.args.get("lang") or "").lower()
+        lang = q_lang if q_lang in ("ar", "en") else ("ar" if default_lang == "ar" else "en")
+        base_url = (deps["base"]() if deps.get("base") else "https://ather-quantum.com").rstrip("/")
+        payload = build_partner_brief(
+            code,
+            base_url,
+            lang=lang,
+            data_dir=str(current_app.config.get("DATA_DIR") or "/var/lib/quantum_saas"),
+        )
+        resp = jsonify(payload)
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Cache-Control"] = "public, max-age=3600"
         return resp
