@@ -473,6 +473,7 @@ def render_msp_email(lead: dict, secret: str) -> dict:
         + "– auf Wunsch mit Ihrem Logo\n"
         "– Lieferung innerhalb von 5 Werktagen, Pilotpreis 290 €\n\n"
         "Damit es keine Missverständnisse gibt: Der Bericht deckt die Transportverschlüsselung ab, keine vollständige Krypto-Inventur.\n\n"
+        "Muster-Bericht (echtes Ampel-PDF zum Ansehen): https://ather-quantum.com/static/samples/msp-pilot-musterbericht-de.pdf\n"
         "Hätten Sie nächste Woche 15 Minuten für ein kurzes Gespräch? Infos: https://ather-quantum.com/partners?lang=de\n\n"
         "Viele Grüße\n"
         "Quantum Aether Team\n"
