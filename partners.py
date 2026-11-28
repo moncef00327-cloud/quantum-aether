@@ -293,10 +293,10 @@ def _load_live_mcp_metrics(data_dir: str = "/var/lib/quantum_saas") -> dict:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
         s = data.get("summary") or {}
-        total = int(s.get("total_endpoints") or s.get("total") or 0)
-        pq = int(s.get("pq_ready") or 0)
-        pct = round((pq / total) * 100, 1) if total else 0.0
-        return {"mcp_total": total, "mcp_pq_ready": pq, "mcp_pq_pct": pct, "updated_at": data.get("updated_at") or ""}
+        total = int(s.get("measured") or s.get("total_hosts") or s.get("total_endpoints") or s.get("total") or 0)
+        pq = int(s.get("pq_hybrid") or s.get("pq_ready") or 0)
+        pct = float(s.get("pq_pct")) if s.get("pq_pct") is not None else (round((pq / total) * 100, 1) if total else 0.0)
+        return {"mcp_total": total, "mcp_pq_ready": pq, "mcp_pq_pct": pct, "updated_at": s.get("updated_at") or data.get("updated_at") or ""}
     except Exception:
         return {"mcp_total": 0, "mcp_pq_ready": 0, "mcp_pq_pct": 0.0, "updated_at": ""}
 
