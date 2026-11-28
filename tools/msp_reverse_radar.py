@@ -152,6 +152,44 @@ CURATED_DACH_MSPS = [
     ("AT", "sil.at"),
     ("AT", "netconomy.net"),
     ("AT", "itdesign.at"),
+    # Wave-6 Austria NISG 2026 / NISV 2026 focused IT-Dienstleister, Systemhäuser & Cybersecurity MSPs
+    ("AT", "techbold.at"),
+    ("AT", "bechtle.at"),
+    ("AT", "cancom.at"),
+    ("AT", "nts.eu"),
+    ("AT", "infotech.at"),
+    ("AT", "timewarp.at"),
+    ("AT", "s-it.at"),
+    ("AT", "digitalstube.at"),
+    ("AT", "jmk-solutions.at"),
+    ("AT", "inscript.team"),
+    ("AT", "datendrang.com"),
+    ("AT", "nextlayer.at"),
+    ("AT", "linznet.at"),
+    ("AT", "kapper.net"),
+    ("AT", "it-concept.at"),
+    ("AT", "nettask.at"),
+    ("AT", "vace.at"),
+    ("AT", "profi-it.at"),
+    ("AT", "fragment.at"),
+    ("AT", "synergetics.at"),
+    ("AT", "cysmo.io"),
+    ("AT", "cybertrap.com"),
+    ("AT", "allgeier.at"),
+    ("AT", "brenner.at"),
+    ("AT", "data-systems.at"),
+    ("AT", "systemhaus.at"),
+    ("AT", "k-business.com"),
+    ("AT", "solvion.net"),
+    ("AT", "spirit-it.at"),
+    ("AT", "t-systems.at"),
+    ("AT", "vion.at"),
+    ("AT", "compusafe.at"),
+    ("AT", "it-experts.at"),
+    ("AT", "it-partner.at"),
+    ("AT", "bit-solutions.at"),
+    ("AT", "cloudworx.at"),
+    ("AT", "secinto.com"),
     ("CH", "umb.ch"),
     ("CH", "netcloud.ch"),
     ("CH", "everyware.ch"),
@@ -398,19 +436,41 @@ def render_msp_email(lead: dict, secret: str) -> dict:
             f"(sehr gut aufgestellt – bei den meisten Kundendomains fehlt das noch: {scan_url})."
         )
 
-    subject = f"Post-Quanten-Check für Ihre Kunden ({domain}) – Pilot mit 3 Partnern"
+    country = (lead.get("country") or "").strip().upper()
+    if country == "AT":
+        subject = f"NISG 2026 (Frist 31.12.): TLS- & PQC-Prüfbelege für Ihre Kunden ({domain})"
+        intro = (
+            "Guten Tag,\n\n"
+            "mit dem Inkrafttreten des NISG 2026 und der NISV 2026 am 1. Oktober 2026 gelten in Österreich "
+            "verbindliche Anforderungen an Kryptografie- und Transportverschlüsselungskonzepte nach dem Stand der Technik "
+            "– und die USP-Registrierungsfrist läuft am 31. Dezember 2026 ab. Viele mittelständische Kunden und "
+            "Lieferketten-Partner wenden sich gerade an ihren IT-Dienstleister, weil ihnen belastbare Nachweise fehlen.\n\n"
+        )
+        receipt_bullet = (
+            "– signierte Ed25519-Prüfbelege (offline prüfbar via JWKS), die Ihr Kunde direkt für seine "
+            "NISG-2026- / NISV-2026-Kryptografie-Dokumentation nutzen kann\n"
+        )
+    else:
+        subject = f"Post-Quanten-Check für Ihre Kunden ({domain}) – Pilot mit 3 Partnern"
+        intro = (
+            "Guten Tag,\n\n"
+            "laut EU-Fahrplan sollen die Mitgliedstaaten bis Ende 2026 mit dem Umstieg auf Post-Quanten-Kryptografie beginnen "
+            "und Hochrisiko-Anwendungen bis spätestens 2030 umstellen. Viele Ihrer Kunden werden bald fragen, wo sie stehen – "
+            "und die meisten wissen es nicht.\n\n"
+        )
+        receipt_bullet = (
+            "– signierte Ed25519-Prüfbelege, die Ihr Kunde für seine Dokumentation (z. B. NIS2) nutzen kann\n"
+        )
+
     text = (
-        "Guten Tag,\n\n"
-        "laut EU-Fahrplan sollen die Mitgliedstaaten bis Ende 2026 mit dem Umstieg auf Post-Quanten-Kryptografie beginnen "
-        "und Hochrisiko-Anwendungen bis spätestens 2030 umstellen. Viele Ihrer Kunden werden bald fragen, wo sie stehen – "
-        "und die meisten wissen es nicht.\n\n"
-        f"{obs_line}\n\n"
+        intro
+        + f"{obs_line}\n\n"
         "Mit Quantum Aether (ather-quantum.com) entwickle ich einen Scanner, der genau das für öffentliche TLS-Endpunkte prüft. "
         "Für drei IT-Dienstleister in Österreich, Deutschland und der Schweiz biete ich einen bezahlten Pilot an:\n\n"
         "– Prüfung von bis zu 50 Hostnamen eines Kunden Ihrer Wahl\n"
         "– Bericht auf Deutsch mit Ampel je Endpunkt: TLS-Version, hybrider Post-Quanten-Schlüsselaustausch, Zertifikat, priorisierte Maßnahmen\n"
-        "– signierte Ed25519-Prüfbelege, die Ihr Kunde für seine Dokumentation (z. B. NIS2) nutzen kann\n"
-        "– auf Wunsch mit Ihrem Logo\n"
+        + receipt_bullet
+        + "– auf Wunsch mit Ihrem Logo\n"
         "– Lieferung innerhalb von 5 Werktagen, Pilotpreis 290 €\n\n"
         "Damit es keine Missverständnisse gibt: Der Bericht deckt die Transportverschlüsselung ab, keine vollständige Krypto-Inventur.\n\n"
         "Hätten Sie nächste Woche 15 Minuten für ein kurzes Gespräch? Infos: https://ather-quantum.com/partners?lang=de\n\n"
@@ -431,6 +491,7 @@ def discover_leads(
     *,
     extra_domains: list[tuple[str, str]] | None = None,
     use_search: bool = False,
+    country_filter: str = "",
     limit: int = 25,
     queue_csv: str = QUEUE_CSV,
     state_json: str = STATE_JSON,
@@ -443,14 +504,18 @@ def discover_leads(
         pool.extend(search_dach_msps())
 
     # Deduplicate while preserving order
+    wanted_country = (country_filter or "").strip().upper()
     seen: set[str] = set()
     candidates: list[tuple[str, str]] = []
     for country, dom in pool:
+        c = (country or "").strip().upper()
+        if wanted_country and c != wanted_country:
+            continue
         d = dom.strip().lower().removeprefix("www.")
         if not d or d in seen or d.endswith(".gv.at"):
             continue
         seen.add(d)
-        candidates.append((country, d))
+        candidates.append((c, d))
 
     leads: list[dict] = []
     for country, dom in candidates:
@@ -539,6 +604,7 @@ def main(argv=None) -> int:
     mode.add_argument("--dry-run", action="store_true", help="preview personalized German MSP Pilot emails (sends nothing)")
     mode.add_argument("--send", action="store_true", help="send verified MSP Pilot queue via Resend (explicit flag)")
     ap.add_argument("--search", action="store_true", help="also run DuckDuckGo HTML discovery during --discover")
+    ap.add_argument("--country", default="", help="optional country filter for --discover (e.g. AT, DE, CH)")
     ap.add_argument("--limit", type=int, default=15)
     ap.add_argument("--daily-cap", type=int, default=10)
     ap.add_argument("--pause", type=float, default=45.0)
@@ -553,7 +619,7 @@ def main(argv=None) -> int:
 
     try:
         if a.discover:
-            leads = discover_leads(conn, use_search=a.search, limit=a.limit, queue_csv=a.queue)
+            leads = discover_leads(conn, use_search=a.search, country_filter=a.country, limit=a.limit, queue_csv=a.queue)
             print(f"discovered {len(leads)} verified DACH IT-Dienstleister leads -> {a.queue}")
             for row in leads:
                 flag = f" [PQ-NOT-PREF:{row['pq_supported_group']}]" if row["pq_supported_not_preferred"] else ""
