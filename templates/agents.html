@@ -6,10 +6,22 @@
 .protocol-index{width:100%;border-collapse:collapse;font-size:.92rem;margin:0}
 .protocol-index th,.protocol-index td{padding:.55rem .7rem;border-bottom:1px solid rgba(127,127,127,.28);text-align:start;vertical-align:top}
 .protocol-index th{font-weight:600}
-.protocol-index code{font-size:.88em;word-break:break-all}
-.badge-stable,.badge-experimental{display:inline-block;padding:.1rem .45rem;border-radius:999px;font-size:.78rem;font-weight:600;letter-spacing:.01em}
+.protocol-index code{font-size:.88em;word-break:break-word;overflow-wrap:anywhere}
+.protocol-index th:last-child,.protocol-index td:last-child{white-space:nowrap;width:1%}
+.badge-stable,.badge-experimental{display:inline-block;padding:.1rem .45rem;border-radius:999px;font-size:.78rem;font-weight:600;letter-spacing:.01em;white-space:nowrap;word-break:normal;overflow-wrap:normal}
 .badge-stable{background:rgba(16,140,80,.16)}
 .badge-experimental{background:rgba(180,120,20,.16)}
+@media (max-width:639px){
+ .protocol-index-wrap{overflow:visible}
+ .protocol-index,.protocol-index tbody{display:block;width:100%}
+ .protocol-index thead{display:none}
+ .protocol-index tr{display:block;width:100%;box-sizing:border-box;margin:0 0 .85rem;padding:.75rem .85rem;border:1px solid rgba(127,127,127,.28);border-radius:10px;background:transparent}
+ .protocol-index td{display:block;width:100%;box-sizing:border-box;border:0;padding:.15rem 0}
+ .protocol-index td:first-child{font-weight:600;padding-bottom:.35rem}
+ .protocol-index td:nth-child(2) a,.protocol-index td:nth-child(2) code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}
+ .protocol-index td:nth-child(2) br{display:none}
+ .protocol-index td:last-child{width:auto;padding-top:.45rem;white-space:nowrap}
+}
 </style>{% endblock %}
 {% block content %}
 <section class="hero">
@@ -21,7 +33,7 @@
 <section class="card" id="protocol-index">
  <h2>{{ 'فهرس البروتوكولات المعتمدة' if ar else ('Kanonischer Protokoll-Index' if lang == 'de' else 'Canonical protocol index') }}</h2>
  <p>{{ 'هذه الصفحة هي المرجع الواحد للبشر والآلات: كل بروتوكول مدعوم، مساره المعتمد، وحالته. النسخ المكررة من ملفات الاكتشاف تحوّل بـ 301 إلى الملف المعتمد، و/protocols تحوّل إلى هذه الصفحة. لا تُضاف بروتوكولات جديدة إلا بموافقة صريحة من المالك.' if ar else ('Diese Seite ist die einzige Quelle für Menschen und Maschinen: jedes unterstützte Protokoll, sein kanonischer Endpunkt und sein Status. Doppelte Discovery-Dateien leiten per 301 auf die kanonische Datei um, /protocols auf diese Seite. Neue Protokolle nur mit ausdrücklicher Freigabe des Eigentümers.' if lang == 'de' else 'This page is the single source of truth for humans and machines: every supported protocol, its canonical endpoint, and its status. Duplicate discovery files 301 to the canonical file; /protocols 301s here. No new protocols without the owner\'s explicit approval.') }}</p>
- <div style="overflow-x:auto">
+ <div class="protocol-index-wrap">
  <table class="protocol-index">
   <thead>
    <tr>
