@@ -224,30 +224,41 @@ def scan_and_sign_targets(
 
 
 CSS = """
-@page { size: A4; margin: 14mm 12mm; }
-body { font: 9.8pt/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #111827; margin: 0; }
-.hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f766e; padding-bottom: 10pt; margin-bottom: 12pt; }
-.hdr h1 { font-size: 18pt; margin: 0 0 3pt; color: #0f172a; }
-.hdr .meta { color: #475569; font-size: 9pt; margin: 0; }
-.logo { max-height: 44pt; max-width: 150pt; object-fit: contain; }
-.stats { display: flex; gap: 8pt; margin: 10pt 0 14pt; }
-.stat { flex: 1; border: 1px solid #e2e8f0; border-radius: 6pt; padding: 8pt 10pt; background: #f8fafc; }
-.stat b { display: block; font-size: 17pt; line-height: 1.1; }
+@page {
+  size: A4;
+  margin: 13mm 11mm 15mm 11mm;
+  @bottom-left { content: "Quantum Aether · Post-Quanten-TLS-Prüfbericht"; font: 7.5pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #64748b; }
+  @bottom-right { content: "Seite " counter(page) " / " counter(pages); font: 7.5pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #64748b; }
+}
+* { box-sizing: border-box; }
+body { font: 9.2pt/1.42 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #111827; margin: 0; }
+.hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f766e; padding-bottom: 9pt; margin-bottom: 11pt; }
+.hdr h1 { font-size: 17pt; margin: 0 0 3pt; color: #0f172a; }
+.hdr .meta { color: #475569; font-size: 8.5pt; margin: 0; }
+.logo { max-height: 42pt; max-width: 145pt; object-fit: contain; }
+.stats { display: flex; gap: 7pt; margin: 9pt 0 12pt; }
+.stat { flex: 1; border: 1px solid #e2e8f0; border-radius: 6pt; padding: 7pt 9pt; background: #f8fafc; }
+.stat b { display: block; font-size: 16pt; line-height: 1.1; margin-bottom: 2pt; }
 .stat.green b { color: #047857; } .stat.yellow b { color: #b45309; } .stat.red b { color: #b91c1c; }
-h2 { font-size: 12pt; margin: 16pt 0 6pt; border-bottom: 1px solid #cbd5e1; padding-bottom: 3pt; color: #0f172a; }
-table { width: 100%; border-collapse: collapse; font-size: 8.4pt; }
-th, td { text-align: left; padding: 4.5pt 4pt; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
-th { background: #f1f5f9; font-weight: 600; }
-tr { page-break-inside: avoid; }
-.badge { display: inline-block; padding: 1.5pt 5pt; border-radius: 4pt; font-weight: 600; font-size: 8pt; white-space: nowrap; }
+h2 { font-size: 11.5pt; margin: 14pt 0 6pt; border-bottom: 1px solid #cbd5e1; padding-bottom: 3pt; color: #0f172a; page-break-after: avoid; }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 7.8pt; line-height: 1.35; }
+thead { display: table-header-group; }
+th, td { text-align: left; padding: 4pt 3.5pt; border-bottom: 1px solid #e5e7eb; vertical-align: top; overflow-wrap: break-word; word-wrap: break-word; }
+th { background: #f1f5f9; font-weight: 600; font-size: 7.6pt; color: #0f172a; }
+tr { page-break-inside: avoid; break-inside: avoid; }
+.badge { display: inline-block; padding: 1.5pt 4.5pt; border-radius: 4pt; font-weight: 600; font-size: 7.4pt; white-space: nowrap; }
 .ampel-green { background: #dcfce7; color: #166534; }
 .ampel-yellow { background: #fef3c7; color: #92400e; }
 .ampel-red { background: #fee2e2; color: #991b1b; }
 .prio-high { color: #b91c1c; font-weight: 600; }
 .prio-normal { color: #475569; }
-.box { background: #f8fafc; border-left: 3pt solid #0f766e; padding: 8pt 10pt; margin: 10pt 0; font-size: 9pt; }
-.small { font-size: 8pt; color: #475569; }
-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.8pt; background: #f1f5f9; padding: 0.5pt 2.5pt; border-radius: 2pt; }
+.box { background: #f8fafc; border-left: 3pt solid #0f766e; padding: 7pt 9pt; margin: 9pt 0; font-size: 8.6pt; }
+.small { font-size: 7.3pt; color: #475569; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.2pt; background: #f1f5f9; padding: 0.5pt 2pt; border-radius: 2pt; overflow-wrap: anywhere; word-break: break-word; }
+.ep-code { font-size: 7.2pt; overflow-wrap: anywhere; word-break: break-all; }
+.kx-cell { overflow-wrap: anywhere; word-break: break-word; }
+.jti { font-size: 6.5pt; overflow-wrap: anywhere; word-break: break-all; }
+.docs-box { page-break-inside: avoid; break-inside: avoid; }
 a { color: #0f766e; text-decoration: none; }
 """
 
@@ -299,13 +310,13 @@ def render_pilot_html(
             "<tr>"
             f"<td><span class='badge {css_cls}'>{e(label)}</span></td>"
             f"<td class='{prio_cls}'>{prio_label}</td>"
-            f"<td><code>{e(rcpt['sub'])}</code><br><span class='small'>{e(item.get('network') or '-')}</span></td>"
+            f"<td><code class='ep-code'>{e(rcpt['sub'])}</code><br><span class='small'>{e(item.get('network') or '-')}</span></td>"
             f"<td>{e(tls_ver)}</td>"
-            f"<td>{e(grp)} ({pq_txt})</td>"
+            f"<td class='kx-cell'>{e(grp)} ({pq_txt})</td>"
             f"<td>{cert_cell}</td>"
             f"<td>{e(action)}"
             + (f" · <a href='{e(guide_url)}'>Anleitung</a>" if color != "green" else "")
-            + f"<br><span class='small'>Beleg: <code>{e(jti)}</code></span></td>"
+            + f"<br><span class='small'>Beleg: <code class='jti'>{e(jti)}</code></span></td>"
             "</tr>"
         )
 
@@ -344,13 +355,22 @@ def render_pilot_html(
 
 <h2>Ergebnisse je Endpunkt (Ampel &amp; priorisierte Maßnahmen)</h2>
 <table>
+  <colgroup>
+    <col style="width:10%">
+    <col style="width:7%">
+    <col style="width:19%">
+    <col style="width:8%">
+    <col style="width:16%">
+    <col style="width:14%">
+    <col style="width:26%">
+  </colgroup>
   <thead>
     <tr>
       <th>Ampel</th>
-      <th>Priorität</th>
+      <th>Prio</th>
       <th>Endpunkt</th>
       <th>TLS</th>
-      <th>Schlüsselaustausch (PQ)</th>
+      <th>Verfahren (PQ)</th>
       <th>Zertifikat</th>
       <th>Maßnahme &amp; Prüfbeleg</th>
     </tr>
@@ -360,7 +380,8 @@ def render_pilot_html(
   </tbody>
 </table>
 
-<h2>Signierte Prüfbelege für Dokumentation (z. B. NIS2 / DORA)</h2>
+<div class="docs-box">
+<h2>Signierte Prüfbelege für Dokumentation (z. B. NISG 2026 / NIS2 / DORA)</h2>
 <p class="small">
   Für jeden geprüften Endpunkt liegt im beigefügten JSON-Paket (<code>*-receipts.json</code>) ein kryptografisch
   mit Ed25519 signierter Prüfbeleg (Compact JWS, <code>typ: qa-tls-receipt+jwt</code>) vor. Jeder Beleg enthält
@@ -369,6 +390,7 @@ def render_pilot_html(
   öffentlichen Schlüssel unter <a href="{e(base)}/.well-known/jwks.json"><code>{e(base)}/.well-known/jwks.json</code></a>
   (z. B. mit <code>qa_verify.py --host &lt;host&gt; --file receipts.json</code>).
 </p>
+</div>
 <p class="small">
   Hinweis zur Authentifizierung: Heutige öffentliche TLS-Zertifikate nutzen klassische Signaturen (RSA/ECDSA), daher
   ist <code>pq_authentication</code> in allen aktuellen Belegen <code>false</code>. Sobald PQ-Zertifikate (ML-DSA)

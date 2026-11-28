@@ -6,6 +6,7 @@
 .pt-form input,.pt-form select,.pt-form textarea{font:inherit;padding:.5rem .6rem;border-radius:.5rem;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit}
 .pt-form .pt-check{display:flex;gap:.6rem;align-items:flex-start;font-weight:400;margin:0;padding:0;border:0}.pt-form .pt-check input{flex:none;width:1.2rem;height:1.2rem;margin-top:.25rem;padding:0}.pt-form .pt-check span{flex:1;min-width:0;line-height:1.6}.pt-hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .pt-big{font-size:2rem;font-weight:700;margin:.2rem 0}
+.pt-cta-row{display:flex;flex-wrap:wrap;gap:.55rem .75rem;align-items:center}
 </style>{% endblock %}
 {% block content %}
 {# Value-first MSP door: scan a client domain free and see the signed evidence before the pitch. #}
@@ -24,11 +25,11 @@
     <li>Auf Wunsch mit <strong>Ihrem Logo</strong> (White-Label) · Lieferung innerhalb von <strong>5 Werktagen</strong> · Pilotpreis <strong>290 €</strong></li>
   </ul>
   <p class="muted small">Klare Abgrenzung: Der Bericht deckt die öffentliche Transportverschlüsselung ab, keine vollständige Krypto-Inventur.</p>
-  <p>
+  <p class="pt-cta-row">
     <a class="button-link" data-ev="msp_pilot_cta" href="mailto:reply@mail.ather-quantum.com?subject=Pilot%20IT-Dienstleister%20(50%20Hostnamen)&body=Firma:%0AName:%0AKunden-Domain:%0AHostnamen%20(bis%2050):%0AWhite-Label-Logo%20(ja/nein):%0A">15-Minuten-Gespräch anfragen →</a>
-    · <a class="button-link" style="background:transparent;border:1px solid var(--qa-accent,#55e5f4);color:inherit" data-ev="msp_sample_pdf" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">Muster-Bericht ansehen (Ampel-PDF) ↗</a>
-    · <a href="/policies/qa-pqc-transport/1.0">Richtlinie <code>qa-pqc-transport 1.0</code></a>
-    · <a href="/.well-known/jwks.json">JWKS</a>
+    <a class="button-link" style="background:transparent;border:1px solid var(--qa-accent,#55e5f4);color:inherit" data-ev="msp_sample_pdf" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">Muster-Bericht ansehen (Ampel-PDF) ↗</a>
+    <a href="/policies/qa-pqc-transport/1.0">Richtlinie <code>qa-pqc-transport 1.0</code></a>
+    <a href="/.well-known/jwks.json">JWKS</a>
   </p>
   <p class="muted small">Oder direkt schreiben an <a data-ev="msp_pilot_cta" href="mailto:reply@mail.ather-quantum.com?subject=Pilot%20IT-Dienstleister%20(50%20Hostnamen)" dir="ltr">reply@mail.ather-quantum.com</a> · <a data-ev="msp_pilot_cta" href="#pilot-apply">Oder hier anfragen ↓</a></p>
   {% elif lang == 'ar' %}
@@ -40,10 +41,10 @@
     <li><strong>إيصالات موقّعة رقمياً (Ed25519 JWS)</strong> لتوثيق الامتثال (NISG 2026 / NIS2 / DORA / SAMA)، قابلة للتحقق محلياً عبر <a href="/.well-known/jwks.json"><code>/.well-known/jwks.json</code></a></li>
     <li>خيار وضع <strong>شعار شركتك (White-Label)</strong> · التسليم خلال <strong>5 أيام عمل</strong> · سعر البايلوت <strong>290 €</strong></li>
   </ul>
-  <p>
+  <p class="pt-cta-row">
     <a class="button-link" data-ev="msp_pilot_cta" href="mailto:reply@mail.ather-quantum.com?subject=MSP%20Pilot%20(50%20Hostnames)&body=%D8%A7%D9%84%D8%B4%D8%B1%D9%83%D8%A9:%0A%D8%A7%D9%84%D8%A7%D8%B3%D9%85:%0A%D9%86%D8%B7%D8%A7%D9%82%20%D8%A7%D9%84%D8%B9%D9%85%D9%8A%D9%84:%0A%D8%B9%D8%AF%D8%AF%20%D8%A7%D9%84%D9%85%D8%B6%D9%8A%D9%81%D9%8A%D9%86%20(%D8%AD%D8%AA%D9%89%2050):%0A%D8%B4%D8%B9%D8%A7%D8%B1%20(%D9%86%D8%B9%D9%85/%D9%84%D8%A7):%0A">حجز مكالمة تعريفية (15 دقيقة) ←</a>
-    · <a class="button-link" style="background:transparent;border:1px solid var(--qa-accent,#55e5f4);color:inherit" data-ev="msp_sample_pdf" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">معاينة عيّنة التقرير الألماني (Ampel PDF) ↗</a>
-    · <a href="/policies/qa-pqc-transport/1.0">سياسة <code>qa-pqc-transport 1.0</code></a>
+    <a class="button-link" style="background:transparent;border:1px solid var(--qa-accent,#55e5f4);color:inherit" data-ev="msp_sample_pdf" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">معاينة عيّنة التقرير الألماني (Ampel PDF) ↗</a>
+    <a href="/policies/qa-pqc-transport/1.0">سياسة <code>qa-pqc-transport 1.0</code></a>
   </p>
   <p class="muted small">أو راسلنا مباشرة على <a data-ev="msp_pilot_cta" href="mailto:reply@mail.ather-quantum.com?subject=MSP%20Pilot%20(50%20Hostnames)" dir="ltr">reply@mail.ather-quantum.com</a> · <a data-ev="msp_pilot_cta" href="#pilot-apply">أو اطلبه من هنا ↓</a></p>
   {% else %}
@@ -56,11 +57,11 @@
     <li>Optional <strong>partner logo (White-Label)</strong> · Delivered within <strong>5 business days</strong> · Pilot price <strong>290 €</strong></li>
   </ul>
   <p class="muted small">Clear scope: covers public transport encryption (TLS), not a full internal cryptography inventory.</p>
-  <p>
+  <p class="pt-cta-row">
     <a class="button-link" data-ev="msp_pilot_cta" href="mailto:reply@mail.ather-quantum.com?subject=MSP%20Pilot%20(50%20Hostnames)&body=Company:%0AName:%0AClient%20domain:%0AHostnames%20(up%20to%2050):%0AWhite-label%20logo%20(yes/no):%0A">Request a 15-minute intro call →</a>
-    · <a class="button-link" style="background:transparent;border:1px solid var(--qa-accent,#55e5f4);color:inherit" data-ev="msp_sample_pdf" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">Preview Sample German Ampel PDF ↗</a>
-    · <a href="/policies/qa-pqc-transport/1.0">Policy <code>qa-pqc-transport 1.0</code></a>
-    · <a href="/.well-known/jwks.json">JWKS</a>
+    <a class="button-link" style="background:transparent;border:1px solid var(--qa-accent,#55e5f4);color:inherit" data-ev="msp_sample_pdf" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">Preview Sample German Ampel PDF ↗</a>
+    <a href="/policies/qa-pqc-transport/1.0">Policy <code>qa-pqc-transport 1.0</code></a>
+    <a href="/.well-known/jwks.json">JWKS</a>
   </p>
   <p class="muted small">Or email us directly at <a data-ev="msp_pilot_cta" href="mailto:reply@mail.ather-quantum.com?subject=MSP%20Pilot%20(50%20Hostnames)" dir="ltr">reply@mail.ather-quantum.com</a> · <a data-ev="msp_pilot_cta" href="#pilot-apply">or request it here ↓</a></p>
   {% endif %}
