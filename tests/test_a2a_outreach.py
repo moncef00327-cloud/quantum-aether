@@ -41,7 +41,7 @@ class A2AOutreachTests(unittest.TestCase):
                     ]}
                 return {"items": []}
 
-            synced = a2a_outreach.sync_targets(targets_file, getter=fake_registry)
+            synced = a2a_outreach.sync_targets(targets_file, getter=fake_registry, mcp_cards_path="")
             self.assertEqual([t["host"] for t in synced], ["braigetori.example.org", "stopbot.example.org"])
 
             cards = {

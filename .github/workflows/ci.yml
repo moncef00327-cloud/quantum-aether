@@ -26,7 +26,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install application and audit dependencies
-        run: python -m pip install -r requirements.txt pip-audit
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt pip-audit
       - name: Run complete Python test suite
         run: python -m unittest discover -s tests
       - name: Audit Python dependencies

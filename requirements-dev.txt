@@ -1,0 +1,4 @@
+# Test-only dependencies (not required to run the web service).
+# Install alongside requirements.lock / requirements.txt in CI.
+jsonschema==4.23.0
+referencing==0.35.1

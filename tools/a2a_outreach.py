@@ -162,6 +162,7 @@ def sync_targets(
     *,
     getter=_get_json,
     max_per_registry: int = 800,
+    mcp_cards_path: str | None = None,
 ) -> list[dict]:
     """Fetch open, healthy, relevant A2A agent candidates from a2aregistry.org and localmark.ai."""
     found: list[dict] = []
@@ -241,8 +242,10 @@ def sync_targets(
             })
 
     # 3) Official MCP Registry hosts that also expose an open /.well-known/agent-card.json
-    mcp_cards_path = os.path.join(DATA_DIR, "mcp_a2a_cards.json")
-    if os.path.exists(mcp_cards_path):
+    # Resolve at call time so tests can isolate from the live data dir.
+    if mcp_cards_path is None:
+        mcp_cards_path = os.path.join(os.environ.get("QS_DATA_DIR", DATA_DIR), "mcp_a2a_cards.json")
+    if mcp_cards_path and os.path.exists(mcp_cards_path):
         try:
             mcp_doc = json.loads(Path(mcp_cards_path).read_text(encoding="utf-8"))
             for card in (mcp_doc.get("cards") or []):
@@ -335,10 +338,33 @@ def build_a2a_pitch(summary: dict, host: str, obs: dict, *, date_iso: str | None
         "observed_tls": tls_v,
         "observed_group": grp,
         "observed_kex_class": obs["kex_class"],
+        "msp_pilot": {
+            "price_eur": "290",
+            "hostnames": 50,
+            "url_de": f"{SITE}/partners?lang=de#msp-pilot",
+        },
         "purchase_options": {
             "x402_batch_scan_10_domains": {"method": "POST", "url": f"{SITE}/api/v1/x402/batch-scan", "price_usd": "0.10", "network": "eip155:8453"},
             "x402_live_cbom": {"method": "GET", "url": f"{SITE}/api/v1/x402/cbom?domain={host}", "price_usd": "0.25", "network": "eip155:8453"},
-            "x402_auditor_pdf": {"method": "GET", "url": f"{SITE}/api/v1/attestation?domain={host}", "price_usd": "5.00", "network": "eip155:8453"},
+            "x402_auditor_pdf": {
+                "method": "GET",
+                "url": f"{SITE}/api/v1/attestation?domain={host}",
+                "mcp_server": f"{SITE}/mcp",
+                "mcp_tool": "get_tls_attestation",
+                "price_usd": "5.00",
+                "network": "eip155:8453",
+                "payment_authorization_required": True,
+            },
+            # Alias kept for A2A clients that still read the pre-44a8a3c key.
+            "autonomous_x402_attestation": {
+                "method": "GET",
+                "url": f"{SITE}/api/v1/attestation?domain={host}",
+                "mcp_server": f"{SITE}/mcp",
+                "mcp_tool": "get_tls_attestation",
+                "price_usd": "5.00",
+                "network": "eip155:8453",
+                "payment_authorization_required": True,
+            },
             "monitoring_trial": f"{SITE}/monitoring?domain={host}#trial-form",
             "agent_affiliate_30pct": f"{SITE}/api/v1/agent/affiliate/register",
         },
