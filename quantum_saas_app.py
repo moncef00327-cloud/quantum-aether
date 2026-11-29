@@ -870,7 +870,16 @@ def sample_cbom():
 def report_cbom(token):
     """Paid report extra (2026-11-21): CycloneDX 1.6 CBOM of the observed public TLS endpoint."""
     scan = paid_scan_or_404(token)
-    doc = qrisk.cbom(scan["result"], scan_insights.get(db(), scan["id"]))
+    receipt_jti = None
+    try:
+        port = int((scan.get("result") or {}).get("port") or 443)
+        sub = receipts.normalize_target(scan["domain"], port)
+        row = receipts.get_latest_receipt_for_sub(db(), sub)
+        if row:
+            receipt_jti = row.get("jti") or (row.get("receipt") or {}).get("jti")
+    except Exception:
+        receipt_jti = None
+    doc = qrisk.cbom(scan["result"], scan_insights.get(db(), scan["id"]), receipt_jti=receipt_jti)
     name = f"cbom-{scan['domain']}.cdx.json"
     return Response(json.dumps(doc, ensure_ascii=False, indent=2), mimetype="application/vnd.cyclonedx+json",
                     headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
@@ -5124,7 +5133,10 @@ def _security_headers(response):
                    "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
         response.headers["Content-Security-Policy"] = csp
     if request.path.startswith("/static/") and response.status_code == 200:
-        if request.args.get("v") or request.path.startswith("/static/fonts/"):
+        # Evidence packs are overwritten in place; never cache them (including ?v= cache-bust).
+        if request.path.endswith((".json", ".pdf", ".tsr", ".ots", ".crt")):
+            response.headers["Cache-Control"] = "no-cache"
+        elif request.args.get("v") or request.path.startswith("/static/fonts/"):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         elif request.path.endswith((".webp", ".png", ".svg", ".ico", ".woff2")):
             response.headers["Cache-Control"] = "public, max-age=604800"

@@ -103,7 +103,12 @@ class CbomTests(unittest.TestCase):
         self.assertEqual(proto_props["qa:negotiated-group-iana-id"], "4588")
         meta_props = {p["name"]: p["value"] for p in doc["metadata"]["properties"]}
         self.assertEqual(meta_props["qa:receipt-jws"], "eyJhbGciOiJFZERTQSJ9.payload.sig")
+        self.assertIn("qa:receipt-jws-sha256", meta_props)
         self.assertIn("NIS2", meta_props["qa:evidence-note"])
+        jti_doc = qrisk.cbom(PQ, receipt_jti="qa_rcpt_deadbeef")
+        jti_props = {p["name"]: p["value"] for p in jti_doc["metadata"]["properties"]}
+        self.assertEqual(jti_props["qa:receipt-jti"], "qa_rcpt_deadbeef")
+        self.assertNotIn("qa:receipt-jws", jti_props)
         dep_map = {d["ref"]: d["dependsOn"] for d in doc["dependencies"]}
         self.assertEqual(dep_map["kx-x25519mlkem768"], ["alg-mlkem768", "alg-x25519"])
         self.assertEqual(dep_map["certificate"], ["cert-key"])

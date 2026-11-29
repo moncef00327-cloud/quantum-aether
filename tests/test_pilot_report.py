@@ -128,6 +128,7 @@ class PilotReportTests(unittest.TestCase):
         self.assertIn("CycloneDX 1.6 CBOM", html_out)
         self.assertIn("--mode audit", html_out)
         self.assertIn("Omer Alsaloum", html_out)
+        self.assertIn("beleg-jti", html_out)
         self.assertIn(logo_uri, html_out)
 
         import hashlib
@@ -140,9 +141,10 @@ class PilotReportTests(unittest.TestCase):
         ep1_props = {p["name"]: p["value"] for p in ep1["properties"]}
         self.assertNotIn("qa:receipt-jws", ep1_props)
         self.assertEqual(
-            ep1_props["qa:receipt-sha256"],
+            ep1_props["qa:receipt-jws-sha256"],
             hashlib.sha256(entries[0]["signed_receipt_jws"].encode("utf-8")).hexdigest(),
         )
+        self.assertNotIn("qa:receipt-sha256", ep1_props)
         self.assertEqual(ep1_props["qa:grade-key-exchange"], "PQ-Hybrid (A+)")
         self.assertEqual(ep1_props["qa:grade-authentication"], "Classical (EC-P256)")
         dep_map = {d["ref"]: d["dependsOn"] for d in cbom_doc["dependencies"]}
@@ -161,6 +163,96 @@ class PilotReportTests(unittest.TestCase):
         )
         self.assertTrue(audited["evidence_durable"])
         self.assertEqual(audited["policy_verdict"]["grade_breakdown"]["key_exchange"], "PQ-Hybrid (A+)")
+
+
+    def test_anchor_bundle_records_every_granted_tsa_and_survives_failures(self):
+        receipts_path = Path(self.tmp.name) / "demo-receipts.json"
+        receipts_path.write_text('{"ok": true}', encoding="utf-8")
+
+        granted = object()
+
+        class _Resp:
+            def __init__(self, body: bytes):
+                self._body = body
+            def read(self):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        def fake_urlopen(req, timeout=0):
+            url = req.full_url if hasattr(req, "full_url") else str(req)
+            if "freetsa" in url:
+                return _Resp(b"FREE-TSR")
+            if "sectigo" in url:
+                return _Resp(b"SECTIGO-TSR")
+            raise RuntimeError(f"unexpected TSA {url}")
+
+        def fake_run(cmd, **kw):
+            class P:
+                returncode = 0
+                stdout = ""
+                stderr = ""
+            if len(cmd) >= 3 and cmd[1] == "ts" and cmd[2] == "-query":
+                Path(cmd[cmd.index("-out") + 1]).write_bytes(b"TSQ")
+            return P()
+
+        def fake_check_output(cmd, **kw):
+            src = Path(cmd[cmd.index("-in") + 1])
+            body = src.read_bytes()
+            if body == b"FREE-TSR":
+                return "Status: Granted.\nTime stamp: Nov 29 06:00:00 2026 GMT\nTSA: Free TSA\n"
+            if body == b"SECTIGO-TSR":
+                return "Status: Granted.\nTime stamp: Nov 29 06:00:01 2026 GMT\nTSA: Sectigo\n"
+            raise RuntimeError("unknown tsr")
+
+        from unittest import mock
+        with mock.patch("tools.build_pilot_report.shutil.which", return_value="openssl"), \
+             mock.patch("tools.build_pilot_report.subprocess.run", side_effect=fake_run), \
+             mock.patch("tools.build_pilot_report.subprocess.check_output", side_effect=fake_check_output), \
+             mock.patch("tools.build_pilot_report.urllib.request.urlopen", side_effect=fake_urlopen), \
+             mock.patch("tools.build_pilot_report._extract_tsr_chain", return_value=None), \
+             mock.patch("tools.build_pilot_report.os.path.exists", return_value=False):
+            info = bpr.anchor_receipts_bundle(receipts_path, enable_ots=False, timeout=2)
+
+        self.assertEqual(info["rfc3161"]["status"], "granted")
+        self.assertIn("freetsa.org", info["rfc3161"]["tsa_url"])
+        self.assertEqual(info["rfc3161"]["tsr_file"], "demo-receipts.json.tsr")
+        self.assertEqual(len(info["rfc3161_additional"]), 1)
+        self.assertEqual(info["rfc3161_additional"][0]["status"], "granted")
+        self.assertIn("sectigo", info["rfc3161_additional"][0]["tsa_url"])
+        self.assertEqual(info["rfc3161_additional"][0]["tsr_file"], "demo-receipts.json.sectigo.tsr")
+        self.assertTrue((Path(self.tmp.name) / "demo-receipts.json.tsr").exists())
+        self.assertTrue((Path(self.tmp.name) / "demo-receipts.json.sectigo.tsr").exists())
+
+        html_out = bpr.render_pilot_html(
+            org="Musterkunde GmbH",
+            entries=[],
+            measured_utc="2026-11-29 06:00 UTC",
+            anchors=info,
+        )
+        self.assertIn("demo-receipts.json.tsr", html_out)
+        self.assertIn("demo-receipts.json.sectigo.tsr", html_out)
+        self.assertIn("timestamp.sectigo.com", html_out)
+
+    def test_anchor_bundle_failure_is_recorded_and_does_not_raise(self):
+        receipts_path = Path(self.tmp.name) / "demo-receipts.json"
+        receipts_path.write_text('{"ok": true}', encoding="utf-8")
+
+        def boom(*a, **k):
+            raise RuntimeError("TSA down")
+
+        from unittest import mock
+        with mock.patch("tools.build_pilot_report.shutil.which", return_value="openssl"), \
+             mock.patch("tools.build_pilot_report.subprocess.run", side_effect=boom), \
+             mock.patch("tools.build_pilot_report.os.path.exists", return_value=False):
+            info = bpr.anchor_receipts_bundle(receipts_path, enable_ots=False, timeout=2)
+        self.assertEqual(info["rfc3161"]["status"], "failed")
+        self.assertIn("TSA down", info["rfc3161"].get("error") or "")
+        self.assertEqual(info["opentimestamps"]["status"], "skipped")
+
+
 
 
 if __name__ == "__main__":

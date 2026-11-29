@@ -199,7 +199,7 @@ def _kx_components(group, raw_group, is_pq):
     return primary, parts
 
 
-def cbom(result, insights=None, now=None, *, receipt_jws=None, evidence_note=None):
+def cbom(result, insights=None, now=None, *, receipt_jws=None, receipt_jti=None, evidence_note=None):
     """CycloneDX 1.6 CBOM for the observed public TLS endpoint. Only observed facts; no inferred assets."""
     now = now or dt.datetime.now(dt.timezone.utc)
     kx, cert = result.get("key_exchange") or {}, result.get("certificate") or {}
@@ -260,9 +260,13 @@ def cbom(result, insights=None, now=None, *, receipt_jws=None, evidence_note=Non
              {"name": "quantum-aether:observed-address", "value": result.get("ip") or ""},
              {"name": "quantum-aether:limitation", "value": scan_experience.LIMITATION},
              {"name": "qa:evidence-note", "value": evidence_note or EVIDENCE_NOTE}]
+    if receipt_jti:
+        props.append({"name": "qa:receipt-jti", "value": str(receipt_jti)})
     if receipt_jws:
+        # Keep an explicit inlined JWS only when the caller passes one (legacy/test).
+        # The SHA-256 is of the JWS compact serialization, not of the receipts bundle.
         props.append({"name": "qa:receipt-jws", "value": receipt_jws})
-        props.append({"name": "qa:receipt-sha256", "value": hashlib.sha256(receipt_jws.encode("utf-8")).hexdigest()})
+        props.append({"name": "qa:receipt-jws-sha256", "value": hashlib.sha256(receipt_jws.encode("utf-8")).hexdigest()})
     for h in (insights or {}).get("classical") or []:
         props.append({"name": "quantum-aether:classical-subdomain", "value": h})
     deps = [{"ref": "service", "dependsOn": [c["bom-ref"] for c in comps]}]
@@ -324,9 +328,10 @@ def pilot_cbom(org, entries, *, partner_name=None, now=None, evidence_note=None)
         if gb.get("authentication"):
             ep_props.append({"name": "qa:grade-authentication", "value": str(gb["authentication"])})
         if item.get("signed_receipt_jws"):
-            # Reference the receipt by JTI + SHA-256 rather than inlining the full JWS (keeps 50-host CBOMs compact).
+            # Reference the receipt by JTI + JWS SHA-256 rather than inlining the full JWS.
+            # The hash is of the compact JWS, not of the receipts-bundle file.
             jws_sha = hashlib.sha256(str(item["signed_receipt_jws"]).encode("utf-8")).hexdigest()
-            ep_props.append({"name": "qa:receipt-sha256", "value": jws_sha})
+            ep_props.append({"name": "qa:receipt-jws-sha256", "value": jws_sha})
         if item.get("network") and item["network"] != "-":
             ep_props.append({"name": "qa:network", "value": str(item["network"])})
         if item.get("error"):

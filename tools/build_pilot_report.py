@@ -27,6 +27,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -44,7 +46,7 @@ ENV_FILE = "/etc/quantum_saas.env"
 ASN_DB = os.environ.get("QS_ASN_DB", "/var/lib/quantum_saas/ip2asn-v4.tsv.gz")
 CHROMIUM = os.environ.get("CHROME_BIN", os.path.expanduser("~/.cache/ms-playwright/chromium-1140/chrome-linux/chrome"))
 OTS_BIN = os.environ.get("QS_OTS_BIN", "/opt/ots-venv/bin/ots")
-TSA_URLS = ("https://freetsa.org/tsr", "http://timestamp.digicert.com")
+TSA_URLS = ("https://freetsa.org/tsr", "https://timestamp.sectigo.com")
 DEFAULT_MAX_HOSTS = 50
 PILOT_PRICE_EUR = 290
 LEGAL_ENTITY_SHORT = f"Quantum Aether · {legal.OWNER}, 5280 Braunau am Inn (AT)"
@@ -129,6 +131,62 @@ def auth_badge_for_receipt(rcpt: dict) -> tuple[str, str]:
     return (f"Auth: Klassisch ({kt})", "auth-classical")
 
 
+def _tsa_slug(url: str) -> str:
+    """Stable filename token from a TSA URL (`https://timestamp.sectigo.com` → `sectigo`)."""
+    host = (urllib.parse.urlparse(url).hostname or "tsa").lower()
+    parts = [p for p in host.split(".") if p]
+    if len(parts) >= 2:
+        return parts[-2]
+    return parts[0] if parts else "tsa"
+
+
+def _extract_tsr_chain(openssl: str, tsr_path: Path, dest: Path, timeout: int) -> Path | None:
+    """Best-effort: write certificates embedded in a `-cert` RFC 3161 reply. Never raises."""
+    try:
+        with tempfile.TemporaryDirectory(prefix="qa-tsa-chain-") as td:
+            token = Path(td) / "token.der"
+            subprocess.run(
+                [openssl, "ts", "-reply", "-in", str(tsr_path), "-token_out", "-out", str(token)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=timeout,
+            )
+            pem = subprocess.check_output(
+                [openssl, "pkcs7", "-inform", "DER", "-in", str(token), "-print_certs"],
+                timeout=timeout,
+                stderr=subprocess.DEVNULL,
+            )
+            text = pem.decode("ascii", "replace")
+            if "BEGIN CERTIFICATE" not in text:
+                return None
+            dest.write_text(text, encoding="ascii")
+            return dest
+    except Exception:
+        return None
+
+
+def _rfc3161_entry(url: str, tsr_dest: Path, txt: str, receipts_name: str, chain_path: Path | None) -> dict:
+    ts_m = re.search(r"Time stamp:\s*(.+)", txt)
+    tsa_m = re.search(r"TSA:\s*(.+)", txt)
+    entry = {
+        "status": "granted",
+        "tsa_url": url,
+        "tsr_file": tsr_dest.name,
+        "timestamp": ts_m.group(1).strip() if ts_m else "",
+        "tsa_name": (tsa_m.group(1).strip()[:160] if tsa_m else ""),
+        "cost": "free public RFC 3161 endpoint; no account or payment used",
+        "verify_hint": (
+            f"openssl ts -verify -data {receipts_name} -in {tsr_dest.name} "
+            f"-CAfile <tsa-root.pem>"
+            + (f" -untrusted {chain_path.name}" if chain_path else "")
+        ),
+    }
+    if chain_path is not None:
+        entry["chain_file"] = chain_path.name
+    return entry
+
+
 def anchor_receipts_bundle(
     receipts_path: str | Path,
     *,
@@ -140,8 +198,13 @@ def anchor_receipts_bundle(
 ) -> dict:
     """Create independent third-party cryptographic witnesses for `<receipts_path>`:
 
-    1. RFC 3161 trusted timestamp token (`<receipts_path>.tsr`) from an external TSA.
+    1. RFC 3161 trusted timestamp tokens from every *free public* TSA that grants
+       a reply. The first success is `<receipts_path>.tsr`; further successes use
+       `<receipts_path>.<tsa-slug>.tsr` and are listed under `rfc3161_additional`.
     2. OpenTimestamps Bitcoin Merkle anchor (`<receipts_path>.ots`).
+
+    A TSA or OTS failure is recorded as `failed` / `skipped` and never raises,
+    so a customer report is still delivered if a timestamp service is down.
     """
     rp = Path(receipts_path)
     raw = rp.read_bytes()
@@ -151,6 +214,7 @@ def anchor_receipts_bundle(
         "artifact": rp.name,
         "sha256": sha256_hex,
         "rfc3161": {"status": "skipped"},
+        "rfc3161_additional": [],
         "opentimestamps": {"status": "skipped"},
     }
 
@@ -158,7 +222,6 @@ def anchor_receipts_bundle(
     if enable_rfc3161 and openssl:
         with tempfile.TemporaryDirectory(prefix="qa-tsa-") as td:
             tsq = Path(td) / "req.tsq"
-            tsr_tmp = Path(td) / "resp.tsr"
             try:
                 subprocess.run(
                     [openssl, "ts", "-query", "-data", str(rp), "-sha256", "-cert", "-out", str(tsq)],
@@ -169,7 +232,9 @@ def anchor_receipts_bundle(
                 )
                 req_bytes = tsq.read_bytes()
                 last_err = None
+                granted: list[dict] = []
                 for url in tsa_urls:
+                    tsr_tmp = Path(td) / f"resp-{_tsa_slug(url)}.tsr"
                     try:
                         req = urllib.request.Request(
                             url,
@@ -187,27 +252,25 @@ def anchor_receipts_bundle(
                             timeout=timeout,
                         )
                         if "Status: Granted" not in txt:
-                            last_err = "TSA status not granted"
+                            last_err = f"{url}: TSA status not granted"
                             continue
-                        ts_m = re.search(r"Time stamp:\s*(.+)", txt)
-                        tsa_m = re.search(r"TSA:\s*(.+)", txt)
-                        tsr_dest = Path(str(rp) + ".tsr")
+                        slug = _tsa_slug(url)
+                        tsr_dest = Path(str(rp) + ".tsr") if not granted else Path(str(rp) + f".{slug}.tsr")
                         tsr_dest.write_bytes(tsr_bytes)
-                        info["rfc3161"] = {
-                            "status": "granted",
-                            "tsa_url": url,
-                            "tsr_file": tsr_dest.name,
-                            "timestamp": ts_m.group(1).strip() if ts_m else "",
-                            "tsa_name": (tsa_m.group(1).strip()[:160] if tsa_m else ""),
-                            "verify_hint": f"openssl ts -reply -in {tsr_dest.name} -text && openssl ts -verify -data {rp.name} -in {tsr_dest.name} -CAfile <tsa-ca.pem>",
-                        }
-                        break
+                        chain_dest = Path(str(rp) + f".{slug}-chain.crt")
+                        chain_path = _extract_tsr_chain(openssl, tsr_dest, chain_dest, timeout)
+                        granted.append(_rfc3161_entry(url, tsr_dest, txt, rp.name, chain_path))
                     except Exception as exc:
-                        last_err = str(exc)[:160]
-                if info["rfc3161"]["status"] != "granted":
+                        last_err = f"{url}: {exc}"[:200]
+                if granted:
+                    info["rfc3161"] = granted[0]
+                    info["rfc3161_additional"] = granted[1:]
+                else:
                     info["rfc3161"] = {"status": "failed", "error": last_err or "unavailable"}
             except Exception as exc:
                 info["rfc3161"] = {"status": "failed", "error": str(exc)[:160]}
+    elif enable_rfc3161 and not openssl:
+        info["rfc3161"] = {"status": "failed", "error": "openssl not found"}
 
     if enable_ots and ots_bin and os.path.exists(ots_bin):
         ots_dest = Path(str(rp) + ".ots")
@@ -394,6 +457,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7
 .ep-code { font-size: 7.2pt; overflow-wrap: anywhere; word-break: break-all; }
 .kx-cell { overflow-wrap: anywhere; word-break: break-word; }
 .jti { font-size: 6.5pt; overflow-wrap: anywhere; word-break: break-all; }
+.beleg-jti { font-size: 6.2pt; white-space: nowrap; word-break: normal; overflow-wrap: normal; }
 .docs-box { page-break-inside: avoid; break-inside: avoid; }
 .entity-box { margin-top: 8pt; padding-top: 6pt; border-top: 1px solid #e2e8f0; font-size: 7.2pt; color: #475569; page-break-inside: avoid; break-inside: avoid; }
 a { color: #0f766e; text-decoration: none; }
@@ -457,7 +521,7 @@ def render_pilot_html(
             f"<td>{cert_cell}</td>"
             f"<td>{e(action)}"
             + (f" · <a href='{e(guide_url)}'>Anleitung</a>" if color != "green" else "")
-            + f"<br><span class='small'>Beleg: <code class='jti'>{e(jti)}</code></span></td>"
+            + f"<br><span class='small'>Beleg: <code class='beleg-jti'>{e(jti)}</code></span></td>"
             "</tr>"
         )
 
@@ -473,6 +537,12 @@ def render_pilot_html(
                 f"RFC-3161-Zeitstempel (unabhängige TSA): <code>{e(tsa.get('tsr_file') or '')}</code> "
                 f"({e(tsa.get('timestamp') or '')} · {e(tsa.get('tsa_url') or '')})"
             )
+        for extra in anchors.get("rfc3161_additional") or []:
+            if extra.get("status") == "granted":
+                anchor_lines.append(
+                    f"RFC-3161-Zeitstempel (weitere freie TSA): <code>{e(extra.get('tsr_file') or '')}</code> "
+                    f"({e(extra.get('timestamp') or '')} · {e(extra.get('tsa_url') or '')})"
+                )
         ots = anchors.get("opentimestamps") or {}
         if ots.get("status") == "stamped":
             anchor_lines.append(
@@ -548,7 +618,7 @@ def render_pilot_html(
   Für jeden Endpunkt liegt im Paket (<code>*-receipts.json</code>) ein mit Ed25519 signierter Prüfbeleg
   (Compact JWS, <code>typ: qa-tls-receipt+jwt</code>) sowie ein kompaktes <b>CycloneDX 1.6 CBOM</b>
   (<code>*-cbom.json</code>, inkl. ML-KEM-768 / X25519 OIDs, IANA <code>0x11EC</code> und Verknüpfung per
-  <code>qa:receipt-jti</code> / <code>qa:receipt-sha256</code>) vor.
+  <code>qa:receipt-jti</code> / <code>qa:receipt-jws-sha256</code>) vor.
   <b>Dauerhafte Audit-Prüfbarkeit vs. 24h-Aktualität:</b> Das Feld <code>fresh_until</code>/<code>exp</code> (24h)
   gilt ausschließlich für Live-CI-Gates; die signierte Beobachtung bleibt für Quartals- und Jahresprüfungen dauerhaft
   offline prüfbar gegen die veröffentlichte Schlüsselhistorie unter
