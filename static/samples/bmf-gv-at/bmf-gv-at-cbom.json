@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:798c08a2-245d-491a-866e-a66f9cc8c3d6",
+  "serialNumber": "urn:uuid:9e5c58a6-883f-4382-a862-a6088244491c",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-29T04:15:41Z",
+    "timestamp": "2026-11-29T04:36:27Z",
     "tools": {
       "components": [
         {
@@ -52,11 +52,19 @@
         },
         {
           "name": "qa:receipt-jti",
-          "value": "qa_rcpt_19b7fd564c2011e1e69d161241f12060"
+          "value": "qa_rcpt_89f4a1601adaf20dad43446c1fa877ee"
         },
         {
-          "name": "qa:receipt-jws",
-          "value": "eyJhbGciOiJFZERTQSIsImtpZCI6InFhLWVkMjU1MTktMjAyNi0xMSIsInR5cCI6InFhLXRscy1yZWNlaXB0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2F0aGVyLXF1YW50dW0uY29tIiwic3ViIjoiYm1mLmd2LmF0OjQ0MyIsImlhdCI6MTc5NTkyNTc0MSwibmJmIjoxNzk1OTI1NzQxLCJleHAiOjE3OTYwMTIxNDEsImp0aSI6InFhX3JjcHRfMTliN2ZkNTY0YzIwMTFlMWU2OWQxNjEyNDFmMTIwNjAiLCJyY3B0X3ZlciI6IjEuMCIsInRhcmdldCI6eyJob3N0IjoiYm1mLmd2LmF0IiwicG9ydCI6NDQzLCJzbmkiOiJibWYuZ3YuYXQiLCJyZXNvbHZlZF9pcCI6Ijk1LjEzMS4xOTkuMzgifSwic2NhbiI6eyJzY2FuX2lkIjoic2NuX2ZiZDZhODRkNTAxYTI4MjEiLCJvYnNlcnZlZF9hdCI6IjIwMjYtMTEtMjlUMDQ6MTU6NDFaIiwic2Nhbm5lcl92ZXJzaW9uIjoicWEtc2Nhbm5lci8yLjAuMCIsInZhbnRhZ2UiOiJldS1jZW50cmFsIiwiY2xpZW50X29mZmVyZWRfZ3JvdXBzIjpbIlgyNTUxOU1MS0VNNzY4IiwiWDI1NTE5Iiwic2VjcDI1NnIxIiwic2VjcDM4NHIxIiwiU2VjUDI1NnIxTUxLRU03NjgiLCJTZWNQMzg0cjFNTEtFTTEwMjQiLCJNTEtFTTc2OCIsIk1MS0VNMTAyNCJdfSwidGxzX2F1ZGl0Ijp7InRsc192ZXJzaW9uIjoiVExTdjEuMyIsIm5lZ290aWF0ZWRfZ3JvdXAiOiJYMjU1MTlNTEtFTTc2OCIsImNpcGhlcl9zdWl0ZSI6IlRMU19BRVNfMjU2X0dDTV9TSEEzODQiLCJoeWJyaWRfcHFfa2V5X2V4Y2hhbmdlIjp0cnVlLCJwcV9hdXRoZW50aWNhdGlvbiI6ZmFsc2UsImxlZ2FjeV90bHNfZW5hYmxlZCI6ZmFsc2UsImNlcnQiOnsiY2hhaW5fdmFsaWQiOnRydWUsImhvc3RuYW1lX21hdGNoIjp0cnVlLCJrZXlfdHlwZSI6IlJTQS00MDk2Iiwic2lnX2FsZyI6InNoYTI1NldpdGhSU0FFbmNyeXB0aW9uIiwibm90X2FmdGVyIjoiMjAyNy0wMy0wNVQxNDoxODozMloiLCJsZWFmX3NoYTI1NiI6ImRkOGM2N2ViMGVmMWI1ZDhhODljOWE5OWMxMjc3MmM4OTM5NTc1OGE5ZDQ1ZWM4NTc2YjE4N2RlNzM4ZjYyZDciLCJzcGtpX3NoYTI1NiI6IjhiMWU4ZmNmODlmYTU3MzVkZmI0ZGE5MWMwMzJhMzIxOTczYmJmMTA5N2ExMTdhZTk5YWNhYjQ2N2YxYjAyZWEifX0sInBvbGljeV92ZXJkaWN0Ijp7InBvbGljeV9pZCI6InFhLXBxYy10cmFuc3BvcnQiLCJwb2xpY3lfdmVyc2lvbiI6IjEuMCIsInBvbGljeV91cmkiOiJodHRwczovL2F0aGVyLXF1YW50dW0uY29tL3BvbGljaWVzL3FhLXBxYy10cmFuc3BvcnQvMS4wIiwicmVzdWx0IjoicGFzcyIsImdyYWRlIjoiQSsiLCJmYWlsX3JlYXNvbnMiOltdLCJ3YXJuaW5ncyI6WyJDTEFTU0lDQUxfQ0VSVF9TSUdOQVRVUkUiXX19.LGC3PBSmsW6x5_BvmYlZSKlMgH51eI0HcGS0ABJTYBypQKUp4Wb7kapg4adVbURVNFTssATvIdu-TUj1VoWKAA"
+          "name": "qa:grade-key-exchange",
+          "value": "PQ-Hybrid (A+)"
+        },
+        {
+          "name": "qa:grade-authentication",
+          "value": "Classical (RSA-4096)"
+        },
+        {
+          "name": "qa:receipt-sha256",
+          "value": "90f5a1a977a3cf369b126acf81c5684f2638caf6ad93cf8d519f6df1f25cd0a2"
         },
         {
           "name": "qa:network",
@@ -212,6 +220,12 @@
       "dependsOn": [
         "alg-mlkem768",
         "alg-x25519"
+      ]
+    },
+    {
+      "ref": "certificate-1",
+      "dependsOn": [
+        "sig-rsa-4096"
       ]
     },
     {

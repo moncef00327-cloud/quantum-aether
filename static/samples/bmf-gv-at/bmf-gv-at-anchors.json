@@ -1,0 +1,19 @@
+{
+  "schema": "quantum-aether-anchors/1.0",
+  "artifact": "bmf-gv-at-receipts.json",
+  "sha256": "1f5a7a9ff47f8634c5be37fef00fe6dc806db1ed14ac28c01976a0b61d0b389e",
+  "rfc3161": {
+    "status": "granted",
+    "tsa_url": "https://freetsa.org/tsr",
+    "tsr_file": "bmf-gv-at-receipts.json.tsr",
+    "timestamp": "Nov 29 04:36:25 2026 GMT",
+    "tsa_name": "DirName:/O=Free TSA/OU=TSA/description=This certificate digitally signs documents and time stamp requests made using the freetsa.org online services/CN=www.free",
+    "verify_hint": "openssl ts -reply -in bmf-gv-at-receipts.json.tsr -text"
+  },
+  "opentimestamps": {
+    "status": "stamped",
+    "ots_file": "bmf-gv-at-receipts.json.ots",
+    "ledger": "Bitcoin (OpenTimestamps calendar Merkle proof; upgrades once mined)",
+    "verify_hint": "ots verify bmf-gv-at-receipts.json.ots  (with bmf-gv-at-receipts.json in same dir)"
+  }
+}

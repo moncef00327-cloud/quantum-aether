@@ -252,7 +252,7 @@ def parse_host_port_input(host: str, port: int | None = None) -> tuple[str, int,
 
 # ---------------------------------------------------------------- Key management & JWKS (Sections 4, 5, 9, 10)
 
-def _public_jwk(priv_or_pub, kid: str) -> dict:
+def _public_jwk(priv_or_pub, kid: str, *, status: str = "active") -> dict:
     pub = priv_or_pub.public_key() if isinstance(priv_or_pub, Ed25519PrivateKey) else priv_or_pub
     raw = pub.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     x = _b64u_encode(raw)
@@ -263,6 +263,7 @@ def _public_jwk(priv_or_pub, kid: str) -> dict:
         "use": "sig",
         "alg": "EdDSA",
         "x": x,
+        "qa_status": status,
     }
 
 
@@ -387,7 +388,7 @@ def load_signing_bundle(*, key_path=None, kid: str | None = None, data_dir=None,
     pub_raw = priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     x_b64u = _b64u_encode(pub_raw)
     active_kid = chosen_kid or _default_kid_for(resolved_path, x_b64u)
-    active_jwk = _public_jwk(priv, active_kid)
+    active_jwk = _public_jwk(priv, active_kid, status="active")
 
     jwks_list = [active_jwk]
     seen_kids = {active_kid}
@@ -395,7 +396,7 @@ def load_signing_bundle(*, key_path=None, kid: str | None = None, data_dir=None,
         if not extra_kid or extra_kid in seen_kids or not extra_path.exists():
             continue
         pub_key = _load_public_or_private_key(extra_path)
-        jwks_list.append(_public_jwk(pub_key, extra_kid))
+        jwks_list.append(_public_jwk(pub_key, extra_kid, status="retired"))
         seen_kids.add(extra_kid)
 
     bundle = (priv, active_kid, active_jwk, jwks_list)
@@ -421,6 +422,10 @@ def discovery_configuration(issuer: str = ISSUER) -> dict:
         "receipt_typ": RECEIPT_TYP,
         "receipt_versions": [RECEIPT_VERSION],
         "max_receipt_lifetime_s": RECEIPT_LIFETIME_S,
+        "freshness_window_s": RECEIPT_LIFETIME_S,
+        "durable_audit_verification": True,
+        "key_history_published": True,
+        "third_party_anchoring": ["rfc3161", "opentimestamps"],
         "policies": [
             {
                 "id": POLICY_ID,
@@ -450,6 +455,10 @@ def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) 
             "policy_uri": policy_uri,
             "result": "fail",
             "grade": "F",
+            "grade_breakdown": {
+                "key_exchange": "Failed (F)",
+                "authentication": "None (Handshake failed)",
+            },
             "fail_reasons": ["HANDSHAKE_FAILED"],
             "warnings": [],
         }
@@ -505,12 +514,31 @@ def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) 
     else:
         grade, result = "C", "fail"
 
+    cert_key_type = cert_dict.get("key_type") or "unknown"
+    if not cert_ok:
+        auth_grade = f"Invalid ({cert_key_type})"
+    elif pq_auth:
+        auth_grade = f"PQ ({cert_key_type})"
+    else:
+        auth_grade = f"Classical ({cert_key_type})"
+
+    if grade in ("A+", "A"):
+        kx_grade = f"PQ-Hybrid ({grade})"
+    elif grade in ("B", "C"):
+        kx_grade = f"Classical ({grade})"
+    else:
+        kx_grade = f"Failed ({grade})"
+
     return {
         "policy_id": POLICY_ID,
         "policy_version": POLICY_VERSION,
         "policy_uri": policy_uri,
         "result": result,
         "grade": grade,
+        "grade_breakdown": {
+            "key_exchange": kx_grade,
+            "authentication": auth_grade,
+        },
         "fail_reasons": fail_reasons,
         "warnings": warnings,
     }
@@ -718,10 +746,12 @@ def sign_receipt(
         "iat": ts,
         "nbf": ts,
         "exp": ts + RECEIPT_LIFETIME_S,
+        "fresh_until": ts + RECEIPT_LIFETIME_S,
+        "evidence_durable": True,
         "jti": "qa_rcpt_" + secrets.token_hex(16),
     }
     for k, v in claims.items():
-        if k not in ("iss", "iat", "nbf", "exp", "jti"):
+        if k not in ("iss", "iat", "nbf", "exp", "fresh_until", "evidence_durable", "jti"):
             signed_claims[k] = v
 
     header = {"alg": "EdDSA", "kid": active_kid, "typ": RECEIPT_TYP}
@@ -767,8 +797,14 @@ def verify_receipt(
     leeway: int = DEFAULT_LEEWAY_S,
     now: int | None = None,
     require_pass: bool = True,
+    mode: str = "live",
 ) -> dict:
-    """Verify a v1 signed TLS receipt following Section 8 steps 1–7 & 9."""
+    """Verify a v1 signed TLS receipt following Section 8 steps 1–7 & 9.
+
+    `mode="live"` enforces the 24h `exp` freshness window (for CI/agent gating).
+    `mode="audit"` verifies durable historical authenticity (signature, issuer, target, nbf, policy)
+    even after the 24h live-gating window has elapsed (for quarterly/annual audit archives).
+    """
     if not isinstance(token, str) or token.count(".") != 2:
         raise ValueError("malformed JWS")
     h_b64, p_b64, s_b64 = token.split(".")
@@ -824,7 +860,7 @@ def verify_receipt(
         raise ValueError("invalid temporal claim") from exc
     if ts + leeway < nbf:
         raise ValueError("receipt not yet valid (nbf)")
-    if ts - leeway >= exp:
+    if mode != "audit" and ts - leeway >= exp:
         raise ValueError("receipt expired (exp)")
 
     # Step 6: match normalized sub

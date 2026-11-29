@@ -3,6 +3,7 @@
 # تُبنى فقط على ما قاسه الفحص فعلاً (لا تخمين عن البرمجيات أو البيانات). ملاحظة خارجية وليست شهادة امتثال.
 # أعلى = تعرّض أكبر. نتيجة «غير محدد» لا تُعطى درجة (None) حتى لا نخترع رقماً.
 import datetime as dt
+import hashlib
 import uuid
 
 import scan_experience
@@ -261,11 +262,14 @@ def cbom(result, insights=None, now=None, *, receipt_jws=None, evidence_note=Non
              {"name": "qa:evidence-note", "value": evidence_note or EVIDENCE_NOTE}]
     if receipt_jws:
         props.append({"name": "qa:receipt-jws", "value": receipt_jws})
+        props.append({"name": "qa:receipt-sha256", "value": hashlib.sha256(receipt_jws.encode("utf-8")).hexdigest()})
     for h in (insights or {}).get("classical") or []:
         props.append({"name": "quantum-aether:classical-subdomain", "value": h})
     deps = [{"ref": "service", "dependsOn": [c["bom-ref"] for c in comps]}]
     if tls and proto_deps:
         deps.append({"ref": "protocol-tls", "dependsOn": proto_deps})
+    if cert.get("key_algorithm"):
+        deps.append({"ref": "certificate", "dependsOn": ["cert-key"]})
     deps.extend(hybrid_deps)
     return {
         "bomFormat": "CycloneDX", "specVersion": "1.6", "serialNumber": f"urn:uuid:{uuid.uuid4()}", "version": 1,
@@ -314,8 +318,15 @@ def pilot_cbom(org, entries, *, partner_name=None, now=None, evidence_note=None)
             {"name": "qa:policy-result", "value": str(verdict.get("result") or "")},
             {"name": "qa:receipt-jti", "value": str(rcpt.get("jti") or "")},
         ]
+        gb = verdict.get("grade_breakdown") or {}
+        if gb.get("key_exchange"):
+            ep_props.append({"name": "qa:grade-key-exchange", "value": str(gb["key_exchange"])})
+        if gb.get("authentication"):
+            ep_props.append({"name": "qa:grade-authentication", "value": str(gb["authentication"])})
         if item.get("signed_receipt_jws"):
-            ep_props.append({"name": "qa:receipt-jws", "value": item["signed_receipt_jws"]})
+            # Reference the receipt by JTI + SHA-256 rather than inlining the full JWS (keeps 50-host CBOMs compact).
+            jws_sha = hashlib.sha256(str(item["signed_receipt_jws"]).encode("utf-8")).hexdigest()
+            ep_props.append({"name": "qa:receipt-sha256", "value": jws_sha})
         if item.get("network") and item["network"] != "-":
             ep_props.append({"name": "qa:network", "value": str(item["network"])})
         if item.get("error"):
@@ -400,6 +411,7 @@ def pilot_cbom(org, entries, *, partner_name=None, now=None, evidence_note=None)
                     "name": cert_props["subjectName"],
                     "cryptoProperties": {"assetType": "certificate", "certificateProperties": cert_props},
                 })
+                deps.append({"ref": cert_ref, "dependsOn": [key_ref]})
                 proto_deps.append(cert_ref)
             if proto_deps:
                 deps.append({"ref": proto_ref, "dependsOn": proto_deps})

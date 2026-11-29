@@ -151,6 +151,8 @@ def verify_receipt(
     leeway: int = LEEWAY_S,
     now: int | None = None,
     check_live_spki: bool = False,
+    mode: str = "live",
+    require_pass: bool = True,
 ) -> dict:
     # Step 1: split JWS and parse unverified header
     if not isinstance(token, str) or token.count(".") != 2:
@@ -206,7 +208,7 @@ def verify_receipt(
     ts = int(time.time()) if now is None else int(now)
     if ts + leeway < int(claims["nbf"]):
         raise ValueError("receipt not yet valid (nbf)")
-    if ts - leeway >= int(claims["exp"]):
+    if mode != "audit" and ts - leeway >= int(claims["exp"]):
         raise ValueError("receipt expired (exp)")
 
     # Step 6: match sub
@@ -219,7 +221,7 @@ def verify_receipt(
         raise ValueError("missing policy_verdict")
     if (v.get("policy_id"), v.get("policy_version")) not in set(accepted_policies):
         raise ValueError(f"policy not accepted: {v.get('policy_id')} {v.get('policy_version')}")
-    if v.get("result") != "pass":
+    if require_pass and v.get("result") != "pass":
         raise ValueError(f"policy failed: {v.get('fail_reasons') or []}")
 
     # Step 8 (optional): live SPKI comparison
@@ -334,6 +336,10 @@ def main(argv=None) -> int:
     parser.add_argument("--jwks-uri", default=None, help="Pinned JWKS URI (default: <issuer>/.well-known/jwks.json)")
     parser.add_argument("--jwks-file", default=None, help="Local JWKS JSON file for offline verification")
     parser.add_argument("--check-live-spki", action="store_true", help="Compare spki_sha256 with live TLS handshake")
+    parser.add_argument("--mode", choices=("live", "audit"), default="live",
+                        help="'live' enforces 24h freshness (CI gating); 'audit' verifies historical evidence indefinitely")
+    parser.add_argument("--allow-fail", action="store_true",
+                        help="Verify signature authenticity even when policy_verdict.result is 'fail' (e.g. classical TLS archive)")
     parser.add_argument("--json", action="store_true", help="Print verified claims JSON on success")
     parser.add_argument("--verify-webhook", action="store_true", help="Verify a Standard Webhooks v2a Ed25519 webhook")
     parser.add_argument("--endpoint-id", help="Webhook endpoint_id (X-QA-Endpoint-Id)")
@@ -385,6 +391,8 @@ def main(argv=None) -> int:
             jwks_cache=cache,
             issuer=args.issuer,
             check_live_spki=args.check_live_spki,
+            mode=args.mode,
+            require_pass=not args.allow_fail,
         )
     except Exception as exc:
         print(f"VERIFY FAILED: {exc}", file=sys.stderr)
@@ -395,9 +403,20 @@ def main(argv=None) -> int:
     else:
         v = claims["policy_verdict"]
         t = claims["tls_audit"]
+        gb = v.get("grade_breakdown") or {}
+        verdict_lbl = "PASS" if v.get("result") == "pass" else "FAIL"
+        obs = (claims.get("scan") or {}).get("observed_at") or ""
+        fresh_until = int(claims.get("fresh_until") or claims.get("exp") or 0)
+        freshness = "fresh" if int(time.time()) < fresh_until else "historical"
+        split = (
+            f" KX={gb['key_exchange']} Auth={gb['authentication']}"
+            if gb.get("key_exchange") and gb.get("authentication")
+            else ""
+        )
+        mode_note = f" mode={args.mode}({freshness}) observed={obs}" if args.mode == "audit" else ""
         print(
-            f"OK: {claims['sub']} PASS ({v['grade']}) under {v['policy_id']} {v['policy_version']} "
-            f"[{t['tls_version']}, {t['negotiated_group']}] jti={claims['jti']}"
+            f"OK: {claims['sub']} {verdict_lbl} ({v['grade']}) under {v['policy_id']} {v['policy_version']} "
+            f"[{t['tls_version']}, {t['negotiated_group']}]{split}{mode_note} jti={claims['jti']}"
         )
     return 0
 

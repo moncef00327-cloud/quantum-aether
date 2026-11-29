@@ -119,14 +119,18 @@ class PilotReportTests(unittest.TestCase):
         )
         self.assertIn("Post-Quanten-TLS-Prüfbericht", html_out)
         self.assertIn("Alpen IT GmbH", html_out)
-        self.assertIn("Grün (A+)", html_out)
-        self.assertIn("Gelb (B)", html_out)
-        self.assertIn("Rot (F)", html_out)
+        self.assertIn("KX: Grün (A+)", html_out)
+        self.assertIn("Auth: Klassisch (EC-P256)", html_out)
+        self.assertIn("KX: Gelb (B)", html_out)
+        self.assertIn("KX: Rot (F)", html_out)
         self.assertIn("keine vollständige", html_out)
         self.assertIn("jwks.json", html_out)
         self.assertIn("CycloneDX 1.6 CBOM", html_out)
+        self.assertIn("--mode audit", html_out)
+        self.assertIn("Omer Alsaloum", html_out)
         self.assertIn(logo_uri, html_out)
 
+        import hashlib
         import qrisk
         cbom_doc = qrisk.pilot_cbom("Musterkunde GmbH", entries, partner_name="Alpen IT GmbH")
         self.assertEqual((cbom_doc["bomFormat"], cbom_doc["specVersion"]), ("CycloneDX", "1.6"))
@@ -134,10 +138,29 @@ class PilotReportTests(unittest.TestCase):
         self.assertTrue({"endpoint-1", "endpoint-2", "endpoint-3", "alg-mlkem768", "alg-x25519"} <= refs)
         ep1 = next(c for c in cbom_doc["components"] if c["bom-ref"] == "endpoint-1")
         ep1_props = {p["name"]: p["value"] for p in ep1["properties"]}
-        self.assertEqual(ep1_props["qa:receipt-jws"], entries[0]["signed_receipt_jws"])
+        self.assertNotIn("qa:receipt-jws", ep1_props)
+        self.assertEqual(
+            ep1_props["qa:receipt-sha256"],
+            hashlib.sha256(entries[0]["signed_receipt_jws"].encode("utf-8")).hexdigest(),
+        )
+        self.assertEqual(ep1_props["qa:grade-key-exchange"], "PQ-Hybrid (A+)")
+        self.assertEqual(ep1_props["qa:grade-authentication"], "Classical (EC-P256)")
+        dep_map = {d["ref"]: d["dependsOn"] for d in cbom_doc["dependencies"]}
+        self.assertIn("certificate-1", dep_map)
+        self.assertTrue(any(r.startswith("sig-") for r in dep_map["certificate-1"]))
         ep3 = next(c for c in cbom_doc["components"] if c["bom-ref"] == "endpoint-3")
         ep3_props = {p["name"]: p["value"] for p in ep3["properties"]}
         self.assertIn("handshake failed", ep3_props["qa:scan-error"])
+
+        # Verify durable audit mode succeeds 180 days after 24h freshness expiry
+        future_ts = int(entries[0]["receipt"]["exp"]) + 180 * 86400
+        with self.assertRaises(ValueError):
+            receipts.verify_receipt(entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks, now=future_ts)
+        audited = receipts.verify_receipt(
+            entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks, now=future_ts, mode="audit"
+        )
+        self.assertTrue(audited["evidence_durable"])
+        self.assertEqual(audited["policy_verdict"]["grade_breakdown"]["key_exchange"], "PQ-Hybrid (A+)")
 
 
 if __name__ == "__main__":

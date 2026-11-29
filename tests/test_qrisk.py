@@ -106,6 +106,7 @@ class CbomTests(unittest.TestCase):
         self.assertIn("NIS2", meta_props["qa:evidence-note"])
         dep_map = {d["ref"]: d["dependsOn"] for d in doc["dependencies"]}
         self.assertEqual(dep_map["kx-x25519mlkem768"], ["alg-mlkem768", "alg-x25519"])
+        self.assertEqual(dep_map["certificate"], ["cert-key"])
 
 
 class PageTests(AppTestCase):

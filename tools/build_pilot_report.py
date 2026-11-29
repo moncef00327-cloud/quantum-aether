@@ -16,20 +16,25 @@ import argparse
 import base64
 import concurrent.futures
 import datetime as dt
+import hashlib
 import html
 import json
 import mimetypes
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import asn  # noqa: E402
 import discovery  # noqa: E402
 import guides  # noqa: E402
+import legal  # noqa: E402
 import qrisk  # noqa: E402
 import quantum_vuln_scanner as qs  # noqa: E402
 import receipts  # noqa: E402
@@ -38,8 +43,12 @@ BASE_URL = "https://ather-quantum.com"
 ENV_FILE = "/etc/quantum_saas.env"
 ASN_DB = os.environ.get("QS_ASN_DB", "/var/lib/quantum_saas/ip2asn-v4.tsv.gz")
 CHROMIUM = os.environ.get("CHROME_BIN", os.path.expanduser("~/.cache/ms-playwright/chromium-1140/chrome-linux/chrome"))
+OTS_BIN = os.environ.get("QS_OTS_BIN", "/opt/ots-venv/bin/ots")
+TSA_URLS = ("https://freetsa.org/tsr", "http://timestamp.digicert.com")
 DEFAULT_MAX_HOSTS = 50
 PILOT_PRICE_EUR = 290
+LEGAL_ENTITY_SHORT = f"Quantum Aether · {legal.OWNER}, 5280 Braunau am Inn (AT)"
+LEGAL_ENTITY_FULL = f"Quantum Aether — {legal.OWNER}, {legal.ADDRESS}"
 
 HIGH_PRIORITY_TOKENS = (
     "login", "auth", "sso", "id", "account", "api", "online", "banking", "portal",
@@ -100,10 +109,131 @@ def ampel_for_verdict(verdict: dict) -> tuple[str, str, str]:
     """Map `qa-pqc-transport` 1.0 verdict to German traffic light: `(code, label, css_class)`."""
     grade = (verdict or {}).get("grade") or "F"
     if grade in ("A+", "A"):
-        return ("green", f"Grün ({grade})", "ampel-green")
+        return ("green", f"KX: Grün ({grade})", "ampel-green")
     if grade in ("B", "C"):
-        return ("yellow", f"Gelb ({grade})", "ampel-yellow")
-    return ("red", f"Rot ({grade})", "ampel-red")
+        return ("yellow", f"KX: Gelb ({grade})", "ampel-yellow")
+    return ("red", f"KX: Rot ({grade})", "ampel-red")
+
+
+def auth_badge_for_receipt(rcpt: dict) -> tuple[str, str]:
+    """Return `(label, css_class)` making certificate authentication status explicit inside the grade column."""
+    audit = (rcpt or {}).get("tls_audit") or {}
+    cert = audit.get("cert") or {}
+    if not cert:
+        return ("Auth: Kein Zertifikat", "auth-fail")
+    if not (cert.get("chain_valid") and cert.get("hostname_match")):
+        return ("Auth: Fehler", "auth-fail")
+    if audit.get("pq_authentication"):
+        return ("Auth: PQ", "ampel-green")
+    kt = cert.get("key_type") or "Klassisch"
+    return (f"Auth: Klassisch ({kt})", "auth-classical")
+
+
+def anchor_receipts_bundle(
+    receipts_path: str | Path,
+    *,
+    enable_rfc3161: bool = True,
+    enable_ots: bool = True,
+    tsa_urls: tuple[str, ...] = TSA_URLS,
+    ots_bin: str = OTS_BIN,
+    timeout: int = 12,
+) -> dict:
+    """Create independent third-party cryptographic witnesses for `<receipts_path>`:
+
+    1. RFC 3161 trusted timestamp token (`<receipts_path>.tsr`) from an external TSA.
+    2. OpenTimestamps Bitcoin Merkle anchor (`<receipts_path>.ots`).
+    """
+    rp = Path(receipts_path)
+    raw = rp.read_bytes()
+    sha256_hex = hashlib.sha256(raw).hexdigest()
+    info: dict = {
+        "schema": "quantum-aether-anchors/1.0",
+        "artifact": rp.name,
+        "sha256": sha256_hex,
+        "rfc3161": {"status": "skipped"},
+        "opentimestamps": {"status": "skipped"},
+    }
+
+    openssl = shutil.which("openssl")
+    if enable_rfc3161 and openssl:
+        with tempfile.TemporaryDirectory(prefix="qa-tsa-") as td:
+            tsq = Path(td) / "req.tsq"
+            tsr_tmp = Path(td) / "resp.tsr"
+            try:
+                subprocess.run(
+                    [openssl, "ts", "-query", "-data", str(rp), "-sha256", "-cert", "-out", str(tsq)],
+                    check=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=timeout,
+                )
+                req_bytes = tsq.read_bytes()
+                last_err = None
+                for url in tsa_urls:
+                    try:
+                        req = urllib.request.Request(
+                            url,
+                            data=req_bytes,
+                            headers={"Content-Type": "application/timestamp-query", "User-Agent": "QuantumAether/2.0"},
+                            method="POST",
+                        )
+                        with urllib.request.urlopen(req, timeout=timeout) as resp:
+                            tsr_bytes = resp.read()
+                        tsr_tmp.write_bytes(tsr_bytes)
+                        txt = subprocess.check_output(
+                            [openssl, "ts", "-reply", "-in", str(tsr_tmp), "-text"],
+                            text=True,
+                            stderr=subprocess.DEVNULL,
+                            timeout=timeout,
+                        )
+                        if "Status: Granted" not in txt:
+                            last_err = "TSA status not granted"
+                            continue
+                        ts_m = re.search(r"Time stamp:\s*(.+)", txt)
+                        tsa_m = re.search(r"TSA:\s*(.+)", txt)
+                        tsr_dest = Path(str(rp) + ".tsr")
+                        tsr_dest.write_bytes(tsr_bytes)
+                        info["rfc3161"] = {
+                            "status": "granted",
+                            "tsa_url": url,
+                            "tsr_file": tsr_dest.name,
+                            "timestamp": ts_m.group(1).strip() if ts_m else "",
+                            "tsa_name": (tsa_m.group(1).strip()[:160] if tsa_m else ""),
+                            "verify_hint": f"openssl ts -reply -in {tsr_dest.name} -text && openssl ts -verify -data {rp.name} -in {tsr_dest.name} -CAfile <tsa-ca.pem>",
+                        }
+                        break
+                    except Exception as exc:
+                        last_err = str(exc)[:160]
+                if info["rfc3161"]["status"] != "granted":
+                    info["rfc3161"] = {"status": "failed", "error": last_err or "unavailable"}
+            except Exception as exc:
+                info["rfc3161"] = {"status": "failed", "error": str(exc)[:160]}
+
+    if enable_ots and ots_bin and os.path.exists(ots_bin):
+        ots_dest = Path(str(rp) + ".ots")
+        if ots_dest.exists():
+            ots_dest.unlink()
+        try:
+            proc = subprocess.run(
+                [ots_bin, "stamp", str(rp)],
+                capture_output=True,
+                text=True,
+                timeout=max(timeout, 20),
+            )
+            if proc.returncode == 0 and ots_dest.exists():
+                info["opentimestamps"] = {
+                    "status": "stamped",
+                    "ots_file": ots_dest.name,
+                    "ledger": "Bitcoin (OpenTimestamps calendar Merkle proof; upgrades once mined)",
+                    "verify_hint": f"ots verify {ots_dest.name}  (with {rp.name} in the same directory)",
+                }
+            else:
+                err = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()[:160]
+                info["opentimestamps"] = {"status": "failed", "error": err}
+        except Exception as exc:
+            info["opentimestamps"] = {"status": "failed", "error": str(exc)[:160]}
+
+    return info
 
 
 def action_for_entry(entry: dict) -> str:
@@ -230,7 +360,7 @@ CSS = """
 @page {
   size: A4;
   margin: 13mm 11mm 15mm 11mm;
-  @bottom-left { content: "Quantum Aether · Post-Quanten-TLS-Prüfbericht"; font: 7.5pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #64748b; }
+  @bottom-left { content: "Quantum Aether · Omer Alsaloum, Braunau am Inn (AT) · Post-Quanten-TLS-Prüfbericht"; font: 7.3pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #64748b; }
   @bottom-right { content: "Seite " counter(page) " / " counter(pages); font: 7.5pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #64748b; }
 }
 * { box-sizing: border-box; }
@@ -249,19 +379,23 @@ thead { display: table-header-group; }
 th, td { text-align: left; padding: 4pt 3.5pt; border-bottom: 1px solid #e5e7eb; vertical-align: top; overflow-wrap: break-word; word-wrap: break-word; }
 th { background: #f1f5f9; font-weight: 600; font-size: 7.6pt; color: #0f172a; }
 tr { page-break-inside: avoid; break-inside: avoid; }
-.badge { display: inline-block; padding: 1.5pt 4.5pt; border-radius: 4pt; font-weight: 600; font-size: 7.4pt; white-space: nowrap; }
+.badge { display: inline-block; padding: 1.5pt 4.5pt; border-radius: 4pt; font-weight: 600; font-size: 7.2pt; white-space: nowrap; }
+.badge-sub { display: inline-block; margin-top: 2.5pt; padding: 1pt 4pt; border-radius: 3pt; font-weight: 600; font-size: 6.5pt; white-space: normal; line-height: 1.2; }
 .ampel-green { background: #dcfce7; color: #166534; }
 .ampel-yellow { background: #fef3c7; color: #92400e; }
 .ampel-red { background: #fee2e2; color: #991b1b; }
+.auth-classical { background: #f1f5f9; color: #475569; border: 0.5pt solid #cbd5e1; }
+.auth-fail { background: #fee2e2; color: #991b1b; }
 .prio-high { color: #b91c1c; font-weight: 600; }
 .prio-normal { color: #475569; }
 .box { background: #f8fafc; border-left: 3pt solid #0f766e; padding: 7pt 9pt; margin: 9pt 0; font-size: 8.6pt; }
 .small { font-size: 7.3pt; color: #475569; }
-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.2pt; background: #f1f5f9; padding: 0.5pt 2pt; border-radius: 2pt; overflow-wrap: anywhere; word-break: break-word; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.1pt; background: #f1f5f9; padding: 0.5pt 2pt; border-radius: 2pt; overflow-wrap: anywhere; word-break: break-word; }
 .ep-code { font-size: 7.2pt; overflow-wrap: anywhere; word-break: break-all; }
 .kx-cell { overflow-wrap: anywhere; word-break: break-word; }
 .jti { font-size: 6.5pt; overflow-wrap: anywhere; word-break: break-all; }
 .docs-box { page-break-inside: avoid; break-inside: avoid; }
+.entity-box { margin-top: 8pt; padding-top: 6pt; border-top: 1px solid #e2e8f0; font-size: 7.2pt; color: #475569; page-break-inside: avoid; break-inside: avoid; }
 a { color: #0f766e; text-decoration: none; }
 """
 
@@ -274,6 +408,8 @@ def render_pilot_html(
     partner_name: str | None = None,
     logo_data_uri: str | None = None,
     issuer: str = BASE_URL,
+    anchors: dict | None = None,
+    legal_entity: str = LEGAL_ENTITY_FULL,
 ) -> str:
     e = html.escape
     counts = {"green": 0, "yellow": 0, "red": 0}
@@ -287,7 +423,7 @@ def render_pilot_html(
     order_map = {"red": 0, "yellow": 1, "green": 2}
     enriched.sort(key=lambda x: (order_map[x[0]], x[3]["priority"] != "high", x[3]["sub"]))
 
-    byline = f"{e(partner_name)} · powered by Quantum Aether" if partner_name else "Quantum Aether · ather-quantum.com"
+    byline = f"{e(partner_name)} · technischer Aussteller: {e(LEGAL_ENTITY_SHORT)}" if partner_name else e(LEGAL_ENTITY_SHORT)
     logo_html = f"<img class='logo' src='{logo_data_uri}' alt='{e(partner_name or 'Partner Logo')}'>" if logo_data_uri else ""
 
     rows = []
@@ -298,6 +434,7 @@ def render_pilot_html(
         tls_ver = audit.get("tls_version") or "–"
         grp = audit.get("negotiated_group") or "–"
         pq_txt = "Ja" if audit.get("hybrid_pq_key_exchange") else "Nein"
+        auth_lbl, auth_cls = auth_badge_for_receipt(rcpt)
         if cert:
             cert_status = "OK" if (cert.get("chain_valid") and cert.get("hostname_match")) else "Fehler"
             not_after = (cert.get("not_after") or "")[:10]
@@ -311,7 +448,8 @@ def render_pilot_html(
         jti = rcpt["jti"]
         rows.append(
             "<tr>"
-            f"<td><span class='badge {css_cls}'>{e(label)}</span></td>"
+            f"<td><span class='badge {css_cls}'>{e(label)}</span><br>"
+            f"<span class='badge-sub {auth_cls}'>{e(auth_lbl)}</span></td>"
             f"<td class='{prio_cls}'>{prio_label}</td>"
             f"<td><code class='ep-code'>{e(rcpt['sub'])}</code><br><span class='small'>{e(item.get('network') or '-')}</span></td>"
             f"<td>{e(tls_ver)}</td>"
@@ -325,6 +463,26 @@ def render_pilot_html(
 
     total = len(entries)
     base = issuer.rstrip("/")
+    anchor_lines = []
+    if anchors:
+        if anchors.get("sha256"):
+            anchor_lines.append(f"SHA-256 (<code>{e(anchors.get('artifact') or '*-receipts.json')}</code>): <code class='jti'>{e(anchors['sha256'])}</code>")
+        tsa = anchors.get("rfc3161") or {}
+        if tsa.get("status") == "granted":
+            anchor_lines.append(
+                f"RFC-3161-Zeitstempel (unabhängige TSA): <code>{e(tsa.get('tsr_file') or '')}</code> "
+                f"({e(tsa.get('timestamp') or '')} · {e(tsa.get('tsa_url') or '')})"
+            )
+        ots = anchors.get("opentimestamps") or {}
+        if ots.get("status") == "stamped":
+            anchor_lines.append(
+                f"OpenTimestamps (öffentliches Bitcoin-Merkle-Protokoll): <code>{e(ots.get('ots_file') or '')}</code>"
+            )
+    anchor_html = (
+        "<p class='small'><b>Unabhängige Drittanbieter-Verankerung:</b><br>" + "<br>".join(anchor_lines) + "</p>"
+        if anchor_lines
+        else ""
+    )
     return f"""<!doctype html>
 <html lang="de">
 <head>
@@ -343,33 +501,34 @@ def render_pilot_html(
 
 <div class="stats">
   <div class="stat"><b>{total}</b>Geprüfte Endpunkte</div>
-  <div class="stat green"><b>{counts['green']}</b>Grün · Hybrides PQ-TLS (A+/A)</div>
-  <div class="stat yellow"><b>{counts['yellow']}</b>Gelb · Klassisches TLS (B/C)</div>
-  <div class="stat red"><b>{counts['red']}</b>Rot · Kritisch / Fehler (F)</div>
+  <div class="stat green"><b>{counts['green']}</b>KX: Hybrides PQ-TLS (A+/A)<br><span class="small">Auth: klassisch WebPKI</span></div>
+  <div class="stat yellow"><b>{counts['yellow']}</b>KX: Klassisches TLS (B/C)</div>
+  <div class="stat red"><b>{counts['red']}</b>Kritisch / Fehler (F)</div>
 </div>
 
 <div class="box">
-  <b>Einordnung:</b> Dieser Bericht prüft die öffentliche Transportverschlüsselung (TLS-Version, hybrider
-  Post-Quanten-Schlüsselaustausch wie <code>X25519MLKEM768</code>, Zertifikatskette/Ablaufdatum und Legacy-TLS 1.0/1.1)
-  nach Richtlinie <a href="{e(base)}/policies/qa-pqc-transport/1.0"><code>qa-pqc-transport 1.0</code></a>.
+  <b>Einordnung (getrennte Bewertung):</b> Dieser Bericht trennt explizit zwischen <b>Schlüsselaustausch (KX)</b>
+  (hybrider Post-Quanten-Schlüsselaustausch wie <code>X25519MLKEM768</code>) und <b>Zertifikats-Authentifizierung (Auth)</b>
+  (aktuell klassisch RSA/ECDSA im öffentlichen WebPKI) nach Richtlinie
+  <a href="{e(base)}/policies/qa-pqc-transport/1.0"><code>qa-pqc-transport 1.0</code></a>.
   <b>Abgrenzung:</b> Der Bericht deckt ausschließlich die öffentliche Transportverschlüsselung ab, keine vollständige
   Krypto-Inventur, keine internen Netze und keinen Penetrationstest.
 </div>
 
-<h2>Ergebnisse je Endpunkt (Ampel &amp; priorisierte Maßnahmen)</h2>
+<h2>Ergebnisse je Endpunkt (Ampel getrennt nach KX / Auth &amp; Maßnahmen)</h2>
 <table>
   <colgroup>
-    <col style="width:10%">
-    <col style="width:7%">
-    <col style="width:19%">
-    <col style="width:8%">
-    <col style="width:16%">
     <col style="width:14%">
-    <col style="width:26%">
+    <col style="width:6%">
+    <col style="width:18%">
+    <col style="width:8%">
+    <col style="width:15%">
+    <col style="width:14%">
+    <col style="width:25%">
   </colgroup>
   <thead>
     <tr>
-      <th>Ampel</th>
+      <th>Ampel (KX / Auth)</th>
       <th>Prio</th>
       <th>Endpunkt</th>
       <th>TLS</th>
@@ -384,23 +543,27 @@ def render_pilot_html(
 </table>
 
 <div class="docs-box">
-<h2>Signierte Prüfbelege &amp; CycloneDX-CBOM für Dokumentation (NISG 2026 / NIS2 Art. 21(2)(h) / DORA)</h2>
+<h2>Signierte Prüfbelege, CycloneDX-CBOM &amp; Drittanbieter-Zeitstempel (NISG 2026 / NIS2 Art. 21(2)(h) / DORA)</h2>
 <p class="small">
-  Für jeden geprüften Endpunkt liegt im beigefügten JSON-Paket (<code>*-receipts.json</code>) ein kryptografisch
-  mit Ed25519 signierter Prüfbeleg (Compact JWS, <code>typ: qa-tls-receipt+jwt</code>) sowie ein maschinenlesbares
-  <b>CycloneDX 1.6 CBOM</b> (<code>*-cbom.json</code>, inkl. ML-KEM-768 / X25519 OIDs und IANA-Codepoints) vor.
-  Die Prüfung erfolgt unabhängig und offline gegen den öffentlichen Schlüssel unter
+  Für jeden Endpunkt liegt im Paket (<code>*-receipts.json</code>) ein mit Ed25519 signierter Prüfbeleg
+  (Compact JWS, <code>typ: qa-tls-receipt+jwt</code>) sowie ein kompaktes <b>CycloneDX 1.6 CBOM</b>
+  (<code>*-cbom.json</code>, inkl. ML-KEM-768 / X25519 OIDs, IANA <code>0x11EC</code> und Verknüpfung per
+  <code>qa:receipt-jti</code> / <code>qa:receipt-sha256</code>) vor.
+  <b>Dauerhafte Audit-Prüfbarkeit vs. 24h-Aktualität:</b> Das Feld <code>fresh_until</code>/<code>exp</code> (24h)
+  gilt ausschließlich für Live-CI-Gates; die signierte Beobachtung bleibt für Quartals- und Jahresprüfungen dauerhaft
+  offline prüfbar gegen die veröffentlichte Schlüsselhistorie unter
   <a href="{e(base)}/.well-known/jwks.json"><code>{e(base)}/.well-known/jwks.json</code></a>
-  (z. B. mit <code>qa_verify.py --host &lt;host&gt; --file receipts.json</code>).
+  (<code>qa_verify.py --mode audit --host &lt;host&gt; --file receipts.json --jwks-file jwks.json</code>).
   Dieser Bericht ist ein technischer Nachweis zur Unterstützung der NIS2-/NISG-2026-Dokumentation und stellt keine
   rechtliche Compliance-Zertifizierung dar.
 </p>
+{anchor_html}
+<div class="entity-box">
+  <b>Aussteller / Diensteanbieter:</b> {e(legal_entity)} ·
+  Impressum: <a href="{e(base)}/impressum?lang=de"><code>{e(base)}/impressum</code></a>
+  {f" · <b>Partner:</b> {e(partner_name)}" if partner_name else ""}
 </div>
-<p class="small">
-  Hinweis zur Authentifizierung: Heutige öffentliche TLS-Zertifikate nutzen klassische Signaturen (RSA/ECDSA), daher
-  ist <code>pq_authentication</code> in allen aktuellen Belegen <code>false</code>. Sobald PQ-Zertifikate (ML-DSA)
-  von CAs breit ausgestellt werden, erfolgt die Bewertung unter einer neuen Richtlinienversion.
-</p>
+</div>
 </body>
 </html>
 """
@@ -432,7 +595,8 @@ def main(argv=None) -> int:
     ap.add_argument("--partner-name", default=None, help="Optional IT-Dienstleister partner name")
     ap.add_argument("--logo", default=None, help="Optional partner logo path (PNG/JPG/SVG)")
     ap.add_argument("--out", default=".", help="Output directory")
-    ap.add_argument("--no-pdf", action="store_true", help="Skip headless Chromium PDF generation")
+    ap.add_argument("--no-pdf", action="store_true", help="Skip PDF generation")
+    ap.add_argument("--no-anchor", action="store_true", help="Skip RFC 3161 TSA and OpenTimestamps anchoring")
     args = ap.parse_args(argv)
 
     if not args.hosts_file and not args.domain:
@@ -471,19 +635,12 @@ def main(argv=None) -> int:
 
     os.makedirs(args.out, exist_ok=True)
     stem = os.path.join(args.out, f"pilot-{slugify(args.org)}-{dt.date.today().isoformat()}-de")
-    html_doc = render_pilot_html(
-        org=args.org,
-        entries=entries,
-        measured_utc=measured,
-        partner_name=args.partner_name,
-        logo_data_uri=logo_uri,
-    )
-    Path(stem + ".html").write_text(html_doc, encoding="utf-8")
 
     bundle = {
         "schema": "quantum-aether-pilot-receipts/1.0",
         "organization": args.org,
         "partner": args.partner_name,
+        "issuer_entity": LEGAL_ENTITY_FULL,
         "generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "jwks_uri": f"{BASE_URL}/.well-known/jwks.json",
         "policy_uri": f"{BASE_URL}{receipts.POLICY_PATH}",
@@ -500,15 +657,33 @@ def main(argv=None) -> int:
             for item in entries
         ],
     }
-    Path(stem + "-receipts.json").write_text(json.dumps(bundle, indent=2, ensure_ascii=False), encoding="utf-8")
+    receipts_file = stem + "-receipts.json"
+    Path(receipts_file).write_text(json.dumps(bundle, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    anchors = None
+    if not args.no_anchor:
+        anchors = anchor_receipts_bundle(receipts_file)
+        Path(stem + "-anchors.json").write_text(json.dumps(anchors, indent=2, ensure_ascii=False), encoding="utf-8")
 
     cbom_doc = qrisk.pilot_cbom(args.org, entries, partner_name=args.partner_name)
     Path(stem + "-cbom.json").write_text(json.dumps(cbom_doc, indent=2, ensure_ascii=False), encoding="utf-8")
 
+    html_doc = render_pilot_html(
+        org=args.org,
+        entries=entries,
+        measured_utc=measured,
+        partner_name=args.partner_name,
+        logo_data_uri=logo_uri,
+        anchors=anchors,
+    )
+    Path(stem + ".html").write_text(html_doc, encoding="utf-8")
+
     pdf_ok = False if args.no_pdf else to_pdf(stem + ".html", stem + ".pdf")
+    tsa_st = (anchors or {}).get("rfc3161", {}).get("status", "skipped")
+    ots_st = (anchors or {}).get("opentimestamps", {}).get("status", "skipped")
     print(
         f"html={stem}.html pdf={'ok:' + stem + '.pdf' if pdf_ok else 'skipped'} "
-        f"receipts={stem}-receipts.json cbom={stem}-cbom.json count={len(entries)}"
+        f"receipts={receipts_file} cbom={stem}-cbom.json rfc3161={tsa_st} ots={ots_st} count={len(entries)}"
     )
     return 0
 
