@@ -252,11 +252,30 @@ def parse_host_port_input(host: str, port: int | None = None) -> tuple[str, int,
 
 # ---------------------------------------------------------------- Key management & JWKS (Sections 4, 5, 9, 10)
 
-def _public_jwk(priv_or_pub, kid: str, *, status: str = "active") -> dict:
+def _not_before_from_path(path: Path) -> str | None:
+    """Honest key-history bound: filesystem mtime of the key file, as UTC RFC 3339.
+
+    This is the earliest time we can attest from the file itself. We never invent
+    a not_after or a retired key that does not exist on disk.
+    """
+    try:
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(path.stat().st_mtime))
+    except OSError:
+        return None
+
+
+def _public_jwk(
+    priv_or_pub,
+    kid: str,
+    *,
+    status: str = "active",
+    not_before: str | None = None,
+    not_after: str | None = None,
+) -> dict:
     pub = priv_or_pub.public_key() if isinstance(priv_or_pub, Ed25519PrivateKey) else priv_or_pub
     raw = pub.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     x = _b64u_encode(raw)
-    return {
+    jwk = {
         "kty": "OKP",
         "crv": "Ed25519",
         "kid": kid,
@@ -265,6 +284,11 @@ def _public_jwk(priv_or_pub, kid: str, *, status: str = "active") -> dict:
         "x": x,
         "qa_status": status,
     }
+    if not_before:
+        jwk["not_before"] = not_before
+    if not_after:
+        jwk["not_after"] = not_after
+    return jwk
 
 
 def _default_kid_for(path: Path, x_b64u: str) -> str:
@@ -388,7 +412,9 @@ def load_signing_bundle(*, key_path=None, kid: str | None = None, data_dir=None,
     pub_raw = priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     x_b64u = _b64u_encode(pub_raw)
     active_kid = chosen_kid or _default_kid_for(resolved_path, x_b64u)
-    active_jwk = _public_jwk(priv, active_kid, status="active")
+    active_jwk = _public_jwk(
+        priv, active_kid, status="active", not_before=_not_before_from_path(resolved_path)
+    )
 
     jwks_list = [active_jwk]
     seen_kids = {active_kid}
@@ -396,7 +422,14 @@ def load_signing_bundle(*, key_path=None, kid: str | None = None, data_dir=None,
         if not extra_kid or extra_kid in seen_kids or not extra_path.exists():
             continue
         pub_key = _load_public_or_private_key(extra_path)
-        jwks_list.append(_public_jwk(pub_key, extra_kid, status="retired"))
+        jwks_list.append(
+            _public_jwk(
+                pub_key,
+                extra_kid,
+                status="retired",
+                not_before=_not_before_from_path(extra_path),
+            )
+        )
         seen_kids.add(extra_kid)
 
     bundle = (priv, active_kid, active_jwk, jwks_list)

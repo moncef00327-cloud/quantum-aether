@@ -277,6 +277,12 @@ class ReceiptCoreTests(unittest.TestCase):
         self.assertEqual(jwk["alg"], "EdDSA")
         self.assertEqual(len(jwk["x"]), 43)
         self.assertNotIn("d", jwk)
+        self.assertEqual(jwk["qa_status"], "active")
+        expected_nb = dt.datetime.fromtimestamp(
+            self.key_path.stat().st_mtime, tz=dt.timezone.utc
+        ).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.assertEqual(jwk["not_before"], expected_nb)
+        self.assertNotIn("not_after", jwk)
 
         # Rotation: publish both new and old keys simultaneously
         new_key_path = Path(self.tmp.name) / "qa-ed25519-2027-02.pem"
@@ -289,6 +295,12 @@ class ReceiptCoreTests(unittest.TestCase):
         self.assertEqual({k["kid"] for k in rotated_jwks["keys"]}, {"qa-ed25519-2027-02", self.kid})
         for k in rotated_jwks["keys"]:
             self.assertNotIn("d", k)
+            self.assertIn("not_before", k)
+            self.assertNotIn("not_after", k)
+            if k["kid"] == "qa-ed25519-2027-02":
+                self.assertEqual(k["qa_status"], "active")
+            else:
+                self.assertEqual(k["qa_status"], "retired")
 
         # Receipts from both old and new key verify under rotated JWKS
         _, old_tok = receipts.sign_receipt(receipts.build_receipt_claims(_pq_scan_result()), key_path=self.key_path, kid=self.kid)
@@ -339,6 +351,9 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
         jwks_doc = r_jwks.get_json()
         self.assertEqual(jwks_doc["keys"][0]["kid"], "qa-ed25519-2026-11")
         self.assertNotIn("d", jwks_doc["keys"][0])
+        self.assertEqual(jwks_doc["keys"][0]["qa_status"], "active")
+        self.assertIn("not_before", jwks_doc["keys"][0])
+        self.assertNotIn("not_after", jwks_doc["keys"][0])
 
         r_cfg = self.client.get("/.well-known/qa-receipt-configuration")
         self.assertEqual(r_cfg.status_code, 200)
@@ -347,6 +362,8 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
         self.assertEqual(cfg["jwks_uri"], "https://ather-quantum.com/.well-known/jwks.json")
         self.assertEqual(cfg["receipt_typ"], "qa-tls-receipt+jwt")
         self.assertEqual(cfg["max_receipt_lifetime_s"], 86400)
+        self.assertTrue(cfg["key_history_published"])
+        self.assertTrue(cfg["durable_audit_verification"])
         self.assertEqual(cfg["policies"][0]["uri"], "https://ather-quantum.com/policies/qa-pqc-transport/1.0")
 
         r_pol_html = self.client.get("/policies/qa-pqc-transport/1.0")

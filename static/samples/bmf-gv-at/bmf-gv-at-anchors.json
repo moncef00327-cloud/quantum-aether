@@ -7,9 +7,22 @@
     "tsa_url": "https://freetsa.org/tsr",
     "tsr_file": "bmf-gv-at-receipts.json.tsr",
     "timestamp": "Nov 29 04:36:25 2026 GMT",
-    "tsa_name": "DirName:/O=Free TSA/OU=TSA/description=This certificate digitally signs documents and time stamp requests made using the freetsa.org online services/CN=www.free",
-    "verify_hint": "openssl ts -reply -in bmf-gv-at-receipts.json.tsr -text"
+    "tsa_name": "DirName:/O=Free TSA/OU=TSA/description=This certificate digitally signs documents and time stamp requests made using the freetsa.org online services/CN=www.freetsa.org/emailAddress=busilezas@mailbox.org/L=Wuerzburg/C=DE/ST=Bayern",
+    "verify_hint": "openssl ts -verify -data bmf-gv-at-receipts.json -in bmf-gv-at-receipts.json.tsr -CAfile cacert.pem  (FreeTSA cacert: https://freetsa.org/files/cacert.pem)"
   },
+  "rfc3161_additional": [
+    {
+      "status": "granted",
+      "tsa_url": "https://timestamp.sectigo.com",
+      "tsr_file": "bmf-gv-at-receipts.json.sectigo.tsr",
+      "timestamp": "Nov 29 04:46:41 2026 GMT",
+      "tsa_name": "CN=Sectigo Public Time Stamping Signer R37, O=Sectigo Limited, C=GB",
+      "cost": "free public RFC 3161 endpoint; no account or payment used",
+      "chain_file": "bmf-gv-at-receipts.json.sectigo-chain.crt",
+      "trusted_root": "USERTrust RSA Certification Authority (public CA store)",
+      "verify_hint": "openssl ts -verify -data bmf-gv-at-receipts.json -in bmf-gv-at-receipts.json.sectigo.tsr -CAfile USERTrust_RSA_Certification_Authority.pem -untrusted bmf-gv-at-receipts.json.sectigo-chain.crt"
+    }
+  ],
   "opentimestamps": {
     "status": "stamped",
     "ots_file": "bmf-gv-at-receipts.json.ots",
