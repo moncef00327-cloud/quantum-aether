@@ -411,7 +411,7 @@ def localized_url(lang, canonical=False):
         # Google selected the language-neutral root as the homepage canonical.
         # The same for /index and /pricing: GSC inspected the bare URLs and did not
         # know them while the English canonical was ?lang=en.
-        if canonical and lang == "en" and request.endpoint in ("site.index", "site.pq_index_page", "site.pricing_page"):
+         if canonical and lang == "en" and request.endpoint in ("site.index", "site.pq_index_page", "site.pricing_page", "site.mcp_index_page", "site.vs_censys_page", "site.vs_securitytrails_page"):
             return public_base() + url_for(request.endpoint, **values)
         return public_base() + url_for(request.endpoint, **values, lang=lang)
     return public_base() + urllib.parse.quote(request.path, safe='/') + '?lang=' + lang
