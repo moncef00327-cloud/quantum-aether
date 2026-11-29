@@ -557,10 +557,22 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
             "ok": True,
         })
 
-    for ts, proto, action, client, dom, st in _safe_fetchall(
+    seen_ac_ids = set()
+    ac_rows = list(_safe_fetchall(
         conn,
-        "SELECT ts, protocol, action, client_name, domain, status FROM agent_calls ORDER BY id DESC LIMIT 35",
-    ):
+        "SELECT id, ts, protocol, action, client_name, domain, status FROM agent_calls ORDER BY id DESC LIMIT 25",
+    ))
+    for proto_key in ("ucp", "a2ui", "acp", "x402", "a2a"):
+        ac_rows.extend(_safe_fetchall(
+            conn,
+            "SELECT id, ts, protocol, action, client_name, domain, status FROM agent_calls "
+            "WHERE lower(COALESCE(protocol, '')) = ? ORDER BY id DESC LIMIT 10",
+            (proto_key,),
+        ))
+    for ac_id, ts, proto, action, client, dom, st in ac_rows:
+        if ac_id in seen_ac_ids:
+            continue
+        seen_ac_ids.add(ac_id)
         p_low = (proto or "mcp").lower()
         ch = p_low if p_low in ("mcp", "ucp", "a2ui", "a2a", "acp", "x402") else "mcp"
         events.append({
@@ -618,6 +630,19 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         })
 
     events.sort(key=lambda e: e.get("ts") or "", reverse=True)
+    # Keep top 140 events while guaranteeing at least 8 latest events per active channel so high-volume MCP never hides UCP/A2UI/MSP.
+    guaranteed = []
+    per_ch: dict[str, int] = {}
+    rest = []
+    for ev in events:
+        ch = ev.get("channel") or "other"
+        if per_ch.get(ch, 0) < 8:
+            guaranteed.append(ev)
+            per_ch[ch] = per_ch.get(ch, 0) + 1
+        else:
+            rest.append(ev)
+    final_events = (guaranteed + rest[: max(0, 140 - len(guaranteed))])
+    final_events.sort(key=lambda e: e.get("ts") or "", reverse=True)
     app_active = _service_active()
     timers = _query_systemd_timers(data_dir)
     active_timers = sum(1 for t in timers if t["state"] == "active")
@@ -687,7 +712,7 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         "ucp_catalog": ucp_catalog,
         "a2ui": a2ui_info,
         "timers": timers,
-        "events": events[:100],
+        "events": final_events,
     }
 
 
