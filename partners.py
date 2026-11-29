@@ -19,6 +19,7 @@ import re
 import secrets
 import sqlite3
 
+import i18n
 from flask import abort, current_app, g, has_request_context, jsonify, make_response, redirect, render_template, request, url_for
 
 COOKIE = "qa_ref"
@@ -602,6 +603,8 @@ def commissions(conn, now=None):
 
 
 def register(bp, deps):
+
+    i18n.DE_ENDPOINTS.add("site.partners_msp_offer")
     """deps: db, lang, client_hash."""
 
     @bp.before_app_request
@@ -661,6 +664,22 @@ def register(bp, deps):
                                pilot_sent=request.args.get("psent") == "1",
                                pilot_error=d["pilot"]["err"].get(request.args.get("perror", "")))
 
+    @bp.get("/partners/msp-offer")
+    def partners_msp_offer():
+        # Staged offer page: noindex, not in the sitemap or nav, until the owner approves.
+        lang = deps["lang"]()
+        d = T.get(lang, T["en"])
+        resp = make_response(render_template(
+            "partners_msp_offer.html",
+            d=d,
+            seo_noindex=True,
+            seo_robots="noindex, nofollow",
+            pilot_sent=request.args.get("psent") == "1",
+            pilot_error=d["pilot"]["err"].get(request.args.get("perror", "")),
+        ))
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return resp
+
     @bp.post("/partners/apply")
     def partners_apply():
         lang = request.form.get("lang") if request.form.get("lang") in T else "en"
@@ -700,7 +719,11 @@ def register(bp, deps):
     @bp.post("/partners/pilot")
     def partners_pilot():
         lang = request.form.get("lang") if request.form.get("lang") in T else "en"
-        back = lambda **kw: redirect(url_for("site.partners_page", lang=lang, **kw) + "#pilot-apply", code=303)
+        # Only the existing partners page or the staged MSP offer may receive the form POST.
+        if (request.form.get("next") or "").strip() == "msp-offer":
+            back = lambda **kw: redirect(url_for("site.partners_msp_offer", lang=lang, **kw) + "#pilot-apply", code=303)
+        else:
+            back = lambda **kw: redirect(url_for("site.partners_page", lang=lang, **kw) + "#pilot-apply", code=303)
         if request.form.get("website2"):  # honeypot
             return back(psent="1")
         f = {k: (request.form.get(k) or "").strip() for k in ("name", "email", "company", "client_domain", "note")}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% set ar = lang == 'ar' %}
+{% set de = lang == 'de' %}
+{% block title %}{{ 'عرض شركاء MSP' if ar else ('Angebot für IT-Dienstleister / MSP' if de else 'MSP partner offer') }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ 'تقرير PQ-TLS بوسم أبيض مجاني لنطاق عميل واحد، ثم بايلوت بـ 290 € و290 € شهرياً حتى 50 نطاقاً. دليل تقني لدعم ملف NIS2، وليس اعتماد امتثال.' if ar else ('Kostenloser White-Label-PQ-TLS-Bericht für eine Kundendomain, danach Pilot 290 € und 290 €/Monat für bis zu 50 Domains. Technische Evidenz zur Unterstützung Ihrer NIS2-Akte, keine Konformitätsbescheinigung.' if de else 'A free white-label PQ-TLS report for one client domain, then a 290 € pilot and 290 €/month for up to 50 domains. Technical evidence supporting your NIS2 file, not a certification of conformity.') }}{% endblock %}
+{% block head %}<style>
+.msp-offer .pt-form{display:grid;gap:.6rem;max-width:40rem}
+.msp-offer .pt-form label{display:grid;gap:.25rem;font-weight:500}
+.msp-offer .pt-form input,.msp-offer .pt-form select,.msp-offer .pt-form textarea{font:inherit;padding:.5rem .6rem;border-radius:.5rem;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit}
+.msp-offer .pt-form .pt-check{display:flex;gap:.6rem;align-items:flex-start;font-weight:400;margin:0;padding:0;border:0}
+.msp-offer .pt-form .pt-check input{flex:none;width:1.2rem;height:1.2rem;margin-top:.25rem;padding:0}
+.msp-offer .pt-form .pt-check span{flex:1;min-width:0;line-height:1.6}
+.msp-offer .pt-hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.msp-offer .pt-cta-row{display:flex;flex-wrap:wrap;gap:.55rem .75rem;align-items:center}
+.msp-offer .price-list{list-style:none;padding:0;margin:.8rem 0 0;display:grid;gap:.7rem}
+.msp-offer .price-list li{border:1px solid rgba(127,127,127,.28);border-radius:10px;padding:.85rem 1rem}
+.msp-offer .price-list strong[dir=ltr]{display:inline-block;font-size:1.15rem}
+.msp-offer .limits code{font-size:.92em;overflow-wrap:anywhere}
+@media (max-width:639px){
+  .msp-offer .pt-cta-row{flex-direction:column;align-items:stretch}
+  .msp-offer .pt-cta-row .button-link{text-align:center}
+}
+</style>{% endblock %}
+{% block content %}
+<div class="msp-offer">
+<section class="hero">
+  <p class="eyebrow">MSP / IT-Dienstleister</p>
+  <h1>{{ 'عرض لشركاء الخدمات المدارة' if ar else ('Angebot für IT-Dienstleister und MSP' if de else 'Offer for MSP and IT-service partners') }}</h1>
+  <p class="lead">{{ 'ابدأ بتقرير PQ-TLS بوسم أبيض مجاني لنطاق واحد من عملائك، باسمك وشعارك. بعدها: بايلوت بـ 290 €، ثم 290 € شهرياً حتى 50 نطاقاً.' if ar else ('Starten Sie mit einem kostenlosen White-Label-PQ-TLS-Bericht für eine Domain eines Kunden, mit Ihrem Namen und Logo. Danach: Pilot 290 €, anschließend 290 €/Monat für bis zu 50 Domains.' if de else 'Start with a free white-label PQ-TLS report for one of your clients’ domains, with your name and logo. Then: a 290 € pilot, then 290 €/month for up to 50 domains.') }}</p>
+</section>
+
+<section class="card" id="free-report">
+  <h2>{{ 'الخطوة الأولى: تقرير مجاني لعميل واحد' if ar else ('Der Einstieg: ein kostenloser Bericht für einen Kunden' if de else 'The first step: a free report for one client') }}</h2>
+  <p>{{ ('نعدّ تقريراً لـ<strong>نطاق عام واحد</strong> تختاره من عملائك: نسخة Ampel PDF يمكن أن تحمل اسم شركتك وشعارك، مع إيصالات TLS موقّعة بـ Ed25519 يمكن التحقق منها دون اتصال.' if ar else ('Wir erstellen einen Bericht für <strong>eine öffentliche Domain</strong> eines Kunden Ihrer Wahl: ein deutsches Ampel-PDF, das Ihren Firmennamen und Ihr Logo tragen kann, plus offline prüfbare Ed25519-signierte TLS-Quittungen.' if de else 'We prepare a report for <strong>one public domain</strong> of a client you choose: an Ampel PDF that can carry your company name and logo, plus offline-verifiable Ed25519 signed TLS receipts.'))|safe }}</p>
+  <h3>{{ 'ما هو متوفر فعلاً' if ar else ('Was bereits existiert' if de else 'What already exists') }}</h3>
+  <ul class="ticks">
+    <li>{{ 'أداة التقرير الحالية تضع اسم الشريك في الترويسة بصيغة «اسم الشريك · powered by Quantum Aether»، ويمكنها إدراج شعار (PNG أو JPG أو SVG، حتى 2 ميغابايت).' if ar else ('Das bestehende Berichtswerkzeug setzt den Partnernamen in die Kopfzeile («Partnername · powered by Quantum Aether») und kann ein Logo einbinden (PNG, JPG oder SVG, bis 2 MB).' if de else 'The existing report tool puts the partner name in the header (“Partner name · powered by Quantum Aether”) and can embed a logo (PNG, JPG or SVG, up to 2 MB).') }}</li>
+    <li>{{ 'لا يوجد حالياً رفع شعار من الموقع. إن رغبتم بوسم أبيض، نُعدّ الاسم والشعار يدوياً بعد أن ترسلوهما بالبريد.' if ar else ('Ein Logo-Upload auf der Website gibt es derzeit nicht. Wenn Sie ein White-Label wünschen, setzen wir Name und Logo manuell ein, nachdem Sie uns die Datei per E-Mail geschickt haben.' if de else 'There is no logo upload on the website today. If you want white-label branding, we prepare the name and logo manually after you send the file by email.') }}</li>
+    <li>{{ 'الإيصالات الموقّعة تصدر بمفاتيح Quantum Aether (Ed25519 JWS) وتُتحقق عبر' if ar else ('Die signierten Quittungen werden mit den Schlüsseln von Quantum Aether ausgestellt (Ed25519 JWS) und sind prüfbar über' if de else 'Signed receipts are issued with Quantum Aether’s keys (Ed25519 JWS) and can be verified via') }} <a href="/.well-known/jwks.json" dir="ltr"><code>/.well-known/jwks.json</code></a>. {{ 'ليست إيصالات صادرة باسم الشريك.' if ar else ('Sie werden nicht im Namen des Partners ausgestellt.' if de else 'They are not issued in the partner’s name.') }}</li>
+    <li>{{ 'عيّنة من شكل التقرير الألماني (بدون شعار شريك):' if ar else ('Muster des deutschen Berichts (ohne Partnerlogo):' if de else 'A sample of the German report layout (without a partner logo):') }} <a href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">{{ 'معاينة Ampel PDF ↗' if ar else ('Muster-Ampel-PDF ↗' if de else 'Sample Ampel PDF ↗') }}</a></li>
+  </ul>
+</section>
+
+<section class="card highlight" id="pricing">
+  <h2>{{ 'بعد التقرير المجاني' if ar else ('Nach dem kostenlosen Bericht' if de else 'After the free report') }}</h2>
+  <ul class="price-list">
+    <li>
+      <strong dir="ltr">290 €</strong> · {{ 'بايلوت لمرة واحدة: حتى 50 اسم مضيف لعميل تختاره، تقرير Ampel PDF، إيصالات موقّعة، ووسم أبيض يُعدّ يدوياً عند الطلب. التسليم خلال 5 أيام عمل، كما هو معلن في العرض الحالي.' if ar else ('einmaliger Pilot: bis zu 50 Hostnamen eines Kunden Ihrer Wahl, Ampel-PDF, signierte Quittungen, und auf Wunsch manuell gesetztes White-Label. Lieferung innerhalb von 5 Werktagen, wie im bestehenden Angebot beschrieben.' if de else 'one-time pilot: up to 50 hostnames of a client you choose, Ampel PDF, signed receipts, and manually applied white-label branding on request. Delivery within 5 business days, as already stated on the current offer.') }}
+    </li>
+    <li>
+      <strong dir="ltr">290 €/{{ 'شهر' if ar else ('Monat' if de else 'month') }}</strong> · {{ 'حتى 50 نطاقاً. هذا سعر عرض الشريك الذي حدّده المالك. الدفع الشهري غير مفعّل بعد على الموقع؛ إن ناسبكم العرض نؤكد النطاق كتابياً بعد طلبكم.' if ar else ('für bis zu 50 Domains. Das ist der vom Eigentümer festgelegte Partnerpreis. Die monatliche Zahlung ist auf der Website noch nicht freigeschaltet; bei Interesse bestätigen wir den Umfang schriftlich nach Ihrer Anfrage.' if de else 'for up to 50 domains. This is the owner-set partner price. Monthly payment is not yet enabled on the website; if the offer fits, we confirm the scope in writing after you get in touch.') }}
+    </li>
+  </ul>
+  <p class="muted small">{{ 'لا توجد خصومات أو هوامش إضافية داخل عرض MSP هذا. برنامج الإحالة المنفصل (30٪ من المراقبة لمدة 12 شهراً و20٪ من المشتريات لمرة واحدة) موجود في' if ar else ('In diesem MSP-Angebot sind keine weiteren Rabatte oder Margen hinterlegt. Ein separates Empfehlungsprogramm (30 % der Überwachung für 12 Monate und 20 % von Einmalkäufen) ist auf' if de else 'This MSP offer does not include any further discount or margin in the product. A separate referral programme (30% of monitoring for 12 months and 20% of one-time purchases) is described on') }} <a href="{{ url_for('site.partners_page', lang=lang) }}">/partners</a>.</p>
+</section>
+
+<section class="card limits" id="what-it-measures">
+  <h2>{{ 'ماذا يقيس الفحص، وماذا لا يقيس' if ar else ('Was die Messung erfasst — und was nicht' if de else 'What the scan measures — and what it does not') }}</h2>
+  <p>{{ ('الفحص يراقب <strong>مصافحة TLS عامة واحدة</strong> من موقع قياس واحد إلى عنوان عام (IPv4، أو IPv6 عند الحاجة) على المنفذ 443. يسجّل إصدار البروتوكول المتفاوض عليه ومجموعة تبادل المفاتيح المختارة (مثل X25519MLKEM768 أو مجموعة تقليدية). في بعض الحالات يكشف أيضاً إن كان الخادم يدعم مجموعة ما بعد الكم لكنه يفضّل مجموعة تقليدية.' if ar else ('Die Messung beobachtet <strong>einen öffentlichen TLS-Handshake</strong> von einem Standort zu einer öffentlichen Adresse (IPv4, sonst IPv6) auf Port 443. Sie hält die ausgehandelte Protokollversion und die gewählte Schlüsselaustauschgruppe fest (etwa X25519MLKEM768 oder eine klassische Gruppe). In manchen Fällen erkennt sie auch, wenn ein Server eine Post-Quanten-Gruppe unterstützt, aber eine klassische Gruppe bevorzugt.' if de else 'The scan observes <strong>one public TLS handshake</strong> from a single vantage point to a public address (IPv4, or IPv6 if needed) on port 443. It records the negotiated protocol version and the selected key-exchange group (for example X25519MLKEM768 or a classical group). In some cases it can also detect when a server supports a post-quantum group but prefers a classical one.'))|safe }}</p>
+  <p>{{ ('هذا <strong>دليل تقني لدعم ملف NIS2 الخاص بكم</strong>، وليس شهادة امتثال لـ NIS2 أو لأي إطار تنظيمي آخر.' if ar else ('Das ist <strong>technische Evidenz zur Unterstützung Ihrer NIS2-Akte</strong>, keine NIS2-Konformitätsbescheinigung und keine Zertifizierung nach einem anderen Rahmen.' if de else 'This is <strong>technical evidence supporting your NIS2 file</strong>, not a certification of conformity with NIS2 or any other framework.'))|safe }}</p>
+  <p>{{ 'لا يقدّم جرداً كاملاً لكل المجموعات المدعومة، ولا يفحص التطبيق أو الأصل خلف CDN، ولا يقوّم الثغرات البرمجية، ولا يستبدل جرداً شاملاً للتشفير.' if ar else ('Sie liefert keine vollständige Liste aller unterstützten Gruppen, prüft weder die Anwendung noch den Ursprung hinter einem CDN, bewertet keine Anwendungsschwachstellen und ersetzt keine vollständige Krypto-Inventur.' if de else 'It does not inventory every supported group, does not inspect the application or the origin behind a CDN, does not assess application vulnerabilities, and does not replace a full cryptographic inventory.') }}</p>
+</section>
+
+<section class="card" id="pilot-apply">
+  <h2>{{ d.pilot.form_title }}</h2>
+  <p>{{ 'اطلبوا التقرير المجاني لنطاق واحد، أو البايلوت، أو العرض الشهري عبر النموذج الحالي أو بالبريد. لا يُخصم شيء من هذه الصفحة.' if ar else ('Fordern Sie den kostenlosen Bericht für eine Domain, den Pilot oder das Monatsangebot über das bestehende Formular oder per E-Mail an. Auf dieser Seite wird nichts abgebucht.' if de else 'Request the free one-domain report, the pilot, or the monthly offer through the existing form or by email. Nothing is charged from this page.') }}</p>
+  <p class="pt-cta-row">
+    <a class="button-link" href="mailto:reply@mail.ather-quantum.com?subject={{ 'MSP%20Pilot%20/%20kostenloser%20White-Label-Bericht' if de else 'MSP%20partner%20offer%20/%20free%20white-label%20report' }}">{{ 'مراسلة reply@mail.ather-quantum.com' if ar else ('E-Mail an reply@mail.ather-quantum.com' if de else 'Email reply@mail.ather-quantum.com') }}</a>
+    <a href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">{{ 'معاينة عيّنة التقرير ↗' if ar else ('Musterbericht ansehen ↗' if de else 'Preview the sample report ↗') }}</a>
+  </p>
+  <p class="muted small">{{ d.pilot.intro }}</p>
+  {% if pilot_sent %}<p class="notice" role="status">{{ d.pilot.sent }}</p>{% endif %}
+  {% if pilot_error %}<p class="notice" role="alert">{{ pilot_error }}</p>{% endif %}
+  <form method="post" action="{{ url_for('site.partners_pilot') }}" class="pt-form">
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <input type="hidden" name="next" value="msp-offer">
+    <label>{{ d.pilot.f_name }}<input name="name" maxlength="120" required autocomplete="name"></label>
+    <label>{{ d.pilot.f_email }}<input name="email" type="email" maxlength="254" dir="ltr" required autocomplete="email"></label>
+    <label>{{ d.pilot.f_company }}<input name="company" maxlength="120" autocomplete="organization"></label>
+    <label>{{ d.pilot.f_client }}<input name="client_domain" maxlength="253" dir="ltr" inputmode="url" placeholder="example.com"></label>
+    <label>{{ d.pilot.f_hosts }}<input name="hostnames" type="number" min="1" max="50" inputmode="numeric"></label>
+    <label>{{ d.pilot.f_logo }}<select name="white_label">{% for k, v in d.pilot.f_logo_opts.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label>{{ d.pilot.f_note }}<textarea name="note" rows="3" maxlength="2000" placeholder="{{ 'للتقرير المجاني: اذكروا النطاق واسم العرض والشعار إن رغبتم.' if ar else ('Für den kostenlosen Bericht: Domain, gewünschter Anzeigename und Logo (falls gewünscht) angeben.' if de else 'For the free report: include the domain, the name to show, and a logo if you want one.') }}"></textarea></label>
+    <label class="pt-check"><input type="checkbox" name="consent" value="1" required> <span>{{ d.pilot.f_consent }}</span></label>
+    <div class="pt-hp" aria-hidden="true"><label>Website<input name="website2" tabindex="-1" autocomplete="off"></label></div>
+    <p class="muted small"><a href="{{ url_for('site.legal_page', slug='datenschutz', lang=legal_lang) }}">{{ t.legal_privacy }}</a></p>
+    <div><button type="submit" data-ev="msp_offer_apply">{{ d.pilot.submit }}</button></div>
+  </form>
+</section>
+</div>
+{% endblock %}

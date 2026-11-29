@@ -303,5 +303,51 @@ class PartnerTests(unittest.TestCase):
         self.assertIn(f"?ref={code}", mail_ar["text"])
 
 
+    def test_staged_msp_offer_page_is_noindex_and_unlisted(self):
+        for lang, needle in (
+            ("en", "technical evidence supporting your NIS2 file"),
+            ("de", "technische Evidenz zur Unterstützung Ihrer NIS2-Akte"),
+            ("ar", "دليل تقني لدعم ملف NIS2"),
+        ):
+            r = self.client.get(f"/partners/msp-offer?lang={lang}")
+            self.assertEqual(r.status_code, 200, lang)
+            html = r.get_data(as_text=True)
+            self.assertIn(needle, html)
+            self.assertNotIn("&lt;strong&gt;", html)
+            self.assertIn("<strong>", html)
+            self.assertIn("noindex, nofollow", r.headers.get("X-Robots-Tag", ""))
+            self.assertIn('content="noindex, nofollow"', html)
+            self.assertIn("290 €", html)
+            self.assertIn("50", html)
+            self.assertNotIn("NIS2 compliance", html)
+            self.assertNotIn("NIS2-Compliance", html)
+            self.assertNotIn("امتثال NIS2", html)
+            # No payment checkout for the monthly offer.
+            self.assertNotIn('id="buy"', html)
+
+        # Existing form still works; staged page is not linked from /partners or the sitemap.
+        partners_html = self.client.get("/partners?lang=en").get_data(as_text=True)
+        self.assertNotIn("/partners/msp-offer", partners_html)
+        sitemap = self.client.get("/sitemap.xml").get_data(as_text=True)
+        self.assertNotIn("/partners/msp-offer", sitemap)
+
+    def test_staged_msp_offer_form_returns_to_offer_page(self):
+        r = self.client.post("/partners/pilot", data={
+            "lang": "de",
+            "next": "msp-offer",
+            "name": "Anna Muster",
+            "email": "anna@example.com",
+            "company": "Muster IT GmbH",
+            "client_domain": "example.com",
+            "hostnames": "1",
+            "white_label": "yes",
+            "note": "Kostenloser Bericht",
+            "consent": "1",
+        })
+        self.assertEqual(r.status_code, 303)
+        self.assertTrue(r.headers["Location"].endswith("/partners/msp-offer?lang=de&psent=1#pilot-apply")
+                        or "/partners/msp-offer" in r.headers["Location"] and "psent=1" in r.headers["Location"])
+
+
 if __name__ == "__main__":
     unittest.main()
