@@ -89,7 +89,7 @@ RECEIPT_OUTPUT_SCHEMA = {
         "receipt": {
             "type": "object",
             "required": [
-                "iss", "sub", "iat", "nbf", "exp", "jti", "rcpt_ver",
+                "iss", "sub", "iat", "nbf", "fresh_until", "jti", "rcpt_ver",
                 "target", "scan", "tls_audit", "policy_verdict",
             ],
             "properties": {
@@ -97,7 +97,7 @@ RECEIPT_OUTPUT_SCHEMA = {
                 "sub": {"type": "string"},
                 "iat": {"type": "integer"},
                 "nbf": {"type": "integer"},
-                "exp": {"type": "integer"},
+                "fresh_until": {"type": "integer"},
                 "jti": {"type": "string"},
                 "rcpt_ver": {"type": "string"},
                 "target": {"type": "object"},
@@ -758,6 +758,23 @@ def build_failed_receipt_claims(
 
 # ---------------------------------------------------------------- Signing & verification (Sections 4 & 8)
 
+def freshness_deadline(claims: dict) -> int:
+    """CI/live freshness instant: `fresh_until` on new receipts, `exp` on legacy ones.
+
+    New receipts do not carry a JWT `exp` claim, so a standard JWS library will not
+    treat the token as expired. Our live/CI gate still enforces this window.
+    """
+    raw = claims.get("fresh_until")
+    if raw is None:
+        raw = claims.get("exp")  # legacy receipts issued before this change
+    if raw is None:
+        raise ValueError("missing required claim: fresh_until")
+    try:
+        return int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("invalid fresh_until") from exc
+
+
 def sign_receipt(
     claims: dict,
     *,
@@ -778,12 +795,12 @@ def sign_receipt(
         "sub": claims["sub"],
         "iat": ts,
         "nbf": ts,
-        "exp": ts + RECEIPT_LIFETIME_S,
         "fresh_until": ts + RECEIPT_LIFETIME_S,
         "evidence_durable": True,
         "jti": "qa_rcpt_" + secrets.token_hex(16),
     }
     for k, v in claims.items():
+        # Never copy `exp` onto new tokens (standard JWS verifiers treat it as expiry).
         if k not in ("iss", "iat", "nbf", "exp", "fresh_until", "evidence_durable", "jti"):
             signed_claims[k] = v
 
@@ -834,9 +851,10 @@ def verify_receipt(
 ) -> dict:
     """Verify a v1 signed TLS receipt following Section 8 steps 1–7 & 9.
 
-    `mode="live"` enforces the 24h `exp` freshness window (for CI/agent gating).
+    `mode="live"` enforces the 24h `fresh_until` window (for CI/agent gating).
     `mode="audit"` verifies durable historical authenticity (signature, issuer, target, nbf, policy)
     even after the 24h live-gating window has elapsed (for quarterly/annual audit archives).
+    New receipts have no JWT `exp` claim. Legacy receipts that still carry `exp` remain verifiable.
     """
     if not isinstance(token, str) or token.count(".") != 2:
         raise ValueError("malformed JWS")
@@ -877,8 +895,8 @@ def verify_receipt(
     if not isinstance(claims, dict):
         raise ValueError("payload must be an object")
 
-    # Step 5: issuer, temporal claims (with leeway), jti
-    for req in ("iss", "sub", "iat", "nbf", "exp", "jti"):
+    # Step 5: issuer, temporal claims (with leeway), jti. Freshness is `fresh_until`, not JWT exp.
+    for req in ("iss", "sub", "iat", "nbf", "jti"):
         if req not in claims or claims[req] is None:
             raise ValueError(f"missing required claim: {req}")
     if claims["iss"] != issuer.rstrip("/"):
@@ -888,13 +906,13 @@ def verify_receipt(
     ts = int(time.time()) if now is None else int(now)
     try:
         nbf = int(claims["nbf"])
-        exp = int(claims["exp"])
+        fresh_until = freshness_deadline(claims)
     except (TypeError, ValueError) as exc:
         raise ValueError("invalid temporal claim") from exc
     if ts + leeway < nbf:
         raise ValueError("receipt not yet valid (nbf)")
-    if mode != "audit" and ts - leeway >= exp:
-        raise ValueError("receipt expired (exp)")
+    if mode != "audit" and ts - leeway >= fresh_until:
+        raise ValueError("receipt not fresh (fresh_until)")
 
     # Step 6: match normalized sub
     if claims["sub"] != expected_sub:
@@ -923,11 +941,14 @@ def format_summary_text(claims: dict) -> str:
     verdict_word = "PASS" if v.get("result") == "pass" else "FAIL"
     grade = v.get("grade") or "F"
     pol = f"{v.get('policy_id', POLICY_ID)} {v.get('policy_version', POLICY_VERSION)}"
-    exp_iso = _rfc3339_utc(claims["exp"]) if claims.get("exp") is not None else "unknown"
+    try:
+        fresh_iso = _rfc3339_utc(freshness_deadline(claims))
+    except ValueError:
+        fresh_iso = "unknown"
 
     if audit.get("tls_version") is None:
         reasons = ", ".join(v.get("fail_reasons") or ["HANDSHAKE_FAILED"])
-        return f"{sub} {verdict_word} ({grade}) under {pol}: {reasons}. Receipt valid until {exp_iso}."
+        return f"{sub} {verdict_word} ({grade}) under {pol}: {reasons}. Receipt fresh until {fresh_iso}."
 
     tls_ver = audit.get("tls_version") or "unknown"
     grp = audit.get("negotiated_group") or "unknown"
@@ -941,7 +962,7 @@ def format_summary_text(claims: dict) -> str:
         extra = f" Fail reasons: {', '.join(v['fail_reasons'])}."
     return (
         f"{sub} {verdict_word} ({grade}) under {pol}: {tls_ver}, {grp} negotiated. "
-        f"{cert_note}{extra} Receipt valid until {exp_iso}."
+        f"{cert_note}{extra} Receipt fresh until {fresh_iso}."
     )
 
 
@@ -979,7 +1000,7 @@ def save_receipt(conn, claims: dict, jws: str, kid: str) -> None:
                 claims["sub"],
                 kid,
                 int(claims["iat"]),
-                int(claims["exp"]),
+                freshness_deadline(claims),
                 payload_json,
                 jws,
             ),
@@ -1347,7 +1368,7 @@ def register_routes(bp, services: dict) -> None:
         if row["exp"] <= now_ts:
             return jsonify(
                 error="RECEIPT_EXPIRED",
-                message="Receipt expired. Request a new scan via POST /api/v1/scan or scan_tls.",
+                message="Receipt is past fresh_until. Request a new scan via POST /api/v1/scan or scan_tls.",
                 jti=row["jti"],
                 sub=row["sub"],
                 expired_at=_rfc3339_utc(row["exp"]),

@@ -127,7 +127,10 @@ class PilotReportTests(unittest.TestCase):
         self.assertIn("jwks.json", html_out)
         self.assertIn("CycloneDX 1.6 CBOM", html_out)
         self.assertIn("--mode audit", html_out)
-        self.assertIn("Omer Alsaloum", html_out)
+        self.assertIn("Quantum Aether — ather-quantum.com", html_out)
+        self.assertNotIn("Omer Alsaloum", html_out)
+        self.assertNotIn("Sparkaßen", html_out)
+        self.assertNotIn("Braunau", html_out)
         self.assertIn("beleg-jti", html_out)
         self.assertIn(logo_uri, html_out)
 
@@ -155,7 +158,7 @@ class PilotReportTests(unittest.TestCase):
         self.assertIn("handshake failed", ep3_props["qa:scan-error"])
 
         # Verify durable audit mode succeeds 180 days after 24h freshness expiry
-        future_ts = int(entries[0]["receipt"]["exp"]) + 180 * 86400
+        future_ts = int(entries[0]["receipt"]["fresh_until"]) + 180 * 86400
         with self.assertRaises(ValueError):
             receipts.verify_receipt(entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks, now=future_ts)
         audited = receipts.verify_receipt(

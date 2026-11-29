@@ -36,7 +36,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import asn  # noqa: E402
 import discovery  # noqa: E402
 import guides  # noqa: E402
-import legal  # noqa: E402
 import qrisk  # noqa: E402
 import quantum_vuln_scanner as qs  # noqa: E402
 import receipts  # noqa: E402
@@ -49,8 +48,8 @@ OTS_BIN = os.environ.get("QS_OTS_BIN", "/opt/ots-venv/bin/ots")
 TSA_URLS = ("https://freetsa.org/tsr", "https://timestamp.sectigo.com")
 DEFAULT_MAX_HOSTS = 50
 PILOT_PRICE_EUR = 290
-LEGAL_ENTITY_SHORT = f"Quantum Aether · {legal.OWNER}, 5280 Braunau am Inn (AT)"
-LEGAL_ENTITY_FULL = f"Quantum Aether — {legal.OWNER}, {legal.ADDRESS}"
+LEGAL_ENTITY_SHORT = "Quantum Aether — ather-quantum.com"
+LEGAL_ENTITY_FULL = "Quantum Aether — ather-quantum.com"
 
 HIGH_PRIORITY_TOKENS = (
     "login", "auth", "sso", "id", "account", "api", "online", "banking", "portal",
@@ -423,7 +422,7 @@ CSS = """
 @page {
   size: A4;
   margin: 13mm 11mm 15mm 11mm;
-  @bottom-left { content: "Quantum Aether · Omer Alsaloum, Braunau am Inn (AT) · Post-Quanten-TLS-Prüfbericht"; font: 7.3pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #64748b; }
+  @bottom-left { content: "Quantum Aether — ather-quantum.com · Post-Quanten-TLS-Prüfbericht"; font: 7.3pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #64748b; }
   @bottom-right { content: "Seite " counter(page) " / " counter(pages); font: 7.5pt -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #64748b; }
 }
 * { box-sizing: border-box; }
@@ -619,7 +618,7 @@ def render_pilot_html(
   (Compact JWS, <code>typ: qa-tls-receipt+jwt</code>) sowie ein kompaktes <b>CycloneDX 1.6 CBOM</b>
   (<code>*-cbom.json</code>, inkl. ML-KEM-768 / X25519 OIDs, IANA <code>0x11EC</code> und Verknüpfung per
   <code>qa:receipt-jti</code> / <code>qa:receipt-jws-sha256</code>) vor.
-  <b>Dauerhafte Audit-Prüfbarkeit vs. 24h-Aktualität:</b> Das Feld <code>fresh_until</code>/<code>exp</code> (24h)
+  <b>Dauerhafte Audit-Prüfbarkeit vs. 24h-Aktualität:</b> Das Feld <code>fresh_until</code> (24h)
   gilt ausschließlich für Live-CI-Gates; die signierte Beobachtung bleibt für Quartals- und Jahresprüfungen dauerhaft
   offline prüfbar gegen die veröffentlichte Schlüsselhistorie unter
   <a href="{e(base)}/.well-known/jwks.json"><code>{e(base)}/.well-known/jwks.json</code></a>
@@ -665,6 +664,7 @@ def main(argv=None) -> int:
     ap.add_argument("--partner-name", default=None, help="Optional IT-Dienstleister partner name")
     ap.add_argument("--logo", default=None, help="Optional partner logo path (PNG/JPG/SVG)")
     ap.add_argument("--out", default=".", help="Output directory")
+    ap.add_argument("--stem", default=None, help="Output filename stem (default: pilot-<org>-<date>-de)")
     ap.add_argument("--no-pdf", action="store_true", help="Skip PDF generation")
     ap.add_argument("--no-anchor", action="store_true", help="Skip RFC 3161 TSA and OpenTimestamps anchoring")
     args = ap.parse_args(argv)
@@ -704,7 +704,8 @@ def main(argv=None) -> int:
     )
 
     os.makedirs(args.out, exist_ok=True)
-    stem = os.path.join(args.out, f"pilot-{slugify(args.org)}-{dt.date.today().isoformat()}-de")
+    stem_name = args.stem or f"pilot-{slugify(args.org)}-{dt.date.today().isoformat()}-de"
+    stem = os.path.join(args.out, stem_name)
 
     bundle = {
         "schema": "quantum-aether-pilot-receipts/1.0",

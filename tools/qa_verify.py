@@ -8,7 +8,7 @@ enforcing every step of Section 8:
   3. Fetch JWKS from pinned URL (1h cache; refresh once on unknown `kid`, then reject);
      verify JWK is `kty=OKP` and `crv=Ed25519`.
   4. Verify Ed25519 signature.
-  5. Verify `iss`, `exp`, `nbf` (60s leeway), and non-empty `jti`.
+  5. Verify `iss`, `fresh_until` (or legacy `exp`), `nbf` (60s leeway), and non-empty `jti`.
   6. Normalize expected target (`host:port`) and verify `sub` matches.
   7. Verify `policy_id` + `policy_version` are accepted and `result == "pass"`.
   8. Optional (`--check-live-spki`): connect live to host:port and compare `spki_sha256`.
@@ -197,8 +197,8 @@ def verify_receipt(
     if not isinstance(claims, dict):
         raise ValueError("payload must be a JSON object")
 
-    # Step 5: iss, exp, nbf (with 60s leeway), jti
-    for req in ("iss", "sub", "iat", "nbf", "exp", "jti"):
+    # Step 5: iss, fresh_until (legacy exp fallback), nbf (with 60s leeway), jti
+    for req in ("iss", "sub", "iat", "nbf", "jti"):
         if req not in claims or claims[req] is None:
             raise ValueError(f"missing required claim: {req}")
     if claims["iss"] != issuer.rstrip("/"):
@@ -208,8 +208,11 @@ def verify_receipt(
     ts = int(time.time()) if now is None else int(now)
     if ts + leeway < int(claims["nbf"]):
         raise ValueError("receipt not yet valid (nbf)")
-    if mode != "audit" and ts - leeway >= int(claims["exp"]):
-        raise ValueError("receipt expired (exp)")
+    fresh_raw = claims.get("fresh_until", claims.get("exp"))
+    if fresh_raw is None:
+        raise ValueError("missing required claim: fresh_until")
+    if mode != "audit" and ts - leeway >= int(fresh_raw):
+        raise ValueError("receipt not fresh (fresh_until)")
 
     # Step 6: match sub
     if claims["sub"] != expected_sub:

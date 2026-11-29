@@ -181,7 +181,8 @@ def render(base, org, lang, result, measured):
                    + ", ".join(f"<code>{e(h['host'])}</code>" for h in good) + "</p>")
     out.append(f"<h2>{e(T['reg_title'])}</h2><ul>" + "".join(f"<li>{e(x)}</li>" for x in T["reg"]) + "</ul>")
     out.append(f"<h2>{e(T['limits_title'])}</h2><p>{e(T['limits'])}</p><p><b>{e(T['recheck'])}</b></p>"
-               f"<p class='small'>{e(T['method'])} {e(result['source'])}.</p></body></html>")
+               f"<p class='small'>{e(T['method'])} {e(result['source'])}.</p>"
+               "<p class='small'>Quantum Aether — ather-quantum.com</p></body></html>")
     return "".join(out)
 
 

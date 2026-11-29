@@ -122,7 +122,9 @@ class ReceiptCoreTests(unittest.TestCase):
         self.assertTrue(verified["tls_audit"]["hybrid_pq_key_exchange"])
         self.assertEqual(verified["tls_audit"]["cert"]["leaf_sha256"], "a" * 64)
         self.assertEqual(verified["tls_audit"]["cert"]["spki_sha256"], "b" * 64)
-        self.assertEqual(verified["exp"] - verified["iat"], 86400)
+        self.assertNotIn("exp", verified)
+        self.assertEqual(verified["fresh_until"] - verified["iat"], 86400)
+        self.assertTrue(verified["evidence_durable"])
         self.assertEqual(verified["nbf"], verified["iat"])
         self.assertTrue(verified["jti"].startswith("qa_rcpt_"))
         self.assertEqual(len(verified["jti"]), len("qa_rcpt_") + 32)
@@ -167,9 +169,10 @@ class ReceiptCoreTests(unittest.TestCase):
         claims = receipts.build_receipt_claims(_pq_scan_result())
         _, token = receipts.sign_receipt(claims, key_path=self.key_path, kid=self.kid, now=now)
 
-        # Expired beyond 60s leeway
-        with self.assertRaisesRegex(ValueError, "expired"):
+        # Past fresh_until beyond 60s leeway (live/CI gate)
+        with self.assertRaisesRegex(ValueError, "not fresh"):
             receipts.verify_receipt(token, "mcp.example.com:443", jwks_doc=self.jwks, now=now + 86400 + 61)
+        self.assertNotIn("exp", receipts.verify_receipt(token, "mcp.example.com:443", jwks_doc=self.jwks, now=now) )
 
         # Within leeway still accepted
         self.assertEqual(

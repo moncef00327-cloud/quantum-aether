@@ -2,8 +2,8 @@
   "schema": "quantum-aether-pilot-receipts/1.0",
   "organization": "bmf.gv.at",
   "partner": null,
-  "issuer_entity": "Quantum Aether — Omer Alsaloum, Sparkaßen 11/12, 5280 Braunau am Inn, Österreich",
-  "generated_at": "2026-11-29T04:36:24Z",
+  "issuer_entity": "Quantum Aether — ather-quantum.com",
+  "generated_at": "2026-11-29T05:26:37Z",
   "jwks_uri": "https://ather-quantum.com/.well-known/jwks.json",
   "policy_uri": "https://ather-quantum.com/policies/qa-pqc-transport/1.0",
   "count": 1,
@@ -15,12 +15,11 @@
       "receipt": {
         "iss": "https://ather-quantum.com",
         "sub": "bmf.gv.at:443",
-        "iat": 1795926984,
-        "nbf": 1795926984,
-        "exp": 1796013384,
-        "fresh_until": 1796013384,
+        "iat": 1795929997,
+        "nbf": 1795929997,
+        "fresh_until": 1796016397,
         "evidence_durable": true,
-        "jti": "qa_rcpt_89f4a1601adaf20dad43446c1fa877ee",
+        "jti": "qa_rcpt_4d47f8f93544628e8577c9f7781a21dd",
         "rcpt_ver": "1.0",
         "target": {
           "host": "bmf.gv.at",
@@ -29,8 +28,8 @@
           "resolved_ip": "95.131.199.38"
         },
         "scan": {
-          "scan_id": "scn_ae9356c9e39c6ed4",
-          "observed_at": "2026-11-29T04:36:24Z",
+          "scan_id": "scn_149d48ac7242b1c3",
+          "observed_at": "2026-11-29T05:26:37Z",
           "scanner_version": "qa-scanner/2.0.0",
           "vantage": "eu-central",
           "client_offered_groups": [
@@ -77,7 +76,7 @@
           ]
         }
       },
-      "signed_receipt_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InFhLWVkMjU1MTktMjAyNi0xMSIsInR5cCI6InFhLXRscy1yZWNlaXB0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2F0aGVyLXF1YW50dW0uY29tIiwic3ViIjoiYm1mLmd2LmF0OjQ0MyIsImlhdCI6MTc5NTkyNjk4NCwibmJmIjoxNzk1OTI2OTg0LCJleHAiOjE3OTYwMTMzODQsImZyZXNoX3VudGlsIjoxNzk2MDEzMzg0LCJldmlkZW5jZV9kdXJhYmxlIjp0cnVlLCJqdGkiOiJxYV9yY3B0Xzg5ZjRhMTYwMWFkYWYyMGRhZDQzNDQ2YzFmYTg3N2VlIiwicmNwdF92ZXIiOiIxLjAiLCJ0YXJnZXQiOnsiaG9zdCI6ImJtZi5ndi5hdCIsInBvcnQiOjQ0Mywic25pIjoiYm1mLmd2LmF0IiwicmVzb2x2ZWRfaXAiOiI5NS4xMzEuMTk5LjM4In0sInNjYW4iOnsic2Nhbl9pZCI6InNjbl9hZTkzNTZjOWUzOWM2ZWQ0Iiwib2JzZXJ2ZWRfYXQiOiIyMDI2LTExLTI5VDA0OjM2OjI0WiIsInNjYW5uZXJfdmVyc2lvbiI6InFhLXNjYW5uZXIvMi4wLjAiLCJ2YW50YWdlIjoiZXUtY2VudHJhbCIsImNsaWVudF9vZmZlcmVkX2dyb3VwcyI6WyJYMjU1MTlNTEtFTTc2OCIsIlgyNTUxOSIsInNlY3AyNTZyMSIsInNlY3AzODRyMSIsIlNlY1AyNTZyMU1MS0VNNzY4IiwiU2VjUDM4NHIxTUxLRU0xMDI0IiwiTUxLRU03NjgiLCJNTEtFTTEwMjQiXX0sInRsc19hdWRpdCI6eyJ0bHNfdmVyc2lvbiI6IlRMU3YxLjMiLCJuZWdvdGlhdGVkX2dyb3VwIjoiWDI1NTE5TUxLRU03NjgiLCJjaXBoZXJfc3VpdGUiOiJUTFNfQUVTXzI1Nl9HQ01fU0hBMzg0IiwiaHlicmlkX3BxX2tleV9leGNoYW5nZSI6dHJ1ZSwicHFfYXV0aGVudGljYXRpb24iOmZhbHNlLCJsZWdhY3lfdGxzX2VuYWJsZWQiOmZhbHNlLCJjZXJ0Ijp7ImNoYWluX3ZhbGlkIjp0cnVlLCJob3N0bmFtZV9tYXRjaCI6dHJ1ZSwia2V5X3R5cGUiOiJSU0EtNDA5NiIsInNpZ19hbGciOiJzaGEyNTZXaXRoUlNBRW5jcnlwdGlvbiIsIm5vdF9hZnRlciI6IjIwMjctMDMtMDVUMTQ6MTg6MzJaIiwibGVhZl9zaGEyNTYiOiJkZDhjNjdlYjBlZjFiNWQ4YTg5YzlhOTljMTI3NzJjODkzOTU3NThhOWQ0NWVjODU3NmIxODdkZTczOGY2MmQ3Iiwic3BraV9zaGEyNTYiOiI4YjFlOGZjZjg5ZmE1NzM1ZGZiNGRhOTFjMDMyYTMyMTk3M2JiZjEwOTdhMTE3YWU5OWFjYWI0NjdmMWIwMmVhIn19LCJwb2xpY3lfdmVyZGljdCI6eyJwb2xpY3lfaWQiOiJxYS1wcWMtdHJhbnNwb3J0IiwicG9saWN5X3ZlcnNpb24iOiIxLjAiLCJwb2xpY3lfdXJpIjoiaHR0cHM6Ly9hdGhlci1xdWFudHVtLmNvbS9wb2xpY2llcy9xYS1wcWMtdHJhbnNwb3J0LzEuMCIsInJlc3VsdCI6InBhc3MiLCJncmFkZSI6IkErIiwiZ3JhZGVfYnJlYWtkb3duIjp7ImtleV9leGNoYW5nZSI6IlBRLUh5YnJpZCAoQSspIiwiYXV0aGVudGljYXRpb24iOiJDbGFzc2ljYWwgKFJTQS00MDk2KSJ9LCJmYWlsX3JlYXNvbnMiOltdLCJ3YXJuaW5ncyI6WyJDTEFTU0lDQUxfQ0VSVF9TSUdOQVRVUkUiXX19.oAnMQc7J0QVgK0cabM0xct1jrHwlSWd4YkbKWcc6sVTFh65wT8JYiM7aYehYp2A9F6mO3HmAA4qI1VyMhoQsBg",
+      "signed_receipt_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InFhLWVkMjU1MTktMjAyNi0xMSIsInR5cCI6InFhLXRscy1yZWNlaXB0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2F0aGVyLXF1YW50dW0uY29tIiwic3ViIjoiYm1mLmd2LmF0OjQ0MyIsImlhdCI6MTc5NTkyOTk5NywibmJmIjoxNzk1OTI5OTk3LCJmcmVzaF91bnRpbCI6MTc5NjAxNjM5NywiZXZpZGVuY2VfZHVyYWJsZSI6dHJ1ZSwianRpIjoicWFfcmNwdF80ZDQ3ZjhmOTM1NDQ2MjhlODU3N2M5Zjc3ODFhMjFkZCIsInJjcHRfdmVyIjoiMS4wIiwidGFyZ2V0Ijp7Imhvc3QiOiJibWYuZ3YuYXQiLCJwb3J0Ijo0NDMsInNuaSI6ImJtZi5ndi5hdCIsInJlc29sdmVkX2lwIjoiOTUuMTMxLjE5OS4zOCJ9LCJzY2FuIjp7InNjYW5faWQiOiJzY25fMTQ5ZDQ4YWM3MjQyYjFjMyIsIm9ic2VydmVkX2F0IjoiMjAyNi0xMS0yOVQwNToyNjozN1oiLCJzY2FubmVyX3ZlcnNpb24iOiJxYS1zY2FubmVyLzIuMC4wIiwidmFudGFnZSI6ImV1LWNlbnRyYWwiLCJjbGllbnRfb2ZmZXJlZF9ncm91cHMiOlsiWDI1NTE5TUxLRU03NjgiLCJYMjU1MTkiLCJzZWNwMjU2cjEiLCJzZWNwMzg0cjEiLCJTZWNQMjU2cjFNTEtFTTc2OCIsIlNlY1AzODRyMU1MS0VNMTAyNCIsIk1MS0VNNzY4IiwiTUxLRU0xMDI0Il19LCJ0bHNfYXVkaXQiOnsidGxzX3ZlcnNpb24iOiJUTFN2MS4zIiwibmVnb3RpYXRlZF9ncm91cCI6IlgyNTUxOU1MS0VNNzY4IiwiY2lwaGVyX3N1aXRlIjoiVExTX0FFU18yNTZfR0NNX1NIQTM4NCIsImh5YnJpZF9wcV9rZXlfZXhjaGFuZ2UiOnRydWUsInBxX2F1dGhlbnRpY2F0aW9uIjpmYWxzZSwibGVnYWN5X3Rsc19lbmFibGVkIjpmYWxzZSwiY2VydCI6eyJjaGFpbl92YWxpZCI6dHJ1ZSwiaG9zdG5hbWVfbWF0Y2giOnRydWUsImtleV90eXBlIjoiUlNBLTQwOTYiLCJzaWdfYWxnIjoic2hhMjU2V2l0aFJTQUVuY3J5cHRpb24iLCJub3RfYWZ0ZXIiOiIyMDI3LTAzLTA1VDE0OjE4OjMyWiIsImxlYWZfc2hhMjU2IjoiZGQ4YzY3ZWIwZWYxYjVkOGE4OWM5YTk5YzEyNzcyYzg5Mzk1NzU4YTlkNDVlYzg1NzZiMTg3ZGU3MzhmNjJkNyIsInNwa2lfc2hhMjU2IjoiOGIxZThmY2Y4OWZhNTczNWRmYjRkYTkxYzAzMmEzMjE5NzNiYmYxMDk3YTExN2FlOTlhY2FiNDY3ZjFiMDJlYSJ9fSwicG9saWN5X3ZlcmRpY3QiOnsicG9saWN5X2lkIjoicWEtcHFjLXRyYW5zcG9ydCIsInBvbGljeV92ZXJzaW9uIjoiMS4wIiwicG9saWN5X3VyaSI6Imh0dHBzOi8vYXRoZXItcXVhbnR1bS5jb20vcG9saWNpZXMvcWEtcHFjLXRyYW5zcG9ydC8xLjAiLCJyZXN1bHQiOiJwYXNzIiwiZ3JhZGUiOiJBKyIsImdyYWRlX2JyZWFrZG93biI6eyJrZXlfZXhjaGFuZ2UiOiJQUS1IeWJyaWQgKEErKSIsImF1dGhlbnRpY2F0aW9uIjoiQ2xhc3NpY2FsIChSU0EtNDA5NikifSwiZmFpbF9yZWFzb25zIjpbXSwid2FybmluZ3MiOlsiQ0xBU1NJQ0FMX0NFUlRfU0lHTkFUVVJFIl19fQ.nQsjbuQ9jeSnCjZbshzf2oOenqkbODJfJcDKJu3wsVxwsjT84vgvOm06x_2qUItTsMoje6BwMvJwgwPRPoqUCg",
       "verify": {
         "issuer": "https://ather-quantum.com",
         "jwks_uri": "https://ather-quantum.com/.well-known/jwks.json",
