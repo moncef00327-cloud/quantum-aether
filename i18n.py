@@ -2587,3 +2587,95 @@ _TRIAL_EMAIL_REQUIRED = {
 for _l in ("en", "ar", "de"):
     TEXTS[_l]["trial_email_required"] = _TRIAL_EMAIL_REQUIRED[_l]
     TEXTS[_l]["trial_states"] = dict(TEXTS[_l]["trial_states"], empty_email=_TRIAL_EMAIL_REQUIRED[_l])
+
+# MSP / Ops integrations: optional customer tag, PSA email-to-ticket, Standard Webhooks Ed25519 (2026-11-29).
+_MSP_OPS = {
+    "en": {
+        "dash_customer_col": "Customer",
+        "dash_customer_label": "Customer / Tenant tag (optional)",
+        "dash_customer_placeholder": "e.g. Acme GmbH",
+        "dash_customer_save": "Save",
+        "int_title": "PSA Ticketing & Signed Webhooks (MSP / Ops)",
+        "int_sub": "Route regressions directly into your PSA ticketing system or automation pipeline. Webhooks follow Standard Webhooks (Ed25519 v2a), verifiable offline via our JWKS without shared secrets.",
+        "int_psa_label": "PSA ticket inbox email (optional)",
+        "int_psa_hint": "Ticket-worthy alerts (PQ lost, grade drop, cert expiring, unreachable) are emailed individually with deterministic subjects: [QA][HIGH][Customer] host: X25519MLKEM768 lost",
+        "int_webhook_label": "Webhook URL (optional, HTTPS only)",
+        "int_webhook_hint": "Signed with Ed25519 (webhook-signature: v2a,...) over SHA-256(endpoint_id.webhook-id.webhook-timestamp.body).",
+        "int_endpoint_id": "Endpoint ID",
+        "int_jwks": "Public JWKS",
+        "int_save": "Save integrations",
+        "int_test": "Send test webhook",
+        "int_paused": "Webhook paused automatically after repeated delivery failures. Fix the endpoint and click Save to re-enable.",
+        "int_recent": "Recent webhook deliveries",
+    },
+    "de": {
+        "dash_customer_col": "Kunde",
+        "dash_customer_label": "Kunde / Mandant (optional)",
+        "dash_customer_placeholder": "z. B. Musterkunde GmbH",
+        "dash_customer_save": "Speichern",
+        "int_title": "PSA-Tickets & signierte Webhooks (MSP / Ops)",
+        "int_sub": "Leiten Sie Rückschritte direkt in Ihr PSA-Ticketsystem oder Ihre Automatisierung weiter. Webhooks folgen Standard Webhooks (Ed25519 v2a) und sind offline über unser JWKS ohne geteilte Geheimnisse prüfbar.",
+        "int_psa_label": "PSA-Ticket-E-Mail-Adresse (optional)",
+        "int_psa_hint": "Ticket-relevante Warnungen (PQ verloren, Notenabfall, Zertifikat läuft ab, nicht erreichbar) werden einzeln mit festem Betreff gesendet: [QA][HIGH][Kunde] host: X25519MLKEM768 lost",
+        "int_webhook_label": "Webhook-URL (optional, nur HTTPS)",
+        "int_webhook_hint": "Signiert mit Ed25519 (webhook-signature: v2a,...) über SHA-256(endpoint_id.webhook-id.webhook-timestamp.body).",
+        "int_endpoint_id": "Endpoint-ID",
+        "int_jwks": "Öffentliches JWKS",
+        "int_save": "Integrationen speichern",
+        "int_test": "Test-Webhook senden",
+        "int_paused": "Webhook nach wiederholten Zustellfehlern automatisch pausiert. Endpunkt prüfen und erneut speichern zum Reaktivieren.",
+        "int_recent": "Letzte Webhook-Zustellungen",
+    },
+    "ar": {
+        "dash_customer_col": "العميل",
+        "dash_customer_label": "اسم العميل / المستأجر (اختياري)",
+        "dash_customer_placeholder": "مثال: Acme GmbH",
+        "dash_customer_save": "حفظ",
+        "int_title": "تذاكر PSA وWebhooks موقّعة (MSP / Ops)",
+        "int_sub": "وجّه تنبيهات التراجع مباشرة إلى نظام التذاكر (PSA) أو منصات الأتمتة. تتبع الإشعارات معيار Standard Webhooks بتوقيع Ed25519 (v2a) القابل للتحقق دون إنترنت عبر JWKS بلا أسرار مشتركة.",
+        "int_psa_label": "بريد استقبال تذاكر PSA (اختياري)",
+        "int_psa_hint": "التنبيهات التي تفتح تذكرة (فقدان PQ، هبوط الدرجة، انتهاء شهادة، تعذّر الوصول) تُرسل منفردة بعنوان ثابت: [QA][HIGH][Customer] host: X25519MLKEM768 lost",
+        "int_webhook_label": "رابط Webhook (اختياري، HTTPS فقط)",
+        "int_webhook_hint": "موقّع بـ Ed25519 (webhook-signature: v2a,...) على SHA-256(endpoint_id.webhook-id.webhook-timestamp.body).",
+        "int_endpoint_id": "معرّف النقطة (Endpoint ID)",
+        "int_jwks": "مفتاح JWKS العام",
+        "int_save": "حفظ التكاملات",
+        "int_test": "إرسال Webhook تجريبي",
+        "int_paused": "تم إيقاف الـ Webhook تلقائياً بعد فشل متكرر في التوصيل. أصلح النقطة واضغط حفظ لإعادة التفعيل.",
+        "int_recent": "آخر إرسالات Webhook",
+    },
+}
+_MSP_OPS_NOTICES = {
+    "en": {
+        "customer_saved": "Customer tag updated.",
+        "integrations_saved": "PSA & webhook settings saved.",
+        "invalid_psa_email": "Please enter a valid PSA ticket email address.",
+        "invalid_webhook_url": "Webhook URL must be a public HTTPS address (private/local networks are blocked).",
+        "webhook_test_ok": "Signed test webhook delivered successfully.",
+        "webhook_test_failed": "Test webhook delivery failed — check the delivery log below.",
+        "webhook_missing": "Save a valid HTTPS webhook URL first.",
+    },
+    "de": {
+        "customer_saved": "Kunden-Zuordnung gespeichert.",
+        "integrations_saved": "PSA- und Webhook-Einstellungen gespeichert.",
+        "invalid_psa_email": "Bitte geben Sie eine gültige PSA-E-Mail-Adresse ein.",
+        "invalid_webhook_url": "Die Webhook-URL muss eine öffentliche HTTPS-Adresse sein (lokale/private Netze sind gesperrt).",
+        "webhook_test_ok": "Signierter Test-Webhook erfolgreich zugestellt.",
+        "webhook_test_failed": "Zustellung des Test-Webhooks fehlgeschlagen — siehe Protokoll unten.",
+        "webhook_missing": "Bitte zuerst eine gültige HTTPS-Webhook-URL speichern.",
+    },
+    "ar": {
+        "customer_saved": "تم تحديث وسم العميل.",
+        "integrations_saved": "تم حفظ إعدادات PSA وWebhook.",
+        "invalid_psa_email": "يرجى إدخال عنوان بريد إلكتروني صالح لتذاكر PSA.",
+        "invalid_webhook_url": "يجب أن يكون رابط Webhook بعنوان HTTPS عام (الشبكات المحلية والخاصة محجوبة).",
+        "webhook_test_ok": "تم توصيل Webhook التجريبي الموقّع بنجاح.",
+        "webhook_test_failed": "فشل توصيل Webhook التجريبي — راجع سجل الإرسالات أدناه.",
+        "webhook_missing": "احفظ رابط Webhook بصيغة HTTPS أولاً.",
+    },
+}
+for _l in ("en", "ar", "de"):
+    TEXTS[_l].update(_MSP_OPS[_l])
+    if "dash_notices" in TEXTS[_l]:
+        TEXTS[_l]["dash_notices"] = dict(TEXTS[_l]["dash_notices"], **_MSP_OPS_NOTICES[_l])
+

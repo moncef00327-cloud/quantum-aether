@@ -30,6 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import asn  # noqa: E402
 import discovery  # noqa: E402
 import guides  # noqa: E402
+import qrisk  # noqa: E402
 import quantum_vuln_scanner as qs  # noqa: E402
 import receipts  # noqa: E402
 
@@ -192,6 +193,7 @@ def scan_and_sign_targets(
             claims = receipts.build_receipt_claims(raw, vantage=chosen_vantage, issuer=issuer)
             resolved_ip = raw.get("ip")
         except qs.ScanError as exc:
+            raw = None
             claims = receipts.build_failed_receipt_claims(host, port, vantage=chosen_vantage, issuer=issuer)
             resolved_ip = None
             error_msg = str(exc)
@@ -214,6 +216,7 @@ def scan_and_sign_targets(
             "priority": endpoint_priority(host, base_domain),
             "network": network or "-",
             "error": error_msg,
+            "raw_scan": raw,
             **dual,
         }
 
@@ -381,14 +384,16 @@ def render_pilot_html(
 </table>
 
 <div class="docs-box">
-<h2>Signierte Prüfbelege für Dokumentation (z. B. NISG 2026 / NIS2 / DORA)</h2>
+<h2>Signierte Prüfbelege &amp; CycloneDX-CBOM für Dokumentation (NISG 2026 / NIS2 Art. 21(2)(h) / DORA)</h2>
 <p class="small">
   Für jeden geprüften Endpunkt liegt im beigefügten JSON-Paket (<code>*-receipts.json</code>) ein kryptografisch
-  mit Ed25519 signierter Prüfbeleg (Compact JWS, <code>typ: qa-tls-receipt+jwt</code>) vor. Jeder Beleg enthält
-  die exakte IP-Adresse, den Zeitpunkt, die angebotenen Gruppen, die Zertifikats-Fingerabdrücke (<code>leaf_sha256</code>,
-  <code>spki_sha256</code>) und das Richtlinienurteil. Die Prüfung erfolgt unabhängig und offline gegen den
-  öffentlichen Schlüssel unter <a href="{e(base)}/.well-known/jwks.json"><code>{e(base)}/.well-known/jwks.json</code></a>
+  mit Ed25519 signierter Prüfbeleg (Compact JWS, <code>typ: qa-tls-receipt+jwt</code>) sowie ein maschinenlesbares
+  <b>CycloneDX 1.6 CBOM</b> (<code>*-cbom.json</code>, inkl. ML-KEM-768 / X25519 OIDs und IANA-Codepoints) vor.
+  Die Prüfung erfolgt unabhängig und offline gegen den öffentlichen Schlüssel unter
+  <a href="{e(base)}/.well-known/jwks.json"><code>{e(base)}/.well-known/jwks.json</code></a>
   (z. B. mit <code>qa_verify.py --host &lt;host&gt; --file receipts.json</code>).
+  Dieser Bericht ist ein technischer Nachweis zur Unterstützung der NIS2-/NISG-2026-Dokumentation und stellt keine
+  rechtliche Compliance-Zertifizierung dar.
 </p>
 </div>
 <p class="small">
@@ -497,8 +502,14 @@ def main(argv=None) -> int:
     }
     Path(stem + "-receipts.json").write_text(json.dumps(bundle, indent=2, ensure_ascii=False), encoding="utf-8")
 
+    cbom_doc = qrisk.pilot_cbom(args.org, entries, partner_name=args.partner_name)
+    Path(stem + "-cbom.json").write_text(json.dumps(cbom_doc, indent=2, ensure_ascii=False), encoding="utf-8")
+
     pdf_ok = False if args.no_pdf else to_pdf(stem + ".html", stem + ".pdf")
-    print(f"html={stem}.html pdf={'ok:' + stem + '.pdf' if pdf_ok else 'skipped'} receipts={stem}-receipts.json count={len(entries)}")
+    print(
+        f"html={stem}.html pdf={'ok:' + stem + '.pdf' if pdf_ok else 'skipped'} "
+        f"receipts={stem}-receipts.json cbom={stem}-cbom.json count={len(entries)}"
+    )
     return 0
 
 

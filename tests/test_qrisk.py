@@ -86,6 +86,26 @@ class CbomTests(unittest.TestCase):
         doc = qrisk.cbom(RESULT)
         kx = next(c for c in doc["components"] if c["bom-ref"] == "kx-x25519")
         self.assertEqual(kx["cryptoProperties"]["algorithmProperties"]["nistQuantumSecurityLevel"], 0)
+        self.assertEqual(kx["cryptoProperties"]["oid"], "1.3.101.110")
+        self.assertEqual(kx["cryptoProperties"]["algorithmProperties"]["curve"], "curve25519")
+
+    def test_hybrid_cbom_splits_mlkem_and_x25519_with_iana_codepoint_and_receipt(self):
+        doc = qrisk.cbom(PQ, receipt_jws="eyJhbGciOiJFZERTQSJ9.payload.sig")
+        by_ref = {c["bom-ref"]: c for c in doc["components"]}
+        self.assertIn("alg-mlkem768", by_ref)
+        self.assertIn("alg-x25519", by_ref)
+        self.assertEqual(by_ref["alg-mlkem768"]["cryptoProperties"]["oid"], "2.16.840.1.101.3.4.4.2")
+        self.assertEqual(by_ref["alg-mlkem768"]["cryptoProperties"]["algorithmProperties"]["parameterSetIdentifier"], "768")
+        self.assertEqual(by_ref["alg-x25519"]["cryptoProperties"]["oid"], "1.3.101.110")
+        proto_props = {p["name"]: p["value"] for p in by_ref["protocol-tls"]["properties"]}
+        self.assertEqual(proto_props["qa:negotiated-group"], "X25519MLKEM768")
+        self.assertEqual(proto_props["qa:negotiated-group-codepoint"], "0x11EC")
+        self.assertEqual(proto_props["qa:negotiated-group-iana-id"], "4588")
+        meta_props = {p["name"]: p["value"] for p in doc["metadata"]["properties"]}
+        self.assertEqual(meta_props["qa:receipt-jws"], "eyJhbGciOiJFZERTQSJ9.payload.sig")
+        self.assertIn("NIS2", meta_props["qa:evidence-note"])
+        dep_map = {d["ref"]: d["dependsOn"] for d in doc["dependencies"]}
+        self.assertEqual(dep_map["kx-x25519mlkem768"], ["alg-mlkem768", "alg-x25519"])
 
 
 class PageTests(AppTestCase):

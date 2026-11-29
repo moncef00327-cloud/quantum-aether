@@ -125,6 +125,8 @@
 <section class="card no-print">
   <h2>{{ t.dash_add_title }}</h2>
   <form method="post" action="{{ url_for('site.monitor_add_domains', token=token, lang=lang) }}">
+    <label for="customer-tag" class="muted">{{ t.dash_customer_label }}</label>
+    <p><input id="customer-tag" name="customer" type="text" maxlength="80" placeholder="{{ t.dash_customer_placeholder }}"></p>
     <label for="domains" class="muted">{{ t.dash_add_hint }}</label>
     <textarea id="domains" name="domains" rows="3" dir="ltr" class="textarea" placeholder="example.com&#10;api.example.com"></textarea>
     <p><button type="submit">{{ t.dash_add_button }}</button></p>
@@ -172,10 +174,20 @@
   <h2>{{ t.dash_domains_title }}</h2>
   {% if domains %}
   <table class="data" dir="ltr">
-    <tr><th>{{ t.domain_col }}</th><th>{{ t.grade_col }}</th><th>{{ t.group_col }}</th><th>{{ t.dash_days_left }}</th><th>{{ t.dash_checked }}</th><th class="no-print"></th></tr>
+    <tr><th>{{ t.domain_col }}</th><th>{{ t.dash_customer_col }}</th><th>{{ t.grade_col }}</th><th>{{ t.group_col }}</th><th>{{ t.dash_days_left }}</th><th>{{ t.dash_checked }}</th><th class="no-print"></th></tr>
     {% for d in domains %}
     <tr>
       <td>{{ d.domain }}{% if d.source == "discovered" %} <span class="tag" title="{{ t.as_auto_title }}">{{ t.as_auto }}</span>{% endif %}</td>
+      <td>
+        {% if live %}
+        <form method="post" action="{{ url_for('site.monitor_set_domain_customer', token=token, domain_id=d.id, lang=lang) }}" class="no-print" style="display:flex;gap:4px;align-items:center;">
+          <input type="text" name="customer" value="{{ d.customer or '' }}" maxlength="80" placeholder="—" style="max-width:120px;font-size:0.85em;padding:2px 5px;">
+          <button type="submit" class="link-button">{{ t.dash_customer_save }}</button>
+        </form>
+        {% else %}
+        {{ d.customer or "—" }}
+        {% endif %}
+      </td>
       <td>{% if d.result and (d.result.key_exchange.hrr or d.result.key_exchange.error) %}<span class="warn">{{ sx.undetermined }}</span>{% elif d.grade %}<a href="{{ grade_guide_url }}" class="grade-chip grade-{{ d.grade }}">{{ d.grade }}</a>{% else %}—{% endif %}</td>
       <td>{% if d.error %}<span class="warn">{{ d.error }}</span>{% elif d.result %}<code>{{ d.result.key_exchange.group or "?" }}</code>{% else %}<span class="muted">{{ t.dash_pending }}</span>{% endif %}</td>
       <td>{{ d.days_left if d.days_left is not none else "—" }}</td>
@@ -204,6 +216,48 @@
   <ul>{% for a in alerts %}<li><span class="muted small" dir="ltr">{{ a.created_at }}</span> · <span dir="auto">{{ a.text }}</span></li>{% endfor %}</ul>
   {% else %}<p class="muted">{{ t.dash_no_alerts }}</p>{% endif %}
 </section>
+
+{% if live %}
+<section class="card no-print" id="integrations">
+  <h2>{{ t.int_title }}</h2>
+  <p class="muted small">{{ t.int_sub }}</p>
+  {% if account.webhook_disabled_at %}
+  <p class="notice warn">{{ t.int_paused }}</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('site.monitor_save_integrations', token=token, lang=lang) }}">
+    <label for="psa-email">{{ t.int_psa_label }}</label>
+    <p><input id="psa-email" name="psa_email" type="email" dir="ltr" maxlength="254" value="{{ account.psa_email or '' }}" placeholder="tickets@your-msp.at"></p>
+    <p class="muted small">{{ t.int_psa_hint }}</p>
+    <label for="webhook-url">{{ t.int_webhook_label }}</label>
+    <p><input id="webhook-url" name="webhook_url" type="url" dir="ltr" maxlength="500" value="{{ account.webhook_url or '' }}" placeholder="https://hooks.your-msp.at/quantum-aether"></p>
+    <p class="muted small">{{ t.int_webhook_hint }}</p>
+    <p><button type="submit">{{ t.int_save }}</button></p>
+  </form>
+  {% if account.webhook_url %}
+  <table class="kv" dir="ltr">
+    <tr><th>{{ t.int_endpoint_id }}</th><td><code>{{ account.webhook_endpoint_id or '' }}</code></td></tr>
+    <tr><th>{{ t.int_jwks }}</th><td><a href="{{ jwks_url }}" target="_blank" rel="noopener"><code>{{ jwks_url }}</code></a></td></tr>
+  </table>
+  <form method="post" action="{{ url_for('site.monitor_test_webhook', token=token, lang=lang) }}">
+    <p><button type="submit" class="link-button">{{ t.int_test }}</button></p>
+  </form>
+  {% endif %}
+  {% if webhook_deliveries %}
+  <h3>{{ t.int_recent }}</h3>
+  <table class="data" dir="ltr">
+    <tr><th>UTC</th><th>Event</th><th>Domain</th><th>Status</th></tr>
+    {% for wd in webhook_deliveries %}
+    <tr>
+      <td class="small">{{ wd.created_at }}</td>
+      <td><code>{{ wd.event_type }}</code></td>
+      <td>{{ wd.domain }}</td>
+      <td>{% if wd.ok %}<span class="ok">✓ {{ wd.status_code or 200 }}</span>{% else %}<span class="warn">✗ {{ wd.error or wd.status_code or 'failed' }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</section>
+{% endif %}
 
 <section class="card" id="history">
   <h2>{{ t.hist_title }}</h2>

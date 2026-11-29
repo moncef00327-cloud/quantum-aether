@@ -62,6 +62,7 @@ import packs
 import prooflab
 import business_pages
 import monitor_db
+import monitor_webhooks
 import og_image
 import i18n
 import quantum_vuln_scanner
@@ -148,7 +149,7 @@ def _config_from_env():
 
 
 def create_app(overrides=None, scanner=None, paypal=None, mailer=None, chain=None, discovery_http=None, discovery_probe=None,
-               audit_paypal=None, audit_discovery=None):
+               audit_paypal=None, audit_discovery=None, webhook_sender=None):
     app = Flask(__name__)
     app.config['MAX_CONTENT_LENGTH'] = 128 * 1024
     app.config.update(_config_from_env())
@@ -164,6 +165,7 @@ def create_app(overrides=None, scanner=None, paypal=None, mailer=None, chain=Non
         paypal = PayPalClient(app.config["PAYPAL_CLIENT_ID"], app.config["PAYPAL_CLIENT_SECRET"], app.config["PAYPAL_ENV"])
     app.extensions["scanner"] = scanner or quantum_vuln_scanner.scan_full  # كل عناوين النطاق؛ المتتبّع يستخدم عنواناً واحداً
     app.extensions["paypal"] = paypal
+    app.extensions["webhook_sender"] = webhook_sender
     if audit_paypal is None:
         audit_id = app.config["AUDIT_PAYPAL_CLIENT_ID"]
         audit_secret = app.config["AUDIT_PAYPAL_CLIENT_SECRET"]
@@ -3895,6 +3897,8 @@ def monitor_dashboard(token):
                            plans=monitor.PLANS, plan_ids=plan_ids(), enabled=trial and subscriptions_enabled(),
                            history=monitor_db.check_history(conn, account["id"], limit=60),
                            seeds=assets.summary_for(conn, account["id"]), seed_limit=assets.seed_limit(account),
+                           webhook_deliveries=monitor_db.recent_webhook_deliveries(conn, account["id"], limit=10),
+                           jwks_url=public_base() + "/.well-known/jwks.json",
                            paypal_client_id=cfg["PAYPAL_CLIENT_ID"], currency=account_currency(conn, account),
                            offer_currency=subscription_currency(), c=audit.COPY[current_lang()],
                            usd_per_eur=business_pages.USD_PER_EUR, fx_rate_date=business_pages.FX_RATE_DATE)
@@ -4000,6 +4004,7 @@ def monitor_add_domains(token):
         return _back(token, "inactive")
     conn = db()
     limit = monitor.domain_limit(account)
+    customer = monitor_webhooks.normalize_customer(request.form.get("customer"))
     raw = re.split(r"[\s,]+", request.form.get("domains", ""))
     added, notice = 0, "added"
     for item in filter(None, raw):
@@ -4011,8 +4016,66 @@ def monitor_add_domains(token):
         except quantum_vuln_scanner.ScanError:
             notice = "invalid"
             continue
-        added += monitor_db.add_domain(conn, account["id"], domain)
+        added += monitor_db.add_domain(conn, account["id"], domain, customer=customer)
     return _back(token, notice)
+
+
+@bp.post("/monitor/<token>/domains/<int:domain_id>/customer")
+def monitor_set_domain_customer(token, domain_id):
+    account = account_or_404(token)
+    if not monitor.is_live(account):
+        return _back(token, "inactive")
+    customer = monitor_webhooks.normalize_customer(request.form.get("customer"))
+    monitor_db.set_domain_customer(db(), account["id"], domain_id, customer)
+    return _back(token, "customer_saved")
+
+
+@bp.post("/monitor/<token>/integrations")
+def monitor_save_integrations(token):
+    account = account_or_404(token)
+    if not monitor.is_live(account):
+        return _back(token, "inactive")
+    psa_email, psa_err = monitor_webhooks.validate_psa_email(request.form.get("psa_email"))
+    if psa_err:
+        return _back(token, psa_err)
+    resolve_dns = not (current_app.config.get("TESTING") and current_app.extensions.get("webhook_sender") is not None)
+    webhook_url, wh_err = monitor_webhooks.validate_webhook_url(request.form.get("webhook_url"), resolve_dns=resolve_dns)
+    if wh_err:
+        return _back(token, wh_err)
+    monitor_db.update_integrations(db(), account["id"], psa_email=psa_email, webhook_url=webhook_url)
+    return _back(token, "integrations_saved")
+
+
+@bp.post("/monitor/<token>/integrations/test-webhook")
+def monitor_test_webhook(token):
+    account = account_or_404(token)
+    if not monitor.is_live(account):
+        return _back(token, "inactive")
+    webhook_url = (account.get("webhook_url") or "").strip()
+    if not webhook_url:
+        return _back(token, "webhook_missing")
+    endpoint_id = account.get("webhook_endpoint_id") or f"ep_{account['id']}"
+    sample_alert = {
+        "domain": "example.test",
+        "kind": "WEBHOOK_TEST",
+        "params": {},
+        "summary": "Signed Standard Webhooks (Ed25519 v2a) test event from Quantum Aether.",
+    }
+    payload = monitor_webhooks.build_webhook_payload(
+        account, sample_alert, base_url=public_base(), event_type="webhook.test"
+    )
+    body, headers, msg_id = monitor_webhooks.sign_webhook(
+        endpoint_id, payload, data_dir=current_app.config["DATA_DIR"]
+    )
+    sender = current_app.extensions.get("webhook_sender")
+    ok, status_code, err = monitor_webhooks.deliver_webhook(
+        webhook_url, body, headers, sender=sender, max_attempts=1
+    )
+    conn = db()
+    monitor_db.record_webhook_delivery(
+        conn, account["id"], msg_id, "webhook.test", "example.test", ok, status_code=status_code, error=err
+    )
+    return _back(token, "webhook_test_ok" if ok else "webhook_test_failed")
 
 
 @bp.post("/monitor/<token>/domains/<int:domain_id>/delete")

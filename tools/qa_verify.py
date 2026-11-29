@@ -247,18 +247,120 @@ def _extract_token(raw_text: str) -> str:
     return text
 
 
+def verify_webhook(
+    endpoint_id: str,
+    headers: dict[str, str],
+    raw_body: str | bytes,
+    *,
+    jwks_cache: JWKSCache,
+    now: float | None = None,
+    tolerance_s: int = 300,
+) -> bool:
+    """Verify a Standard Webhooks `v2a` Ed25519 signature against the pinned JWKS."""
+    hdrs = {str(k).lower(): str(v) for k, v in (headers or {}).items()}
+    msg_id = hdrs.get("webhook-id", "").strip()
+    ts_raw = hdrs.get("webhook-timestamp", "").strip()
+    sig_hdr = hdrs.get("webhook-signature", "").strip()
+    if not msg_id or not ts_raw or not sig_hdr:
+        raise VerifyError("missing required Standard Webhooks headers (webhook-id, webhook-timestamp, webhook-signature)")
+    try:
+        ts_val = int(ts_raw)
+    except ValueError as exc:
+        raise VerifyError("invalid webhook-timestamp") from exc
+    cur = time.time() if now is None else float(now)
+    if abs(cur - ts_val) > tolerance_s:
+        raise VerifyError("webhook-timestamp outside tolerance window")
+
+    body_str = raw_body.decode("utf-8") if isinstance(raw_body, bytes) else str(raw_body)
+    digest = hashlib.sha256(f"{endpoint_id}.{msg_id}.{ts_raw}.{body_str}".encode("utf-8")).digest()
+
+    v2a_sigs = []
+    for token in sig_hdr.split():
+        if "," not in token:
+            continue
+        ver, b64_sig = token.split(",", 1)
+        if ver == "v2a" and b64_sig:
+            try:
+                v2a_sigs.append(base64.b64decode(b64_sig, validate=True))
+            except Exception:
+                continue
+    if not v2a_sigs:
+        raise VerifyError("no v2a signature found in webhook-signature header")
+
+    kid = hdrs.get("x-qa-kid", "").strip()
+    keys_to_try = []
+    if kid:
+        try:
+            keys_to_try.append(jwks_cache.get_key(kid))
+        except VerifyError:
+            pass
+    if not keys_to_try:
+        doc = jwks_cache._load(force_refresh=False)
+        for jwk in doc.get("keys") or []:
+            if isinstance(jwk, dict) and jwk.get("kty") == "OKP" and jwk.get("crv") == "Ed25519" and jwk.get("x"):
+                try:
+                    keys_to_try.append(Ed25519PublicKey.from_public_bytes(_b64u_decode(jwk["x"])))
+                except Exception:
+                    continue
+    if not keys_to_try:
+        raise VerifyError("no Ed25519 public keys available in JWKS")
+
+    for sig in v2a_sigs:
+        for pub in keys_to_try:
+            try:
+                pub.verify(sig, digest)
+                return True
+            except InvalidSignature:
+                continue
+    raise VerifyError("invalid Ed25519 webhook signature")
+
+
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Verify a Quantum Aether v1 signed TLS receipt")
-    parser.add_argument("--host", required=True, help="Expected target hostname or IP")
+    parser = argparse.ArgumentParser(description="Verify a Quantum Aether v1 signed TLS receipt or Standard Webhook")
+    parser.add_argument("--host", help="Expected target hostname or IP (required for receipt verification)")
     parser.add_argument("--port", type=int, default=443, help="Expected target port (default: 443)")
     parser.add_argument("--token", help="Compact JWS string (otherwise reads --file or stdin)")
-    parser.add_argument("--file", help="File containing compact JWS or API JSON response")
+    parser.add_argument("--file", help="File containing compact JWS, API JSON response, or raw webhook body")
     parser.add_argument("--issuer", default=PINNED_ISSUER, help=f"Pinned issuer (default: {PINNED_ISSUER})")
     parser.add_argument("--jwks-uri", default=None, help="Pinned JWKS URI (default: <issuer>/.well-known/jwks.json)")
     parser.add_argument("--jwks-file", default=None, help="Local JWKS JSON file for offline verification")
     parser.add_argument("--check-live-spki", action="store_true", help="Compare spki_sha256 with live TLS handshake")
     parser.add_argument("--json", action="store_true", help="Print verified claims JSON on success")
+    parser.add_argument("--verify-webhook", action="store_true", help="Verify a Standard Webhooks v2a Ed25519 webhook")
+    parser.add_argument("--endpoint-id", help="Webhook endpoint_id (X-QA-Endpoint-Id)")
+    parser.add_argument("--webhook-id", help="webhook-id header value")
+    parser.add_argument("--webhook-timestamp", help="webhook-timestamp header value")
+    parser.add_argument("--webhook-signature", help="webhook-signature header value (v2a,<base64>)")
+    parser.add_argument("--kid", default="", help="Optional X-QA-Kid header value")
+    parser.add_argument("--tolerance", type=int, default=300, help="Timestamp tolerance in seconds (default: 300)")
     args = parser.parse_args(argv)
+
+    jwks_uri = args.jwks_uri or f"{args.issuer.rstrip('/')}/.well-known/jwks.json"
+    cache = JWKSCache(jwks_uri=jwks_uri, jwks_file=args.jwks_file)
+
+    if args.verify_webhook:
+        try:
+            if not (args.endpoint_id and args.webhook_id and args.webhook_timestamp and args.webhook_signature):
+                raise VerifyError(
+                    "--verify-webhook requires --endpoint-id, --webhook-id, --webhook-timestamp, and --webhook-signature"
+                )
+            raw_body = Path(args.file).read_text(encoding="utf-8") if args.file else sys.stdin.read()
+            hdrs = {
+                "webhook-id": args.webhook_id,
+                "webhook-timestamp": args.webhook_timestamp,
+                "webhook-signature": args.webhook_signature,
+            }
+            if args.kid:
+                hdrs["x-qa-kid"] = args.kid
+            verify_webhook(args.endpoint_id, hdrs, raw_body, jwks_cache=cache, tolerance_s=args.tolerance)
+        except Exception as exc:
+            print(f"VERIFY FAILED: {exc}", file=sys.stderr)
+            return 1
+        print(f"OK: webhook {args.webhook_id} Ed25519 v2a signature verified for {args.endpoint_id}")
+        return 0
+
+    if not args.host:
+        parser.error("--host is required unless --verify-webhook is set")
 
     try:
         expected_sub = normalize_target(args.host, args.port)
@@ -268,8 +370,6 @@ def main(argv=None) -> int:
             token = _extract_token(Path(args.file).read_text(encoding="utf-8"))
         else:
             token = _extract_token(sys.stdin.read())
-        jwks_uri = args.jwks_uri or f"{args.issuer.rstrip('/')}/.well-known/jwks.json"
-        cache = JWKSCache(jwks_uri=jwks_uri, jwks_file=args.jwks_file)
         claims = verify_receipt(
             token,
             expected_sub,

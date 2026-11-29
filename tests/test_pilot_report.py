@@ -124,7 +124,20 @@ class PilotReportTests(unittest.TestCase):
         self.assertIn("Rot (F)", html_out)
         self.assertIn("keine vollständige", html_out)
         self.assertIn("jwks.json", html_out)
+        self.assertIn("CycloneDX 1.6 CBOM", html_out)
         self.assertIn(logo_uri, html_out)
+
+        import qrisk
+        cbom_doc = qrisk.pilot_cbom("Musterkunde GmbH", entries, partner_name="Alpen IT GmbH")
+        self.assertEqual((cbom_doc["bomFormat"], cbom_doc["specVersion"]), ("CycloneDX", "1.6"))
+        refs = {c["bom-ref"] for c in cbom_doc["components"]}
+        self.assertTrue({"endpoint-1", "endpoint-2", "endpoint-3", "alg-mlkem768", "alg-x25519"} <= refs)
+        ep1 = next(c for c in cbom_doc["components"] if c["bom-ref"] == "endpoint-1")
+        ep1_props = {p["name"]: p["value"] for p in ep1["properties"]}
+        self.assertEqual(ep1_props["qa:receipt-jws"], entries[0]["signed_receipt_jws"])
+        ep3 = next(c for c in cbom_doc["components"] if c["bom-ref"] == "endpoint-3")
+        ep3_props = {p["name"]: p["value"] for p in ep3["properties"]}
+        self.assertIn("handshake failed", ep3_props["qa:scan-error"])
 
 
 if __name__ == "__main__":

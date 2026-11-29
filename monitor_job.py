@@ -14,6 +14,7 @@ import discovery
 import free_alerts
 import monitor
 import monitor_db
+import monitor_webhooks
 import quantum_saas_app
 import sales_db
 from paypal_client import SUBSCRIPTION_LIVE_STATUSES, PayPalError
@@ -76,14 +77,69 @@ def handle_trials(conn, mailer, owner="", base_url="https://ather-quantum.com", 
         log.info("deleted %d ended trials past retention", purged)
 
 
-def send_alerts(conn, account, mailer, base_url):
+def send_alerts(conn, account, mailer, base_url, *, data_dir=None, webhook_sender=None):
     alerts = monitor_db.unsent_alerts(conn, account["id"])
-    if not alerts or not mailer.enabled:
+    if not alerts:
+        return 0
+    has_webhook = bool(account.get("webhook_url") and not account.get("webhook_disabled_at"))
+    if not mailer.enabled and not has_webhook:
         return 0
     # الرابط في البريد يحتاج رمزاً صالحاً؛ الرمز الأصلي لا نعرفه (نحفظ بصمته فقط)، فلا نضعه.
     login_url = f"{base_url}/monitoring?lang={account['lang']}#login"
-    subject, text = monitor.alert_email(account, alerts, login_url)
-    if mailer.send(account["email"], subject, text):
+    customer_by_domain = {d["domain"]: d.get("customer") or "" for d in monitor_db.list_domains(conn, account["id"])}
+
+    email_ok = False
+    if mailer.enabled:
+        subject, text = monitor.alert_email(account, alerts, login_url)
+        email_ok = bool(mailer.send(account["email"], subject, text))
+        psa_email = (account.get("psa_email") or "").strip()
+        if psa_email:
+            for a in alerts:
+                ticket = monitor_webhooks.psa_ticket_email(
+                    account, a, login_url, customer=customer_by_domain.get(a["domain"], "")
+                )
+                if ticket:
+                    mailer.send(psa_email, *ticket)
+
+    webhook_ok = False
+    if has_webhook:
+        endpoint_id = account.get("webhook_endpoint_id") or f"ep_{account['id']}"
+        for a in alerts:
+            payload = monitor_webhooks.build_webhook_payload(
+                account, a, customer=customer_by_domain.get(a["domain"], ""), base_url=base_url
+            )
+            try:
+                body, headers, msg_id = monitor_webhooks.sign_webhook(
+                    endpoint_id, payload, data_dir=data_dir
+                )
+                ok, status_code, err = monitor_webhooks.deliver_webhook(
+                    account["webhook_url"], body, headers, sender=webhook_sender
+                )
+            except Exception as exc:
+                log.warning("webhook dispatch failed for %s: %s", account["id"], exc)
+                msg_id = payload["id"]
+                ok, status_code, err = False, None, (str(exc) or type(exc).__name__)[:200]
+            monitor_db.record_webhook_delivery(
+                conn, account["id"], msg_id, payload["type"], a["domain"], ok, status_code=status_code, error=err
+            )
+            just_disabled = monitor_db.mark_webhook_result(
+                conn, account["id"], ok, disable_threshold=monitor_webhooks.WEBHOOK_FAIL_DISABLE_THRESHOLD
+            )
+            if ok:
+                webhook_ok = True
+            if just_disabled:
+                if mailer.enabled:
+                    mailer.send(
+                        account["email"],
+                        "Quantum Aether: webhook paused after repeated delivery failures",
+                        f"Your webhook ({account['webhook_url']}) failed "
+                        f"{monitor_webhooks.WEBHOOK_FAIL_DISABLE_THRESHOLD} times in a row and has been paused.\n"
+                        f"Last error: {err or 'unknown'}\n\n"
+                        f"Re-save the webhook URL from your dashboard to re-enable it:\n{login_url}",
+                    )
+                break
+
+    if email_ok or (not mailer.enabled and webhook_ok):
         monitor_db.mark_alerts_sent(conn, [a["id"] for a in alerts])
     return len(alerts)
 
@@ -102,7 +158,14 @@ def run(app):
         for row in accounts:
             account = dict(row)
             total_domains += monitor.check_account(conn, account, scanner=app.extensions["scanner"])
-            total_alerts += send_alerts(conn, account, app.extensions["mailer"], base_url)
+            total_alerts += send_alerts(
+                conn,
+                account,
+                app.extensions["mailer"],
+                base_url,
+                data_dir=cfg["DATA_DIR"],
+                webhook_sender=app.extensions.get("webhook_sender"),
+            )
         cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=monitor.CHECK_RETENTION_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
         monitor_db.prune_checks(conn, cutoff)
         free_checked, free_sent = free_alerts.run(conn, app.extensions["scanner"], app.extensions["mailer"], base_url)

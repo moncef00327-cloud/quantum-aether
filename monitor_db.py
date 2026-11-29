@@ -7,20 +7,25 @@ import secrets
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS monitor_accounts (
-    id               TEXT PRIMARY KEY,
-    email            TEXT NOT NULL,
-    plan             TEXT NOT NULL,
-    status           TEXT NOT NULL,               -- PENDING, TRIAL, TRIAL_ENDED, ACTIVE, CANCELLED, SUSPENDED, EXPIRED
-    subscription_id  TEXT UNIQUE,
-    token_hash       TEXT NOT NULL UNIQUE,        -- رابط لوحة التحكم السري؛ نحفظ بصمته فقط
-    lang             TEXT NOT NULL DEFAULT 'en',
-    last_manual_scan TEXT,
-    trial_ends_at    TEXT,                        -- نهاية التجربة المجانية (حسابات TRIAL فقط)
-    trial_notice     INTEGER NOT NULL DEFAULT 0,  -- 1 = أُرسل تذكير اقتراب النهاية
-    client_hash      TEXT,                        -- بصمة الاتصال الذي طلب التجربة (حد الطلبات)
-    acquisition_variant TEXT,                     -- A/B offer arm; no visitor identity
-    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    updated_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    id                  TEXT PRIMARY KEY,
+    email               TEXT NOT NULL,
+    plan                TEXT NOT NULL,
+    status              TEXT NOT NULL,               -- PENDING, TRIAL, TRIAL_ENDED, ACTIVE, CANCELLED, SUSPENDED, EXPIRED
+    subscription_id     TEXT UNIQUE,
+    token_hash          TEXT NOT NULL UNIQUE,        -- رابط لوحة التحكم السري؛ نحفظ بصمته فقط
+    lang                TEXT NOT NULL DEFAULT 'en',
+    last_manual_scan    TEXT,
+    trial_ends_at       TEXT,                        -- نهاية التجربة المجانية (حسابات TRIAL فقط)
+    trial_notice        INTEGER NOT NULL DEFAULT 0,  -- 1 = أُرسل تذكير اقتراب النهاية
+    client_hash         TEXT,                        -- بصمة الاتصال الذي طلب التجربة (حد الطلبات)
+    acquisition_variant TEXT,                        -- A/B offer arm; no visitor identity
+    psa_email           TEXT,                        -- عنوان اختياري لفتح تذاكر PSA بالبريد
+    webhook_url         TEXT,                        -- عنوان HTTPS اختياري لإشعارات Standard Webhooks
+    webhook_endpoint_id TEXT,                        -- معرّف نقطة الاستقبال للتوقيع غير المتماثل Ed25519 (v2a)
+    webhook_failures    INTEGER NOT NULL DEFAULT 0,  -- عدد حالات الفشل المتتالية لإيقاف النقطة المعطّلة تلقائياً
+    webhook_disabled_at TEXT,                        -- وقت الإيقاف التلقائي عند الفشل المتكرر
+    created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    updated_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS monitor_accounts_email ON monitor_accounts (email);
 
@@ -28,6 +33,7 @@ CREATE TABLE IF NOT EXISTS monitor_domains (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     account_id   TEXT NOT NULL REFERENCES monitor_accounts (id) ON DELETE CASCADE,
     domain       TEXT NOT NULL,
+    customer     TEXT NOT NULL DEFAULT '',
     grade        TEXT,
     pq           INTEGER,
     days_left    INTEGER,
@@ -77,21 +83,51 @@ CREATE TABLE IF NOT EXISTS monitor_checks (
     scanner_version  TEXT
 );
 CREATE INDEX IF NOT EXISTS monitor_checks_account ON monitor_checks (account_id, checked_at);
+
+CREATE TABLE IF NOT EXISTS monitor_webhook_deliveries (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id  TEXT NOT NULL REFERENCES monitor_accounts (id) ON DELETE CASCADE,
+    msg_id      TEXT NOT NULL,
+    event_type  TEXT NOT NULL,
+    domain      TEXT NOT NULL,
+    status_code INTEGER,
+    ok          INTEGER NOT NULL DEFAULT 0,
+    error       TEXT,
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS monitor_webhook_deliveries_account ON monitor_webhook_deliveries (account_id, created_at);
 """
 
 
-TRIAL_COLUMNS = (("trial_ends_at", "TEXT"), ("trial_notice", "INTEGER NOT NULL DEFAULT 0"),
-                 ("client_hash", "TEXT"), ("acquisition_variant", "TEXT"))
+TRIAL_COLUMNS = (
+    ("trial_ends_at", "TEXT"),
+    ("trial_notice", "INTEGER NOT NULL DEFAULT 0"),
+    ("client_hash", "TEXT"),
+    ("acquisition_variant", "TEXT"),
+    ("psa_email", "TEXT"),
+    ("webhook_url", "TEXT"),
+    ("webhook_endpoint_id", "TEXT"),
+    ("webhook_failures", "INTEGER NOT NULL DEFAULT 0"),
+    ("webhook_disabled_at", "TEXT"),
+)
+
+DOMAIN_EXTRA_COLUMNS = (("customer", "TEXT NOT NULL DEFAULT ''"),)
 
 
 def init(conn):
-    # قواعد أقدم من التجربة المجانية: نضيف أعمدتها قبل أي شيء آخر
+    # قواعد أقدم: نضيف الأعمدة الجديدة دون المساس بأي بيانات حالية
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='monitor_accounts'").fetchone():
         cols = {r[1] for r in conn.execute("PRAGMA table_info(monitor_accounts)")}
         with conn:
             for name, decl in TRIAL_COLUMNS:
                 if name not in cols:
                     conn.execute(f"ALTER TABLE monitor_accounts ADD COLUMN {name} {decl}")
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='monitor_domains'").fetchone():
+        dcols = {r[1] for r in conn.execute("PRAGMA table_info(monitor_domains)")}
+        with conn:
+            for name, decl in DOMAIN_EXTRA_COLUMNS:
+                if name not in dcols:
+                    conn.execute(f"ALTER TABLE monitor_domains ADD COLUMN {name} {decl}")
     conn.executescript(SCHEMA)
 
 
@@ -149,6 +185,7 @@ def purge_ended_trials(conn, before_iso):
                                       (before_iso,)).fetchall()]
     with conn:
         for account_id in ids:
+            conn.execute("DELETE FROM monitor_webhook_deliveries WHERE account_id = ?", (account_id,))
             conn.execute("DELETE FROM monitor_alerts WHERE account_id = ?", (account_id,))
             conn.execute("DELETE FROM trial_feedback WHERE account_id = ?", (account_id,))
             conn.execute("DELETE FROM monitor_checks WHERE account_id = ?", (account_id,))
@@ -250,12 +287,86 @@ def count_domains(conn, account_id):
     return conn.execute("SELECT COUNT(*) FROM monitor_domains WHERE account_id = ?", (account_id,)).fetchone()[0]
 
 
-def add_domain(conn, account_id, domain, source="manual"):
+def add_domain(conn, account_id, domain, source="manual", customer=""):
     """يعيد True إن أُضيف، وFalse إن كان موجوداً. source: manual (يدوي، لا يُسحب أبداً) أو discovered (من جرد الأصول)."""
     with conn:
-        cur = conn.execute("INSERT OR IGNORE INTO monitor_domains (account_id, domain, source) VALUES (?, ?, ?)",
-                           (account_id, domain, source))
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO monitor_domains (account_id, domain, source, customer) VALUES (?, ?, ?, ?)",
+            (account_id, domain, source, customer or ""),
+        )
     return cur.rowcount == 1
+
+
+def set_domain_customer(conn, account_id, domain_id, customer):
+    with conn:
+        cur = conn.execute(
+            "UPDATE monitor_domains SET customer = ? WHERE account_id = ? AND id = ?",
+            (customer or "", account_id, domain_id),
+        )
+    return cur.rowcount == 1
+
+
+def update_integrations(conn, account_id, *, psa_email="", webhook_url=""):
+    """Save optional PSA ticket email and Standard Webhooks HTTPS URL for an account."""
+    acct = get_account(conn, account_id)
+    if not acct:
+        return None
+    endpoint_id = acct.get("webhook_endpoint_id")
+    if webhook_url and not endpoint_id:
+        endpoint_id = "ep_" + secrets.token_hex(8)
+    elif not webhook_url:
+        endpoint_id = acct.get("webhook_endpoint_id")
+    with conn:
+        conn.execute(
+            "UPDATE monitor_accounts SET psa_email = ?, webhook_url = ?, webhook_endpoint_id = ?,"
+            " webhook_failures = 0, webhook_disabled_at = NULL,"
+            " updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
+            (psa_email or None, webhook_url or None, endpoint_id if webhook_url else None, account_id),
+        )
+    return get_account(conn, account_id)
+
+
+def record_webhook_delivery(conn, account_id, msg_id, event_type, domain, ok, status_code=None, error=None):
+    with conn:
+        conn.execute(
+            "INSERT INTO monitor_webhook_deliveries (account_id, msg_id, event_type, domain, status_code, ok, error)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (account_id, msg_id, event_type, domain, status_code, 1 if ok else 0, (error or None)),
+        )
+
+
+def mark_webhook_result(conn, account_id, ok, disable_threshold=10):
+    """Update consecutive failure count; returns True if the webhook was just auto-disabled."""
+    if ok:
+        with conn:
+            conn.execute(
+                "UPDATE monitor_accounts SET webhook_failures = 0, webhook_disabled_at = NULL WHERE id = ?",
+                (account_id,),
+            )
+        return False
+    row = conn.execute("SELECT webhook_failures, webhook_disabled_at FROM monitor_accounts WHERE id = ?", (account_id,)).fetchone()
+    if not row:
+        return False
+    failures = int(row["webhook_failures"] or 0) + 1
+    just_disabled = (failures >= disable_threshold) and not row["webhook_disabled_at"]
+    with conn:
+        if just_disabled:
+            conn.execute(
+                "UPDATE monitor_accounts SET webhook_failures = ?,"
+                " webhook_disabled_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
+                (failures, account_id),
+            )
+        else:
+            conn.execute("UPDATE monitor_accounts SET webhook_failures = ? WHERE id = ?", (failures, account_id))
+    return just_disabled
+
+
+def recent_webhook_deliveries(conn, account_id, limit=15):
+    rows = conn.execute(
+        "SELECT * FROM monitor_webhook_deliveries WHERE account_id = ? ORDER BY id DESC LIMIT ?",
+        (account_id, limit),
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 
 def remove_domain(conn, account_id, domain_id):
