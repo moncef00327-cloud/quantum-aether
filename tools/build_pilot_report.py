@@ -386,8 +386,8 @@ tr { page-break-inside: avoid; break-inside: avoid; }
 .ampel-red { background: #fee2e2; color: #991b1b; }
 .auth-classical { background: #f1f5f9; color: #475569; border: 0.5pt solid #cbd5e1; }
 .auth-fail { background: #fee2e2; color: #991b1b; }
-.prio-high { color: #b91c1c; font-weight: 600; }
-.prio-normal { color: #475569; }
+.prio-high { color: #b91c1c; font-weight: 600; white-space: nowrap; }
+.prio-normal { color: #475569; white-space: nowrap; }
 .box { background: #f8fafc; border-left: 3pt solid #0f766e; padding: 7pt 9pt; margin: 9pt 0; font-size: 8.6pt; }
 .small { font-size: 7.3pt; color: #475569; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.1pt; background: #f1f5f9; padding: 0.5pt 2pt; border-radius: 2pt; overflow-wrap: anywhere; word-break: break-word; }
@@ -519,12 +519,12 @@ def render_pilot_html(
 <table>
   <colgroup>
     <col style="width:14%">
-    <col style="width:6%">
+    <col style="width:7%">
     <col style="width:18%">
     <col style="width:8%">
     <col style="width:15%">
     <col style="width:14%">
-    <col style="width:25%">
+    <col style="width:24%">
   </colgroup>
   <thead>
     <tr>
