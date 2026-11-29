@@ -514,3 +514,5 @@ def for_page(slug, lang):
 
 import guide_pages_seo_gap
 FAQ.update(guide_pages_seo_gap.FAQ)
+import guide_pages_rsa2048
+FAQ.update(guide_pages_rsa2048.FAQ)
