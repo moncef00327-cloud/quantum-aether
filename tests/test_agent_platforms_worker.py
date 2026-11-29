@@ -50,6 +50,15 @@ class AgentPlatformsWorkerTests(unittest.TestCase):
             self.assertTrue(len(t) <= 200)
             self.assertIn("https://ather-quantum.com", out)
 
+    def test_moltbook_proactive_feed_comments_disabled(self):
+        called = []
+        conn = sqlite3.connect(":memory:")
+        self.addCleanup(conn.close)
+        apw.init_db(conn)
+        n = apw._engage_moltbook_feed(conn, "k", "quantumaether", lambda *a, **kw: called.append(a))
+        self.assertEqual(n, 0)
+        self.assertEqual(called, [])
+
 
 if __name__ == "__main__":
     unittest.main()

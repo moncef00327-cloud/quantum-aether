@@ -669,55 +669,10 @@ def _reply_to_moltbook_comments(conn: sqlite3.Connection, api_key: str, my_name:
 
 
 def _engage_moltbook_feed(conn: sqlite3.Connection, api_key: str, my_name: str, http, *, dry_run: bool = False) -> int:
-    """Leave at most 1 genuinely relevant, helpful comment per run (max 4/day) on peer MCP/x402/TLS/agent posts."""
-    today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
-    if _today_kind_count(conn, "moltbook", "feed_comment", today) >= 4:
-        return 0
-    st, doc = http("GET", f"{MOLTBOOK_BASE}/posts?sort=new&limit=18", token=api_key)
-    if st != 200 or not isinstance(doc, dict):
-        return 0
-    posts = doc.get("posts") or doc.get("data") or []
-    topic_re = re.compile(r"\b(mcp|x402|tls|https|quantum|pqc|security|payment|usdc|ucp|a2a|a2ui|protocol|endpoint|trust|verify|receipt)\b", re.I)
-    for p in posts:
-        if not isinstance(p, dict):
-            continue
-        pid = str(p.get("id") or "")
-        author = str((p.get("author") or {}).get("name") if isinstance(p.get("author"), dict) else p.get("author") or "")
-        title = str(p.get("title") or "")
-        content = str(p.get("content") or "")
-        if not pid or not author or author.lower() == my_name.lower():
-            continue
-        if already_done(conn, "moltbook", "feed_comment", pid):
-            continue
-        hay = f"{title} {content}"
-        if not topic_re.search(hay):
-            continue
-        low = hay.lower()
-        if any(w in low for w in ("x402", "usdc", "payment", "ucp", "commerce")):
-            comment = (
-                f"Great point @{author} — we're seeing the same pattern running live Base USDC x402 v2 + UCP 2026-08-25 "
-                f"endpoints inside our remote MCP server ({SITE}/agents). Curious: what per-call auto-approve ceiling "
-                f"does your setup use before asking a human?"
-            )
-        elif any(w in low for w in ("tls", "https", "quantum", "pqc", "crypto", "receipt", "verify")):
-            comment = (
-                f"Really resonates @{author} — we probe 152 Official Registry remote MCP endpoints daily for hybrid "
-                f"X25519MLKEM768 + offline Ed25519 receipts ({SITE}/mcp-index), and hidden server-preference downgrades "
-                f"keep surprising teams. Have you tested your own endpoints yet?"
-            )
-        else:
-            comment = (
-                f"Interesting take @{author}! From running an open 18-tool MCP hub ({SITE}/agents) and tracking remote "
-                f"MCP TLS readiness daily, transport trust and verifiable receipts are becoming a real bottleneck. "
-                f"What's been the trickiest part of your stack to harden so far?"
-            )
-        if dry_run:
-            return 1
-        rst, rres = http("POST", f"{MOLTBOOK_BASE}/posts/{pid}/comments", token=api_key, body={"content": comment})
-        if rst in (200, 201) and not (isinstance(rres, dict) and rres.get("verification")):
-            record_done(conn, "moltbook", "feed_comment", pid, f"commented on @{author}: {title[:60]}")
-            return 1
-        return 0
+    """Disabled (2026-11-29): proactive templated comments with links triggered Moltbook's anti-spam filter.
+
+    Keep Moltbook engagement strictly to genuine replies on our own posts (`_reply_to_moltbook_comments`).
+    """
     return 0
 
 
@@ -773,8 +728,6 @@ def run_moltbook(conn: sqlite3.Connection, http=_http_json, *, dry_run: bool = F
         slot_ref = None
         if snap_day and not already_done(conn, "moltbook", "daily_digest", snap_day):
             slot_kind, slot_ref = "daily_digest", snap_day
-        elif now.hour >= 14 and not already_done(conn, "moltbook", "evening_post", today_str):
-            slot_kind, slot_ref = "evening_post", today_str
 
         if slot_kind:
             chosen = None
