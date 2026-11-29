@@ -303,33 +303,23 @@ class PartnerTests(unittest.TestCase):
         self.assertIn(f"?ref={code}", mail_ar["text"])
 
 
-    def test_staged_msp_offer_page_is_noindex_and_unlisted(self):
-        for lang, needle in (
-            ("en", "technical evidence supporting your NIS2 file"),
-            ("de", "technische Evidenz zur Unterstützung Ihrer NIS2-Akte"),
-            ("ar", "دليل تقني لدعم ملف NIS2"),
-        ):
+    def test_published_msp_offer_page_is_indexable_and_listed(self):
+        for lang in ("en", "ar", "de"):
             r = self.client.get(f"/partners/msp-offer?lang={lang}")
             self.assertEqual(r.status_code, 200, lang)
             html = r.get_data(as_text=True)
-            self.assertIn(needle, html)
-            self.assertNotIn("&lt;strong&gt;", html)
-            self.assertIn("<strong>", html)
-            self.assertIn("noindex, nofollow", r.headers.get("X-Robots-Tag", ""))
-            self.assertIn('content="noindex, nofollow"', html)
-            self.assertIn("290 €", html)
-            self.assertIn("50", html)
+            self.assertNotIn("noindex", r.headers.get("X-Robots-Tag", ""))
+            self.assertNotIn('content="noindex', html)
             self.assertNotIn("NIS2 compliance", html)
-            self.assertNotIn("NIS2-Compliance", html)
-            self.assertNotIn("امتثال NIS2", html)
-            # No payment checkout for the monthly offer.
-            self.assertNotIn('id="buy"', html)
-
-        # Existing form still works; staged page is not linked from /partners or the sitemap.
-        partners_html = self.client.get("/partners?lang=en").get_data(as_text=True)
-        self.assertNotIn("/partners/msp-offer", partners_html)
-        sitemap = self.client.get("/sitemap.xml").get_data(as_text=True)
-        self.assertNotIn("/partners/msp-offer", sitemap)
+            self.assertNotIn("#buy", html)
+            self.assertNotIn("&lt;strong&gt;", html)
+            self.assertIn("290", html)
+        partners_html = self.client.get("/partners?lang=de").get_data(as_text=True)
+        self.assertIn("/partners/msp-offer", partners_html)
+        sitemap = self.client.get("/sitemap-pages.xml").get_data(as_text=True)
+        self.assertIn("/partners/msp-offer", sitemap)
+        for lang in ("en", "ar", "de"):
+            self.assertIn(f"/partners/msp-offer?lang={lang}", sitemap)
 
     def test_staged_msp_offer_form_returns_to_offer_page(self):
         r = self.client.post("/partners/pilot", data={

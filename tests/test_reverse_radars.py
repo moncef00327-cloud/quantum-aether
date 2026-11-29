@@ -28,7 +28,7 @@ class MSPRadarTests(unittest.TestCase):
         )
         self.assertEqual(best, "vertrieb@acme.de")
 
-    def test_render_msp_email_handles_all_tls_states(self):
+    def test_render_msp_email_uses_approved_offer_for_all_tls_states(self):
         secret = "test-secret-key"
         base = {
             "domain": "systemhaus.de",
@@ -42,18 +42,21 @@ class MSPRadarTests(unittest.TestCase):
             "grade": "B",
         }
         m1 = msp_radar.render_msp_email(base, secret)
-        self.assertIn("unterstützt zwar X25519MLKEM768", m1["text"])
+        self.assertIn("Kostenloser White-Label-Bericht", m1["subject"])
         self.assertIn("290 €", m1["text"])
+        self.assertIn("290 €/Monat", m1["text"])
         self.assertIn("/u/", m1["text"])
         self.assertEqual(m1["headers"]["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
 
         classical = dict(base, pq_supported_not_preferred=False, pq_supported_group="")
         m2 = msp_radar.render_msp_email(classical, secret)
-        self.assertIn("klassischem Schlüsselaustausch x25519", m2["text"])
+        self.assertEqual(m1["subject"], m2["subject"])
+        self.assertIn("technische Evidenz zur Unterstützung Ihrer NIS2-Akte", m2["text"])
 
         pq_ok = dict(classical, pq=True, group="X25519MLKEM768", grade="A")
         m3 = msp_radar.render_msp_email(pq_ok, secret)
-        self.assertIn("bereits TLSv1.3 mit X25519MLKEM768", m3["text"])
+        self.assertIn("Quantum Aether Team", m3["text"])
+        self.assertNotIn("NIS2 compliance", m3["text"])
 
 
 class MCPIndexTests(unittest.TestCase):

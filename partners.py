@@ -666,19 +666,14 @@ def register(bp, deps):
 
     @bp.get("/partners/msp-offer")
     def partners_msp_offer():
-        # Staged offer page: noindex, not in the sitemap or nav, until the owner approves.
         lang = deps["lang"]()
         d = T.get(lang, T["en"])
-        resp = make_response(render_template(
+        return render_template(
             "partners_msp_offer.html",
             d=d,
-            seo_noindex=True,
-            seo_robots="noindex, nofollow",
             pilot_sent=request.args.get("psent") == "1",
             pilot_error=d["pilot"]["err"].get(request.args.get("perror", "")),
-        ))
-        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
-        return resp
+        )
 
     @bp.post("/partners/apply")
     def partners_apply():

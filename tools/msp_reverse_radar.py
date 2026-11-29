@@ -50,6 +50,9 @@ PAUSE_FILE = os.path.join(DATA_DIR, "msp_outreach.paused")
 SITE = "https://ather-quantum.com"
 FROM = "Quantum Aether Team <sales@ather-quantum.com>"
 REPLY_TO = "reply@mail.ather-quantum.com"
+
+# Hard block: never mail these domains again (reply-stop / CSIRT).
+BLOCKED_DOMAINS = frozenset({"nessus.at", "bde.es"})
 USER_AGENT = "Mozilla/5.0 (compatible; QuantumAetherMSPRadar/1.0; +https://ather-quantum.com/partners)"
 
 # Strictly allow B2B business/sales/general Impressum mailboxes; NEVER security/CSIRT/privacy/support!
@@ -368,6 +371,12 @@ def search_dach_msps(timeout: float = 8.0) -> list[tuple[str, str]]:
 
 
 def already_contacted(conn: sqlite3.Connection, email: str, domain: str) -> bool:
+    domain = (domain or "").strip().lower().removeprefix("www.")
+    mail_dom = ""
+    if email and "@" in email:
+        mail_dom = email.rsplit("@", 1)[-1].strip().lower().removeprefix("www.")
+    if domain in BLOCKED_DOMAINS or mail_dom in BLOCKED_DOMAINS:
+        return True
     if osup.is_suppressed(conn, email, domain):
         return True
     if conn.execute("SELECT 1 FROM outreach_sent WHERE email = ? OR domain = ?", (email, domain)).fetchone():
@@ -412,70 +421,28 @@ def priority_of(tls: dict) -> int:
 
 
 def render_msp_email(lead: dict, secret: str) -> dict:
-    """Render owner-approved German MSP Pilot email enriched with a 1-line live TLS observation."""
-    domain = lead["domain"]
-    host = lead.get("handshake_host") or domain
+    """Render the owner-approved German MSP offer email (plain text).
+
+    All queue languages are German today; there is no English branch unless a
+    later caller starts selecting English for some targets.
+    """
     email = lead["email"]
     unsub_url = osup.unsubscribe_url(SITE, email, secret)
-    scan_url = f"{SITE}/?domain={domain}&lang=de"
-
-    if lead.get("pq_supported_not_preferred") and lead.get("pq_supported_group"):
-        obs_line = (
-            f"Kurz-Check heute für {host}: Ihr Server unterstützt zwar {lead['pq_supported_group']}, "
-            f"bevorzugt in der Server-Reihenfolge aber klassisches {lead['group']} – "
-            f"dadurch handeln Chrome, Firefox und Safari in der Praxis klassisch aus (Live-Prüfung: {scan_url})."
-        )
-    elif not lead.get("pq") and lead.get("tls_version"):
-        obs_line = (
-            f"Kurz-Check heute für {host}: {lead['tls_version']} mit klassischem Schlüsselaustausch {lead['group']} "
-            f"(noch ohne hybrides X25519MLKEM768 – Live-Prüfung: {scan_url})."
-        )
-    else:
-        obs_line = (
-            f"Kurz-Check heute für {host}: bereits {lead.get('tls_version', 'TLSv1.3')} mit {lead.get('group', 'X25519MLKEM768')} "
-            f"(sehr gut aufgestellt – bei den meisten Kundendomains fehlt das noch: {scan_url})."
-        )
-
-    country = (lead.get("country") or "").strip().upper()
-    if country == "AT":
-        subject = f"NISG 2026 (Frist 31.12.): TLS- & PQC-Prüfbelege für Ihre Kunden ({domain})"
-        intro = (
-            "Guten Tag,\n\n"
-            "mit dem Inkrafttreten des NISG 2026 und der NISV 2026 am 1. Oktober 2026 gelten in Österreich "
-            "verbindliche Anforderungen an Kryptografie- und Transportverschlüsselungskonzepte nach dem Stand der Technik "
-            "– und die USP-Registrierungsfrist läuft am 31. Dezember 2026 ab. Viele mittelständische Kunden und "
-            "Lieferketten-Partner wenden sich gerade an ihren IT-Dienstleister, weil ihnen belastbare Nachweise fehlen.\n\n"
-        )
-        receipt_bullet = (
-            "– signierte Ed25519-Prüfbelege (offline prüfbar via JWKS), die Ihr Kunde direkt für seine "
-            "NISG-2026- / NISV-2026-Kryptografie-Dokumentation nutzen kann\n"
-        )
-    else:
-        subject = f"Post-Quanten-Check für Ihre Kunden ({domain}) – Pilot mit 3 Partnern"
-        intro = (
-            "Guten Tag,\n\n"
-            "laut EU-Fahrplan sollen die Mitgliedstaaten bis Ende 2026 mit dem Umstieg auf Post-Quanten-Kryptografie beginnen "
-            "und Hochrisiko-Anwendungen bis spätestens 2030 umstellen. Viele Ihrer Kunden werden bald fragen, wo sie stehen – "
-            "und die meisten wissen es nicht.\n\n"
-        )
-        receipt_bullet = (
-            "– signierte Ed25519-Prüfbelege, die Ihr Kunde für seine Dokumentation (z. B. NIS2) nutzen kann\n"
-        )
-
+    subject = "Kostenloser White-Label-Bericht zur öffentlichen TLS-Messung (eine Kundendomain)"
     text = (
-        intro
-        + f"{obs_line}\n\n"
-        "Mit Quantum Aether (ather-quantum.com) entwickle ich einen Scanner, der genau das für öffentliche TLS-Endpunkte prüft. "
-        "Für drei IT-Dienstleister in Österreich, Deutschland und der Schweiz biete ich einen bezahlten Pilot an:\n\n"
-        "– Prüfung von bis zu 50 Hostnamen eines Kunden Ihrer Wahl\n"
-        "– Bericht auf Deutsch mit Ampel je Endpunkt: TLS-Version, hybrider Post-Quanten-Schlüsselaustausch, Zertifikat, priorisierte Maßnahmen\n"
-        + receipt_bullet
-        + "– auf Wunsch mit Ihrem Logo\n"
-        "– Lieferung innerhalb von 5 Werktagen, Pilotpreis 290 €\n\n"
-        "Damit es keine Missverständnisse gibt: Der Bericht deckt die Transportverschlüsselung ab, keine vollständige Krypto-Inventur.\n\n"
-        "Muster-Bericht (echtes Ampel-PDF zum Ansehen): https://ather-quantum.com/static/samples/msp-pilot-musterbericht-de.pdf\n"
-        "Hätten Sie nächste Woche 15 Minuten für ein kurzes Gespräch? Infos: https://ather-quantum.com/partners?lang=de\n\n"
-        "Viele Grüße\n"
+        "Guten Tag,\n\n"
+        "wir bieten IT-Dienstleistern einen kostenlosen White-Label-Bericht für eine öffentliche Domain eines Kunden: "
+        "ein deutsches Ampel-PDF mit Ihrem Firmennamen und Logo sowie von Quantum Aether signierte Ed25519-TLS-Quittungen, "
+        "offline prüfbar.\n\n"
+        "Ein Logo-Upload auf der Website gibt es nicht; Name und Logo setzen wir manuell ein, wenn Sie uns die Datei schicken. "
+        "Die Quittungen werden mit den Schlüsseln von Quantum Aether ausgestellt, nicht im Namen Ihrer Firma.\n\n"
+        "Die Messung erfasst einen öffentlichen TLS-Handshake auf Port 443 (ausgehandelte Version und Schlüsselaustauschgruppe). "
+        "Sie ist technische Evidenz zur Unterstützung Ihrer NIS2-Akte — keine Konformitätsbescheinigung und keine vollständige "
+        "Sicherheitsprüfung. Ein CDN-Rand kann vom Ursprung abweichen; nicht alle unterstützten Gruppen werden inventarisiert.\n\n"
+        "Wenn der Einstieg passt: Pilot 290 € (bis 50 Hostnamen), danach 290 €/Monat für bis zu 50 Domains. "
+        "Die monatliche Zahlung ist auf der Website noch nicht freigeschaltet; bei Interesse antworten Sie einfach, oder nutzen Sie "
+        "das Formular unter https://ather-quantum.com/partners/msp-offer?lang=de#pilot-apply\n\n"
+        "Mit freundlichen Grüßen\n"
         "Quantum Aether Team\n"
         "Quantum Aether, Sparkaßen 11/12, 5280 Braunau am Inn, Austria · https://ather-quantum.com/impressum\n\n"
         f"Kein Interesse? Abmelden mit einem Klick: {unsub_url} (oder einfach mit \"abmelden\" antworten)."

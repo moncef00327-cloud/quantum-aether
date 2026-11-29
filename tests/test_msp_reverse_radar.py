@@ -19,43 +19,51 @@ class MspReverseRadarTests(unittest.TestCase):
         ):
             self.assertFalse(msp.is_valid_b2b_email(bad, "example.at"), bad)
 
-    def test_render_austria_nisg2026_email(self):
-        lead = {
-            "country": "AT",
-            "domain": "beispiel-it.at",
-            "handshake_host": "beispiel-it.at",
-            "email": "office@beispiel-it.at",
+    def _sample_lead(self, country, domain, email):
+        return {
+            "country": country,
+            "domain": domain,
+            "handshake_host": domain,
+            "email": email,
             "tls_version": "TLSv1.3",
             "group": "x25519",
             "pq": False,
             "pq_supported_not_preferred": False,
             "pq_supported_group": "",
         }
-        mail = msp.render_msp_email(lead, "test-secret")
-        self.assertIn("NISG 2026", mail["subject"])
-        self.assertIn("31.12.", mail["subject"])
-        self.assertIn("NISV 2026", mail["text"])
-        self.assertIn("31. Dezember 2026", mail["text"])
-        self.assertIn("290 €", mail["text"])
-        self.assertIn("/u/", mail["text"])
-        self.assertIn("List-Unsubscribe", mail["headers"])
 
-    def test_render_germany_email_keeps_standard_copy(self):
-        lead = {
-            "country": "DE",
-            "domain": "beispiel-it.de",
-            "handshake_host": "beispiel-it.de",
-            "email": "info@beispiel-it.de",
-            "tls_version": "TLSv1.3",
-            "group": "x25519",
-            "pq": False,
-            "pq_supported_not_preferred": False,
-            "pq_supported_group": "",
-        }
-        mail = msp.render_msp_email(lead, "test-secret")
-        self.assertIn("Post-Quanten-Check", mail["subject"])
-        self.assertNotIn("NISG 2026", mail["subject"])
-        self.assertIn("290 €", mail["text"])
+    def test_render_uses_approved_german_offer(self):
+        for country, domain, email in (
+            ("AT", "beispiel-it.at", "office@beispiel-it.at"),
+            ("DE", "beispiel-it.de", "info@beispiel-it.de"),
+            ("CH", "beispiel-it.ch", "info@beispiel-it.ch"),
+        ):
+            mail = msp.render_msp_email(self._sample_lead(country, domain, email), "test-secret")
+            self.assertEqual(
+                mail["subject"],
+                "Kostenloser White-Label-Bericht zur öffentlichen TLS-Messung (eine Kundendomain)",
+            )
+            self.assertIn("White-Label-Bericht", mail["text"])
+            self.assertIn("290 €", mail["text"])
+            self.assertIn("290 €/Monat", mail["text"])
+            self.assertIn("technische Evidenz zur Unterstützung Ihrer NIS2-Akte", mail["text"])
+            self.assertNotIn("NIS2 compliance", mail["text"])
+            self.assertNotIn("NISG 2026", mail["subject"])
+            self.assertNotIn("Post-Quanten-Check", mail["subject"])
+            self.assertIn("/u/", mail["text"])
+            self.assertIn("/partners/msp-offer?lang=de", mail["text"])
+            self.assertIn("Quantum Aether Team", mail["text"])
+            self.assertIn("List-Unsubscribe", mail["headers"])
+            self.assertEqual(mail["headers"]["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
+
+    def test_blocked_domains_are_already_contacted(self):
+        import sqlite3
+        conn = sqlite3.connect(":memory:")
+        from outreach_suppress import init as oinit
+        oinit(conn)
+        self.assertTrue(msp.already_contacted(conn, "office@nessus.at", "nessus.at"))
+        self.assertTrue(msp.already_contacted(conn, "csirt@bde.es", "bde.es"))
+        self.assertFalse(msp.already_contacted(conn, "office@beispiel-it.de", "beispiel-it.de"))
 
 
 if __name__ == "__main__":

@@ -4506,6 +4506,7 @@ def _sitemap_pages():
     if mea:
         pages.append(("/adoption/arab-africa-hosting", mea["updated"], site_langs))
     pages.append(("/partners", "2026-11-25", de_langs))
+    pages.append(("/partners/msp-offer", "2026-11-29", de_langs))
     pq_index_data = pq_index.load(BASE_DIR)
     if pq_index_data:
         pages.append(("/index", pq_index.updated(pq_index_data), de_langs))
@@ -5197,6 +5198,7 @@ import partners  # noqa: E402  Partner (affiliate) programme: /partners, consent
 partners.register(bp, {"db": db, "lang": current_lang, "client_hash": client_hash, "base": public_base})
 i18n.DE_ENDPOINTS.add("site.partners_page")
 DE_PAGES.add("site.partners_page")
+DE_PAGES.add("site.partners_msp_offer")
 i18n.DE_ENDPOINTS.add("site.pq_tls_checker_page")
 DE_PAGES.add("site.pq_tls_checker_page")
 i18n.DE_ENDPOINTS.add("site.adoption_sector_page")
