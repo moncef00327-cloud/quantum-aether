@@ -235,12 +235,21 @@ def verify_receipt(
     return claims
 
 
-def _extract_token(raw_text: str) -> str:
+def _extract_token(raw_text: str, expected_sub: str | None = None) -> str:
     text = raw_text.strip()
     if text.startswith("{"):
         doc = json.loads(text)
         # Step 9: extract ONLY signed_receipt_jws, never trust accompanying `receipt`
         token = doc.get("signed_receipt_jws") or (doc.get("structuredContent") or {}).get("signed_receipt_jws")
+        if not token and isinstance(doc.get("endpoints"), list):
+            eps = [e for e in doc["endpoints"] if isinstance(e, dict) and e.get("signed_receipt_jws")]
+            if expected_sub:
+                for e in eps:
+                    if str(e.get("sub") or "").lower() == expected_sub.lower():
+                        token = e["signed_receipt_jws"]
+                        break
+            if not token and len(eps) == 1:
+                token = eps[0]["signed_receipt_jws"]
         if not token:
             raise ValueError("JSON input does not contain signed_receipt_jws")
         return str(token).strip()
@@ -367,9 +376,9 @@ def main(argv=None) -> int:
         if args.token:
             token = args.token.strip()
         elif args.file:
-            token = _extract_token(Path(args.file).read_text(encoding="utf-8"))
+            token = _extract_token(Path(args.file).read_text(encoding="utf-8"), expected_sub=expected_sub)
         else:
-            token = _extract_token(sys.stdin.read())
+            token = _extract_token(sys.stdin.read(), expected_sub=expected_sub)
         claims = verify_receipt(
             token,
             expected_sub,
