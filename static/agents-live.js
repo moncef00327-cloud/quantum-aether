@@ -54,7 +54,7 @@
         { l: "A2UI v0.8 (Flutter) و A2A", v: (k.a2a_ok || 0) + "/" + (k.a2a_total || 0), s: "A2UI 24س: " + (k.a2ui_calls_24h || 0) + " · MCP Index: " + (idx.measured || 0) + " (" + (idx.pq_pct || 0) + "% PQ)" },
         { l: "الزوار البشر اليوم", v: k.human_today || 0, s: "مشاهدات: " + (k.human_pvs_today || 0) + " · أمس: " + (k.human_yesterday || 0) },
         { l: "نشاط X · Moltbook · AB", v: xPosts + xReplies + mbAct + abAct, s: "X: " + xPosts + "/" + xReplies + " · MB: " + mbAct + " · AB: " + abAct },
-        { l: "فحوصات وإيصالات Ed25519", v: k.scans_24h || 0, s: "إيصالات موقّعة 24س: " + (k.receipts_24h || 0) },
+        { l: "فحوصات · إيصالات · Webhooks", v: k.scans_24h || 0, s: "إيصالات 24س: " + (k.receipts_24h || 0) + " · Webhooks: " + (k.webhook_ok_24h || 0) + "/" + (k.webhook_deliveries_24h || 0) + " · CBOM: " + (k.cbom_calls_24h || 0) },
         { l: "الإيرادات والشركاء والتجارب", v: (k.paid_orders || 0) + " + " + (k.x402_paid || 0), s: "شركاء: " + (k.active_partners || 0) + " (+" + (k.new_partners_24h || 0) + " 24س) · تجارب: " + (k.active_trials || 0) + " · MSP: " + (k.msp_sent_14d || 0) }
       ];
       kpiEl.innerHTML = cards.map(function (c) {

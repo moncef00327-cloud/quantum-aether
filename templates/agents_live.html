@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>غرفة عمليات الوكلاء الحية · Quantum Aether</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='agents-live.css') }}?v=4">
+  <link rel="stylesheet" href="{{ url_for('static', filename='agents-live.css') }}?v=5">
 </head>
 <body>
 {% set k = snap.kpis %}
@@ -37,7 +37,7 @@
     <div class="kpi"><div class="kpi-label">A2UI v0.8 (Flutter) و A2A</div><div class="kpi-val">{{ k.a2a_ok }}/{{ k.a2a_total }}</div><div class="kpi-sub">A2UI 24س: {{ k.a2ui_calls_24h }} · MCP Index: {{ idx.get('measured', 0) }} ({{ idx.get('pq_pct', 0) }}% PQ)</div></div>
     <div class="kpi"><div class="kpi-label">الزوار البشر اليوم</div><div class="kpi-val">{{ k.human_today }}</div><div class="kpi-sub">مشاهدات: {{ k.human_pvs_today }} · أمس: {{ k.human_yesterday }}</div></div>
     <div class="kpi"><div class="kpi-label">نشاط X · Moltbook · AB</div><div class="kpi-val">{{ x_posts + x_replies + mb_act + ab_act }}</div><div class="kpi-sub">X: {{ x_posts }}/{{ x_replies }} · MB: {{ mb_act }} · AB: {{ ab_act }}</div></div>
-    <div class="kpi"><div class="kpi-label">فحوصات وإيصالات Ed25519</div><div class="kpi-val">{{ k.scans_24h }}</div><div class="kpi-sub">إيصالات موقّعة 24س: {{ k.receipts_24h }}</div></div>
+    <div class="kpi"><div class="kpi-label">فحوصات · إيصالات · Webhooks</div><div class="kpi-val">{{ k.scans_24h }}</div><div class="kpi-sub">إيصالات 24س: {{ k.receipts_24h }} · Webhooks: {{ k.webhook_ok_24h }}/{{ k.webhook_deliveries_24h }} · CBOM: {{ k.cbom_calls_24h }}</div></div>
     <div class="kpi"><div class="kpi-label">الإيرادات والشركاء والتجارب</div><div class="kpi-val">{{ k.paid_orders }} + {{ k.x402_paid }}</div><div class="kpi-sub">شركاء: {{ k.active_partners }} (+{{ k.new_partners_24h }} 24س) · تجارب: {{ k.active_trials }} · MSP: {{ k.msp_sent_14d }}</div></div>
   </section>
 
@@ -217,6 +217,7 @@
         <button type="button" class="pill" data-ch="moltbook">Moltbook</button>
         <button type="button" class="pill" data-ch="agentboard">Agentboard</button>
         <button type="button" class="pill" data-ch="msp">MSP B2B</button>
+        <button type="button" class="pill" data-ch="webhooks">Webhooks</button>
         <button type="button" class="pill" data-ch="partner">الشركاء</button>
         <button type="button" class="pill" data-ch="scan">فحوصات</button>
         <button type="button" class="pill" data-ch="mail">بريد وارد</button>
@@ -268,6 +269,6 @@
     </section>
   </main>
 </div>
-<script src="{{ url_for('static', filename='agents-live.js') }}?v=4" defer></script>
+<script src="{{ url_for('static', filename='agents-live.js') }}?v=5" defer></script>
 </body>
 </html>

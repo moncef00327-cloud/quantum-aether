@@ -154,6 +154,12 @@ def _build_protocol_agents(
     mcp_tool_count: int,
     mcp_res_count: int,
     mcp_prompt_count: int,
+    webhook_deliveries_24h: int = 0,
+    webhook_ok_24h: int = 0,
+    webhook_accounts: int = 0,
+    psa_accounts: int = 0,
+    tagged_customers: int = 0,
+    cbom_calls_24h: int = 0,
 ) -> list[dict]:
     st = "active" if app_active else "paused"
     return [
@@ -248,6 +254,35 @@ def _build_protocol_agents(
             "secondary_url": "/.well-known/qa-receipt-configuration",
             "secondary_label": "إعدادات الإيصال",
         },
+        {
+            "id": "webhooks",
+            "name": "Standard Webhooks (Ed25519 v2a) + تذاكر PSA",
+            "badge": "WEBHOOKS",
+            "version": "v2a",
+            "state": st,
+            "role": "إشعارات تراجع موقّعة بـ Ed25519 وتذاكر PSA بعناوين فرز ثابتة [QA][HIGH]",
+            "detail": (
+                f"حسابات Webhook: {webhook_accounts} · PSA: {psa_accounts} · "
+                f"عملاء موسومون: {tagged_customers} · نجاح 24س: {webhook_ok_24h}/{webhook_deliveries_24h}"
+            ),
+            "calls_24h": int(webhook_deliveries_24h),
+            "endpoint": "/.well-known/jwks.json",
+            "secondary_url": "/monitoring",
+            "secondary_label": "لوحة المراقبة",
+        },
+        {
+            "id": "cbom",
+            "name": "معيار OWASP CycloneDX 1.6 CBOM",
+            "badge": "CBOM",
+            "version": "1.6",
+            "state": st,
+            "role": "جرد تشفيري قياسي (ML-KEM-768 / X25519 OIDs + IANA 0x11EC) لدعم ملفات NIS2 / NISG 2026",
+            "detail": "صالح ضد مخطط CycloneDX 1.6 الرسمي · مدمج في MSP Pilot + x402 + التقارير",
+            "calls_24h": int(cbom_calls_24h),
+            "endpoint": "/sample-report/cbom.json",
+            "secondary_url": "/partners",
+            "secondary_label": "باقة MSP Pilot",
+        },
     ]
 
 
@@ -312,6 +347,28 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         conn, "SELECT COUNT(*) FROM partners WHERE created_at >= datetime('now', '-24 hours')", (), 0
     )
     pilot_leads_total = _safe_scalar(conn, "SELECT COUNT(*) FROM pilot_leads", (), 0)
+    webhook_deliveries_24h = _safe_scalar(
+        conn, "SELECT COUNT(*) FROM monitor_webhook_deliveries WHERE created_at >= datetime('now', '-24 hours')", (), 0
+    )
+    webhook_ok_24h = _safe_scalar(
+        conn, "SELECT COUNT(*) FROM monitor_webhook_deliveries WHERE ok = 1 AND created_at >= datetime('now', '-24 hours')", (), 0
+    )
+    webhook_accounts = _safe_scalar(
+        conn, "SELECT COUNT(*) FROM monitor_accounts WHERE COALESCE(webhook_url, '') != ''", (), 0
+    )
+    psa_accounts = _safe_scalar(
+        conn, "SELECT COUNT(*) FROM monitor_accounts WHERE COALESCE(psa_email, '') != ''", (), 0
+    )
+    tagged_customers = _safe_scalar(
+        conn, "SELECT COUNT(DISTINCT customer) FROM monitor_domains WHERE COALESCE(customer, '') != ''", (), 0
+    )
+    cbom_downloads_24h = _safe_scalar(
+        conn,
+        "SELECT COUNT(*) FROM events WHERE name IN ('cbom_download', 'cbom_sample') AND day >= date('now', '-1 day') AND is_test = 0",
+        (),
+        0,
+    )
+    cbom_calls_24h = int(tool_calls_24h.get("get_live_cbom", 0)) + int(tool_calls_24h.get("get_tls_attestation", 0)) + int(cbom_downloads_24h)
     if new_partners_24h > int(tool_calls_24h.get("register_agent_affiliate", 0)):
         tool_calls_24h["register_agent_affiliate"] = int(new_partners_24h)
 
@@ -545,6 +602,21 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
             "ok": True,
         })
 
+    for ts, ev_type, dom, st_code, ok_flag, err in _safe_fetchall(
+        conn,
+        "SELECT created_at, event_type, domain, status_code, ok, error "
+        "FROM monitor_webhook_deliveries ORDER BY id DESC LIMIT 15",
+    ):
+        events.append({
+            "ts": ts or "",
+            "channel": "webhooks",
+            "badge": "WEBHOOK",
+            "title": f"{ev_type} → {dom}",
+            "detail": f"HTTP {st_code}" if ok_flag else f"فشل: {err or st_code or 'error'}",
+            "url": "",
+            "ok": bool(ok_flag),
+        })
+
     events.sort(key=lambda e: e.get("ts") or "", reverse=True)
     app_active = _service_active()
     timers = _query_systemd_timers(data_dir)
@@ -559,6 +631,12 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         mcp_tool_count=len(mcp_tools_list),
         mcp_res_count=len(mcp_resources_list),
         mcp_prompt_count=len(mcp_prompts_list),
+        webhook_deliveries_24h=int(webhook_deliveries_24h),
+        webhook_ok_24h=int(webhook_ok_24h),
+        webhook_accounts=int(webhook_accounts),
+        psa_accounts=int(psa_accounts),
+        tagged_customers=int(tagged_customers),
+        cbom_calls_24h=int(cbom_calls_24h),
     )
     live_protocol_count = sum(1 for p in protocols if p["state"] == "active")
 
@@ -593,6 +671,12 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
             "active_partners": int(active_partners),
             "new_partners_24h": int(new_partners_24h),
             "pilot_leads_total": int(pilot_leads_total),
+            "webhook_deliveries_24h": int(webhook_deliveries_24h),
+            "webhook_ok_24h": int(webhook_ok_24h),
+            "webhook_accounts": int(webhook_accounts),
+            "psa_accounts": int(psa_accounts),
+            "tagged_customers": int(tagged_customers),
+            "cbom_calls_24h": int(cbom_calls_24h),
             "platform_counts": platform_counts,
             "mcp_index": mcp_summary,
         },
