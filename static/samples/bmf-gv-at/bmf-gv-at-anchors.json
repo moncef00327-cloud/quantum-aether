@@ -1,12 +1,12 @@
 {
   "schema": "quantum-aether-anchors/1.0",
   "artifact": "bmf-gv-at-receipts.json",
-  "sha256": "e71673d9aba0d0ac230f84b849c26edd5507dc278d5024e8351bf0c0e37a4bfa",
+  "sha256": "bdcb27de9d541deb1eaba27f1cf95383d876b26f762e52b426fa3d665a51c79c",
   "rfc3161": {
     "status": "granted",
     "tsa_url": "https://freetsa.org/tsr",
     "tsr_file": "bmf-gv-at-receipts.json.tsr",
-    "timestamp": "Nov 29 05:26:38 2026 GMT",
+    "timestamp": "Nov 29 05:37:17 2026 GMT",
     "tsa_name": "DirName:/O=Free TSA/OU=TSA/description=This certificate digitally signs documents and time stamp requests made using the freetsa.org online services/CN=www.free",
     "cost": "free public RFC 3161 endpoint; no account or payment used",
     "verify_hint": "openssl ts -verify -data bmf-gv-at-receipts.json -in bmf-gv-at-receipts.json.tsr -CAfile <tsa-root.pem> -untrusted bmf-gv-at-receipts.json.freetsa-chain.crt",
@@ -17,7 +17,7 @@
       "status": "granted",
       "tsa_url": "https://timestamp.sectigo.com",
       "tsr_file": "bmf-gv-at-receipts.json.sectigo.tsr",
-      "timestamp": "Nov 29 05:26:38 2026 GMT",
+      "timestamp": "Nov 29 05:37:17 2026 GMT",
       "tsa_name": "DirName:/C=GB/ST=Greater London/O=Sectigo Limited/CN=Sectigo Public Time Stamping Signer R37",
       "cost": "free public RFC 3161 endpoint; no account or payment used",
       "verify_hint": "openssl ts -verify -data bmf-gv-at-receipts.json -in bmf-gv-at-receipts.json.sectigo.tsr -CAfile <tsa-root.pem> -untrusted bmf-gv-at-receipts.json.sectigo-chain.crt",

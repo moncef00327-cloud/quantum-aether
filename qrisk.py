@@ -317,8 +317,8 @@ def pilot_cbom(org, entries, *, partner_name=None, now=None, evidence_note=None)
         kx = raw.get("key_exchange") or {}
         cert = raw.get("certificate") or {}
 
+        # No flat qa:grade: a combined A+ next to the split KX/Auth properties is misleading.
         ep_props = [
-            {"name": "qa:grade", "value": str(verdict.get("grade") or "")},
             {"name": "qa:policy-result", "value": str(verdict.get("result") or "")},
             {"name": "qa:receipt-jti", "value": str(rcpt.get("jti") or "")},
         ]

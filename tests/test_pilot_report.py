@@ -148,6 +148,7 @@ class PilotReportTests(unittest.TestCase):
             hashlib.sha256(entries[0]["signed_receipt_jws"].encode("utf-8")).hexdigest(),
         )
         self.assertNotIn("qa:receipt-sha256", ep1_props)
+        self.assertNotIn("qa:grade", ep1_props)
         self.assertEqual(ep1_props["qa:grade-key-exchange"], "PQ-Hybrid (A+)")
         self.assertEqual(ep1_props["qa:grade-authentication"], "Classical (EC-P256)")
         dep_map = {d["ref"]: d["dependsOn"] for d in cbom_doc["dependencies"]}

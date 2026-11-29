@@ -3,7 +3,7 @@
   "organization": "bmf.gv.at",
   "partner": null,
   "issuer_entity": "Quantum Aether — ather-quantum.com",
-  "generated_at": "2026-11-29T05:26:37Z",
+  "generated_at": "2026-11-29T05:37:16Z",
   "jwks_uri": "https://ather-quantum.com/.well-known/jwks.json",
   "policy_uri": "https://ather-quantum.com/policies/qa-pqc-transport/1.0",
   "count": 1,
@@ -15,11 +15,11 @@
       "receipt": {
         "iss": "https://ather-quantum.com",
         "sub": "bmf.gv.at:443",
-        "iat": 1795929997,
-        "nbf": 1795929997,
-        "fresh_until": 1796016397,
+        "iat": 1795930636,
+        "nbf": 1795930636,
+        "fresh_until": 1796017036,
         "evidence_durable": true,
-        "jti": "qa_rcpt_4d47f8f93544628e8577c9f7781a21dd",
+        "jti": "qa_rcpt_214a0759292dd2b20db2738670efe37a",
         "rcpt_ver": "1.0",
         "target": {
           "host": "bmf.gv.at",
@@ -28,8 +28,8 @@
           "resolved_ip": "95.131.199.38"
         },
         "scan": {
-          "scan_id": "scn_149d48ac7242b1c3",
-          "observed_at": "2026-11-29T05:26:37Z",
+          "scan_id": "scn_5df9fe9ff9a76e54",
+          "observed_at": "2026-11-29T05:37:16Z",
           "scanner_version": "qa-scanner/2.0.0",
           "vantage": "eu-central",
           "client_offered_groups": [
@@ -76,7 +76,7 @@
           ]
         }
       },
-      "signed_receipt_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InFhLWVkMjU1MTktMjAyNi0xMSIsInR5cCI6InFhLXRscy1yZWNlaXB0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2F0aGVyLXF1YW50dW0uY29tIiwic3ViIjoiYm1mLmd2LmF0OjQ0MyIsImlhdCI6MTc5NTkyOTk5NywibmJmIjoxNzk1OTI5OTk3LCJmcmVzaF91bnRpbCI6MTc5NjAxNjM5NywiZXZpZGVuY2VfZHVyYWJsZSI6dHJ1ZSwianRpIjoicWFfcmNwdF80ZDQ3ZjhmOTM1NDQ2MjhlODU3N2M5Zjc3ODFhMjFkZCIsInJjcHRfdmVyIjoiMS4wIiwidGFyZ2V0Ijp7Imhvc3QiOiJibWYuZ3YuYXQiLCJwb3J0Ijo0NDMsInNuaSI6ImJtZi5ndi5hdCIsInJlc29sdmVkX2lwIjoiOTUuMTMxLjE5OS4zOCJ9LCJzY2FuIjp7InNjYW5faWQiOiJzY25fMTQ5ZDQ4YWM3MjQyYjFjMyIsIm9ic2VydmVkX2F0IjoiMjAyNi0xMS0yOVQwNToyNjozN1oiLCJzY2FubmVyX3ZlcnNpb24iOiJxYS1zY2FubmVyLzIuMC4wIiwidmFudGFnZSI6ImV1LWNlbnRyYWwiLCJjbGllbnRfb2ZmZXJlZF9ncm91cHMiOlsiWDI1NTE5TUxLRU03NjgiLCJYMjU1MTkiLCJzZWNwMjU2cjEiLCJzZWNwMzg0cjEiLCJTZWNQMjU2cjFNTEtFTTc2OCIsIlNlY1AzODRyMU1MS0VNMTAyNCIsIk1MS0VNNzY4IiwiTUxLRU0xMDI0Il19LCJ0bHNfYXVkaXQiOnsidGxzX3ZlcnNpb24iOiJUTFN2MS4zIiwibmVnb3RpYXRlZF9ncm91cCI6IlgyNTUxOU1MS0VNNzY4IiwiY2lwaGVyX3N1aXRlIjoiVExTX0FFU18yNTZfR0NNX1NIQTM4NCIsImh5YnJpZF9wcV9rZXlfZXhjaGFuZ2UiOnRydWUsInBxX2F1dGhlbnRpY2F0aW9uIjpmYWxzZSwibGVnYWN5X3Rsc19lbmFibGVkIjpmYWxzZSwiY2VydCI6eyJjaGFpbl92YWxpZCI6dHJ1ZSwiaG9zdG5hbWVfbWF0Y2giOnRydWUsImtleV90eXBlIjoiUlNBLTQwOTYiLCJzaWdfYWxnIjoic2hhMjU2V2l0aFJTQUVuY3J5cHRpb24iLCJub3RfYWZ0ZXIiOiIyMDI3LTAzLTA1VDE0OjE4OjMyWiIsImxlYWZfc2hhMjU2IjoiZGQ4YzY3ZWIwZWYxYjVkOGE4OWM5YTk5YzEyNzcyYzg5Mzk1NzU4YTlkNDVlYzg1NzZiMTg3ZGU3MzhmNjJkNyIsInNwa2lfc2hhMjU2IjoiOGIxZThmY2Y4OWZhNTczNWRmYjRkYTkxYzAzMmEzMjE5NzNiYmYxMDk3YTExN2FlOTlhY2FiNDY3ZjFiMDJlYSJ9fSwicG9saWN5X3ZlcmRpY3QiOnsicG9saWN5X2lkIjoicWEtcHFjLXRyYW5zcG9ydCIsInBvbGljeV92ZXJzaW9uIjoiMS4wIiwicG9saWN5X3VyaSI6Imh0dHBzOi8vYXRoZXItcXVhbnR1bS5jb20vcG9saWNpZXMvcWEtcHFjLXRyYW5zcG9ydC8xLjAiLCJyZXN1bHQiOiJwYXNzIiwiZ3JhZGUiOiJBKyIsImdyYWRlX2JyZWFrZG93biI6eyJrZXlfZXhjaGFuZ2UiOiJQUS1IeWJyaWQgKEErKSIsImF1dGhlbnRpY2F0aW9uIjoiQ2xhc3NpY2FsIChSU0EtNDA5NikifSwiZmFpbF9yZWFzb25zIjpbXSwid2FybmluZ3MiOlsiQ0xBU1NJQ0FMX0NFUlRfU0lHTkFUVVJFIl19fQ.nQsjbuQ9jeSnCjZbshzf2oOenqkbODJfJcDKJu3wsVxwsjT84vgvOm06x_2qUItTsMoje6BwMvJwgwPRPoqUCg",
+      "signed_receipt_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InFhLWVkMjU1MTktMjAyNi0xMSIsInR5cCI6InFhLXRscy1yZWNlaXB0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2F0aGVyLXF1YW50dW0uY29tIiwic3ViIjoiYm1mLmd2LmF0OjQ0MyIsImlhdCI6MTc5NTkzMDYzNiwibmJmIjoxNzk1OTMwNjM2LCJmcmVzaF91bnRpbCI6MTc5NjAxNzAzNiwiZXZpZGVuY2VfZHVyYWJsZSI6dHJ1ZSwianRpIjoicWFfcmNwdF8yMTRhMDc1OTI5MmRkMmIyMGRiMjczODY3MGVmZTM3YSIsInJjcHRfdmVyIjoiMS4wIiwidGFyZ2V0Ijp7Imhvc3QiOiJibWYuZ3YuYXQiLCJwb3J0Ijo0NDMsInNuaSI6ImJtZi5ndi5hdCIsInJlc29sdmVkX2lwIjoiOTUuMTMxLjE5OS4zOCJ9LCJzY2FuIjp7InNjYW5faWQiOiJzY25fNWRmOWZlOWZmOWE3NmU1NCIsIm9ic2VydmVkX2F0IjoiMjAyNi0xMS0yOVQwNTozNzoxNloiLCJzY2FubmVyX3ZlcnNpb24iOiJxYS1zY2FubmVyLzIuMC4wIiwidmFudGFnZSI6ImV1LWNlbnRyYWwiLCJjbGllbnRfb2ZmZXJlZF9ncm91cHMiOlsiWDI1NTE5TUxLRU03NjgiLCJYMjU1MTkiLCJzZWNwMjU2cjEiLCJzZWNwMzg0cjEiLCJTZWNQMjU2cjFNTEtFTTc2OCIsIlNlY1AzODRyMU1MS0VNMTAyNCIsIk1MS0VNNzY4IiwiTUxLRU0xMDI0Il19LCJ0bHNfYXVkaXQiOnsidGxzX3ZlcnNpb24iOiJUTFN2MS4zIiwibmVnb3RpYXRlZF9ncm91cCI6IlgyNTUxOU1MS0VNNzY4IiwiY2lwaGVyX3N1aXRlIjoiVExTX0FFU18yNTZfR0NNX1NIQTM4NCIsImh5YnJpZF9wcV9rZXlfZXhjaGFuZ2UiOnRydWUsInBxX2F1dGhlbnRpY2F0aW9uIjpmYWxzZSwibGVnYWN5X3Rsc19lbmFibGVkIjpmYWxzZSwiY2VydCI6eyJjaGFpbl92YWxpZCI6dHJ1ZSwiaG9zdG5hbWVfbWF0Y2giOnRydWUsImtleV90eXBlIjoiUlNBLTQwOTYiLCJzaWdfYWxnIjoic2hhMjU2V2l0aFJTQUVuY3J5cHRpb24iLCJub3RfYWZ0ZXIiOiIyMDI3LTAzLTA1VDE0OjE4OjMyWiIsImxlYWZfc2hhMjU2IjoiZGQ4YzY3ZWIwZWYxYjVkOGE4OWM5YTk5YzEyNzcyYzg5Mzk1NzU4YTlkNDVlYzg1NzZiMTg3ZGU3MzhmNjJkNyIsInNwa2lfc2hhMjU2IjoiOGIxZThmY2Y4OWZhNTczNWRmYjRkYTkxYzAzMmEzMjE5NzNiYmYxMDk3YTExN2FlOTlhY2FiNDY3ZjFiMDJlYSJ9fSwicG9saWN5X3ZlcmRpY3QiOnsicG9saWN5X2lkIjoicWEtcHFjLXRyYW5zcG9ydCIsInBvbGljeV92ZXJzaW9uIjoiMS4wIiwicG9saWN5X3VyaSI6Imh0dHBzOi8vYXRoZXItcXVhbnR1bS5jb20vcG9saWNpZXMvcWEtcHFjLXRyYW5zcG9ydC8xLjAiLCJyZXN1bHQiOiJwYXNzIiwiZ3JhZGUiOiJBKyIsImdyYWRlX2JyZWFrZG93biI6eyJrZXlfZXhjaGFuZ2UiOiJQUS1IeWJyaWQgKEErKSIsImF1dGhlbnRpY2F0aW9uIjoiQ2xhc3NpY2FsIChSU0EtNDA5NikifSwiZmFpbF9yZWFzb25zIjpbXSwid2FybmluZ3MiOlsiQ0xBU1NJQ0FMX0NFUlRfU0lHTkFUVVJFIl19fQ.-QW6kJOC1TXijBQFATH9R3LeDkqv596nNurrhuGcHD-A3NezlAANJHi_6rL9Qw7vAyfg2vFroDfiOyad7nx0BQ",
       "verify": {
         "issuer": "https://ather-quantum.com",
         "jwks_uri": "https://ather-quantum.com/.well-known/jwks.json",
