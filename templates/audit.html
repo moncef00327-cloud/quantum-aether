@@ -43,6 +43,15 @@
 
 <section class="card" id="buy-audit">
   <h2>{{ c.checkout.title }} — <bdi>{{ c.checkout.price.format(price=price, currency=currency) }}</bdi></h2>
+  <p class="notice small">
+    {% if lang == 'de' %}
+    <strong>Zwei Zahlungswege (AT / EU):</strong> <strong>1. Sofort zahlen</strong> mit <strong>PayPal, SEPA-Lastschrift, Karte oder EPS</strong> (Buttons erscheinen direkt nach Eingabe der Rechnungsdaten unten). · <strong>2. Kauf auf Rechnung (SEPA-Überweisung, 14 Tage netto · Rechnung QA-2026)</strong> → <a href="#enterprise-quote">hier kurz anfordern ↓</a>
+    {% elif lang == 'ar' %}
+    <strong>خياران للدفع:</strong> <strong>1. دفع فوري</strong> عبر <strong>PayPal أو SEPA أو البطاقة أو EPS</strong> (تظهر أزرار الدفع فور إدخال بيانات الفوترة أدناه). · <strong>2. دفع بفاتورة عبر تحويل SEPA (14 يوماً صافي · فاتورة QA-2026)</strong> → <a href="#enterprise-quote">اطلب الفاتورة من هنا ↓</a>
+    {% else %}
+    <strong>Two ways to pay:</strong> <strong>1. Pay immediately</strong> via <strong>PayPal, SEPA Direct Debit, Card, or EPS</strong> (buttons unlock right below once billing details are entered). · <strong>2. SEPA bank transfer on invoice (14 days net · Austrian invoice QA-2026)</strong> → <a href="#enterprise-quote">request invoice below ↓</a>
+    {% endif %}
+  </p>
   {% if currency != 'EUR' %}<p class="notice">{{ c.checkout.currency_note.format(currency=currency) }}</p>{% endif %}
   {% if audit_payments_enabled and audit_sandbox %}<p class="notice">{{ 'وضع الاختبار (PayPal Sandbox): لا يُحصَّل أي مبلغ حقيقي.' if lang == 'ar' else ('Testmodus (PayPal-Sandbox): Es wird kein echtes Geld abgebucht.' if lang == 'de' else 'Test mode (PayPal sandbox): no real money is charged.') }}</p>{% endif %}
   <style>#audit-checkout-form .grid-2>p{min-width:0}#audit-checkout-form input:not([type=checkbox]),#audit-checkout-form select{width:100%;box-sizing:border-box}</style>
@@ -80,6 +89,15 @@
 <section class="card" id="enterprise-quote">
   <h2>{{ c.checkout.enterprise_title }}</h2>
   <p>{{ c.checkout.enterprise_note }}</p>
+  <p class="muted small">
+    {% if lang == 'de' %}
+    Gilt auch für den regulären <strong>490-€-Audit per Kauf auf Rechnung (SEPA-Überweisung, 14 Tage netto, österreichische Rechnung QA-2026)</strong> — schriftliche Bestätigung binnen 24 Stunden, kein Telefonat erforderlich.
+    {% elif lang == 'ar' %}
+    يشمل أيضاً طلب <strong>تدقيق 490 € عبر تحويل بنكي SEPA بفاتورة (14 يوماً صافي، فاتورة نمساوية QA-2026)</strong> — تأكيد كتابي خلال 24 ساعة دون مكالمات.
+    {% else %}
+    Also covers the standard <strong>490 € audit on invoice (SEPA bank transfer, 14 days net, Austrian invoice series QA-2026)</strong> — written confirmation within 24 hours, no call required.
+    {% endif %}
+  </p>
   {% if state == 'sent' %}
     <h2>{{ c.sent_title }}</h2>
     <p role="status">{{ c.sent.format(email=form.email) }}</p>
@@ -101,7 +119,7 @@
 {% endblock %}
 {% block scripts %}
 {% if audit_payments_enabled %}
-<script src="https://www.paypal.com/sdk/js?client-id={{ audit_paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture&enable-funding=card{% if currency == 'EUR' %},eps{% endif %}&components=buttons"></script>
+<script src="https://www.paypal.com/sdk/js?client-id={{ audit_paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture&enable-funding=card{% if currency == 'EUR' %},sepa,eps{% endif %}&components=buttons"></script>
 <script src="{{ url_for('static', filename='audit-checkout.js') }}"></script>
 {% endif %}
 {% endblock %}

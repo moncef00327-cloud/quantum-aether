@@ -348,6 +348,7 @@ i18n.DE_ENDPOINTS.add("site.analytics_page")
 i18n.DE_ENDPOINTS.update({"site.weekly_banks_latest", "site.weekly_banks_page"})  # weekly_banks.COPY has de
 i18n.DE_ENDPOINTS.update({"site.weekly_insurers_latest", "site.weekly_insurers_page"})  # weekly_insurers.COPY has de
 i18n.DE_ENDPOINTS.update({"site.prooflab_page", "site.prooflab_join"})  # prooflab.COPY has de
+i18n.DE_ENDPOINTS.add("site.badge_verify")  # badge_verify.html has full de localization
 
 
 def texts():

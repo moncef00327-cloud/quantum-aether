@@ -41,7 +41,7 @@
 {# 2026-11-22: the paid report card stays at the bottom; this strip only points to it so it is easy to find on mobile. #}
 <a class="report-jump no-print" href="#buy" data-ev="buy_cta_top">
   <span class="report-jump-title"><strong>{{ t.buy_title }}</strong> · <bdi>{{ price }} {{ currency }}</bdi></span>
-  <span class="report-jump-sub">{{ t.one_time }}{% if payments_enabled %} · <bdi dir="ltr">PayPal</bdi>{% endif %}{% for key, net in (crypto_networks or {}).items() %} · <bdi dir="ltr">{{ net.token }} {{ net.chain }}</bdi>{% endfor %}</span>
+  <span class="report-jump-sub">{{ t.one_time }}{% if payments_enabled %} · <bdi dir="ltr">PayPal{% if currency == 'EUR' %} · SEPA{% endif %} · Card</bdi>{% endif %}{% for key, net in (crypto_networks or {}).items() %} · <bdi dir="ltr">{{ net.token }} {{ net.chain }}</bdi>{% endfor %}</span>
   <span class="report-jump-arrow" aria-hidden="true">↓</span>
 </a>
 {% endif %}
@@ -83,11 +83,15 @@
 
 {% set alert_card %}
 <section class="card highlight" id="estate-audit-cta">
-  <h2>{{ 'فحص النطاقات الفرعية وتقرير الامتثال (SAMA / DORA / NIS2)' if lang == 'ar' else ('Subdomain Inventory & Compliance Audit (DORA / NIS2 / SAMA)' if lang != 'de' else 'Subdomain-Inventar & Compliance-Audit (DORA / NIS2)') }}</h2>
-  <p>{{ ('هذا الفحص يقيس مضيفاً واحداً فقط (' ~ r.domain ~ '). متطلبات تعميم البنك المركزي السعودي (ساما 482021280 — الموعد النهائي: 31 ديسمبر 2026) وDORA/NIS2 تشترط حصر جميع نقاط TLS العامة والنطاقات الفرعية للمؤسسة وتبعيات الأطراف الثالثة (CDN/WAF) في تقرير رسمي موثق.') if lang == 'ar' else (('Dieser Test prüft nur einen einzelnen Host (' ~ r.domain ~ '). NIS2 und DORA verlangen ein vollständiges Inventar aller öffentlichen TLS-Endpunkte, Subdomains und CDN-/Drittanbieter-Abhängigkeiten.') if lang == 'de' else ('This scan measures a single host (' ~ r.domain ~ '). SAMA circular 482021280 (deadline: 31 December 2026), EU DORA and NIS2 require a complete inventory of all public TLS endpoints, subdomains and third-party CDN/WAF dependencies.')) }}</p>
+  <h2>{{ 'فحص النطاقات الفرعية وتقرير الامتثال (SAMA / DORA / NIS2)' if lang == 'ar' else ('Subdomain Inventory & Compliance Audit (DORA / NIS2 / SAMA)' if lang != 'de' else 'Subdomain-Inventar & Compliance-Audit (NISG 2026 / NIS2 / DORA)') }}</h2>
+  <p>{{ ('هذا الفحص يقيس مضيفاً واحداً فقط (' ~ r.domain ~ '). متطلبات تعميم البنك المركزي السعودي (ساما 482021280 — الموعد النهائي: 31 ديسمبر 2026) وDORA/NIS2 تشترط حصر جميع نقاط TLS العامة والنطاقات الفرعية للمؤسسة وتبعيات الأطراف الثالثة (CDN/WAF) في تقرير رسمي موثق.') if lang == 'ar' else (('Dieser Test prüft nur einen einzelnen Host (' ~ r.domain ~ '). NISG 2026, NIS2 und DORA verlangen ein vollständiges Inventar aller öffentlichen TLS-Endpunkte, Subdomains und CDN-/Drittanbieter-Abhängigkeiten — zahlbar per PayPal, SEPA-Lastschrift oder Kauf auf Rechnung (SEPA).') if lang == 'de' else ('This scan measures a single host (' ~ r.domain ~ '). SAMA circular 482021280 (deadline: 31 December 2026), EU DORA and NIS2 require a complete inventory of all public TLS endpoints, subdomains and third-party CDN/WAF dependencies — payable via PayPal or SEPA invoice.')) }}</p>
   <p>
-    <a class="button-link" href="{{ url_for('site.audit_page', domain=dbase, lang=lang) }}#buy-audit" data-ev="audit_cta">{{ audit_cta }} · 490 € →</a>
+    <a class="button-link" href="{{ url_for('site.audit_page', domain=dbase, lang=lang) }}#buy-audit" data-ev="audit_cta">{{ audit_cta }} · 490 € (PayPal / SEPA) →</a>
+    {% if lang == 'de' %}
+    · <a href="{{ url_for('site.guide', slug='nis2-dora-post-quantum-cryptography', lang='de') }}">NIS2 &amp; DORA PQC-Leitfaden ↗</a>
+    {% else %}
     · <a href="{{ url_for('site.guide', slug='gulf-banks-post-quantum-cryptography-requirements', lang=glang) }}">{{ 'دليل متطلبات ساما وبنوك الخليج' if lang == 'ar' else 'SAMA & Gulf banks PQC guide' }} ↗</a>
+    {% endif %}
   </p>
 </section>
 <section class="card highlight" id="alert">
@@ -197,7 +201,7 @@
 </section>
 
 {% set buy_card %}
-<details class="card buy buy-more" id="buy"{% if paid %} open{% endif %}>
+<details class="card buy buy-more" id="buy" open>
   <summary><strong>{{ t.buy_title }} — <bdi>{{ price }} {{ currency }}</bdi></strong></summary>
   <p class="one-time">{{ t.one_time }} · <a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ t.agency_home_link.format(credits=agency_credits, price_dual=agency_price_dual) }}</a></p>
   <ul class="ticks">{% for item in t.paid_items %}<li>{{ item }}</li>{% endfor %}</ul>
@@ -205,6 +209,7 @@
     <p class="notice">{{ t.already_paid }}</p>
   {% elif payments_enabled or crypto_networks %}
     <p>{{ t.buy_sub }} <strong>{{ t.save_link }}</strong></p>
+    {% if payments_enabled %}<p class="muted small">{{ 'وسائل الدفع: PayPal · SEPA · بطاقة.' if lang == 'ar' else ('Zahlungsarten: PayPal · SEPA-Lastschrift · Karte.' if lang == 'de' else 'Payment methods: PayPal · SEPA · Card.') }}</p>{% endif %}
     <p class="consent"><label><input type="checkbox" id="consent" data-ev="buy_click">
       <span>{{ t.consent_report }} (<a href="{{ url_for('site.legal_page', slug='agb', lang=legal_lang) }}" target="_blank">{{ t.legal_terms }}</a>)</span></label></p>
     {% if payments_enabled %}
@@ -298,7 +303,7 @@ document.addEventListener("click",function(e){var a=e.target.closest&&e.target.c
 <script src="{{ url_for('static', filename='discovery.js') }}" defer></script>
 <script src="{{ url_for('static', filename='insights.js') }}?v=20261121-q1" defer></script>
 {% if payments_enabled and not paid %}
-<script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture"></script>
+<script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture&enable-funding=card{% if currency == 'EUR' %},sepa{% endif %}"></script>
 <script src="{{ url_for('static', filename='checkout.js') }}"></script>
 {% endif %}
 {% if crypto_networks and not paid %}

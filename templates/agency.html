@@ -31,6 +31,15 @@
 <section class="card buy" id="buy">
   <h2>{{ t.agency_buy_title.format(credits=credits) }} — <bdi>{{ price_dual }}</bdi></h2>
   <p class="one-time">{{ t.one_time }}</p>
+  <p class="notice small">
+    {% if lang == 'de' %}
+    <strong>Zahlungsarten:</strong> <strong>PayPal, SEPA-Lastschrift, Karte oder EPS</strong> (erscheint direkt nach Eingabe der Rechnungsdaten) · oder <strong>SEPA-Überweisung auf Rechnung (14 Tage netto, QA-2026)</strong> per E-Mail an <a href="mailto:reply@mail.ather-quantum.com?subject=SEPA-Rechnung%20Report-Paket%20(199%20EUR)" dir="ltr">reply@mail.ather-quantum.com</a>.
+    {% elif lang == 'ar' %}
+    <strong>وسائل الدفع:</strong> <strong>PayPal أو SEPA أو البطاقة أو EPS</strong> (تظهر بعد إدخال بيانات الفوترة) · أو <strong>تحويل SEPA بفاتورة (14 يوماً صافي، QA-2026)</strong> عبر <a href="mailto:reply@mail.ather-quantum.com?subject=SEPA%20Invoice%20Report%20Pack%20(199%20EUR)" dir="ltr">reply@mail.ather-quantum.com</a>.
+    {% else %}
+    <strong>Payment methods:</strong> <strong>PayPal, SEPA Direct Debit, Card, or EPS</strong> (unlocks below once billing details are entered) · or <strong>SEPA bank transfer on invoice (14 days net, QA-2026)</strong> via <a href="mailto:reply@mail.ather-quantum.com?subject=SEPA%20Invoice%20Report%20Pack%20(199%20EUR)" dir="ltr">reply@mail.ather-quantum.com</a>.
+    {% endif %}
+  </p>
   {% if currency != 'EUR' %}<p class="notice">{{ c.checkout.currency_note.format(currency=currency) }}</p>{% endif %}
   {% if payments_enabled and sandbox %}<p class="notice">{{ 'وضع الاختبار (PayPal Sandbox): لا يُحصَّل أي مبلغ حقيقي.' if lang == 'ar' else ('Testmodus (PayPal-Sandbox): Es wird kein echtes Geld abgebucht.' if lang == 'de' else 'Test mode (PayPal sandbox): no real money is charged.') }}</p>{% endif %}
   {% call company_form(c, 'pack-checkout-form') %}
@@ -63,7 +72,7 @@
 {% endblock %}
 {% block scripts %}
 {% if payments_enabled %}
-<script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture&components=buttons{% if currency == 'EUR' %}&enable-funding=card,eps{% else %}&enable-funding=card{% endif %}"></script>
+<script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture&components=buttons{% if currency == 'EUR' %}&enable-funding=card,sepa,eps{% else %}&enable-funding=card{% endif %}"></script>
 <script src="{{ url_for('static', filename='company-form.js') }}"></script>
 <script src="{{ url_for('static', filename='pack-checkout.js') }}"></script>
 {% endif %}

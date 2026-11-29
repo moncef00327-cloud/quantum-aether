@@ -289,7 +289,7 @@
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
 {% if enabled %}
-<script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&vault=true&intent=subscription&currency={{ offer_currency }}&components=buttons"></script>
+<script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&vault=true&intent=subscription&currency={{ offer_currency }}&enable-funding=card{% if offer_currency == 'EUR' %},sepa{% endif %}&components=buttons"></script>
 <script src="{{ url_for('static', filename='company-form.js') }}"></script>
 <script src="{{ url_for('static', filename='subscribe.js') }}"></script>
 {% endif %}{% endblock %}

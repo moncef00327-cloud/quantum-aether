@@ -33,8 +33,10 @@ class CommercialPagesTest(unittest.TestCase):
                     self.assertIn('/partners?lang=' + lang + '#msp-pilot', body)
                     self.assertIn('290 €', body)
                     self.assertIn('/monitoring?lang=' + lang + '&amp;subscribe=1#subscribe', body)
-                    self.assertIn('action="/monitoring/trial?lang=' + lang + '"', body)  # trial first (2026-11-14)
-                    self.assertLess(body.index('action="/monitoring/trial'), body.index('#subscribe'))
+                    self.assertIn('action="/monitoring/trial?lang=' + lang + '"', body)
+                    # 2026-11-29: pricing cards appear directly below hero (above trial form and #one-time).
+                    self.assertLess(body.index('plan-grid'), body.index('action="/monitoring/trial'))
+                    self.assertLess(body.index('action="/monitoring/trial'), body.index('id="one-time"'))
                     self.assertNotIn('paypal.com/sdk', body)
         self.assertIn('dir="rtl"', self.client.get('/business?lang=ar').text)
 
@@ -75,7 +77,33 @@ class CommercialPagesTest(unittest.TestCase):
         self.app.config.update(PAYPAL_CLIENT_ID='sandbox-client', PAYPAL_ENV='sandbox',
             PAYPAL_PLAN_STARTER='P-STARTER', PAYPAL_PLAN_BUSINESS='P-BUSINESS')
         self.app.extensions['paypal'] = Mock()
+        self.app.extensions['audit_paypal'] = Mock()
         self.assertIn('paypal.com/sdk/js?', self.client.get('/agency?lang=en').text)
         self.assertIn('intent=subscription', self.client.get('/monitoring?lang=en').text)
         self.assertNotIn('paypal.com/sdk', self.client.get('/pricing?lang=en').text)
         self.app.extensions['paypal'].assert_not_called()
+
+    def test_paypal_sepa_funding_and_verify_conversion_surfaces(self):
+        self.app.config.update(PAYPAL_CLIENT_ID='sandbox-client', PAYPAL_ENV='sandbox',
+            PAYPAL_PLAN_STARTER='P-STARTER', PAYPAL_PLAN_BUSINESS='P-BUSINESS',
+            PAYPAL_PLAN_STARTER_EUR='P-STARTER-EUR', PAYPAL_PLAN_BUSINESS_EUR='P-BUSINESS-EUR',
+            SUBSCRIPTION_CURRENCY='EUR', AUDIT_CURRENCY='EUR', PACK_CURRENCY='EUR',
+            AUDIT_PAYPAL_CLIENT_ID='sandbox-audit')
+        self.app.extensions['paypal'] = Mock()
+        self.app.extensions['audit_paypal'] = Mock()
+        mon = self.client.get('/monitoring?lang=de').text
+        self.assertIn('enable-funding=card,sepa', mon)
+        self.assertIn('SEPA', mon)
+        agency = self.client.get('/agency?lang=de').text
+        self.assertIn('enable-funding=card,sepa,eps', agency)
+        self.assertIn('SEPA', agency)
+        audit = self.client.get('/audit?lang=de').text
+        self.assertIn('enable-funding=card,sepa,eps', audit)
+        self.assertIn('Kauf auf Rechnung', audit)
+        partners_de = self.client.get('/partners?lang=de').text
+        self.assertIn('SEPA', partners_de)
+        self.assertIn('href="#pilot-apply"', partners_de)
+        verify_de = self.client.get('/verify/example.com?lang=de').text
+        self.assertIn('id="verify-next-steps"', verify_de)
+        self.assertIn('TLS-Prüfnachweis', verify_de)
+        self.assertIn('SEPA', verify_de)

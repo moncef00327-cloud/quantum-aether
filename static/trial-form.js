@@ -23,17 +23,20 @@
   };
   var EXTRA = {
     en: { domainOnly: "That looks like a domain. Enter an email address at it, for example {example}.",
-          typo: "Did you mean {fix}? Correct it, or press the button again to send it as typed." },
+          typo: "Did you mean {fix}? Correct it, or press the button again to send it as typed.",
+          badDomain: "Please enter a valid domain name without spaces (for example company.com)." },
     de: { domainOnly: "Das sieht nach einer Domain aus. Geben Sie eine E-Mail-Adresse dort ein, z. B. {example}.",
-          typo: "Meinten Sie {fix}? Korrigieren Sie die Adresse oder klicken Sie erneut, um sie so zu senden." },
+          typo: "Meinten Sie {fix}? Korrigieren Sie die Adresse oder klicken Sie erneut, um sie so zu senden.",
+          badDomain: "Bitte geben Sie eine gültige Domain ohne Leerzeichen ein (z. B. firma.at)." },
     ar: { domainOnly: "هذا يبدو نطاقاً لا بريداً. اكتب بريداً عليه، مثل {example}.",
-          typo: "هل تقصد {fix}؟ صحّحه، أو اضغط الزر مرة أخرى للإرسال كما هو." }
+          typo: "هل تقصد {fix}؟ صحّحه، أو اضغط الزر مرة أخرى للإرسال كما هو.",
+          badDomain: "يرجى إدخال اسم نطاق صحيح بدون مسافات (مثل company.com)." }
   };
   var MSG = ALL[lang] || ALL.en;
   var MORE = EXTRA[lang] || EXTRA.en;
-  MSG.domainOnly = MORE.domainOnly; MSG.typo = MORE.typo;
+  MSG.domainOnly = MORE.domainOnly; MSG.typo = MORE.typo; MSG.badDomain = MORE.badDomain;
   var REASON = { empty: "empty_email", email: "bad_email", domainOnly: "bad_email", typo: "email_typo",
-                 domain: "need_domain", consent: "consent_missing" };
+                 domain: "need_domain", badDomain: "bad_domain", consent: "consent_missing" };
   var TYPO = { "gmial.com": "gmail.com", "gamil.com": "gmail.com", "gmai.com": "gmail.com", "gmail.co": "gmail.com",
                "gmail.con": "gmail.com", "gnail.com": "gmail.com", "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com",
                "hotmail.co": "hotmail.com", "outlok.com": "outlook.com", "outlook.co": "outlook.com", "yahooo.com": "yahoo.com",
@@ -220,7 +223,13 @@
       f.setAttribute("data-typo-ok", "1");  // second click sends as typed
     }
     else if (domain && domain.type !== "hidden" && !domVal && FREE.indexOf(v.split("@").pop()) >= 0) { problem = "domain"; field = domain; }
-    else if (consent && !consent.checked) { problem = "consent"; field = consent; }
+    else if (domain && domain.type !== "hidden" && domVal) {
+      var cleanDom = domVal.toLowerCase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
+      if (!cleanDom || /\s/.test(domVal) || cleanDom.indexOf(".") < 0 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(cleanDom)) {
+        problem = "badDomain"; field = domain;
+      }
+    }
+    if (!problem && consent && !consent.checked) { problem = "consent"; field = consent; }
     [email, domain, consent].forEach(function (x) { if (x) { x.removeAttribute("aria-invalid"); x.style.outline = ""; } });
     if (problem) {
       e.preventDefault();
@@ -235,18 +244,6 @@
         text = text.replace("{fix}", function () { return at[0] + "@" + TYPO[at[1]]; });
       }
       el.textContent = (isGuide ? "\u26A0 " : "") + text;
-      if (isGuide && document.getElementById("alert")) {
-        var altWrap = document.createElement("span");
-        altWrap.className = "qa-empty-alt";
-        var altLink = document.createElement("a");
-        altLink.href = "#alert";
-        altLink.textContent = lang === "ar"
-          ? "تفضّل تنبيهاً مجانياً لتغيّر هذا النطاق فقط؟ انتقل للتنبيه السريع ↓"
-          : (lang === "de" ? "Lieber nur kostenlose Änderungs-Warnung für 1 Domain? ↓"
-            : "Prefer a free single-domain change alert instead? Jump to quick alert ↓");
-        altWrap.appendChild(altLink);
-        el.appendChild(altWrap);
-      }
       el.setAttribute("data-trial-problem", problem);
       el.hidden = false;
       if (field) {
@@ -292,8 +289,10 @@
       t.style.outline = "";
       t.removeAttribute("aria-invalid");
       if (t.value.trim()) {
-        var message = t.form.querySelector('.trial-error[data-trial-problem="' +
-          (t.name === "email" ? "empty" : "domain") + '"]');
+        var sel = t.name === "email"
+          ? '.trial-error[data-trial-problem="empty"]'
+          : '.trial-error[data-trial-problem="domain"], .trial-error[data-trial-problem="badDomain"]';
+        var message = t.form.querySelector(sel);
         if (message) message.hidden = true;
       }
     }

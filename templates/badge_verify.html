@@ -1,24 +1,37 @@
 {% extends 'base.html' %}
-{% block title %}{{ 'التحقق من شارة TLS' if lang == 'ar' else 'Verify TLS observation badge' }} · {{ evidence.domain }}{% endblock %}
+{% set ar = lang == 'ar' %}
+{% set de = lang == 'de' %}
+{% block title %}{{ 'التحقق من شارة TLS' if ar else ('TLS-Prüfnachweis verifizieren' if de else 'Verify TLS observation badge') }} · {{ evidence.domain }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 <section class="card">
   <p class="eyebrow">QUANTUM AETHER / VERIFICATION</p>
-  <h1>{{ 'التحقق من شارة TLS' if lang == 'ar' else 'Verify TLS observation badge' }}</h1>
+  <h1>{{ 'التحقق من شارة TLS' if ar else ('TLS-Prüfnachweis verifizieren' if de else 'Verify TLS observation badge') }}</h1>
   <h2 dir="ltr">{{ evidence.domain }}</h2>
-  <p class="notice">{{ {'fresh':'بيانات حديثة ضمن صلاحية 30 يومًا', 'stale':'انتهت صلاحية القياس؛ أعد الفحص', 'undetermined':'دعم تبادل المفاتيح غير محسوم', 'not_scanned':'لا توجد نتيجة محفوظة'}[evidence.state] if lang == 'ar' else {'fresh':'Evidence within its 30-day validity window', 'stale':'Evidence expired; rescan required', 'undetermined':'Key-exchange support is undetermined', 'not_scanned':'No stored scan evidence'}[evidence.state] }}</p>
+  <p class="notice">{{ {'fresh':'بيانات حديثة ضمن صلاحية 30 يومًا', 'stale':'انتهت صلاحية القياس؛ أعد الفحص', 'undetermined':'دعم تبادل المفاتيح غير محسوم', 'not_scanned':'لا توجد نتيجة محفوظة'}[evidence.state] if ar else ({'fresh':'Aktueller Messwert innerhalb des 30-Tage-Fensters', 'stale':'Messwert abgelaufen — erneute Prüfung erforderlich', 'undetermined':'Schlüsselaustausch unbestimmt', 'not_scanned':'Kein gespeicherter Scan vorhanden'}[evidence.state] if de else {'fresh':'Evidence within its 30-day validity window', 'stale':'Evidence expired; rescan required', 'undetermined':'Key-exchange support is undetermined', 'not_scanned':'No stored scan evidence'}[evidence.state]) }}</p>
   <dl class="evidence-facts">
-    <dt>{{ 'آخر قياس' if lang == 'ar' else 'Last measurement' }}</dt><dd dir="ltr">{{ evidence.checked_at or '—' }}</dd>
-    <dt>{{ 'انتهاء الصلاحية' if lang == 'ar' else 'Expires' }}</dt><dd dir="ltr">{{ evidence.expires_at or '—' }}</dd>
+    <dt>{{ 'آخر قياس' if ar else ('Letzte Messung' if de else 'Last measurement') }}</dt><dd dir="ltr">{{ evidence.checked_at or '—' }}</dd>
+    <dt>{{ 'انتهاء الصلاحية' if ar else ('Gültig bis' if de else 'Expires') }}</dt><dd dir="ltr">{{ evidence.expires_at or '—' }}</dd>
     <dt>{{ t.grade }}</dt><dd>{{ evidence.grade or '—' }}</dd>
     <dt>TLS</dt><dd dir="ltr">{{ evidence.tls or '—' }}</dd>
     <dt>{{ t.key_exchange }}</dt><dd dir="ltr">{{ evidence.group or '—' }}</dd>
-    {% if evidence.attestation_sha256 %}<dt>{{ 'بصمة الإثبات المشفرة (SHA-256)' if lang == 'ar' else 'Cryptographic Attestation (SHA-256)' }}</dt><dd dir="ltr"><code>{{ evidence.attestation_sha256 }}</code></dd>{% endif %}
-    {% if evidence.fix_snippet %}<dt>{{ 'توصية الإعداد' if lang == 'ar' else 'Remediation / Posture' }}</dt><dd dir="ltr"><code>{{ evidence.fix_snippet }}</code></dd>{% endif %}
+    {% if evidence.attestation_sha256 %}<dt>{{ 'بصمة الإثبات المشفرة (SHA-256)' if ar else ('Kryptografische Prüfsumme (SHA-256)' if de else 'Cryptographic Attestation (SHA-256)') }}</dt><dd dir="ltr"><code>{{ evidence.attestation_sha256 }}</code></dd>{% endif %}
+    {% if evidence.fix_snippet %}<dt>{{ 'توصية الإعداد' if ar else ('Empfohlene Maßnahme' if de else 'Remediation / Posture') }}</dt><dd dir="ltr"><code>{{ evidence.fix_snippet }}</code></dd>{% endif %}
   </dl>
   <p>{{ sx.limitation }}</p>
-  <p>{{ 'التحقق يعرض بيانات محفوظة فقط، ولا يُجري فحصًا جديدًا أو يثبت ملكية النطاق.' if lang == 'ar' else 'Verification only reads stored evidence. It does not initiate a scan or establish domain ownership.' }}</p>
-  <a class="button-link" href="{{ url_for('site.index', domain=evidence.domain, lang=lang) }}">{{ t.site_scan_cta }}</a>
+  <p>{{ 'التحقق يعرض بيانات محفوظة فقط، ولا يُجري فحصًا جديدًا أو يثبت ملكية النطاق.' if ar else ('Diese Ansicht zeigt nur gespeicherte Messwerte. Sie startet keinen neuen Scan und bestätigt keine Domain-Inhaberschaft.' if de else 'Verification only reads stored evidence. It does not initiate a scan or establish domain ownership.') }}</p>
+  <p><a class="button-link" href="{{ url_for('site.index', domain=evidence.domain, lang=lang) }}">{{ 'Jetzt kostenlos neu prüfen' if de else t.site_scan_cta }}</a></p>
   <p><a href="{{ url_for('site.badge_status', domain=evidence.domain) }}">JSON</a> · <a href="{{ url_for('site.qa_report_json', domain=evidence.domain) }}">qa_report.json (AI Agent Footprint)</a></p>
+</section>
+
+<section class="card highlight" id="verify-next-steps">
+  <h2>{{ ('تحتاج دليلاً لـ ' ~ evidence.domain ~ ' أو مراقبة مستمرة للتراجع؟') if ar else (('Prüfnachweis für ' ~ evidence.domain ~ ' oder tägliche Überwachung benötigt?') if de else ('Need auditor-ready evidence or continuous monitoring for ' ~ evidence.domain ~ '?')) }}</h2>
+  <p>{{ 'احصل على تنبيهات فورية (بريد، تذاكر PSA، أو Webhooks موقّعة بـ Ed25519) إذا تراجع X25519MLKEM768، أو اطلب حزمة تقرير PDF + إيصالات Ed25519 + CycloneDX 1.6 CBOM مع الدفع عبر PayPal أو SEPA.' if ar else ('Erhalten Sie sofortige Warnungen (E-Mail, PSA-Ticket oder signierte Ed25519-Webhooks), falls X25519MLKEM768 ausfällt — oder erstellen Sie ein prüffähiges Ampel-PDF + Ed25519-Belege + CycloneDX 1.6 CBOM (PayPal oder SEPA-Rechnung).' if de else 'Get instant alerts (email, PSA tickets, or signed Ed25519 webhooks) if X25519MLKEM768 regresses — or order an auditor-ready Ampel PDF + Ed25519 receipts + CycloneDX 1.6 CBOM bundle (PayPal or SEPA invoice).') }}</p>
+  <p>
+    <a class="button-link" href="{{ url_for('site.monitoring', domain=evidence.domain, lang=lang) }}#trial-form" data-ev="trial_cta">{{ ('مراقبة ' ~ evidence.domain ~ ' (14 يوماً مجاناً)') if ar else ((evidence.domain ~ ' 14 Tage kostenlos überwachen') if de else ('Monitor ' ~ evidence.domain ~ ' free (14 days)')) }} →</a>
+    · <a href="{{ url_for('site.audit_page', domain=evidence.domain, lang=lang) }}#buy-audit" data-ev="audit_cta">{{ 'تدقيق النطاقات الفرعية (490 € · PayPal / SEPA)' if ar else ('Subdomain-Audit (490 € · PayPal / SEPA)' if de else 'Org Audit (490 € · PayPal / SEPA)') }} ↗</a>
+    · <a href="{{ url_for('site.partners_page', lang=lang) }}#msp-pilot">{{ 'MSP Pilot (50 مضيفاً · 290 €)' if ar else ('MSP-Pilot (50 Hosts · 290 €)' if de else 'MSP Pilot (50 hosts · 290 €)') }} ↗</a>
+    · <a href="/static/samples/bmf-gv-at/bmf-gv-at-report.pdf" target="_blank" rel="noopener">{{ 'عينة PDF (bmf.gv.at) ↗' if ar else ('Muster-PDF (bmf.gv.at) ↗' if de else 'Sample PDF (bmf.gv.at) ↗') }}</a>
+  </p>
 </section>
 {% endblock %}
