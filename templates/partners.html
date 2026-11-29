@@ -22,7 +22,7 @@
     <li>Prüfung von bis zu <strong>50 Hostnamen</strong> eines Kunden Ihrer Wahl</li>
     <li>Deutscher <strong>PDF-Bericht mit Ampel je Endpunkt</strong>: TLS-Version, hybrider Post-Quanten-Schlüsselaustausch (<code>X25519MLKEM768</code>), Zertifikat und priorisierte Maßnahmen</li>
     <li><strong>Signierte Prüfbelege (Ed25519 JWS)</strong>, <strong>CycloneDX 1.6 CBOM</strong> sowie <strong>RFC-3161- / OpenTimestamps-Zeitstempel</strong>, offline prüfbar über <a href="/.well-known/jwks.json"><code>/.well-known/jwks.json</code></a></li>
-    <li>Auf Wunsch mit <strong>Ihrem Logo</strong> (White-Label) · Lieferung innerhalb von <strong>5 Werktagen</strong> · <strong>290 € einmalig</strong> (per <strong>SEPA-Überweisung auf Rechnung, 14 Tage netto, QA-2026</strong> oder <strong>PayPal</strong> — kein Pflicht-Telefonat)</li>
+    <li>Auf Wunsch mit <strong>Ihrem Logo</strong> (White-Label) · Lieferung innerhalb von <strong>5 Werktagen</strong> · <strong>290 € einmalig</strong> per <strong>PayPal-Rechnung (PayPal · SEPA-Lastschrift/IBAN · EPS · Karte, inkl. Rechnung QA-2026)</strong> — kein Pflicht-Telefonat</li>
   </ul>
   <p class="muted small">Klare Abgrenzung: Der Bericht deckt die öffentliche Transportverschlüsselung ab, keine vollständige Krypto-Inventur.</p>
   <p class="pt-cta-row">
@@ -40,7 +40,7 @@
     <li>فحص حتى <strong>50 اسم مضيف</strong> لعميل واحد من اختيارك</li>
     <li>تقرير PDF بإشارة مرور لكل مضيف: إصدار TLS، التبادل الهجين <code>X25519MLKEM768</code>، حالة الشهادة، وخطوات الإصلاح المرتبة بالأولوية</li>
     <li><strong>إيصالات موقّعة رقمياً (Ed25519 JWS)</strong> و<strong>CycloneDX 1.6 CBOM</strong> مع ختم زمني <strong>RFC 3161 / OpenTimestamps</strong>، قابلة للتحقق محلياً عبر <a href="/.well-known/jwks.json"><code>/.well-known/jwks.json</code></a></li>
-    <li>خيار وضع <strong>شعار شركتك (White-Label)</strong> · التسليم خلال <strong>5 أيام عمل</strong> · <strong>290 € دفعة واحدة</strong> عبر <strong>تحويل SEPA بفاتورة (14 يوماً صافي، QA-2026)</strong> أو <strong>PayPal</strong> — كل التواصل كتابي دون مكالمات إلزامية</li>
+    <li>خيار وضع <strong>شعار شركتك (White-Label)</strong> · التسليم خلال <strong>5 أيام عمل</strong> · <strong>290 € دفعة واحدة</strong> عبر <strong>فاتورة PayPal (PayPal · الخصم البنكي SEPA عبر IBAN · EPS · البطاقة، مع فاتورة QA-2026)</strong> — كل التواصل كتابي دون مكالمات إلزامية</li>
   </ul>
   <p class="pt-cta-row">
     <a class="button-link" data-ev="msp_pilot_cta" href="#pilot-apply">اطلب البايلوت كتابياً (SEPA / PayPal) ↓</a>
@@ -56,7 +56,7 @@
     <li>Up to <strong>50 public hostnames</strong> of one customer of your choice</li>
     <li><strong>PDF report</strong> (DE or EN) with per-endpoint traffic light: TLS version, hybrid PQ key exchange (<code>X25519MLKEM768</code>), certificate health, and prioritized remediation</li>
     <li><strong>Signed Ed25519 JWS receipts</strong>, <strong>CycloneDX 1.6 CBOM</strong>, and <strong>RFC 3161 / OpenTimestamps</strong> proofs, verifiable offline via <a href="/.well-known/jwks.json"><code>/.well-known/jwks.json</code></a></li>
-    <li>Optional <strong>partner logo (White-Label)</strong> · Delivered within <strong>5 business days</strong> · <strong>290 € one-time</strong> via <strong>SEPA bank transfer on invoice (14 days net, QA-2026)</strong> or <strong>PayPal</strong> — async written delivery, no mandatory calls</li>
+    <li>Optional <strong>partner logo (White-Label)</strong> · Delivered within <strong>5 business days</strong> · <strong>290 € one-time</strong> via <strong>PayPal Invoice (PayPal · SEPA Direct Debit/IBAN · EPS · Card, includes QA-2026 invoice)</strong> — async written delivery, no mandatory calls</li>
   </ul>
   <p class="muted small">Clear scope: covers public transport encryption (TLS), not a full internal cryptography inventory.</p>
   <p class="pt-cta-row">
@@ -72,7 +72,7 @@
 {% include "_why_now.html" %}
 <section class="card" id="pilot-apply">
   <h2>{{ d.pilot.form_title }}</h2>
-  <p class="muted small">{{ d.pilot.intro }} {% if lang == 'de' %}Abrechnung wahlweise per <strong>SEPA-Überweisung auf Rechnung (14 Tage netto, QA-2026)</strong> oder <strong>PayPal</strong>.{% elif lang == 'ar' %}الفوترة متاحة عبر <strong>تحويل SEPA بفاتورة (14 يوماً صافي، QA-2026)</strong> أو <strong>PayPal</strong>.{% else %}Billing available via <strong>SEPA bank transfer on invoice (14 days net, QA-2026)</strong> or <strong>PayPal</strong>.{% endif %}</p>
+  <p class="muted small">{{ d.pilot.intro }} {% if lang == 'de' %}Abrechnung per <strong>PayPal-Rechnung (PayPal · SEPA-Lastschrift/IBAN · EPS · Karte · QA-2026)</strong>.{% elif lang == 'ar' %}الفوترة عبر <strong>فاتورة PayPal (PayPal · SEPA/IBAN · EPS · البطاقة · QA-2026)</strong>.{% else %}Billed via <strong>PayPal Invoice (PayPal · SEPA Direct Debit/IBAN · EPS · Card · QA-2026)</strong>.{% endif %}</p>
   {% if pilot_sent %}<p class="notice" role="status">{{ d.pilot.sent }}</p>{% endif %}
   {% if pilot_error %}<p class="notice" role="alert">{{ pilot_error }}</p>{% endif %}
   <form method="post" action="{{ url_for('site.partners_pilot') }}" class="pt-form">

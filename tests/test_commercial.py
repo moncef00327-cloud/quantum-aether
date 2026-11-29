@@ -99,7 +99,7 @@ class CommercialPagesTest(unittest.TestCase):
         self.assertIn('SEPA', agency)
         audit = self.client.get('/audit?lang=de').text
         self.assertIn('enable-funding=card,sepa,eps', audit)
-        self.assertIn('Kauf auf Rechnung', audit)
+        self.assertIn('SEPA-Lastschrift (IBAN)', audit)
         partners_de = self.client.get('/partners?lang=de').text
         self.assertIn('SEPA', partners_de)
         self.assertIn('href="#pilot-apply"', partners_de)

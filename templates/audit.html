@@ -45,11 +45,11 @@
   <h2>{{ c.checkout.title }} — <bdi>{{ c.checkout.price.format(price=price, currency=currency) }}</bdi></h2>
   <p class="notice small">
     {% if lang == 'de' %}
-    <strong>Zwei Zahlungswege (AT / EU):</strong> <strong>1. Sofort zahlen</strong> mit <strong>PayPal, SEPA-Lastschrift, Karte oder EPS</strong> (Buttons erscheinen direkt nach Eingabe der Rechnungsdaten unten). · <strong>2. Kauf auf Rechnung (SEPA-Überweisung, 14 Tage netto · Rechnung QA-2026)</strong> → <a href="#enterprise-quote">hier kurz anfordern ↓</a>
+    <strong>Zahlungsarten (AT / EU · direkt über PayPal):</strong> <strong>PayPal</strong>, <strong>SEPA-Lastschrift (IBAN)</strong>, <strong>EPS-Überweisung</strong> &amp; <strong>Karte</strong> — Buttons erscheinen direkt nach Eingabe der Rechnungsdaten unten, inkl. automatischer österreichischer PDF-Rechnung (QA-2026). Größerer Umfang oder <strong>PayPal-Rechnung</strong> gewünscht? → <a href="#enterprise-quote">hier anfordern ↓</a>
     {% elif lang == 'ar' %}
-    <strong>خياران للدفع:</strong> <strong>1. دفع فوري</strong> عبر <strong>PayPal أو SEPA أو البطاقة أو EPS</strong> (تظهر أزرار الدفع فور إدخال بيانات الفوترة أدناه). · <strong>2. دفع بفاتورة عبر تحويل SEPA (14 يوماً صافي · فاتورة QA-2026)</strong> → <a href="#enterprise-quote">اطلب الفاتورة من هنا ↓</a>
+    <strong>وسائل الدفع (مباشرة عبر PayPal):</strong> <strong>PayPal</strong> و<strong>الخصم البنكي SEPA (عبر IBAN)</strong> و<strong>EPS</strong> و<strong>البطاقة</strong> — تظهر أزرار الدفع فور إدخال بيانات الفوترة أدناه، مع فاتورة PDF نمساوية تلقائية (QA-2026). هل تحتاج عرضاً مؤسسياً أو <strong>فاتورة PayPal</strong>؟ → <a href="#enterprise-quote">اطلب من هنا ↓</a>
     {% else %}
-    <strong>Two ways to pay:</strong> <strong>1. Pay immediately</strong> via <strong>PayPal, SEPA Direct Debit, Card, or EPS</strong> (buttons unlock right below once billing details are entered). · <strong>2. SEPA bank transfer on invoice (14 days net · Austrian invoice QA-2026)</strong> → <a href="#enterprise-quote">request invoice below ↓</a>
+    <strong>Payment methods (via PayPal):</strong> <strong>PayPal</strong>, <strong>SEPA Direct Debit (IBAN)</strong>, <strong>EPS</strong> &amp; <strong>Card</strong> — buttons unlock right below once billing details are entered, with automatic Austrian PDF invoice (QA-2026). Need custom scope or a <strong>PayPal Invoice</strong>? → <a href="#enterprise-quote">request below ↓</a>
     {% endif %}
   </p>
   {% if currency != 'EUR' %}<p class="notice">{{ c.checkout.currency_note.format(currency=currency) }}</p>{% endif %}
@@ -91,11 +91,11 @@
   <p>{{ c.checkout.enterprise_note }}</p>
   <p class="muted small">
     {% if lang == 'de' %}
-    Gilt auch für den regulären <strong>490-€-Audit per Kauf auf Rechnung (SEPA-Überweisung, 14 Tage netto, österreichische Rechnung QA-2026)</strong> — schriftliche Bestätigung binnen 24 Stunden, kein Telefonat erforderlich.
+    Gilt auch, wenn Sie vorab eine <strong>PayPal-Rechnung für den 490-€-Audit</strong> wünschen (zahlbar per PayPal, SEPA-Lastschrift/IBAN, EPS oder Karte; inkl. Rechnung QA-2026) — schriftliche Antwort binnen 24 Stunden, kein Telefonat erforderlich.
     {% elif lang == 'ar' %}
-    يشمل أيضاً طلب <strong>تدقيق 490 € عبر تحويل بنكي SEPA بفاتورة (14 يوماً صافي، فاتورة نمساوية QA-2026)</strong> — تأكيد كتابي خلال 24 ساعة دون مكالمات.
+    يمكنك أيضاً طلب <strong>فاتورة PayPal مسبقة لتدقيق 490 €</strong> (تُدفع عبر PayPal أو SEPA-Lastschrift/IBAN أو EPS أو البطاقة، مع فاتورة QA-2026) — رد كتابي خلال 24 ساعة دون مكالمات.
     {% else %}
-    Also covers the standard <strong>490 € audit on invoice (SEPA bank transfer, 14 days net, Austrian invoice series QA-2026)</strong> — written confirmation within 24 hours, no call required.
+    Also available if you prefer a <strong>PayPal Invoice for the 490 € audit</strong> (payable via PayPal, SEPA Direct Debit/IBAN, EPS, or Card; includes Austrian invoice QA-2026) — written reply within 24 hours, no call required.
     {% endif %}
   </p>
   {% if state == 'sent' %}
