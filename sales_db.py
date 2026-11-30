@@ -64,6 +64,20 @@ CREATE TABLE IF NOT EXISTS owner_clients (
     client_hash TEXT PRIMARY KEY,
     last_seen   TEXT NOT NULL
 );
+
+-- 2026-11-30: leads captured by the Sulafa voice agent (web or phone calls), via the qa-voice bridge.
+CREATE TABLE IF NOT EXISTS voice_leads (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT,
+    company    TEXT,
+    email      TEXT,
+    phone      TEXT,
+    need       TEXT,
+    summary    TEXT,
+    channel    TEXT,
+    call_time  TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
 """
 
 
@@ -273,6 +287,17 @@ def create_order(conn, order_id, scan_id, amount, currency, consent_at=None, is_
                      " VALUES (?, ?, 'CREATED', ?, ?, ?, ?, ?)",
                      (order_id, scan_id, amount, currency, consent_at, int(is_test), email))
     import partners; partners.attribute(conn, 'report', order_id)  # partner referral (2026-11-21)
+
+
+def create_voice_lead(conn, name=None, company=None, email=None, phone=None,
+                      need=None, summary=None, channel=None, call_time=None):
+    """Store a lead captured by the Sulafa voice agent (web or phone). Returns the row id."""
+    with conn:
+        cur = conn.execute(
+            "INSERT INTO voice_leads (name, company, email, phone, need, summary, channel, call_time)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (name, company, email, phone, need, summary, channel, call_time))
+    return cur.lastrowid
 
 
 def get_order(conn, order_id):

@@ -141,6 +141,7 @@ def _config_from_env():
         "MAIL_FROM": env("QS_MAIL_FROM", ""),
         "MAIL_FROM_FALLBACK": env("QS_MAIL_FROM_FALLBACK", ""),
         "OWNER_EMAIL": env("QS_OWNER_EMAIL", ""),
+        "QA_BRIDGE_SECRET": env("QA_BRIDGE_SECRET", ""),  # shared secret for the qa-voice -> app lead bridge
         "REPLY_TO": env("QS_REPLY_TO", ""),
         "RESEND_WEBHOOK_SECRET": env("QS_RESEND_WEBHOOK_SECRET", ""),
         "USDT_POLYGON_ADDR": env("QS_USDT_POLYGON_ADDR", ""),
@@ -3105,6 +3106,38 @@ def api_v1_quantum_scan():
     if not 512 <= key_size <= 16384:
         return jsonify(error="invalid_key_size"), 400
     return jsonify(key_size_assessment(key_size))
+
+
+@bp.post("/api/internal/voice-lead")
+def api_internal_voice_lead():
+    """Internal bridge: qa-voice posts a finished Sulafa call (web or phone). Caddy never routes
+    this path publicly; it is guarded by the shared QA_BRIDGE_SECRET. No payment behaviour changes."""
+    secret = current_app.config.get("QA_BRIDGE_SECRET")
+    if not secret or request.headers.get("X-Bridge-Secret") != secret:
+        return jsonify(error="unauthorized"), 401
+    lead = request.get_json(silent=True) or {}
+    row_id = sales_db.create_voice_lead(
+        db(),
+        name=lead.get("name"), company=lead.get("company"), email=lead.get("email"),
+        phone=lead.get("phone"), need=lead.get("need"), summary=lead.get("summary"),
+        channel=lead.get("source"), call_time=lead.get("call_time"),
+    )
+    owner = current_app.config["OWNER_EMAIL"]
+    mailer = current_app.extensions["mailer"]
+    if owner and getattr(mailer, "enabled", False):
+        subject = "New voice-call lead #%s%s" % (row_id, (" — %s" % lead["company"]) if lead.get("company") else "")
+        body = "\n".join([
+            "Name: %s" % (lead.get("name") or "-"),
+            "Company: %s" % (lead.get("company") or "-"),
+            "Email: %s" % (lead.get("email") or "-"),
+            "Phone: %s" % (lead.get("phone") or "-"),
+            "Channel: %s" % (lead.get("source") or "-"),
+            "Need: %s" % (lead.get("need") or "-"),
+            "Summary: %s" % (lead.get("summary") or "-"),
+            "Call time: %s" % (lead.get("call_time") or "-"),
+        ])
+        mailer.send(owner, subject, body)
+    return jsonify(ok=True, id=row_id), 201
 
 
 @bp.get("/api/scan/<scan_id>")

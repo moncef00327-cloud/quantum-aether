@@ -1,0 +1,74 @@
+"""Phase 1 bridge: qa-voice posts a finished call here; we store it + email the owner.
+
+The endpoint is internal (Caddy never routes it publicly); it is guarded by a shared
+bridge secret. No payment or existing behaviour changes.
+"""
+import os
+import tempfile
+import unittest
+from unittest.mock import Mock
+
+import quantum_saas_app
+import sales_db
+
+BRIDGE_SECRET = "bridgesecret"
+
+
+def _lead(source="web"):
+    return {
+        "name": "Sara", "company": "Acme", "email": "s@acme.com", "phone": None,
+        "need": "pricing", "summary": "wants MSP pilot", "source": source,
+        "call_time": "2026-11-30T20:00:00Z",
+    }
+
+
+class VoiceLeadBridgeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.mailer = Mock()
+        self.mailer.enabled = True
+        self.app = quantum_saas_app.create_app(
+            {
+                "TESTING": True,
+                "DATA_DIR": self.tmp.name,
+                "QA_BRIDGE_SECRET": BRIDGE_SECRET,
+                "OWNER_EMAIL": "contact@mail.ather-quantum.com",
+                "PAYPAL_CLIENT_ID": "",
+                "PAYPAL_CLIENT_SECRET": "",
+            },
+            mailer=self.mailer,
+        )
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _conn(self):
+        return sales_db.connect(os.path.join(self.tmp.name, "quantum_saas.db"))
+
+    def test_voice_lead_requires_bridge_secret(self):
+        self.assertEqual(self.client.post("/api/internal/voice-lead", json=_lead()).status_code, 401)
+        self.assertEqual(
+            self.client.post("/api/internal/voice-lead", json=_lead(), headers={"X-Bridge-Secret": "wrong"}).status_code,
+            401,
+        )
+        self.assertEqual(self._conn().execute("SELECT COUNT(*) FROM voice_leads").fetchone()[0], 0)
+        self.mailer.send.assert_not_called()
+
+    def test_voice_lead_inserts_row_and_emails(self):
+        r = self.client.post("/api/internal/voice-lead", json=_lead(source="phone"), headers={"X-Bridge-Secret": BRIDGE_SECRET})
+        self.assertEqual(r.status_code, 201)
+        rows = self._conn().execute("SELECT name, channel FROM voice_leads").fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["name"], "Sara")
+        self.assertEqual(rows[0]["channel"], "phone")
+        self.mailer.send.assert_called_once()
+        self.assertEqual(self.mailer.send.call_args[0][0], "contact@mail.ather-quantum.com")
+
+    def test_voice_leads_table_exists_after_init(self):
+        tables = {r[0] for r in self._conn().execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        self.assertIn("voice_leads", tables)
+
+
+if __name__ == "__main__":
+    unittest.main()
