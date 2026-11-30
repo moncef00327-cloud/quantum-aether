@@ -11,6 +11,9 @@
   <p class="muted small">{{ c.kicker }} · <time datetime="{{ r.measured_on }}">{{ date }}</time></p>
   <h1>{{ c.title }} {{ r.measured_on[:4] }}</h1>
   <p class="lead">{{ c.lead.format(banks=tot.banks, date=date) }}</p>
+  {% if tl == 'ar' %}
+  <p><a class="button-link" href="{{ url_for('site.audit_page', lang=tl) }}#buy-audit" data-ev="bank_report_cta">اطلب تدقيق نطاق مؤسستك</a> · <a href="{{ url_for('site.pq_tls_checker_page', lang=tl) }}" data-ev="bank_report_scan">افحص نطاقًا عبر TLS</a></p>
+  {% endif %}
   <h2>{{ c.findings }}</h2>
   <ol>
     <li>{{ c.f_overall.format(**tot) }}</li>
@@ -58,6 +61,9 @@
   <h2>{{ c.method_title }}</h2>
   <ul>{% for m in c.method %}<li>{{ m }}</li>{% endfor %}</ul>
   <p class="muted small">{{ c.optout }}</p>
+  {% if tl == 'ar' %}
+  <p>إذا كنت تدير نطاقات عملاء، يمكنك الاطلاع على <a href="{{ url_for('site.partners_page', lang=tl) }}" data-ev="bank_report_partners">برنامج الشراكة لمزوّدي خدمات تقنية المعلومات</a>. ولدمج القياسات في أدواتك، راجع <a href="{{ url_for('site.agents_page', lang=tl) }}#protocol-index">فهرس البروتوكولات المدعومة</a>.</p>
+  {% endif %}
   <p class="muted small"><a href="{{ url_for('site.bank_report_json', report_id=r.id) }}">{{ c.data }}</a> · <span dir="ltr">{{ r.week }}</span></p>
 </section>
 {% endblock %}

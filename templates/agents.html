@@ -33,6 +33,9 @@
 <section class="card" id="protocol-index">
  <h2>{{ 'فهرس البروتوكولات المعتمدة' if ar else ('Kanonischer Protokoll-Index' if lang == 'de' else 'Canonical protocol index') }}</h2>
  <p>{{ 'هذه الصفحة هي المرجع الواحد للبشر والآلات: كل بروتوكول مدعوم، مساره المعتمد، وحالته. النسخ المكررة من ملفات الاكتشاف تحوّل بـ 301 إلى الملف المعتمد، و/protocols تحوّل إلى هذه الصفحة. لا تُضاف بروتوكولات جديدة إلا بموافقة صريحة من المالك.' if ar else ('Diese Seite ist die einzige Quelle für Menschen und Maschinen: jedes unterstützte Protokoll, sein kanonischer Endpunkt und sein Status. Doppelte Discovery-Dateien leiten per 301 auf die kanonische Datei um, /protocols auf diese Seite. Neue Protokolle nur mit ausdrücklicher Freigabe des Eigentümers.' if lang == 'de' else 'This page is the single source of truth for humans and machines: every supported protocol, its canonical endpoint, and its status. Duplicate discovery files 301 to the canonical file; /protocols 301s here. No new protocols without the owner\'s explicit approval.') }}</p>
+  {% if ar %}
+ <p><a href="{{ url_for('site.pq_tls_checker_page', lang=lang) }}">فحص نطاق من المتصفح</a> · <a href="{{ url_for('site.bank_report_page', report_id='arab-banks-2026-11', lang=lang) }}">تقرير قياسات TLS للبنوك العربية</a></p>
+ {% endif %}
  <div class="protocol-index-wrap">
  <table class="protocol-index">
   <thead>

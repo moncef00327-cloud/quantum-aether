@@ -167,7 +167,8 @@ def card(base, version):
                         "weekly sector snapshots via x402, and a programmatic AI Agent Affiliate Programme (30% monitoring "
                         "12m / 20% one-time, monthly manual owner payout via POST /api/v1/agent/affiliate/register or MCP "
                         "register_agent_affiliate). External observations, not compliance certifications. Also available "
-                        "via MCP (" + base + "/mcp) and ACP (" + base + "/acp/agents)."),
+                        "via MCP (" + base + "/mcp) and ACP (" + base + "/acp/agents). "
+                        "تقرير قياسات TLS للبنوك العربية: " + base + "/banks/arab-banks-2026-11?lang=ar"),
         "url": base + "/a2a",
         "preferredTransport": "JSONRPC",
         "supportedInterfaces": [

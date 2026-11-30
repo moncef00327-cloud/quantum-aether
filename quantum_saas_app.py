@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import sqlite3
 import threading
 import time
 import urllib.parse
@@ -755,6 +756,17 @@ def scan_form():
     raw = request.form.get("domain", "")
     try:
         scan_id, _ = perform_scan(raw, request.form.get("src") or "home")
+    except sqlite3.OperationalError as exc:
+        if (getattr(exc, "sqlite_errorcode", 0) & 0xff) not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            raise
+        current_app.logger.warning("Web scan deferred due to SQLite contention")
+        message = {
+            "ar": "الفحص غير متاح مؤقتًا. يُرجى المحاولة بعد قليل.",
+            "de": "Der Scan ist vorübergehend nicht verfügbar. Bitte versuchen Sie es gleich erneut.",
+        }.get(current_lang(), "The scan is temporarily unavailable. Please try again shortly.")
+        response = _html_error(503, message)
+        response.headers["Retry-After"] = "5"
+        return response
     except quantum_vuln_scanner.ScanError as exc:
         note_scan_error(exc, raw, request.form.get("src") or "home", "/scan")
         return render_template("index.html", error=texts()["errors"].get(exc.code, str(exc)), domain=raw,
