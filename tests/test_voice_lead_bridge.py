@@ -32,7 +32,7 @@ class VoiceLeadBridgeTests(unittest.TestCase):
                 "TESTING": True,
                 "DATA_DIR": self.tmp.name,
                 "QA_BRIDGE_SECRET": BRIDGE_SECRET,
-                "OWNER_EMAIL": "contact@mail.ather-quantum.com",
+                "OWNER_EMAIL": "owner-private@example.test",  # decoy: voice leads must NOT use this (D1)
                 "PAYPAL_CLIENT_ID": "",
                 "PAYPAL_CLIENT_SECRET": "",
             },
@@ -63,6 +63,7 @@ class VoiceLeadBridgeTests(unittest.TestCase):
         self.assertEqual(rows[0]["name"], "Sara")
         self.assertEqual(rows[0]["channel"], "phone")
         self.mailer.send.assert_called_once()
+        # D1: voice-lead notifications go to the public contact inbox, not QS_OWNER_EMAIL.
         self.assertEqual(self.mailer.send.call_args[0][0], "contact@mail.ather-quantum.com")
 
     def test_voice_leads_table_exists_after_init(self):

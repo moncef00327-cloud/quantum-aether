@@ -3122,9 +3122,9 @@ def api_internal_voice_lead():
         phone=lead.get("phone"), need=lead.get("need"), summary=lead.get("summary"),
         channel=lead.get("source"), call_time=lead.get("call_time"),
     )
-    owner = current_app.config["OWNER_EMAIL"]
+    recipient = contact_email_address()  # D1: public contact inbox, not QS_OWNER_EMAIL
     mailer = current_app.extensions["mailer"]
-    if owner and getattr(mailer, "enabled", False):
+    if recipient and getattr(mailer, "enabled", False):
         subject = "New voice-call lead #%s%s" % (row_id, (" — %s" % lead["company"]) if lead.get("company") else "")
         body = "\n".join([
             "Name: %s" % (lead.get("name") or "-"),
@@ -3136,7 +3136,7 @@ def api_internal_voice_lead():
             "Summary: %s" % (lead.get("summary") or "-"),
             "Call time: %s" % (lead.get("call_time") or "-"),
         ])
-        mailer.send(owner, subject, body)
+        mailer.send(recipient, subject, body)
     return jsonify(ok=True, id=row_id), 201
 
 
