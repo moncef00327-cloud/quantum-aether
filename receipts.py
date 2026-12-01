@@ -1357,6 +1357,11 @@ def register_routes(bp, services: dict) -> None:
             endpoint_type=endpoint_type,
             discovered_manifest=discovered_manifest,
         )
+        if not is_ip and clean_port == 443 and services.get("summary"):
+            summary = services["summary"](scan_id, raw)
+            for name in ("evidence_preview", "recommended_next_steps", "next_action"):
+                if name in summary:
+                    dual[name] = summary[name]
         return jsonify(dual), 200
 
     @bp.get("/api/v1/receipts/<jti>")

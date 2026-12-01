@@ -42,7 +42,7 @@ class Mailer:
     def enabled(self):
         return bool(self.api_key and self.sender)
 
-    def send(self, to, subject, text, html=None, attachments=None):
+    def send(self, to, subject, text, html=None, attachments=None, *, message_headers=None, idempotency_key=None):
         """يعيد True إن قبل Resend الرسالة. لا يرفع استثناءً: فشل البريد لا يوقف الخدمة."""
         if not self.enabled:
             log.info("mail disabled; not sending %r to %s", subject, to)
@@ -51,7 +51,9 @@ class Mailer:
             html = render_html(subject, text, self.site_url)
         senders = [self.sender] + ([self.fallback_sender] if self.fallback_sender and self.fallback_sender != self.sender else [])
         for i, sender in enumerate(senders):
-            ok, status = self._post(sender, to, subject, text, html, attachments)
+            request_key = f"{idempotency_key}-fallback" if i and idempotency_key else idempotency_key
+            ok, status = self._post(sender, to, subject, text, html, attachments,
+                                    message_headers=message_headers, idempotency_key=request_key)
             if ok:
                 if i:
                     log.warning("mail sent with FALLBACK sender after primary was rejected: %s", self.last_error)
@@ -60,7 +62,7 @@ class Mailer:
                 break
         return False
 
-    def _post(self, sender, to, subject, text, html, attachments=None):
+    def _post(self, sender, to, subject, text, html, attachments=None, *, message_headers=None, idempotency_key=None):
         body = {"from": sender, "to": [to], "subject": subject, "text": text}
         if html:
             body["html"] = html
@@ -71,9 +73,14 @@ class Mailer:
             ]
         if self.reply_to:
             body["reply_to"] = self.reply_to  # ردود العملاء تصل إلى صاحب الموقع
+        if message_headers:
+            body["headers"] = message_headers
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        if idempotency_key:
+            headers["Idempotency-Key"] = idempotency_key
         try:
             response = self.http.post("https://api.resend.com/emails", json=body, timeout=self.timeout,
-                                      headers={"Authorization": f"Bearer {self.api_key}"})
+                                      headers=headers)
         except requests.RequestException as exc:
             self.last_error = f"request failed: {exc}"[:300]
             log.warning("Resend request failed: %s", exc)

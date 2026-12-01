@@ -4,6 +4,7 @@ import datetime as dt
 import fcntl
 import json
 import os
+import re
 import sqlite3
 import zlib
 from contextlib import contextmanager
@@ -11,6 +12,7 @@ from decimal import Decimal
 
 import access_links
 import crypto_pay
+import conversion_queue
 
 import adoption
 import analytics_db
@@ -40,6 +42,15 @@ CREATE TABLE IF NOT EXISTS scans (
     created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS scans_client_time ON scans (client_hash, created_at);
+
+CREATE TABLE IF NOT EXISTS scan_evidence (
+    scan_id       TEXT PRIMARY KEY REFERENCES scans(id) ON DELETE CASCADE,
+    cbom_json     TEXT NOT NULL,
+    sha256        TEXT NOT NULL,
+    preview_jws   TEXT NOT NULL,
+    ready_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS scan_evidence_ready_at ON scan_evidence(ready_at);
 
 CREATE TABLE IF NOT EXISTS orders (
     order_id    TEXT PRIMARY KEY,
@@ -83,7 +94,7 @@ CREATE TABLE IF NOT EXISTS voice_leads (
 
 _SCHEMA_MODULES = (monitor_db, assets, free_alerts, discovery, scan_insights, audit, audit_checkout, company_billing,
                    packs, analytics_db, adoption, access_links, prooflab, dach_hosting, inbound_mail, outreach_suppress,
-                   receipts)
+                   receipts, conversion_queue)
 
 
 def _schema_version():
@@ -153,6 +164,7 @@ def initialize(conn):
     outreach_suppress.init(conn)  # 2026-11-23: outreach opt-outs + sent log (one-click unsubscribe)
     receipts.init(conn)  # 2026-11-24: signed TLS receipts v1
     _migrate(conn)
+    conversion_queue.init(conn)
 
 
 def _migrate(conn):
@@ -189,6 +201,23 @@ def _migrate(conn):
             conn.execute("ALTER TABLE pageviews ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0")
             conn.execute("UPDATE pageviews SET is_test = 1")
 
+    voice_columns = {row[1] for row in conn.execute("PRAGMA table_info(voice_leads)")}
+    with conn:
+        for name, definition in (
+            ("intent", "TEXT NOT NULL DEFAULT 'other'"),
+            ("service", "TEXT"),
+            ("follow_up", "INTEGER"),
+            ("status", "TEXT NOT NULL DEFAULT 'new'"),
+            ("call_id", "TEXT"),
+        ):
+            if name not in voice_columns:
+                conn.execute(f"ALTER TABLE voice_leads ADD COLUMN {name} {definition}")
+        if "intent" not in voice_columns:
+            previous_rows = conn.execute("SELECT id, need FROM voice_leads WHERE need IS NOT NULL")
+            conn.executemany("UPDATE voice_leads SET intent = ? WHERE id = ?",
+                             [(voice_intent(None, row["need"]), row["id"]) for row in previous_rows])
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS voice_leads_call_id ON voice_leads(call_id)")
+
 
 def create_scan(conn, scan_id, report_token, result, client_hash, is_test=False, source=None):
     with conn:
@@ -197,6 +226,18 @@ def create_scan(conn, scan_id, report_token, result, client_hash, is_test=False,
             (scan_id, report_token, result["domain"], result["grade"], json.dumps(result, ensure_ascii=False), client_hash,
              int(is_test), source),
         )
+
+
+def get_scan_evidence(conn, scan_id):
+    return conn.execute("SELECT * FROM scan_evidence WHERE scan_id = ?", (scan_id,)).fetchone()
+
+
+def save_scan_evidence(conn, scan_id, cbom_json, sha256, preview_jws):
+    with conn:
+        conn.execute(
+            "INSERT INTO scan_evidence (scan_id, cbom_json, sha256, preview_jws) VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(scan_id) DO NOTHING", (scan_id, cbom_json, sha256, preview_jws))
+    return get_scan_evidence(conn, scan_id)
 
 
 def funnel_by_source(conn, since_iso):
@@ -225,10 +266,11 @@ def get_scan_by_report_token(conn, token):
     return _scan_from_row(conn.execute("SELECT * FROM scans WHERE report_token = ?", (token,)).fetchone())
 
 
-def latest_scan_for_domain(conn, domain, since_iso):
+def latest_scan_for_domain(conn, domain, since_iso, *, exclude_tests=False):
     """آخر فحص لنطاق منذ تاريخ معيّن (للشارة)، أو None."""
-    row = conn.execute("SELECT * FROM scans WHERE domain = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 1",
-                       (domain, since_iso)).fetchone()
+    filter_test = " AND is_test = 0" if exclude_tests else ""
+    row = conn.execute(f"SELECT * FROM scans WHERE domain = ? AND created_at >= ?{filter_test}"
+                       " ORDER BY created_at DESC LIMIT 1", (domain, since_iso)).fetchone()
     return _scan_from_row(row)
 
 
@@ -289,15 +331,75 @@ def create_order(conn, order_id, scan_id, amount, currency, consent_at=None, is_
     import partners; partners.attribute(conn, 'report', order_id)  # partner referral (2026-11-21)
 
 
+VOICE_INTENTS = {
+    "subscription": "طلب اشتراك", "pricing": "استفسار عن السعر",
+    "quote": "طلب عرض سعر", "other": "استفسار آخر",
+}
+VOICE_STATUSES = {
+    "new": "جديد", "in_progress": "قيد المتابعة", "replied": "تم الرد", "closed": "مغلق",
+}
+VOICE_URGENT = ("subscription", "quote")
+_VOICE_INTENT_PATTERNS = (
+    ("quote", r"\bquote\b|\bangebot\b|عرض\s+سعر|عرض\s+أسعار"),
+    ("pricing", r"\bpric(?:e|es|ing)\b|\bpreis(?:e)?\b|\bkosten\b|السعر|الأسعار|كم\s+سعر|التكلفة"),
+    ("subscription", r"\bsubscri(?:be|ption)\b|\babonn(?:ement|ieren)\b|اشتراك|اشترك"),
+)
+
+
+def voice_intent(intent, need):
+    explicit = intent.strip().lower() if isinstance(intent, str) else ""
+    if explicit in VOICE_INTENTS:
+        return explicit
+    for value, pattern in _VOICE_INTENT_PATTERNS:
+        if re.search(pattern, need or "", re.IGNORECASE):
+            return value
+    return "other"
+
+
 def create_voice_lead(conn, name=None, company=None, email=None, phone=None,
-                      need=None, summary=None, channel=None, call_time=None):
-    """Store a lead captured by the Sulafa voice agent (web or phone). Returns the row id."""
+                      need=None, summary=None, channel=None, call_time=None,
+                      *, intent=None, service=None, follow_up=None, call_id=None):
+    """Return the record ID and whether it was newly created."""
     with conn:
         cur = conn.execute(
-            "INSERT INTO voice_leads (name, company, email, phone, need, summary, channel, call_time)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (name, company, email, phone, need, summary, channel, call_time))
-    return cur.lastrowid
+            """INSERT INTO voice_leads
+               (name, company, email, phone, need, summary, channel, call_time, intent, service, follow_up, call_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(call_id) DO NOTHING""",
+            (name, company, email, phone, need, summary, channel, call_time,
+             voice_intent(intent, need), service, follow_up, call_id))
+        if cur.rowcount:
+            return cur.lastrowid, True
+        return conn.execute("SELECT id FROM voice_leads WHERE call_id = ?", (call_id,)).fetchone()["id"], False
+
+
+def list_voice_leads(conn, *, intent, status, follow_up, limit, offset):
+    where = []
+    params = []
+    if intent:
+        where.append("intent = ?")
+        params.append(intent)
+    if status:
+        where.append("status = ?")
+        params.append(status)
+    if follow_up:
+        where.append("follow_up = 1 AND (email IS NOT NULL OR phone IS NOT NULL)"
+                     " AND status IN ('new', 'in_progress')")
+    filters = " AND ".join(where) if where else "1=1"
+    return conn.execute(
+        f"""SELECT id, name, company, email, phone, need, summary, channel, call_time, created_at,
+                   intent, service, follow_up, status
+            FROM voice_leads WHERE {filters}
+            ORDER BY (status = 'new' AND intent IN ('subscription', 'quote')) DESC, id DESC
+            LIMIT ? OFFSET ?""", (*params, limit, offset)).fetchall()
+
+
+def set_voice_lead_status(conn, lead_id, status):
+    if status not in VOICE_STATUSES:
+        raise ValueError("Invalid voice lead status")
+    with conn:
+        changed = conn.execute("UPDATE voice_leads SET status = ? WHERE id = ?", (status, lead_id))
+    return bool(changed.rowcount)
 
 
 def get_order(conn, order_id):

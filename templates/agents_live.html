@@ -26,6 +26,7 @@
       <span id="countdown">تحديث خلال 15ث</span>
       <button type="button" class="btn" id="btn-refresh">تحديث الآن</button>
       <button type="button" class="btn sec" id="btn-toggle">إيقاف التحديث</button>
+      <a class="btn" href="{{ url_for('site.admin_madar') }}">مدار</a>
       <a class="btn sec" href="/admin">لوحة الإدارة ↗</a>
     </div>
   </header>
@@ -37,8 +38,50 @@
     <div class="kpi"><div class="kpi-label">A2UI v0.8 (Flutter) و A2A</div><div class="kpi-val">{{ k.a2a_ok }}/{{ k.a2a_total }}</div><div class="kpi-sub">A2UI 24س: {{ k.a2ui_calls_24h }} · MCP Index: {{ idx.get('measured', 0) }} ({{ idx.get('pq_pct', 0) }}% PQ)</div></div>
     <div class="kpi"><div class="kpi-label">الزوار البشر اليوم</div><div class="kpi-val">{{ k.human_today }}</div><div class="kpi-sub">مشاهدات: {{ k.human_pvs_today }} · أمس: {{ k.human_yesterday }}</div></div>
     <div class="kpi"><div class="kpi-label">نشاط X · Moltbook · AB</div><div class="kpi-val">{{ x_posts + x_replies + mb_act + ab_act }}</div><div class="kpi-sub">X: {{ x_posts }}/{{ x_replies }} · MB: {{ mb_act }} · AB: {{ ab_act }}</div></div>
-    <div class="kpi"><div class="kpi-label">فحوصات · إيصالات · Webhooks</div><div class="kpi-val">{{ k.scans_24h }}</div><div class="kpi-sub">إيصالات 24س: {{ k.receipts_24h }} · Webhooks: {{ k.webhook_ok_24h }}/{{ k.webhook_deliveries_24h }} · CBOM: {{ k.cbom_calls_24h }}</div></div>
+    <div class="kpi"><div class="kpi-label">فحوصات · إيصالات · Webhooks</div><div class="kpi-val">{{ k.scans_24h }}</div><div class="kpi-sub">إيصالات 24س: {{ k.receipts_24h }} · Webhooks: {{ k.webhook_ok_24h }}/{{ k.webhook_deliveries_24h }} · CBOM: {{ k.cbom_calls_24h }} · معاينات: {{ k.cbom_previews_24h }}</div></div>
     <div class="kpi"><div class="kpi-label">الإيرادات والشركاء والتجارب</div><div class="kpi-val">{{ k.paid_orders }} + {{ k.x402_paid }}</div><div class="kpi-sub">شركاء: {{ k.active_partners }} (+{{ k.new_partners_24h }} 24س) · تجارب: {{ k.active_trials }} · MSP: {{ k.msp_sent_14d }}</div></div>
+  </section>
+
+  <section class="panel deck-panel" aria-labelledby="conversion-heading">
+    <h2 id="conversion-heading">مسار التحويل · آخر 30 يومًا</h2>
+    <p class="item-meta">المصدر يُؤخذ من الفحص المرتبط. التجارب المباشرة تظهر ضمن الويب. المدفوعات تشمل التقارير وخدمات x402 المؤكدة.</p>
+    <p class="item-meta">بانتظار المعالجة الداخلية: <strong id="conversion-pending">{{ snap.conversion.pending }}</strong></p>
+    <p class="item-meta" id="conversion-deliveries">
+      {% for row in snap.conversion.deliveries %}
+      {{ 'Webhook' if row.route == 'webhook' else 'رسائل المتابعة' }} ·
+      {{ {'pending':'مجدول','sent':'تم التسليم','skipped':'مستبعد','failed':'فشل'}[row.state] }}: {{ row.count }}{% if not loop.last %} | {% endif %}
+      {% else %}لا توجد تسليمات مجدولة أو مسجّلة.{% endfor %}
+    </p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>المصدر</th><th>المعاينات الموقّعة</th><th>التجارب المنشأة</th><th>المدفوعات المؤكدة</th></tr></thead>
+        <tbody id="conversion-funnel">
+        {% for row in snap.conversion.rows %}
+          <tr><td><bdi>{{ row.source }}</bdi></td><td>{{ row.previews }}</td><td>{{ row.trials }}</td><td>{{ row.payments }}</td></tr>
+        {% else %}
+          <tr><td colspan="4">لا توجد أحداث تحويل معالجة بعد.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel deck-panel" aria-labelledby="conversion-recent-heading">
+    <h2 id="conversion-recent-heading">أحدث أحداث التحويل</h2>
+    <p class="item-meta">آخر 20 حدثًا خلال 30 يومًا · التوقيت UTC</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>الحدث</th><th>النطاق</th><th>المصدر</th><th>الوقت</th><th>المعالجة</th></tr></thead>
+        <tbody id="conversion-recent">
+        {% set event_names = {'preview': 'معاينة موقّعة جاهزة', 'trial': 'بدأت تجربة المراقبة', 'paid': 'تأكّد الدفع'} %}
+        {% for event in snap.conversion.recent %}
+          <tr><td>{{ event_names[event.kind] }}</td><td><bdi>{{ event.domain or '—' }}</bdi></td><td><bdi>{{ event.channel }}</bdi></td><td><time dir="ltr" datetime="{{ event.occurred_at }}">{{ event.occurred_at[:19] | replace('T', ' ') }}</time></td><td>{{ 'تمت' if event.processed else 'قيد الانتظار' }}</td></tr>
+        {% else %}
+          <tr><td colspan="5">لا توجد أحداث تحويل خلال هذه الفترة.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <!-- Dedicated Interactive Lists Deck: Protocols · MCP Hub · UCP Catalog · A2UI Flutter -->
@@ -217,6 +260,7 @@
         <button type="button" class="pill" data-ch="moltbook">Moltbook</button>
         <button type="button" class="pill" data-ch="agentboard">Agentboard</button>
         <button type="button" class="pill" data-ch="msp">MSP B2B</button>
+        <button type="button" class="pill" data-ch="evidence">معاينات CBOM</button>
         <button type="button" class="pill" data-ch="webhooks">Webhooks</button>
         <button type="button" class="pill" data-ch="partner">الشركاء</button>
         <button type="button" class="pill" data-ch="scan">فحوصات</button>
@@ -269,6 +313,6 @@
     </section>
   </main>
 </div>
-<script src="{{ url_for('static', filename='agents-live.js') }}?v=5" defer></script>
+<script src="{{ url_for('static', filename='agents-live.js') }}?v=9" defer></script>
 </body>
 </html>

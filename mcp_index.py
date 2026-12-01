@@ -176,6 +176,8 @@ def register(bp, deps):
             "methodology": "Browser-like TLS 1.3 ClientHello offering X25519MLKEM768 + classical curves, plus PQ-only preference check on classical TLS 1.3 hosts.",
             **snap,
         }
+        if deps.get("next_action"):
+            body["next_action"] = deps["next_action"]()
         resp = Response(json.dumps(body, ensure_ascii=False), mimetype="application/json")
         resp.headers["Cache-Control"] = "public, max-age=1800"
         return deps["open_data"](resp)

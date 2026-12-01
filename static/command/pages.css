@@ -240,3 +240,5 @@ article.card.is-plan-selected,.price-box.is-plan-selected{border-color:#67e8f9!i
     white-space: normal;
   }
 }
+
+.scan-next-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-block:0 1rem}

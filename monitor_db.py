@@ -226,10 +226,12 @@ def set_plan(conn, account_id, plan, consent_at):
                      " WHERE id = ?", (plan, consent_at, account_id))
 
 
-def set_token(conn, account_id, token):
+def set_token(conn, account_id, token, *, on_saved=None):
     """Stores a token that was already delivered (e.g. emailed successfully); the previous link stops working."""
     with conn:
         conn.execute("UPDATE monitor_accounts SET token_hash = ? WHERE id = ?", (hash_token(token), account_id))
+        if on_saved:
+            on_saved(conn)
 
 
 def rotate_token(conn, account_id):

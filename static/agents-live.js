@@ -11,6 +11,10 @@
   var cdEl = document.getElementById("countdown");
   var dotEl = document.getElementById("live-dot");
   var kpiEl = document.getElementById("kpi-strip");
+  var conversionBody = document.getElementById("conversion-funnel");
+  var conversionPending = document.getElementById("conversion-pending");
+  var conversionDeliveries = document.getElementById("conversion-deliveries");
+  var conversionRecent = document.getElementById("conversion-recent");
   var protoEl = document.getElementById("proto-list");
   var mcpToolsBody = document.getElementById("mcp-tools-body");
   var ucpCatalogBody = document.getElementById("ucp-catalog-body");
@@ -36,6 +40,29 @@
   function render() {
     if (!data) return;
     var k = data.kpis || {};
+    if (conversionBody && data.conversion) {
+      conversionPending.textContent = data.conversion.pending;
+      if (conversionDeliveries) {
+        var labels = {pending: "مجدول", sent: "تم التسليم", skipped: "مستبعد", failed: "فشل"};
+        conversionDeliveries.textContent = (data.conversion.deliveries || []).map(function (row) {
+          return (row.route === "webhook" ? "Webhook" : "رسائل المتابعة") + " · " +
+            labels[row.state] + ": " + row.count;
+        }).join(" | ") || "لا توجد تسليمات مجدولة أو مسجّلة.";
+      }
+      conversionBody.innerHTML = data.conversion.rows.map(function (row) {
+        return '<tr><td><bdi>' + esc(row.source) + '</bdi></td><td>' + esc(row.previews) +
+          '</td><td>' + esc(row.trials) + '</td><td>' + esc(row.payments) + '</td></tr>';
+      }).join("") || '<tr><td colspan="4">لا توجد أحداث تحويل معالجة بعد.</td></tr>';
+      if (conversionRecent) {
+        var eventNames = {preview: "معاينة موقّعة جاهزة", trial: "بدأت تجربة المراقبة", paid: "تأكّد الدفع"};
+        conversionRecent.innerHTML = (data.conversion.recent || []).map(function (event) {
+          return '<tr><td>' + esc(eventNames[event.kind]) + '</td><td><bdi>' + esc(event.domain || "—") +
+            '</bdi></td><td><bdi>' + esc(event.channel) + '</bdi></td><td><time dir="ltr" datetime="' +
+            esc(event.occurred_at) + '">' + esc(event.occurred_at.slice(0, 19).replace("T", " ")) +
+            '</time></td><td>' + (event.processed ? "تمت" : "قيد الانتظار") + '</td></tr>';
+        }).join("") || '<tr><td colspan="5">لا توجد أحداث تحويل خلال هذه الفترة.</td></tr>';
+      }
+    }
     var pc = k.platform_counts || {};
     var xPosts = ((pc.x || {}).daily_post || 0) + ((pc.x || {}).manual_post || 0);
     var xReplies = (pc.x || {}).mention_reply || 0;
@@ -54,7 +81,7 @@
         { l: "A2UI v0.8 (Flutter) و A2A", v: (k.a2a_ok || 0) + "/" + (k.a2a_total || 0), s: "A2UI 24س: " + (k.a2ui_calls_24h || 0) + " · MCP Index: " + (idx.measured || 0) + " (" + (idx.pq_pct || 0) + "% PQ)" },
         { l: "الزوار البشر اليوم", v: k.human_today || 0, s: "مشاهدات: " + (k.human_pvs_today || 0) + " · أمس: " + (k.human_yesterday || 0) },
         { l: "نشاط X · Moltbook · AB", v: xPosts + xReplies + mbAct + abAct, s: "X: " + xPosts + "/" + xReplies + " · MB: " + mbAct + " · AB: " + abAct },
-        { l: "فحوصات · إيصالات · Webhooks", v: k.scans_24h || 0, s: "إيصالات 24س: " + (k.receipts_24h || 0) + " · Webhooks: " + (k.webhook_ok_24h || 0) + "/" + (k.webhook_deliveries_24h || 0) + " · CBOM: " + (k.cbom_calls_24h || 0) },
+        { l: "فحوصات · إيصالات · Webhooks", v: k.scans_24h || 0, s: "إيصالات 24س: " + (k.receipts_24h || 0) + " · Webhooks: " + (k.webhook_ok_24h || 0) + "/" + (k.webhook_deliveries_24h || 0) + " · CBOM: " + (k.cbom_calls_24h || 0) + " · معاينات: " + (k.cbom_previews_24h || 0) },
         { l: "الإيرادات والشركاء والتجارب", v: (k.paid_orders || 0) + " + " + (k.x402_paid || 0), s: "شركاء: " + (k.active_partners || 0) + " (+" + (k.new_partners_24h || 0) + " 24س) · تجارب: " + (k.active_trials || 0) + " · MSP: " + (k.msp_sent_14d || 0) }
       ];
       kpiEl.innerHTML = cards.map(function (c) {

@@ -123,15 +123,16 @@ class PageTests(AppTestCase):
             self.assertIn("<strong>70</strong>/100", html)
             self.assertIn('data-ev="qes_buy"', html)
 
-    def test_report_offer_near_top_for_classical_only(self):
+    def test_buy_and_trial_actions_near_top_before_payment(self):
         sid = self.scan()["scan_id"]
         html = self.client.get(f"/scan/{sid}?lang=en").get_data(as_text=True)
-        self.assertIn('id="report-offer"', html)
-        self.assertLess(html.index('id="report-offer"'), html.index('id="why"'))
-        self.assertIn("Fix plan for example.com", html)
+        actions = html.split('<div class="scan-next-actions no-print">', 1)[1].split('</div>', 1)[0]
+        self.assertIn('href="#buy"', actions)
+        self.assertIn('href="#scan-trial"', actions)
+        self.assertLess(html.index('scan-next-actions'), html.index('id="why"'))
         self.assertIn("CycloneDX 1.6", html)
         self.pay(sid)
-        self.assertNotIn('id="report-offer"', self.client.get(f"/scan/{sid}?lang=en").get_data(as_text=True))
+        self.assertNotIn('scan-next-actions', self.client.get(f"/scan/{sid}?lang=en").get_data(as_text=True))
 
     def test_new_click_events_are_recorded(self):
         import analytics_db

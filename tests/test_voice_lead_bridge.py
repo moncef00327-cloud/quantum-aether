@@ -55,8 +55,8 @@ class VoiceLeadBridgeTests(unittest.TestCase):
         self.assertEqual(self._conn().execute("SELECT COUNT(*) FROM voice_leads").fetchone()[0], 0)
         self.mailer.send.assert_not_called()
 
-    def test_voice_lead_inserts_row_and_emails(self):
-        r = self.client.post("/api/internal/voice-lead", json=_lead(source="phone"), headers={"X-Bridge-Secret": BRIDGE_SECRET})
+    def test_voice_lead_inserts_subscription_and_emails(self):
+        r = self.client.post("/api/internal/voice-lead", json=dict(_lead(source="phone"), intent="subscription"), headers={"X-Bridge-Secret": BRIDGE_SECRET})
         self.assertEqual(r.status_code, 201)
         rows = self._conn().execute("SELECT name, channel FROM voice_leads").fetchall()
         self.assertEqual(len(rows), 1)
@@ -65,6 +65,27 @@ class VoiceLeadBridgeTests(unittest.TestCase):
         self.mailer.send.assert_called_once()
         # D1: voice-lead notifications go to the public contact inbox, not QS_OWNER_EMAIL.
         self.assertEqual(self.mailer.send.call_args[0][0], "contact@mail.ather-quantum.com")
+
+    def test_pricing_question_is_saved_without_notification(self):
+        headers = {"X-Bridge-Secret": BRIDGE_SECRET}
+        response = self.client.post("/api/internal/voice-lead", json=_lead(), headers=headers)
+        self.assertEqual(response.status_code, 201)
+        row = self._conn().execute("SELECT intent, follow_up FROM voice_leads").fetchone()
+        self.assertEqual(tuple(row), ("pricing", None))
+        self.mailer.send.assert_not_called()
+
+    def test_duplicate_and_owner_calls_do_not_create_extra_rows_or_notifications(self):
+        headers = {"X-Bridge-Secret": BRIDGE_SECRET}
+        lead = dict(_lead(), intent="quote", follow_up=False, call_id="qa-web-test")
+        first = self.client.post("/api/internal/voice-lead", json=lead, headers=headers)
+        again = self.client.post("/api/internal/voice-lead", json=lead, headers=headers)
+        owner = self.client.post("/api/internal/voice-lead", json=dict(lead, call_id="qa-owner-test"), headers=headers)
+        self.assertEqual((first.status_code, again.status_code), (201, 200))
+        self.assertEqual(first.get_json()["id"], again.get_json()["id"])
+        self.assertTrue(owner.get_json()["excluded"])
+        rows = self._conn().execute("SELECT email, intent FROM voice_leads").fetchall()
+        self.assertEqual([tuple(row) for row in rows], [(None, "quote")])
+        self.mailer.send.assert_called_once()
 
     def test_voice_leads_table_exists_after_init(self):
         tables = {r[0] for r in self._conn().execute("SELECT name FROM sqlite_master WHERE type='table'")}

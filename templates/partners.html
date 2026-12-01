@@ -73,6 +73,7 @@
 <section class="card" id="pilot-apply">
   <h2>{{ d.pilot.form_title }}</h2>
   <p class="muted small">{{ d.pilot.intro }} {% if lang == 'de' %}Abrechnung per <strong>PayPal-Rechnung (PayPal · SEPA-Lastschrift/IBAN · EPS · Karte · QA-2026)</strong>.{% elif lang == 'ar' %}الفوترة عبر <strong>فاتورة PayPal (PayPal · SEPA/IBAN · EPS · البطاقة · QA-2026)</strong>.{% else %}Billed via <strong>PayPal Invoice (PayPal · SEPA Direct Debit/IBAN · EPS · Card · QA-2026)</strong>.{% endif %}</p>
+  {% include "_sepa_transfer.html" %}
   {% if pilot_sent %}<p class="notice" role="status">{{ d.pilot.sent }}</p>{% endif %}
   {% if pilot_error %}<p class="notice" role="alert">{{ pilot_error }}</p>{% endif %}
   <form method="post" action="{{ url_for('site.partners_pilot') }}" class="pt-form">

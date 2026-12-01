@@ -44,7 +44,7 @@
       {% endif %}
     </label>
     <div class="qa-home-trial-foot">
-      <button type="submit" class="qa-trial-submit" data-ev="trial_start">{{ 'ابدأ التجربة المجانية' if c_lang == 'ar' else 'Start free trial' }}</button>
+      <button type="submit" class="qa-trial-submit" data-ev="trial_cta_clicked">{{ 'ابدأ التجربة المجانية' if c_lang == 'ar' else 'Start free trial' }}</button>
       <p class="qa-trial-note">{{ 'بلا بطاقة · تنتهي تلقائيًا · الخطط من' if c_lang == 'ar' else 'No card · ends automatically · plans from' }} <bdi dir="ltr" data-trial-price>{{ sp_label }}</bdi>{{ ' شهريًا' if c_lang == 'ar' else '/month' }}</p>
     </div>
   </form>

@@ -40,6 +40,7 @@
     <strong>Payment methods (via PayPal):</strong> <strong>PayPal, SEPA Direct Debit (IBAN), EPS, or Card</strong> — unlocks below once billing details are entered, with automatic Austrian PDF invoice (QA-2026).
     {% endif %}
   </p>
+  {% include "_sepa_transfer.html" %}
   {% if currency != 'EUR' %}<p class="notice">{{ c.checkout.currency_note.format(currency=currency) }}</p>{% endif %}
   {% if payments_enabled and sandbox %}<p class="notice">{{ 'وضع الاختبار (PayPal Sandbox): لا يُحصَّل أي مبلغ حقيقي.' if lang == 'ar' else ('Testmodus (PayPal-Sandbox): Es wird kein echtes Geld abgebucht.' if lang == 'de' else 'Test mode (PayPal sandbox): no real money is charged.') }}</p>{% endif %}
   {% call company_form(c, 'pack-checkout-form') %}

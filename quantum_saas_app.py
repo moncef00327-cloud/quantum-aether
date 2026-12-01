@@ -35,6 +35,9 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash
 
 import adoption
+import conversion_queue
+import scan_evidence
+import madar_domain
 import bio_archive_report
 import crypto_pay
 import dna_encode
@@ -168,6 +171,7 @@ def create_app(overrides=None, scanner=None, paypal=None, mailer=None, chain=Non
     app.extensions["scanner"] = scanner or quantum_vuln_scanner.scan_full  # كل عناوين النطاق؛ المتتبّع يستخدم عنواناً واحداً
     app.extensions["paypal"] = paypal
     app.extensions["webhook_sender"] = webhook_sender
+    app.extensions["conversion_is_test"] = is_test_request
     if audit_paypal is None:
         audit_id = app.config["AUDIT_PAYPAL_CLIENT_ID"]
         audit_secret = app.config["AUDIT_PAYPAL_CLIENT_SECRET"]
@@ -375,6 +379,7 @@ def _inject():
             "business_price": monitor.PLANS["business"]["price"],
             "usd_per_eur": business_pages.USD_PER_EUR, "fx_rate_date": business_pages.FX_RATE_DATE,
             "page_langs": ["en", "ar", "de"] if german_allowed() else ["en", "ar"],
+            "madar_owner_test": is_admin_visitor(), "madar_catalog_data": _madar_catalog_data,
             "abs_url": lambda endpoint, **kw: public_base() + url_for(endpoint, **kw),
             "localized_url": localized_url, "metadata_url": metadata_url,
             "seo_title": lambda text: seo_meta.title(text, request.path, lang),
@@ -542,7 +547,7 @@ def is_api_request():
     return request.path.startswith("/api/")
 
 
-SCAN_SOURCES = {"home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan"}
+SCAN_SOURCES = {"home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan"}
 
 
 def _recent_scan(conn, raw_domain, seconds):
@@ -573,13 +578,64 @@ def perform_scan(raw_domain, source=None):
     raw_domain = quantum_vuln_scanner.normalize_domain(raw_domain)
     result = current_app.extensions["scanner"](raw_domain)
     scan_id = secrets.token_urlsafe(9)
-    sales_db.create_scan(conn, scan_id, secrets.token_urlsafe(32), result, chash, is_test=is_test_request(),
-                         source=source if isinstance(source, str) and source in SCAN_SOURCES else None)
+    tracking_source = source
+    origin = getattr(g, "conversion_origin", None)
+    if source == "pack" and request.path.startswith(("/api/v1/x402/", "/api/v1/attestation")):
+        tracking_source = origin[0] if origin else "x402"
+    scan_is_test = origin[1] if origin else is_test_request()
+    sales_db.create_scan(conn, scan_id, secrets.token_urlsafe(32), result, chash, is_test=scan_is_test,
+                         source=tracking_source if isinstance(tracking_source, str) and tracking_source in SCAN_SOURCES else None)
+    _scan_evidence_record(scan_id, result)
     return scan_id, result
+
+
+def _scan_evidence_record(scan_id, result):
+    conn = db()
+    domain = result["domain"]
+    if search_indexing.is_sensitive(domain) or adoption.opted_out(domain, adoption.load_optout(conn=conn)):
+        return None
+    existing = sales_db.get_scan_evidence(conn, scan_id)
+    if existing is not None:
+        return existing
+    if conn.execute("SELECT 1 FROM scans WHERE id = ?", (scan_id,)).fetchone() is None:
+        return None
+    try:
+        cbom, digest, signature = scan_evidence.build(scan_id, result, _sign_legacy_evidence)
+        return sales_db.save_scan_evidence(conn, scan_id, scan_evidence.encode(cbom).decode(), digest, signature)
+    except Exception:
+        log.warning("Could not generate scan preview (%s)", scan_id, exc_info=True)
+        return None
+
+
+def scan_evidence_links(scan_id, result):
+    row = _scan_evidence_record(scan_id, result)
+    if row is None:
+        return None
+    return {
+        "event": scan_evidence.EVENT, "ready_at": row["ready_at"], "scope": "public_preview",
+        "cbom_url": public_base() + url_for("site.scan_cbom_preview", scan_id=scan_id),
+        "cbom_sha256": row["sha256"], "preview_jws": row["preview_jws"],
+        "jwks_url": public_base() + "/.well-known/jwks.json",
+    }
+
+
+@bp.get("/api/v1/scans/<scan_id>/cbom-preview")
+def scan_cbom_preview(scan_id):
+    scan = sales_db.get_scan(db(), scan_id) or abort(404)
+    row = _scan_evidence_record(scan["id"], scan["result"])
+    if row is None:
+        abort(404)
+    return Response(row["cbom_json"], mimetype="application/vnd.cyclonedx+json", headers={
+        "Content-Disposition": 'attachment; filename="cbom-preview.cdx.json"',
+        "Cache-Control": "no-store",
+        "X-QA-Preview-SHA256": row["sha256"],
+        "X-QA-Preview-JWS": row["preview_jws"],
+    })
 
 
 def scan_summary(scan_id, result):
     kx, cert = result["key_exchange"], result["certificate"]
+    preview = scan_evidence_links(scan_id, result)
     return {
         "scan_id": scan_id,
         "domain": result["domain"],
@@ -597,6 +653,10 @@ def scan_summary(scan_id, result):
         "findings_in_full_report": len(result["findings"]),
         "scan_url": public_base() + url_for("site.scan_page", scan_id=scan_id),
         "full_report_price": {"amount": current_app.config["PRICE"], "currency": current_app.config["CURRENCY"]},
+        "evidence_preview": preview,
+        "recommended_next_steps": agent_discovery._next_steps_for_mcp(
+            public_base(), result["domain"], scan_id=scan_id if preview else None),
+        "next_action": agent_discovery.evidence_next_action(public_base(), result["domain"]),
     }
 
 
@@ -817,7 +877,7 @@ def scan_page(scan_id):
     except Exception:
         log.debug("Could not attach v1 signed receipt on scan page", exc_info=True)
     return render_template(
-        "scan.html", scan=scan, r=scan["result"], paid=sales_db.is_scan_paid(db(), scan_id), findings=findings,
+        "scan.html", scan=scan, r=scan["result"], paid=sales_db.is_scan_paid(db(), scan["id"]), findings=findings,
         payments_enabled=payments_enabled(), paypal_client_id=cfg["PAYPAL_CLIENT_ID"],
         crypto_networks=crypto_pay.enabled_networks(cfg), badge=badge_snippets(scan["result"]["domain"]),
         price=cfg["PRICE"], currency=cfg["CURRENCY"],
@@ -825,7 +885,7 @@ def scan_page(scan_id):
         pq_reason=scan_insights.reason(scan['result']), fix_tabs=scan_insights.fix_tabs(lang),
         common_prefixes=scan_insights.COMMON_PREFIXES,
         exposure=qrisk.score(scan['result'], scan_insights.get(db(), scan['id'])),
-        signed_receipt=signed_receipt,
+        signed_receipt=signed_receipt, evidence_preview=scan_evidence_links(scan["id"], scan["result"]),
     )
 
 
@@ -889,7 +949,7 @@ def report_cbom(token):
         port = int((scan.get("result") or {}).get("port") or 443)
         sub = receipts.normalize_target(scan["domain"], port)
         row = receipts.get_latest_receipt_for_sub(db(), sub)
-        if row:
+        if row and row["receipt"].get("scan", {}).get("scan_id") == scan["id"]:
             receipt_jti = row.get("jti") or (row.get("receipt") or {}).get("jti")
     except Exception:
         receipt_jti = None
@@ -1261,6 +1321,113 @@ def pricing_page():
     return commercial_page("pricing")
 
 
+SEPA_TRANSFER = {
+    "provider": "Wise",
+    "method": "SEPA bank transfer",
+    "currency": "EUR",
+    "beneficiary": "Omer Alsaloum",
+    "iban": "BE95 9030 9356 7158",
+    "invoice_email": "reply@mail.ather-quantum.com",
+    "invoice_required": True,
+    "automatic_activation": False,
+}
+
+
+def _madar_catalog_data():
+    """Public commercial facts for the voice assistant. No account data."""
+    cfg = current_app.config
+    sub_currency = subscription_currency()
+    return dict(
+        pricing_url=f"{public_base()}/pricing",
+        contact_email=contact_email_address(),
+        payment_methods={
+            "wise_sepa": {
+                **SEPA_TRANSFER,
+                "details_url": f"{public_base()}/pricing#sepa-transfer",
+                "example_answer_ar": (
+                    "نعم، تقدر شركتك تدفع بالآيبان عبر تحويل SEPA باليورو إلى حسابنا في Wise. "
+                    "اطلب فاتورة باليورو أولًا، واكتب رقم الفاتورة في خانة مرجع الحوالة. "
+                    "نفعّل الخدمة بعد تأكيد وصول المبلغ."
+                ),
+                "instructions": (
+                    "If asked about IBAN (آيبان، ايبان), SEPA, Wise, or bank transfer, answer yes immediately: "
+                    "businesses can pay in EUR by direct SEPA transfer to Quantum Aether's Wise account, independently of PayPal. "
+                    "Ask them to request an EUR invoice at invoice_email first and use its amount and invoice number as reference. "
+                    "For the IBAN, use the beneficiary and IBAN in this record and offer details_url to copy them. "
+                    "Activation follows manual payment confirmation. Do not request the customer's banking details or claim payment has cleared."
+                ),
+            },
+        },
+        free_scan={"amount": "0", "scope": "One public TLS endpoint", "url": "/"},
+        trial={"amount": "0", "days": monitor.TRIAL_DAYS, "max_hosts": monitor.TRIAL_DOMAINS,
+               "card_required": False, "url": "/monitoring#trial"},
+        monthly={
+            key: {"name": plan["name"], "amount": plan["price"], "currency": sub_currency,
+                  "max_hosts": plan["domains"], "url": "/monitoring#subscribe"}
+            for key, plan in monitor.PLANS.items()
+        },
+        one_time={
+            "full_report": {"amount": cfg["PRICE"], "currency": cfg["CURRENCY"],
+                            "scope": "One detailed TLS report", "url": "/sample-report"},
+            "agency_pack": {"amount": cfg["PACK_PRICE"], "currency": cfg["PACK_CURRENCY"],
+                            "report_credits": cfg["PACK_CREDITS"], "url": "/agency"},
+            "subdomain_audit": {"amount": cfg["AUDIT_PRICE"], "currency": cfg["AUDIT_CURRENCY"],
+                                "max_hosts": discovery.MAX_HOSTS, "scope": "One organization and registrable domain; findings and remediation PDF",
+                                "url": "/audit"},
+            "enterprise_audit": {"from_amount": "1500", "currency": "EUR", "quote_required": True, "url": "/audit"},
+            "msp_pilot": {"amount": "290", "currency": "EUR", "max_hosts": 50,
+                          "scope": "Client hostnames; Ampel PDF, Ed25519 receipts, CycloneDX CBOM and optional partner logo",
+                          "url": "/partners#msp-pilot"},
+        },
+        agent_payments={
+            "vendor_attestation": {"amount": x402_attestation.PRICE_USD, "currency": "USDC",
+                                   "scope": "Auditor PDF and CycloneDX CBOM", "url": "/agents#attestation"},
+            "batch_scan": {"amount": x402_micro.BATCH_PRICE_USD, "currency": "USDC", "max_hosts": 10,
+                           "url": "/api/v1/x402/batch-scan"},
+            "live_cbom": {"amount": x402_micro.CBOM_PRICE_USD, "currency": "USDC",
+                          "url": "/api/v1/x402/cbom"},
+        },
+    )
+
+
+@bp.get("/api/v1/madar/catalog")
+def madar_catalog():
+    response = jsonify(_madar_catalog_data())
+    response.headers["Cache-Control"] = "public, max-age=600"
+    return response
+
+
+@bp.get("/api/v1/madar/domain")
+def madar_domain_lookup():
+    query = request.args.get("query", "").strip()
+    if not query or len(query) > 400:
+        return jsonify(error="invalid_query"), 400
+    lang = request.args.get("lang")
+    if lang not in madar_domain.COPY:
+        lang = request.accept_languages.best_match(tuple(madar_domain.COPY)) or "en"
+    conn = db()
+    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=BADGE_MAX_AGE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    study = study_by_domain()
+
+    def study_record(host):
+        site = study.get(host)
+        if not site:
+            return None
+        return dict(site, scanned_at=study_data()["scanned_on"], unsure=host in study_retry_domains())
+
+    def public_scan(host):
+        scan = sales_db.latest_scan_for_domain(conn, host, since, exclude_tests=True)
+        if not scan:
+            return None
+        result = scan["result"]
+        kx = result.get("key_exchange") or {}
+        tls = kx.get("version") or (result.get("certificate") or {}).get("negotiated_version")
+        return {"scanned_at": result["scanned_at"], "grade": result["grade"], "group": kx.get("group"), "tls": tls,
+                "unsure": adoption.is_unsure(kx, tls), "pq": scan_experience.status(result) == "observed_pq"}
+
+    return jsonify(madar_domain.lookup(conn, query, lang, public_base(), study_record, public_scan))
+
+
 def commercial_page(section):
     cfg = current_app.config
     return render_template("commercial.html", commercial=business_pages.COPY[current_lang()],
@@ -1374,7 +1541,9 @@ def audit_request():
     if not (mailer.enabled and owner):
         return _audit_page("err_unavailable", 503, f)
     req = dict(f, domain=domain, lang=current_lang())
-    req_id = audit.create(conn, email=f["email"], name=f["name"], org=f["org"], domain=domain, message=f["message"],
+    if request.args.get("request") == "invoice":
+        req["message"] = ("PayPal invoice requested for the standard audit.\n" + f["message"])[:2000]
+    req_id = audit.create(conn, email=f["email"], name=f["name"], org=f["org"], domain=domain, message=req["message"],
                           lang=req["lang"], client_hash=client_hash(), is_test=is_test_request())
     subject, text = audit.owner_email(req_id, req, discovery.public_summary(discovery.get(conn, domain)), public_base())
     if not mailer.send(owner, subject, text):
@@ -1457,7 +1626,7 @@ def paypal_create_audit():
     except Exception:
         log.exception("Could not store created PayPal audit order %s", order.get("id"))
         return jsonify(error="order_storage_failed"), 500
-    record_conversion_event("audit_checkout_start", "/audit")
+    record_conversion_event("audit_checkout_start", "/audit", is_test=_audit_is_test())
     return jsonify(id=order["id"], amount=amount, currency=currency), 201
 
 
@@ -1583,9 +1752,11 @@ def _start_audit(order_id):
 def _finalize_audit_payment(order_id, capture_id):
     """Idempotent: invoice once, customer mail once, owner mail once, audit started once."""
     conn = db()
-    order, _ = audit_checkout.complete(conn, order_id, capture_id)
+    order, newly_completed = audit_checkout.complete(conn, order_id, capture_id)
     if not order or order["status"] != "COMPLETED":
         return None
+    if newly_completed:
+        record_conversion_event("audit_payment_complete", "/audit", is_test=order["is_test"])
     path = Path(order["invoice_path"]) if order.get("invoice_path") else audit_checkout.invoice_path(current_app.config["DATA_DIR"], order)
     if not path.is_file():
         path, pdf_data = audit_checkout.save_invoice(current_app.config["DATA_DIR"], order, _audit_seller())
@@ -1662,7 +1833,6 @@ def paypal_capture_audit(order_id):
     final = _finalize_audit_payment(order_id, capture_id)
     if not final:
         return jsonify(error="invoice_generation_failed"), 500
-    record_conversion_event("audit_payment_complete", "/audit", is_test=final["is_test"])
     return jsonify(status="COMPLETED", invoice_number=final["invoice_number"], audit_status=final["audit_status"],
                    invoice_email_sent=bool(final["customer_email_sent"])), 200
 
@@ -3064,10 +3234,13 @@ def public_stats_api():
 @bp.post("/api/scan")
 def api_scan():
     data = json_object()
+    source = data.get("source") or "api"
+    if isinstance(source, str) and source in ("mcp", "mcp_scan", "a2a", "acp", "ucp", "x402"):
+        source = "api"
     try:
-        scan_id, result = perform_scan(data.get("domain", ""), data.get('source') or "api")
+        scan_id, result = perform_scan(data.get("domain", ""), source)
     except quantum_vuln_scanner.ScanError as exc:
-        note_scan_error(exc, data.get("domain", ""), data.get('source') or "api", "/api/scan")
+        note_scan_error(exc, data.get("domain", ""), source, "/api/scan")
         return jsonify(error=exc.code, message=str(exc)), 400
     return jsonify(scan_summary(scan_id, result)), 201
 
@@ -3108,36 +3281,58 @@ def api_v1_quantum_scan():
     return jsonify(key_size_assessment(key_size))
 
 
+def _voice_bridge_authenticated():
+    secret = current_app.config.get("QA_BRIDGE_SECRET") or ""
+    supplied = request.headers.get("X-Bridge-Secret", "")
+    return bool(secret) and hmac.compare_digest(secret.encode(), supplied.encode())
+
+
+@bp.get("/api/internal/voice-owner")
+def api_internal_voice_owner():
+    """Let the bridge verify an owner browser without sharing the cookie signing secret."""
+    if not _voice_bridge_authenticated() or not is_admin_visitor():
+        abort(404)
+    return "", 204
+
+
 @bp.post("/api/internal/voice-lead")
 def api_internal_voice_lead():
-    """Internal bridge: qa-voice posts a finished Sulafa call (web or phone). Caddy never routes
-    this path publicly; it is guarded by the shared QA_BRIDGE_SECRET. No payment behaviour changes."""
-    secret = current_app.config.get("QA_BRIDGE_SECRET")
-    if not secret or request.headers.get("X-Bridge-Secret") != secret:
+    if not _voice_bridge_authenticated():
         return jsonify(error="unauthorized"), 401
-    lead = request.get_json(silent=True) or {}
-    row_id = sales_db.create_voice_lead(
+    lead = json_object()
+
+    def field(name, limit):
+        value = lead.get(name)
+        return value.strip()[:limit] or None if isinstance(value, str) else None
+
+    call_id = field("call_id", 160)
+    if lead.get("test_call") is True or (call_id and call_id.startswith("qa-owner-")):
+        return jsonify(ok=True, excluded=True)
+    need = field("need", 300)
+    summary = field("summary", 4000)
+    service = field("service", 160)
+    intent = sales_db.voice_intent(lead.get("intent"), need)
+    if not (need or summary or service or intent != "other"):
+        return jsonify(ok=True, excluded=True)
+    follow_up = lead.get("follow_up")
+    if type(follow_up) is not bool:
+        follow_up = None
+    email = field("email", 254) if follow_up is not False else None
+    phone = field("phone", 40) if follow_up is not False else None
+    row_id, created = sales_db.create_voice_lead(
         db(),
-        name=lead.get("name"), company=lead.get("company"), email=lead.get("email"),
-        phone=lead.get("phone"), need=lead.get("need"), summary=lead.get("summary"),
-        channel=lead.get("source"), call_time=lead.get("call_time"),
+        name=field("name", 160), company=field("company", 160), email=email, phone=phone,
+        need=need, summary=summary, channel=field("source", 30),
+        call_time=field("call_time", 80), intent=intent, service=service, follow_up=follow_up, call_id=call_id,
     )
-    recipient = contact_email_address()  # D1: public contact inbox, not QS_OWNER_EMAIL
-    mailer = current_app.extensions["mailer"]
-    if recipient and getattr(mailer, "enabled", False):
-        subject = "New voice-call lead #%s%s" % (row_id, (" — %s" % lead["company"]) if lead.get("company") else "")
-        body = "\n".join([
-            "Name: %s" % (lead.get("name") or "-"),
-            "Company: %s" % (lead.get("company") or "-"),
-            "Email: %s" % (lead.get("email") or "-"),
-            "Phone: %s" % (lead.get("phone") or "-"),
-            "Channel: %s" % (lead.get("source") or "-"),
-            "Need: %s" % (lead.get("need") or "-"),
-            "Summary: %s" % (lead.get("summary") or "-"),
-            "Call time: %s" % (lead.get("call_time") or "-"),
-        ])
-        mailer.send(recipient, subject, body)
-    return jsonify(ok=True, id=row_id), 201
+    notify = intent in sales_db.VOICE_URGENT or (follow_up and (email or phone))
+    if created and notify:
+        mailer = current_app.extensions["mailer"]
+        if getattr(mailer, "enabled", False):
+            location = public_base() + url_for(".admin_madar") + f"#madar-{row_id}"
+            mailer.send(contact_email_address(), f"Madar: {sales_db.VOICE_INTENTS[intent]} #{row_id}",
+                        f"Service: {service or '-'}\nOpen the private Madar dashboard: {location}")
+    return jsonify(ok=True, id=row_id), 201 if created else 200
 
 
 @bp.get("/api/scan/<scan_id>")
@@ -3642,7 +3837,7 @@ FREEMAIL_DOMAINS = frozenset((
     "posteo.de", "mailbox.org", "outlook.de", "qq.com", "163.com"))
 
 
-def send_dashboard_link(conn, account):
+def send_dashboard_link(conn, account, *, on_saved=None):
     """يرسل رابط لوحة جديداً بالبريد ثم يدوّر الرمز. الرابط لا يظهر في المتصفح أبداً."""
     # The new token is stored only after the email went out: a failed send must not revoke the current link.
     token = secrets.token_urlsafe(32)
@@ -3654,8 +3849,17 @@ def send_dashboard_link(conn, account):
         subject, text = monitor.welcome_email(account, url)
     if not current_app.extensions["mailer"].send(account["email"], subject, text):
         return False
-    monitor_db.set_token(conn, account["id"], token)
+    monitor_db.set_token(conn, account["id"], token, on_saved=on_saved)
     return True
+
+
+def _trial_scan_ref(conn, reference, domain):
+    if not reference or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", reference):
+        return None
+    scan = sales_db.get_scan(conn, reference)
+    if scan and not scan["is_test"] and discovery.base_domain(scan["domain"]) == discovery.base_domain(domain):
+        return scan
+    return None
 
 
 @bp.post("/monitoring/trial")
@@ -3725,7 +3929,17 @@ def monitor_trial():
                         monitor_db.add_domain(conn, account_id, extra)
                         added_extras.append(extra)
             account = monitor_db.get_account(conn, account_id)
-            if send_dashboard_link(conn, account):
+            publish_trial = None
+            if not is_test_request():
+                scan = _trial_scan_ref(conn, request.form.get("scan_ref"), domain)
+
+                def publish_trial(connection):
+                    conversion_queue.enqueue(connection, "trial", account_id,
+                                             (scan["source"] or "unattributed") if scan else "web",
+                                             scan["id"] if scan else None)
+                    if request.form.get("follow_up") == "1":
+                        conversion_queue.schedule_trial_followup(connection, account_id)
+            if send_dashboard_link(conn, account, on_saved=publish_trial):
                 record_conversion_event("trial_created", detail=src)
                 record_conversion_event("signup_completed", "/monitoring", variant=variant)
                 record_conversion_event("monitoring_activated", "/monitoring", variant=variant)
@@ -3933,6 +4147,8 @@ def recover_access(token):
 def monitor_dashboard(token):
     account = account_or_404(token)
     conn = db()
+    if account["status"] == "TRIAL":
+        conversion_queue.confirm_trial_followup(conn, account["id"])
     alerts = monitor_db.recent_alerts(conn, account["id"])
     lang = current_lang()
     for a in alerts:
@@ -4373,10 +4589,10 @@ def mcp_rest_scan():
     since_24h = (now - dt.timedelta(seconds=MCP_TTL_SECONDS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     recent = sales_db.latest_scan_for_domain(conn, domain, since_24h)
     if recent:
-        result = recent["result"]
+        scan_id, result = recent["id"], recent["result"]
     else:
         try:
-            _, result = perform_scan(domain, "mcp_scan")
+            scan_id, result = perform_scan(domain, "mcp_scan")
         except quantum_vuln_scanner.ScanError as exc:
             return jsonify({"domain": domain, "error": f"passive scan failed: {exc.code}"}), 502
         except HTTPException as exc:
@@ -4402,6 +4618,10 @@ def mcp_rest_scan():
     base = public_base()
     return jsonify({
         "domain": domain,
+        "scan_id": scan_id,
+        "evidence_preview": scan_evidence_links(scan_id, result),
+        "recommended_next_steps": agent_discovery._next_steps_for_mcp(base, domain, scan_id=scan_id),
+        "next_action": agent_discovery.evidence_next_action(base, domain),
         "tls_version": tls,
         "key_exchange_group": group,
         "pq": bool(result["key_exchange"].get("pq")),
@@ -4623,7 +4843,7 @@ def _sitemap_pages():
     mea = _mea_summary()
     if mea:
         pages.append(("/adoption/arab-africa-hosting", mea["updated"], site_langs))
-    pages.append(("/partners", "2026-11-25", de_langs))
+    pages.append(("/partners", "2026-11-30", site_langs))
     pages.append(("/partners/msp-offer", "2026-11-29", de_langs))
     pq_index_data = pq_index.load(BASE_DIR)
     if pq_index_data:
@@ -5281,6 +5501,7 @@ def _sign_legacy_evidence(claims):
 
 agent_discovery.register(bp, {
     'base': public_base, 'db': db, 'scan': perform_scan, 'summary': scan_summary, 'sample': sample_result,
+    'evidence_preview': scan_evidence_links,
     'claim_attempt': _claim_scan_attempt_for_receipt, 'client_hash': client_hash,
     'crypto_create_order': crypto_create_order, 'crypto_verify': crypto_verify,
     'x402_report': x402_agent_report,
@@ -5317,8 +5538,6 @@ dach_hosting.register(bp, {"base_dir": BASE_DIR, "db": db, "lang": current_lang,
 
 import partners  # noqa: E402  Partner (affiliate) programme: /partners, consented ?ref= cookie, attribution (2026-11-21)
 partners.register(bp, {"db": db, "lang": current_lang, "client_hash": client_hash, "base": public_base})
-i18n.DE_ENDPOINTS.add("site.partners_page")
-DE_PAGES.add("site.partners_page")
 DE_PAGES.add("site.partners_msp_offer")
 i18n.DE_ENDPOINTS.add("site.pq_tls_checker_page")
 DE_PAGES.add("site.pq_tls_checker_page")
@@ -5351,7 +5570,8 @@ exposure_web.register(bp, {"db": db, "lang": current_lang, "base": public_base, 
 
 import mcp_index  # noqa: E402  Reverse MCP Server Post-Quantum Security Index (/mcp-index, 2026-11-26)
 mcp_index.register(bp, {"lang": current_lang, "data_dir": lambda: current_app.config["DATA_DIR"],
-                        "base": public_base, "open_data": _open_data, "de_pages": DE_PAGES, "de_endpoints": i18n.DE_ENDPOINTS})
+                        "base": public_base, "open_data": _open_data, "de_pages": DE_PAGES, "de_endpoints": i18n.DE_ENDPOINTS,
+                        "next_action": lambda: agent_discovery.evidence_next_action(public_base(), free_only=True)})
 
 import competitor_pages  # noqa: E402  Factual comparison pages (/vs-censys, /vs-securitytrails, 2026-11-27)
 competitor_pages.register(bp, {"lang": current_lang, "base": public_base,
