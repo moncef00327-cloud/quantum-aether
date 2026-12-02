@@ -18,6 +18,7 @@ import concurrent.futures
 import datetime as dt
 import hashlib
 import html
+import inspect
 import json
 import mimetypes
 import os
@@ -106,9 +107,10 @@ def endpoint_priority(host: str, base_domain: str | None = None) -> str:
     return "high" if hit else "normal"
 
 
-def ampel_for_verdict(verdict: dict) -> tuple[str, str, str]:
-    """Map `qa-pqc-transport` 1.0 verdict to German traffic light: `(code, label, css_class)`."""
-    grade = (verdict or {}).get("grade") or "F"
+def ampel_for_receipt(rcpt: dict) -> tuple[str, str, str]:
+    """Map a receipt to the German traffic light: `(code, label, css_class)`. The Ampel is display,
+    so the letter grade is recomputed from the signed facts (never read from the receipt)."""
+    grade = receipts.display_grade(rcpt or {})
     if grade in ("A+", "A"):
         return ("green", f"KX: Grün ({grade})", "ampel-green")
     if grade in ("B", "C"):
@@ -283,11 +285,16 @@ def anchor_receipts_bundle(
                 timeout=max(timeout, 20),
             )
             if proc.returncode == 0 and ots_dest.exists():
+                # A fresh stamp is a calendar commitment, NOT yet in a Bitcoin block: it is
+                # "stamped, unconfirmed" until a block mines it (then "Bitcoin-anchored, block N").
+                # Naming it as anchored before the block would overclaim.
                 info["opentimestamps"] = {
                     "status": "stamped",
+                    "confirmed": False,
+                    "bitcoin_block": None,
                     "ots_file": ots_dest.name,
-                    "ledger": "Bitcoin (OpenTimestamps calendar Merkle proof; upgrades once mined)",
-                    "verify_hint": f"ots verify {ots_dest.name}  (with {rp.name} in the same directory)",
+                    "ledger": "OpenTimestamps calendar commitment; not yet in a Bitcoin block (run `ots upgrade` once mined)",
+                    "verify_hint": f"ots upgrade {ots_dest.name}; then ots verify {ots_dest.name}  (with {rp.name} in the same directory)",
                 }
             else:
                 err = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()[:160]
@@ -463,6 +470,17 @@ a { color: #0f766e; text-decoration: none; }
 """
 
 
+def template_version() -> str:
+    """A fingerprint of the report template. It changes whenever `render_pilot_html` changes, so a
+    published sample built by older code is detectable: the sample records the version it was built
+    with, and a CI test fails when that stamp no longer matches the current template."""
+    try:
+        src = inspect.getsource(render_pilot_html)
+    except OSError:
+        src = ""
+    return hashlib.sha256(src.encode("utf-8")).hexdigest()[:12]
+
+
 def render_pilot_html(
     *,
     org: str,
@@ -479,8 +497,7 @@ def render_pilot_html(
     counts = {"green": 0, "yellow": 0, "red": 0}
     enriched = []
     for item in entries:
-        verdict = item["receipt"]["policy_verdict"]
-        color, label, css_cls = ampel_for_verdict(verdict)
+        color, label, css_cls = ampel_for_receipt(item["receipt"])
         counts[color] += 1
         enriched.append((color, label, css_cls, item))
 
@@ -551,9 +568,11 @@ def render_pilot_html(
                 )
         ots = anchors.get("opentimestamps") or {}
         if ots.get("status") == "stamped":
-            anchor_lines.append(
-                f"OpenTimestamps (öffentliches Bitcoin-Merkle-Protokoll): <code>{e(ots.get('ots_file') or '')}</code>"
-            )
+            if ots.get("confirmed") and ots.get("bitcoin_block"):
+                ots_state = f"Bitcoin-verankert, Block {e(str(ots.get('bitcoin_block')))}"
+            else:
+                ots_state = "OpenTimestamps-Kalender gestempelt, noch nicht in einem Bitcoin-Block bestätigt"
+            anchor_lines.append(f"OpenTimestamps: {ots_state} — <code>{e(ots.get('ots_file') or '')}</code>")
     anchor_html = (
         "<p class='small'><b>Unabhängige Drittanbieter-Verankerung:</b><br>" + "<br>".join(anchor_lines) + "</p>"
         if anchor_lines
@@ -736,6 +755,7 @@ def main(argv=None) -> int:
     bundle = {
         "schema": "quantum-aether-pilot-receipts/1.0",
         "report_kind": args.kind,
+        "template_version": template_version(),
         "organization": subject,
         "customer_relationship": args.kind == "customer",
         "partner": args.partner_name,

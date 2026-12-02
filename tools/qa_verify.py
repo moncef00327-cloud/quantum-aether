@@ -519,7 +519,7 @@ def main(argv=None) -> int:
         )
         mode_note = f" mode={args.mode}({freshness}) observed={obs}" if args.mode == "audit" else ""
         print(
-            f"OK: {claims['sub']} {verdict_lbl} ({v['grade']}) under {v['policy_id']} {v['policy_version']} "
+            f"OK: {claims['sub']} {verdict_lbl} under {v['policy_id']} {v['policy_version']} "
             f"[{t['tls_version']}, {t['negotiated_group']}]{split}{mode_note} jti={claims['jti']}"
         )
         rc = claims.get("_recomputed_chain")

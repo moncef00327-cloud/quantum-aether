@@ -97,14 +97,12 @@ class PilotReportTests(unittest.TestCase):
         self.assertEqual(len(entries), 3)
         jwks = receipts.jwks_document(key_path=self.key_path, kid="qa-ed25519-2026-11")
         # Verify green receipt passes strict verify_receipt; red/yellow signatures verify with require_pass=False
-        self.assertEqual(
-            receipts.verify_receipt(entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks)["policy_verdict"]["grade"],
-            "A+",
-        )
-        self.assertEqual(
-            receipts.verify_receipt(entries[1]["signed_receipt_jws"], "login.kunde.at:443", jwks_doc=jwks, require_pass=False)["policy_verdict"]["grade"],
-            "B",
-        )
+        # grade is NOT in the signed verdict; it is a display label recomputed from the facts.
+        green = receipts.verify_receipt(entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks)
+        self.assertNotIn("grade", green["policy_verdict"])
+        self.assertEqual(receipts.display_grade(green), "A+")
+        yellow = receipts.verify_receipt(entries[1]["signed_receipt_jws"], "login.kunde.at:443", jwks_doc=jwks, require_pass=False)
+        self.assertEqual(receipts.display_grade(yellow), "B")
         self.assertEqual(
             receipts.verify_receipt(entries[2]["signed_receipt_jws"], "broken.kunde.at:443", jwks_doc=jwks, require_pass=False)["policy_verdict"]["fail_reasons"],
             ["HANDSHAKE_FAILED"],
@@ -149,7 +147,7 @@ class PilotReportTests(unittest.TestCase):
         )
         self.assertNotIn("qa:receipt-sha256", ep1_props)
         self.assertNotIn("qa:grade", ep1_props)
-        self.assertEqual(ep1_props["qa:grade-key-exchange"], "PQ-Hybrid (A+)")
+        self.assertEqual(ep1_props["qa:grade-key-exchange"], "PQ-Hybrid")
         self.assertEqual(ep1_props["qa:grade-authentication"], "Classical (EC-P256)")
         dep_map = {d["ref"]: d["dependsOn"] for d in cbom_doc["dependencies"]}
         self.assertIn("certificate-1", dep_map)
@@ -166,7 +164,8 @@ class PilotReportTests(unittest.TestCase):
             entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks, now=future_ts, mode="audit"
         )
         self.assertTrue(audited["evidence_durable"])
-        self.assertEqual(audited["policy_verdict"]["grade_breakdown"]["key_exchange"], "PQ-Hybrid (A+)")
+        self.assertEqual(audited["policy_verdict"]["grade_breakdown"]["key_exchange"], "PQ-Hybrid")
+        self.assertNotIn("grade", audited["policy_verdict"])
 
 
     def test_anchor_bundle_records_every_granted_tsa_and_survives_failures(self):
@@ -257,6 +256,29 @@ class PilotReportTests(unittest.TestCase):
         self.assertEqual(info["opentimestamps"]["status"], "skipped")
 
 
+class PublishedSampleGuardTests(unittest.TestCase):
+    """CI guard: the published bmf.gv.at sample must be a REFERENCE report built by the CURRENT
+    template. The published sample once drifted to old code unnoticed (a government domain in the
+    'Kunde' field); this fails the build if it drifts again, forcing regeneration."""
+
+    SAMPLE = Path(__file__).resolve().parent.parent / "static/samples/bmf-gv-at/bmf-gv-at-receipts.json"
+
+    def test_published_bmf_sample_is_reference_and_current(self):
+        self.assertTrue(self.SAMPLE.exists(), "published bmf.gv.at sample bundle is missing")
+        import json
+        bundle = json.loads(self.SAMPLE.read_text(encoding="utf-8"))
+        self.assertEqual(
+            bundle.get("report_kind"), "reference",
+            "published bmf.gv.at sample must be a reference report (no customer relationship)",
+        )
+        self.assertFalse(bundle.get("customer_relationship", True),
+                         "a public reference sample must not claim a customer relationship")
+        self.assertEqual(
+            bundle.get("template_version"), bpr.template_version(),
+            "published bmf.gv.at sample is stale — rebuild it with the current template:\n"
+            "  python3 tools/build_pilot_report.py --kind reference --org bmf.gv.at "
+            "--hosts-file <(echo bmf.gv.at) --out static/samples/bmf-gv-at --stem bmf-gv-at",
+        )
 
 
 if __name__ == "__main__":

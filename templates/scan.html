@@ -115,7 +115,7 @@
   </p>
   <table class="kv">
     <tr><th>{{ 'النتيجة والسياسة' if lang == 'ar' else ('Urteil & Richtlinie' if lang == 'de' else 'Verdict & Policy') }}</th>
-        <td dir="ltr"><strong>{{ pv.result | upper }} ({{ pv.grade }})</strong> · <a href="/policies/qa-pqc-transport/1.0">{{ pv.policy_id }} {{ pv.policy_version }}</a></td></tr>
+        <td dir="ltr"><strong>{{ pv.result | upper }} ({{ display_grade(rcpt) }})</strong> · <a href="/policies/qa-pqc-transport/1.0">{{ pv.policy_id }} {{ pv.policy_version }}</a></td></tr>
     <tr><th>{{ 'معرّف الإيصال (jti)' if lang == 'ar' else ('Beleg-ID (jti)' if lang == 'de' else 'Receipt ID (jti)') }}</th>
         <td dir="ltr"><a href="/api/v1/receipts/{{ rcpt.jti }}"><code>{{ rcpt.jti }}</code></a></td></tr>
     <tr><th>{{ 'المفتاح العام (JWKS)' if lang == 'ar' else ('Öffentlicher Schlüssel (JWKS)' if lang == 'de' else 'Public Key (JWKS)') }}</th>

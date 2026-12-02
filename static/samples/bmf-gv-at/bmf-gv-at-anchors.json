@@ -1,12 +1,12 @@
 {
   "schema": "quantum-aether-anchors/1.0",
   "artifact": "bmf-gv-at-receipts.json",
-  "sha256": "bdcb27de9d541deb1eaba27f1cf95383d876b26f762e52b426fa3d665a51c79c",
+  "sha256": "23f3aa0003546ec6320dd28f6123a7838d9c3d9e094b84c0711ba1ab5c0190b6",
   "rfc3161": {
     "status": "granted",
     "tsa_url": "https://freetsa.org/tsr",
     "tsr_file": "bmf-gv-at-receipts.json.tsr",
-    "timestamp": "Nov 29 05:37:17 2026 GMT",
+    "timestamp": "Dec  2 06:31:05 2026 GMT",
     "tsa_name": "DirName:/O=Free TSA/OU=TSA/description=This certificate digitally signs documents and time stamp requests made using the freetsa.org online services/CN=www.free",
     "cost": "free public RFC 3161 endpoint; no account or payment used",
     "verify_hint": "openssl ts -verify -data bmf-gv-at-receipts.json -in bmf-gv-at-receipts.json.tsr -CAfile <tsa-root.pem> -untrusted bmf-gv-at-receipts.json.freetsa-chain.crt",
@@ -17,7 +17,7 @@
       "status": "granted",
       "tsa_url": "https://timestamp.sectigo.com",
       "tsr_file": "bmf-gv-at-receipts.json.sectigo.tsr",
-      "timestamp": "Nov 29 05:37:17 2026 GMT",
+      "timestamp": "Dec  2 06:31:05 2026 GMT",
       "tsa_name": "DirName:/C=GB/ST=Greater London/O=Sectigo Limited/CN=Sectigo Public Time Stamping Signer R37",
       "cost": "free public RFC 3161 endpoint; no account or payment used",
       "verify_hint": "openssl ts -verify -data bmf-gv-at-receipts.json -in bmf-gv-at-receipts.json.sectigo.tsr -CAfile <tsa-root.pem> -untrusted bmf-gv-at-receipts.json.sectigo-chain.crt",
@@ -26,8 +26,10 @@
   ],
   "opentimestamps": {
     "status": "stamped",
+    "confirmed": false,
+    "bitcoin_block": null,
     "ots_file": "bmf-gv-at-receipts.json.ots",
-    "ledger": "Bitcoin (OpenTimestamps calendar Merkle proof; upgrades once mined)",
-    "verify_hint": "ots verify bmf-gv-at-receipts.json.ots  (with bmf-gv-at-receipts.json in the same directory)"
+    "ledger": "OpenTimestamps calendar commitment; not yet in a Bitcoin block (run `ots upgrade` once mined)",
+    "verify_hint": "ots upgrade bmf-gv-at-receipts.json.ots; then ots verify bmf-gv-at-receipts.json.ots  (with bmf-gv-at-receipts.json in the same directory)"
   }
 }

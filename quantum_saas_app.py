@@ -199,6 +199,7 @@ def create_app(overrides=None, scanner=None, paypal=None, mailer=None, chain=Non
                                                      site_url=app.config["PUBLIC_URL"])
     app.register_blueprint(bp)
     app.jinja_env.globals["url_for"] = template_url_for
+    app.jinja_env.globals["display_grade"] = receipts.display_grade  # letter grade for display; not a signed field
     import crawler_log  # عدّاد زيارات الزواحف (بلا IP)، للملخص الأسبوعي
     crawler_log.register(app, lambda: app.config["DATA_DIR"])
     if not app.config.get("TESTING"):

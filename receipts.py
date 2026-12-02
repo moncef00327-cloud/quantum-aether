@@ -109,7 +109,7 @@ RECEIPT_OUTPUT_SCHEMA = {
                 "tls_audit": {"type": "object"},
                 "policy_verdict": {
                     "type": "object",
-                    "required": ["policy_id", "policy_version", "policy_uri", "result", "grade", "fail_reasons", "warnings"],
+                    "required": ["policy_id", "policy_version", "policy_uri", "result", "fail_reasons", "warnings"],
                 },
             },
         },
@@ -558,9 +558,11 @@ def discovery_configuration(issuer: str = ISSUER) -> dict:
 
 # ---------------------------------------------------------------- Policy qa-pqc-transport 1.0 (Section 7)
 
-def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) -> dict:
-    """Evaluate `qa-pqc-transport` version `1.0` over `tls_audit` and `observed_at`."""
-    policy_uri = f"{issuer.rstrip('/')}{POLICY_PATH}"
+def _grade_result(tls_audit: dict, observed_at: str) -> dict:
+    """Evaluate the policy facts. Returns the signed, factual parts (result, factual kx/auth
+    classification, fail_reasons, warnings) plus a derived letter `grade` that is NOT signed —
+    the grade is a display label, recomputed from these facts whenever something wants to show it.
+    """
     tls_version = tls_audit.get("tls_version")
     negotiated_group = tls_audit.get("negotiated_group")
     hybrid_pq = bool(tls_audit.get("hybrid_pq_key_exchange"))
@@ -570,15 +572,10 @@ def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) 
 
     if tls_audit.get("handshake_failed") or (tls_version is None and cert is None):
         return {
-            "policy_id": POLICY_ID,
-            "policy_version": POLICY_VERSION,
-            "policy_uri": policy_uri,
             "result": "fail",
             "grade": "F",
-            "grade_breakdown": {
-                "key_exchange": "Failed (F)",
-                "authentication": "None (Handshake failed)",
-            },
+            "key_exchange": "Failed",
+            "authentication": "None (Handshake failed)",
             "fail_reasons": ["HANDSHAKE_FAILED"],
             "warnings": [],
         }
@@ -636,32 +633,61 @@ def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) 
 
     cert_key_type = cert_dict.get("key_type") or "unknown"
     if not cert_ok:
-        auth_grade = f"Invalid ({cert_key_type})"
+        auth_class = f"Invalid ({cert_key_type})"
     elif pq_auth:
-        auth_grade = f"PQ ({cert_key_type})"
+        auth_class = f"PQ ({cert_key_type})"
     else:
-        auth_grade = f"Classical ({cert_key_type})"
+        auth_class = f"Classical ({cert_key_type})"
 
     if grade in ("A+", "A"):
-        kx_grade = f"PQ-Hybrid ({grade})"
+        kx_class = "PQ-Hybrid"
     elif grade in ("B", "C"):
-        kx_grade = f"Classical ({grade})"
+        kx_class = "Classical"
     else:
-        kx_grade = f"Failed ({grade})"
+        kx_class = "Failed"
 
     return {
-        "policy_id": POLICY_ID,
-        "policy_version": POLICY_VERSION,
-        "policy_uri": policy_uri,
         "result": result,
         "grade": grade,
-        "grade_breakdown": {
-            "key_exchange": kx_grade,
-            "authentication": auth_grade,
-        },
+        "key_exchange": kx_class,
+        "authentication": auth_class,
         "fail_reasons": fail_reasons,
         "warnings": warnings,
     }
+
+
+def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) -> dict:
+    """Evaluate `qa-pqc-transport` version `1.0` over `tls_audit` and `observed_at`.
+
+    The signed verdict asserts facts only: the policy result, a factual key-exchange/authentication
+    classification, and the fail reasons and warnings. The single letter grade (A+/A/B/C/F) is NOT
+    signed — it is a display label recomputed by `display_grade()`. What appears in the receipt is
+    evidence; a presentation grade is not.
+    """
+    r = _grade_result(tls_audit, observed_at)
+    return {
+        "policy_id": POLICY_ID,
+        "policy_version": POLICY_VERSION,
+        "policy_uri": f"{issuer.rstrip('/')}{POLICY_PATH}",
+        "result": r["result"],
+        "grade_breakdown": {
+            "key_exchange": r["key_exchange"],
+            "authentication": r["authentication"],
+        },
+        "fail_reasons": r["fail_reasons"],
+        "warnings": r["warnings"],
+    }
+
+
+def display_grade(claims_or_tls_audit: dict, observed_at: str | None = None) -> str:
+    """The letter grade (A+/A/B/C/F) for DISPLAY only — never part of the signed receipt. Pass the
+    full receipt claims (tls_audit + scan.observed_at are read from it) or a tls_audit with observed_at.
+    """
+    src = claims_or_tls_audit or {}
+    tls_audit = src.get("tls_audit") if "tls_audit" in src else src
+    if observed_at is None:
+        observed_at = ((src.get("scan") or {}).get("observed_at")) or _rfc3339_utc(None)
+    return _grade_result(tls_audit or {}, observed_at)["grade"]
 
 
 # ---------------------------------------------------------------- Claim builder (Section 3)
@@ -1041,7 +1067,7 @@ def format_summary_text(claims: dict) -> str:
     audit = claims.get("tls_audit") or {}
     cert = audit.get("cert") or {}
     verdict_word = "PASS" if v.get("result") == "pass" else "FAIL"
-    grade = v.get("grade") or "F"
+    grade = display_grade(claims)  # display label, recomputed from the signed facts (not a signed field)
     pol = f"{v.get('policy_id', POLICY_ID)} {v.get('policy_version', POLICY_VERSION)}"
     try:
         fresh_iso = _rfc3339_utc(freshness_deadline(claims))
