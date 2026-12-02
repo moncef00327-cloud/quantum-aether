@@ -1,0 +1,146 @@
+#qav-fab {
+  touch-action:none;
+  user-select:none;
+  bottom:calc(10px + env(safe-area-inset-bottom));
+  overflow:visible;
+}
+#qav-fab:not([data-docked]) {
+  box-shadow:none;
+}
+#qav-fab:not([data-docked])::before,
+#qav-orb::before {
+  content:"";
+  position:absolute;
+  inset:-.32em;
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(circle closest-side,
+    transparent 57%, #8ae5f740 74%, #8ae5f725 82%, #c68efa10 90%,
+    #c68efa04 96%, transparent 100%);
+  transition:opacity .3s ease;
+}
+#qav-fab:not([data-docked])::before {
+  inset:-.14em;
+  opacity:.86;
+}
+#qav-fab:not([data-docked]):is(:hover, .is-hover, .is-connecting, .is-speaking)::before {
+  opacity:1;
+}
+#qav-fab.is-speaking {
+  animation:none;
+}
+.qav-face {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+#qav-fab .qav-face {
+  transform:translateY(var(--madar-look-y, 0px)) rotate(var(--madar-tilt, 0deg));
+}
+#qav-fab .qav-face .eyes {
+  transform:translateX(var(--madar-look-x, 0px));
+}
+#qav-fab:not([data-docked]) .ring {
+  animation:qavSpin var(--spd, 6s) linear infinite;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #qav-fab .qav-face, #qav-fab .qav-face .eyes {transition:transform 75ms ease-out}
+  #qav-fab[data-greeting] .qav-face {
+    animation:madarNod 520ms ease-in-out;
+  }
+}
+@keyframes madarNod {
+  0%, 100% {translate:0 0;scale:1}
+  40% {translate:0 3px;scale:1 .93}
+  72% {translate:0 -1px;scale:1}
+}
+#qav-orb.is-listening .qav-wave,
+#qav-fab.is-listening .qav-wave {animation:qavWave 2.2s ease-out infinite}
+#qav-fab[data-docked] {
+  width:30px;
+  height:44px;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  animation:none;
+}
+#qav-fab[data-docked] > span {display:none}
+#qav-fab[data-docked]::before {
+  content:"";
+  position:absolute;
+  inset:7px 3px;
+  border:1px solid #aeeeff54;
+  border-radius:10px;
+  background:#101a2d66;
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+}
+#qav-fab[data-docked]::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  width:7px;
+  height:7px;
+  margin:auto;
+  border:solid #baf2ff;
+  border-width:2px 2px 0 0;
+  transform:rotate(-45deg);
+}
+#qav-fab[data-docked="left"]::before {left:0;border-left:0;border-radius:0 10px 10px 0}
+#qav-fab[data-docked="left"]::after {transform:rotate(45deg)}
+#qav-fab[data-docked="right"]::before {right:0;border-right:0;border-radius:10px 0 0 10px}
+#qav-fab[data-docked="right"]::after {transform:rotate(225deg)}
+#ref-bar ~ #qav-fab:not([data-docked]),
+#ref-bar ~ #qav-card {
+  bottom:max(var(--madar-ref-space, 120px), calc(10px + env(safe-area-inset-bottom)));
+}
+#qav-card {
+  max-height:calc(100dvh - 34px - env(safe-area-inset-bottom));
+  overflow:auto;
+}
+#ref-bar ~ #qav-card {
+  max-height:calc(100dvh - var(--madar-ref-space, 120px) - 16px);
+}
+#qav-card #qav-prog {display:none!important}
+@media (prefers-reduced-motion:reduce) {
+  #qav-fab.is-listening .qav-wave,#qav-orb.is-listening .qav-wave {animation:none!important}
+}
+.qav-site-audio {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+}
+.qav-site-audio[hidden] {display:none!important}
+.qav-site-meter {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  min-height:22px;
+  color:#baf3ff;
+  font-size:11px;
+}
+.qav-site-meter:last-child {color:#dfc4ff}
+.qav-site-meter i {
+  width:3px;
+  height:14px;
+  transform:scaleY(calc(.21 + var(--voice-level, 0) * var(--sensitivity, .5)));
+  transition:transform 100ms linear;
+  border-radius:4px;
+  background:currentColor;
+}
+.qav-site-meter i:nth-of-type(2) {--sensitivity:.95}
+@media (prefers-reduced-motion:reduce) {
+  .qav-site-meter i {transition:none}
+}
+
+/* Reserve bottom space so the fixed Madar button (left:20px, ~64px) never covers
+   page content at the end of a page. Matches the FAB's own safe-area offset. */
+body {
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+@media (min-width:900px) {
+  body {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  }
+}
