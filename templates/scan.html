@@ -30,6 +30,10 @@
 <section class="card fix-now" id="why">
   <h2>{{ t.ins_why_title }}</h2>
   <p>{{ t.ins_reasons[pq_reason].format(group=kx.group or '—') }}</p>
+  {% set lock_tab = 'السطر الدقيق لخادمك — يُفتح مع التقرير' if lang == 'ar' else ('Genaue Konfigzeile — im Bericht' if lang == 'de' else 'Exact config line — in the report') %}
+  {% set lock_msg = 'إصلاح مضيف واحد ليس خط النهاية: السطر الدقيق لخادمك، وإعادة الفحص التي تُثبت انتقالك من ' ~ r.grade ~ ' إلى A، وكل نطاقاتك الفرعية الأخرى — كلها في التقرير الموقّع.' if lang == 'ar' else ('Einen Host zu fixen ist nicht das Ziel: die genaue Zeile für Ihren Stack, der Re-Check (' ~ r.grade ~ '→A) und alle weiteren Subdomains gehören zum signierten Bericht.' if lang == 'de' else 'Fixing one host is not the finish line: the exact line for your stack, the re-check that proves ' ~ r.grade ~ '→A, and every other subdomain you own come with the signed report.') %}
+  {% set unlock_buy = 'افتح التقرير الكامل وخطوات الإصلاح' if lang == 'ar' else ('Bericht & Fix-Schritte freischalten' if lang == 'de' else 'Unlock the full report & fix steps') %}
+  {% set unlock_trial = 'أو راقب مجاناً 14 يومًا (بدون بطاقة)' if lang == 'ar' else ('oder 14 Tage kostenlos (ohne Karte)' if lang == 'de' else 'or monitor free for 14 days (no card)') %}
   <h3>{{ t.ins_fix_title }}</h3>
   <p class="ins-detected" hidden data-msg="{{ t.ins_detected }}"></p>
   <p class="ins-pick muted small">{{ t.ins_pick }}</p>
@@ -37,6 +41,7 @@
   {% for f in fix_tabs %}
     <details class="fix-tab" data-stack="{{ f.stack }}"{% if loop.first %} open{% endif %}>
       <summary>{{ f.name }}</summary>
+      {% if paid %}
       {% if f.line %}<div class="snippet"><div class="snippet-head"><span>{{ f.name }}</span>
         <button type="button" class="copy-btn" data-ev="fix_copy" data-copy="#fix-{{ f.stack }}" data-done="{{ t.copied }}">{{ t["copy"] }}</button></div>
         <pre id="fix-{{ f.stack }}" dir="ltr"><code>{{ f.line }}</code></pre></div>
@@ -45,9 +50,21 @@
       {% if f.requires %}<p class="small muted">{{ t.ins_requires }}: {{ f.requires }}</p>{% endif %}
       <p class="small"><a href="{{ url_for('site.guide', slug=f.guide, lang=glang) }}">{{ t.ins_guide }} →</a>
         · <a href="{{ url_for('site.pq_config_server', server=f.stack, lang=lang) }}">{{ t.ins_all }} →</a></p>
+      {% else %}
+      <p class="fix-locked small"><span aria-hidden="true">🔒</span> <code dir="ltr">{{ f.stack }}: ▒▒▒▒▒▒▒▒▒▒</code> — {{ lock_tab }}</p>
+      {% endif %}
     </details>
   {% endfor %}
   </div>
+  {% if not paid %}
+  <div class="fix-unlock">
+    <p>{{ lock_msg }}</p>
+    <p>
+      {% if payments_enabled or crypto_networks %}<a class="button-link" href="#buy" data-ev="fix_unlock_buy">{{ unlock_buy }} · <bdi dir="ltr">{{ price }} {{ currency }}</bdi></a>{% endif %}
+      <a class="button-link" href="#scan-trial" data-ev="fix_unlock_trial">{{ unlock_trial }}</a>
+    </p>
+  </div>
+  {% endif %}
 </section>
 {% endif %}
 <section class="card highlight common-hosts" id="common-hosts"
