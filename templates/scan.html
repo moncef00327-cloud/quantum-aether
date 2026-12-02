@@ -111,7 +111,7 @@
 <section class="card" id="signed-receipt">
   <h2>{{ 'إيصال فحص موقّع (Ed25519 JWS · v1)' if lang == 'ar' else ('Signierter Prüfbeleg (Ed25519 JWS · v1)' if lang == 'de' else 'Signed TLS Receipt (Ed25519 JWS · v1)') }}</h2>
   <p class="small">
-    {{ 'وثيقة موقّعة رقمياً قابلة للتحقق محلياً دون الرجوع لخادمنا — مناسبة لخطوط CI/CD وتوثيق الامتثال.' if lang == 'ar' else ('Kryptografisch signierter Nachweis dieser Messung — offline prüfbar für CI/CD und Dokumentation (z. B. NIS2 / DORA).' if lang == 'de' else 'Cryptographically signed proof of this TLS observation — verifiable offline for CI/CD gates and compliance documentation.') }}
+    {{ 'الدرجة التي عليك تصديقها مجرّد رأي. هذا إيصال موقّع رقمياً (Ed25519): يتحقّق منه أي طرف باستقلال مقابل مفتاحنا العام، دون أن يثق بنا — دون اتصال، لخطوط CI/CD وأدلّة الامتثال (NIS2 / DORA / SAMA).' if lang == 'ar' else ('Eine Bewertung, der man einfach glauben muss, ist eine Meinung. Dies ist ein kryptografisch signierter Beleg (Ed25519): unabhängig gegen unseren öffentlichen Schlüssel prüfbar, ohne uns zu vertrauen — offline, für CI/CD-Gates und Compliance-Nachweise (NIS2 / DORA / SAMA).' if lang == 'de' else 'A grade you just have to trust is an opinion. This is a cryptographically signed receipt (Ed25519): anyone can verify it independently against our public key, without trusting us — offline, for CI/CD gates and compliance evidence (NIS2 / DORA / SAMA).') }}
   </p>
   <table class="kv">
     <tr><th>{{ 'النتيجة والسياسة' if lang == 'ar' else ('Urteil & Richtlinie' if lang == 'de' else 'Verdict & Policy') }}</th>

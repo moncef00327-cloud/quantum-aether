@@ -598,10 +598,15 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
 
     def test_scan_page_shows_signed_receipt_and_partners_shows_msp_pilot(self):
         scan_id = self.client.post("/api/scan", json={"domain": "mcp.example.com"}).get_json()["scan_id"]
-        for lang, marker in (("de", "Signierter Prüfbeleg"), ("en", "Signed TLS Receipt"), ("ar", "إيصال فحص موقّع")):
+        for lang, marker, differentiator in (
+            ("de", "Signierter Prüfbeleg", "ohne uns zu vertrauen"),
+            ("en", "Signed TLS Receipt", "without trusting us"),
+            ("ar", "إيصال فحص موقّع", "دون أن يثق بنا"),
+        ):
             r_scan = self.client.get(f"/scan/{scan_id}?lang={lang}")
             self.assertEqual(r_scan.status_code, 200, lang)
             self.assertIn(marker, r_scan.text, lang)
+            self.assertIn(differentiator, r_scan.text, lang)
             self.assertIn("signed-receipt-jws", r_scan.text, lang)
             self.assertIn("/.well-known/jwks.json", r_scan.text, lang)
         r_pt_legacy = self.client.get("/partners?lang=de")
