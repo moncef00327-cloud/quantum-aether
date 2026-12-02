@@ -5564,8 +5564,6 @@ dach_hosting.register(bp, {"base_dir": BASE_DIR, "db": db, "lang": current_lang,
 
 import partners  # noqa: E402  Partner (affiliate) programme: /partners, consented ?ref= cookie, attribution (2026-11-21)
 partners.register(bp, {"db": db, "lang": current_lang, "client_hash": client_hash, "base": public_base})
-i18n.DE_ENDPOINTS.add("site.partners_page")
-DE_PAGES.add("site.partners_page")
 DE_PAGES.add("site.partners_msp_offer")
 i18n.DE_ENDPOINTS.add("site.pq_tls_checker_page")
 DE_PAGES.add("site.pq_tls_checker_page")

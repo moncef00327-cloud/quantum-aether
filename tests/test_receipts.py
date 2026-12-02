@@ -603,11 +603,16 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
             self.assertIn(marker, r_scan.text, lang)
             self.assertIn("signed-receipt-jws", r_scan.text, lang)
             self.assertIn("/.well-known/jwks.json", r_scan.text, lang)
-        r_pt = self.client.get("/partners?lang=de")
-        self.assertEqual(r_pt.status_code, 200)
-        self.assertIn("Pilot für IT-Dienstleister", r_pt.text)
-        self.assertIn("290 €", r_pt.text)
-        self.assertIn("50 Hostnamen", r_pt.text)
+        r_pt_legacy = self.client.get("/partners?lang=de")
+        self.assertEqual(r_pt_legacy.status_code, 301)
+        r_pt_en = self.client.get("/partners?lang=en")
+        self.assertEqual(r_pt_en.status_code, 200)
+        self.assertIn("MSP Pilot", r_pt_en.text)
+        self.assertIn("290 €", r_pt_en.text)
+        r_msp_de = self.client.get("/partners/msp-offer?lang=de")
+        self.assertEqual(r_msp_de.status_code, 200)
+        self.assertIn("290 €", r_msp_de.text)
+        self.assertIn("50 Hostnamen", r_msp_de.text)
 
 
 if __name__ == "__main__":
