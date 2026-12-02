@@ -62,7 +62,7 @@
   <p class="muted small"><a href="{{ url_for('site.compliance_page', lang=lang) }}">{{ 'ورقة المطابقة الكاملة (NIS2 وDORA، حرفياً مع الفجوات) ↗' if lang == 'ar' else ('Vollständige Compliance-Zuordnung (NIS2 & DORA, wörtlich mit Lücken) ↗' if lang == 'de' else 'Full compliance mapping (NIS2 & DORA, verbatim with gaps) ↗') }}</a></p>
 </section>
 {% if sample %}
-{{ trial_cta('trial', compact=true) }}
+<div class="no-print">{{ trial_cta('trial', compact=true) }}</div>
 {% endif %}
 
 {% include "_endpoints.html" %}
@@ -100,7 +100,7 @@
   {% endif %}
   {% endfor %}
   <p>{{ t.verify_after }}</p>
-  {% if sample %}<p><a class="button-link" href="{{ url_for('site.index', lang=lang) }}">{{ t.sample_buy }}</a></p>{% endif %}
+  {% if sample %}<p class="no-print"><a class="button-link" href="{{ url_for('site.index', lang=lang) }}">{{ t.sample_buy }}</a></p>{% endif %}
 </section>
 {% endif %}
 {% if not sample %}
