@@ -35,7 +35,10 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from cryptography.x509.oid import NameOID
-from cryptography.x509.verification import DNSName, PolicyBuilder, Store
+# NOTE: cryptography.x509.verification (DNSName/PolicyBuilder/Store) exists only in
+# cryptography>=42 and is used solely by the optional --check-live-spki chain rebuild.
+# It is imported lazily inside _verify_carried_chain() so that offline receipt
+# signature verification (the common path) works on cryptography 41.x too.
 
 try:
     import idna as _idna
@@ -199,6 +202,20 @@ def recompute_chain(chain_proof: dict, host: str) -> dict:
         out["note"] = f"could not parse carried chain: {exc}"
         return out
     try:
+        try:
+            from cryptography.x509.verification import DNSName, PolicyBuilder, Store
+        except ImportError as exc:
+            # Dependency absent (cryptography<42): this is NOT a chain failure. Mark the
+            # optional re-pinning as unavailable so the caller does not treat it as a
+            # failed chain; the authoritative Ed25519 signature and policy are still verified.
+            out["attempted"] = False
+            out["unavailable"] = True
+            out["note"] = (
+                "independent chain re-pinning skipped: needs cryptography>=42 "
+                f"(this environment lacks x509.verification): {exc}. "
+                "Ed25519 signature and policy are still fully verified."
+            )
+            return out
         store = Store(_load_verifier_roots())
         verifier = PolicyBuilder().store(store).build_server_verifier(DNSName(host))
         built = verifier.verify(certs[0], certs[1:])
@@ -548,6 +565,8 @@ def main(argv=None) -> int:
                 f"    verified; certificate chain NOT independently pinned "
                 f"(receipt carries no chain_proof — issued {issued}, before independent chain pinning)"
             )
+        elif isinstance(rc, dict) and rc.get("unavailable"):
+            print(f"    verified; {rc.get('note')}")
     return 0
 
 
