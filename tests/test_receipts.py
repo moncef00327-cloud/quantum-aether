@@ -289,6 +289,10 @@ class ReceiptCoreTests(unittest.TestCase):
         self.assertEqual(receipts.display_grade(dict(c, grade_version=v)), "A")
         self.assertEqual(receipts.display_grade(c, grade_version=v), "A")
 
+    def test_scanner_grade_rule_version_never_drifts_from_receipts(self):
+        import quantum_vuln_scanner
+        self.assertEqual(quantum_vuln_scanner.GRADE_RULE_VERSION, receipts.GRADE_RULE_VERSION)
+
     def test_pure_letter_helper_consults_only_kx_auth_tls(self):
         f = receipts._display_letter
         self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "PQ (ML-DSA-65)", "TLSv1.3"), "A+")

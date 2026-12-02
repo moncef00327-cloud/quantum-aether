@@ -12,7 +12,7 @@
   <dl class="evidence-facts">
     <dt>{{ 'آخر قياس' if ar else ('Letzte Messung' if de else 'Last measurement') }}</dt><dd dir="ltr">{{ evidence.checked_at or '—' }}</dd>
     <dt>{{ 'انتهاء الصلاحية' if ar else ('Gültig bis' if de else 'Expires') }}</dt><dd dir="ltr">{{ evidence.expires_at or '—' }}</dd>
-    <dt>{{ t.grade }}</dt><dd>{{ evidence.grade or '—' }}</dd>
+    <dt>{{ t.grade }}</dt><dd>{{ evidence.grade or '—' }}{% if evidence.grade and evidence.grade_version %} <span class="muted small" dir="ltr">({{ 'مسجّلة بقاعدة' if ar else ('erfasst nach Regel' if de else 'recorded under rule') }} {{ evidence.grade_version }})</span>{% endif %}</dd>
     <dt>TLS</dt><dd dir="ltr">{{ evidence.tls or '—' }}</dd>
     <dt>{{ t.key_exchange }}</dt><dd dir="ltr">{{ evidence.group or '—' }}</dd>
     {% if evidence.attestation_sha256 %}<dt>{{ 'بصمة الإثبات المشفرة (SHA-256)' if ar else ('Kryptografische Prüfsumme (SHA-256)' if de else 'Cryptographic Attestation (SHA-256)') }}</dt><dd dir="ltr"><code>{{ evidence.attestation_sha256 }}</code></dd>{% endif %}
@@ -20,6 +20,7 @@
   </dl>
   <p>{{ sx.limitation }}</p>
   <p>{{ 'التحقق يعرض بيانات محفوظة فقط، ولا يُجري فحصًا جديدًا أو يثبت ملكية النطاق.' if ar else ('Diese Ansicht zeigt nur gespeicherte Messwerte. Sie startet keinen neuen Scan und bestätigt keine Domain-Inhaberschaft.' if de else 'Verification only reads stored evidence. It does not initiate a scan or establish domain ownership.') }}</p>
+  {% if evidence.grade and evidence.grade_version %}<p class="muted small">{{ 'هذه هي الدرجة المسجّلة لآخر قياس، تحت قاعدة الدرجة ' if ar else ('Dies ist die für die letzte Messung erfasste Note nach Notenregel ' if de else 'This is the grade recorded for the last measurement, under grade rule ') }}<code dir="ltr">{{ evidence.grade_version }}</code>. {{ 'القواعد مُرقَّمة ومنشورة، والدرجة المسجّلة تبقى تحت قاعدتها؛ فحص جديد يعرض الدرجة الحالية تحت القاعدة الحالية.' if ar else ('Die Regeln sind versioniert und veröffentlicht; die erfasste Note bleibt unter ihrer Regel, eine neue Prüfung zeigt die aktuelle Note unter der aktuellen Regel.' if de else 'Grade rules are versioned and published; the recorded grade stays under its rule, and a new scan shows the current grade under the current rule.') }} <a href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ 'تعريفات الدرجة ↗' if ar else ('Notendefinitionen ↗' if de else 'Grade definitions ↗') }}</a></p>{% endif %}
   <p><a class="button-link" href="{{ url_for('site.index', domain=evidence.domain, lang=lang) }}">{{ 'Jetzt kostenlos neu prüfen' if de else t.site_scan_cta }}</a></p>
   <p><a href="{{ url_for('site.badge_status', domain=evidence.domain) }}">JSON</a> · <a href="{{ url_for('site.qa_report_json', domain=evidence.domain) }}">qa_report.json (AI Agent Footprint)</a></p>
 </section>

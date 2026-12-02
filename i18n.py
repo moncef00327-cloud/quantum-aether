@@ -72,8 +72,8 @@ TEXTS = {
         ],
         "sample_link": "شاهد نموذج تقرير كامل حقيقي",
         "sample_title": "نموذج تقرير كامل",
-        "sample_banner": "هذا تقرير حقيقي كامل لموقع github.com كما يصل للمشتري بعد الدفع، من فحص أُجري في {date}. "
-                         "النتيجة تتغير إن غيّر الموقع إعداداته.",
+        "sample_banner": "هذا تقرير حقيقي كامل لموقع github.com من فحص أُجري في {date}. github.com قياس مرجعي عام، وليس عميلاً لنا — "
+                         "وهذه الصفحة تعرض نفس صيغة تقريرك المدفوع. النتيجة تتغير إن غيّر الموقع إعداداته.",
         "sample_buy": "افحص موقعك واحصل على تقريرك",
         "limits_title": "ما الذي لا يغطيه الفحص",
         "limits_items": [
@@ -244,7 +244,8 @@ TEXTS = {
         ],
         "sample_link": "See a real full sample report",
         "sample_title": "Sample full report",
-        "sample_banner": "This is a real, complete report for github.com, exactly as a buyer receives it after payment, from a scan run on {date}. "
+        "sample_banner": "This is a real, complete report for github.com, from a scan run on {date}. github.com is a public reference "
+                         "measurement, not a customer of ours — this page shows the same format your own paid report uses. "
                          "The result changes if the site changes its configuration.",
         "sample_buy": "Scan your site and get your report",
         "limits_title": "What this scan does not cover",
@@ -911,8 +912,9 @@ TEXTS["de"].update({
     ],
     "sample_link": "Echten vollständigen Beispielbericht ansehen",
     "sample_title": "Beispiel: vollständiger Bericht",
-    "sample_banner": "Dies ist ein echter, vollständiger Bericht für github.com, genau so, wie Käufer ihn nach der Zahlung erhalten, "
-                     "aus einer Prüfung vom {date}. Ändert die Website ihre Konfiguration, ändert sich auch das Ergebnis.",
+    "sample_banner": "Dies ist ein echter, vollständiger Bericht für github.com aus einer Prüfung vom {date}. github.com ist eine "
+                     "öffentliche Referenzmessung und kein Kunde von uns — diese Seite zeigt dasselbe Format wie Ihr eigener "
+                     "kostenpflichtiger Bericht. Ändert die Website ihre Konfiguration, ändert sich auch das Ergebnis.",
     "sample_buy": "Prüfen Sie Ihre Website und erhalten Sie Ihren Bericht",
     "limits_title": "Was die Prüfung nicht abdeckt",
     "limits_items": [

@@ -35,6 +35,10 @@ from cryptography.x509.oid import ExtensionOID, NameOID
 from cryptography.x509.verification import DNSName, PolicyBuilder, Store
 
 SCANNER_VERSION = "2.0"
+# The grade ruleset this scanner's letter is computed under. Mirror of receipts.GRADE_RULE_VERSION
+# (kept as a literal so the scanner stays stdlib-only); a test asserts the two never drift. Stamped
+# into every scan result so a stored grade is forever readable under the rule that produced it.
+GRADE_RULE_VERSION = "qa-grade-2"
 PORT = 443
 TIMEOUT = 8.0
 
@@ -913,7 +917,7 @@ def assess(kx: dict, cert: dict) -> dict:
         grade = "C"
     else:
         grade = "F"
-    return {"grade": grade, "findings": findings}
+    return {"grade": grade, "grade_version": GRADE_RULE_VERSION, "findings": findings}
 
 
 def _endpoint(ip: str, kx: dict) -> dict:
