@@ -16,7 +16,9 @@ class ContentPagesTest(unittest.TestCase):
             for lang in ("en", "ar"):
                 r = self.client.get(f"/guides/{slug}?lang={lang}")
                 self.assertEqual(r.status_code, 200, (slug, lang))
-                self.assertIn(g[lang]["title"], html.unescape(r.get_data(as_text=True)))
+                body = r.get_data(as_text=True)
+                self.assertIn(g[lang]["title"], html.unescape(body))
+                self.assertIn('id="guide-trial"', body, (slug, lang))
 
     def test_unknown_guide_is_404(self):
         self.assertEqual(self.client.get("/guides/missing").status_code, 404)

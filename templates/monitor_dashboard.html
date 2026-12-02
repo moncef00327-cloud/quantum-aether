@@ -15,6 +15,20 @@
   {% if notice %}<p class="notice no-print" role="status">{{ t.dash_notices.get(notice, "") }}</p>{% endif %}
 </section>
 
+{% if live %}
+{% set has_multi = (domains | length) >= 2 %}
+{% set has_alerts = (account.psa_email or account.webhook_url) %}
+<section class="card no-print" id="retention-checklist">
+  <h2>{{ '3 خطوات لتفعيل الحماية اليومية الدائمة (دقيقتان)' if lang == 'ar' else ('In 2 Minuten zur laufenden Überwachung (3 Schritte)' if lang == 'de' else 'Lock in daily protection in 2 minutes (3 steps)') }}</h2>
+  <p class="muted small">{{ 'توقّف الشهادات والتراجع الصامت لتشفير X25519MLKEM768 يحدثان بعد تحديثات السيرفر أو CDN. اربط نطاقاتك وتنبيهاتك مرة واحدة ليعمل الرصد تلقائياً.' if lang == 'ar' else ('Zertifikatsausfälle und stille X25519MLKEM768-Rückfälle passieren nach Server- oder CDN-Updates. Einmal einrichten — die tägliche Prüfung läuft danach automatisch.' if lang == 'de' else 'Certificate outages and silent X25519MLKEM768 downgrades happen after server or CDN updates. Wire these up once so daily monitoring runs on autopilot.') }}</p>
+  <ul class="ticks" style="list-style:none;padding-inline-start:0">
+    <li>{{ '✅' if has_multi else '⬜' }} <strong><a href="#add-domains">{{ '1. أضف نطاقاتك الأساسية (www، api، mail، portal)' if lang == 'ar' else ('1. Wichtigste Hosts hinzufügen (www, api, mail, portal)' if lang == 'de' else '1. Add your core hosts (www, api, mail, portal)') }}</a></strong> <span class="muted small" dir="ltr">({{ domains | length }} / {{ limit }})</span></li>
+    <li>{{ '✅' if has_alerts else '⬜' }} <strong><a href="#integrations">{{ '2. اربط التنبيهات التلقائية (بريد تذاكر PSA أو Webhook موقّع بـ Ed25519)' if lang == 'ar' else ('2. Automatische Warnungen verbinden (PSA-Ticket-E-Mail oder signierter Ed25519-Webhook)' if lang == 'de' else '2. Connect automatic alerts (PSA ticket email or signed Ed25519 webhook)') }}</a></strong> — {{ 'تنبيه قبل انتهاء الشهادة أو أي تراجع في PQC.' if lang == 'ar' else ('Warnung vor Zertifikatsablauf oder jedem PQC-Rückfall.' if lang == 'de' else 'Alert before a cert expires or PQ-TLS regresses.') }}</li>
+    <li>⬜ <strong><a href="#evidence">{{ '3. حمّل حزمة الدليل الموقّعة (PDF + Ed25519)' if lang == 'ar' else ('3. Signiertes Prüf-PDF für NIS2 / DORA herunterladen' if lang == 'de' else '3. Download your signed auditor PDF pack') }}</a></strong> — {{ 'جاهزة للحفظ في ملف التدقيق الشهري.' if lang == 'ar' else ('Direkt ablegbar für Ihre monatliche Audit-Akte.' if lang == 'de' else 'Ready to file for your monthly NIS2 / DORA / SAMA audit log.') }}</li>
+  </ul>
+</section>
+{% endif %}
+
 {% if trial %}
 <section class="card highlight no-print" id="subscribe" data-token="{{ token }}">
   {% if account.status == "TRIAL" %}
@@ -123,7 +137,7 @@
 </section>
 
 {% if live %}
-<section class="card no-print">
+<section class="card no-print" id="add-domains">
   <h2>{{ t.dash_add_title }}</h2>
   <form method="post" action="{{ url_for('site.monitor_add_domains', token=token, lang=lang) }}">
     <label for="customer-tag" class="muted">{{ t.dash_customer_label }}</label>
