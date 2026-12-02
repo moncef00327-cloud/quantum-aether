@@ -25,7 +25,7 @@
 {% set invoice_label = 'اطلب فاتورة مسبقة' if lang == 'ar' else ('PayPal-Rechnung vorab anfordern' if lang == 'de' else 'Request a PayPal invoice') %}
 {% set invoice_url = url_for('site.audit_page', lang=lang, request='invoice', domain=request.args.get('domain')) ~ '#enterprise-quote' %}
 {% set sample_label = 'عاين تقريرًا فعليًا متعدد النطاقات (PDF)' if lang == 'ar' else ('Beispielbericht für mehrere Hosts (PDF)' if lang == 'de' else 'See a multi-host audit report (PDF)') %}
-{% set sample_url = url_for('static', filename='samples/bmf-gv-at/bmf-gv-at-report.pdf') %}
+{% set sample_url = url_for('static', filename='samples/reference-bmf-gv-at-2026-12-02/reference-bmf-gv-at-2026-12-02.pdf') %}
 <section class="hero commercial-hero">
   <p class="eyebrow">{{ c.eyebrow }}</p>
   <h1>{{ c.title }}</h1>

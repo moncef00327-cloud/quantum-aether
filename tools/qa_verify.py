@@ -324,6 +324,17 @@ def verify_receipt(
                 "independent chain verification failed: "
                 + (rc.get("note") or "chain could not be re-pinned to the recorded root")
             )
+    elif verify_chain:
+        # The receipt carries no chain_proof: it was issued before independent certificate-chain
+        # pinning (Item 2) existed. The Ed25519 signature is still fully verified above, so this is
+        # SOUND evidence — it simply cannot be re-pinned independently. Record that explicitly so the
+        # report says "verified, chain not independently pinned" and never silently or as "invalid".
+        claims["_recomputed_chain"] = {
+            "attempted": False,
+            "chain_absent": True,
+            "note": "receipt carries no chain_proof (issued before independent chain pinning); "
+                    "signature verified, certificate chain not independently pinned",
+        }
 
     # Step 8 (optional): live SPKI comparison
     if check_live_spki:
@@ -531,6 +542,12 @@ def main(argv=None) -> int:
                 )
             else:
                 print(f"    recomputed: {rc.get('note') or 'chain could not be independently re-pinned'}")
+        elif isinstance(rc, dict) and rc.get("chain_absent"):
+            issued = time.strftime("%Y-%m-%d", time.gmtime(int(claims["iat"])))
+            print(
+                f"    verified; certificate chain NOT independently pinned "
+                f"(receipt carries no chain_proof — issued {issued}, before independent chain pinning)"
+            )
     return 0
 
 

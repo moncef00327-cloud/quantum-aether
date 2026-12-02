@@ -261,7 +261,7 @@ class PublishedSampleGuardTests(unittest.TestCase):
     template. The published sample once drifted to old code unnoticed (a government domain in the
     'Kunde' field); this fails the build if it drifts again, forcing regeneration."""
 
-    SAMPLE = Path(__file__).resolve().parent.parent / "static/samples/bmf-gv-at/bmf-gv-at-receipts.json"
+    SAMPLE = Path(__file__).resolve().parent.parent / "static/samples/reference-bmf-gv-at-2026-12-02/reference-bmf-gv-at-2026-12-02-receipts.json"
 
     def test_published_bmf_sample_is_reference_and_current(self):
         self.assertTrue(self.SAMPLE.exists(), "published bmf.gv.at sample bundle is missing")
@@ -277,7 +277,8 @@ class PublishedSampleGuardTests(unittest.TestCase):
             bundle.get("template_version"), bpr.template_version(),
             "published bmf.gv.at sample is stale — rebuild it with the current template:\n"
             "  python3 tools/build_pilot_report.py --kind reference --org bmf.gv.at "
-            "--hosts-file <(echo bmf.gv.at) --out static/samples/bmf-gv-at --stem bmf-gv-at",
+            "--hosts-file <(echo bmf.gv.at) --out static/samples/reference-bmf-gv-at-2026-12-02 "
+            "--stem reference-bmf-gv-at-2026-12-02",
         )
 
 
