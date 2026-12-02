@@ -9,6 +9,7 @@
 #
 # الاستخدام: python quantum_vuln_scanner.py example.com [--json]
 import argparse
+import base64
 import concurrent.futures
 import datetime as dt
 import hashlib
@@ -31,8 +32,13 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa, x25519
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from cryptography.x509.oid import ExtensionOID, NameOID
+from cryptography.x509.verification import DNSName, PolicyBuilder, Store
 
 SCANNER_VERSION = "2.0"
+# The grade ruleset this scanner's letter is computed under. Mirror of receipts.GRADE_RULE_VERSION
+# (kept as a literal so the scanner stays stdlib-only); a test asserts the two never drift. Stamped
+# into every scan result so a stored grade is forever readable under the rule that produced it.
+GRADE_RULE_VERSION = "qa-grade-2"
 PORT = 443
 TIMEOUT = 8.0
 
@@ -702,20 +708,118 @@ def describe_certificate(cert: x509.Certificate) -> dict:
     }
 
 
+_TRUST_ROOTS_CACHE: list | None = None
+
+
+def _trust_roots(cafile: str) -> list:
+    """Parse the pinned trust store (certifi Mozilla roots) once, cached."""
+    global _TRUST_ROOTS_CACHE
+    if _TRUST_ROOTS_CACHE is not None:
+        return _TRUST_ROOTS_CACHE
+    roots = []
+    try:
+        data = open(cafile, "rb").read()
+    except OSError:
+        _TRUST_ROOTS_CACHE = []
+        return _TRUST_ROOTS_CACHE
+    for block in data.split(b"-----END CERTIFICATE-----"):
+        block = block.strip()
+        if b"BEGIN CERTIFICATE" in block:
+            try:
+                roots.append(x509.load_pem_x509_certificate(block + b"\n-----END CERTIFICATE-----\n"))
+            except Exception:
+                continue
+    _TRUST_ROOTS_CACHE = roots
+    return _TRUST_ROOTS_CACHE
+
+
+def _peer_chain_ders(tls, leaf_der) -> list:
+    """Best-effort peer-sent chain (leaf + intermediates) as DER bytes. Never raises.
+
+    Python 3.12 has no public get_verified_chain(); the server-sent chain is read via the
+    private _sslobj.get_unverified_chain() (available since 3.10). We pin the root ourselves
+    in verify_chain_pin(), so we never rely on a root the peer might supply.
+    """
+    try:
+        sslobj = getattr(tls, "_sslobj", None)
+        certs = sslobj.get_unverified_chain() if sslobj is not None else None
+        if not certs:
+            return [leaf_der] if leaf_der else []
+        out = []
+        for c in certs:
+            b = c.public_bytes()
+            if isinstance(b, str):
+                b = ssl.PEM_cert_to_DER_cert(b)
+            out.append(b)
+        return out or ([leaf_der] if leaf_der else [])
+    except Exception:
+        return [leaf_der] if leaf_der else []
+
+
+def verify_chain_pin(peer_chain_ders: list, host: str, *, cafile: str | None = None) -> dict:
+    """Independently rebuild and verify the peer-sent chain to a PINNED trust root.
+
+    Does not trust any root the peer supplies: the anchor must come from our own trust store.
+    Returns chain_sha256 (leaf..anchor when pinned, else what the peer sent), root_sha256,
+    root_label, chain_pinned, and chain_der (base64 DER of the peer-sent leaf + intermediates,
+    with any self-signed root the peer attached dropped — the receipt carries these so a verifier
+    can rebuild and re-pin offline against ITS OWN roots, never a root we shipped).
+    Never raises; a verification failure yields chain_pinned False.
+    """
+    result = {"chain_sha256": [], "root_sha256": None, "root_label": None, "chain_pinned": False, "chain_der": []}
+    if not peer_chain_ders:
+        return result
+    try:
+        certs = [x509.load_der_x509_certificate(d) for d in peer_chain_ders]
+    except Exception:
+        return result
+    result["chain_sha256"] = [c.fingerprint(hashes.SHA256()).hex() for c in certs]
+    # Carry leaf + intermediates for durable offline re-verification; drop any self-signed
+    # (root) cert the peer attached so it is never mistaken for trusted evidence.
+    result["chain_der"] = [
+        base64.b64encode(d).decode("ascii")
+        for c, d in zip(certs, peer_chain_ders)
+        if c.subject != c.issuer
+    ]
+    # Root pinning only makes sense for a DNS host (not a bare IP literal).
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+        return result
+    except ValueError:
+        pass
+    try:
+        store = Store(_trust_roots(cafile or certifi.where()))
+        verifier = PolicyBuilder().store(store).build_server_verifier(DNSName(host))
+        built = verifier.verify(certs[0], certs[1:])
+        anchor = built[-1]
+        result["chain_sha256"] = [c.fingerprint(hashes.SHA256()).hex() for c in built]
+        result["root_sha256"] = anchor.fingerprint(hashes.SHA256()).hex()
+        result["root_label"] = (
+            _name_attr(anchor.subject, NameOID.COMMON_NAME)
+            or _name_attr(anchor.subject, NameOID.ORGANIZATION_NAME)
+        )
+        result["chain_pinned"] = True
+    except Exception:
+        pass
+    return result
+
+
 def _ssl_handshake(ip: str, host: str, context: ssl.SSLContext, timeout: float, port: int = PORT):
     with _connect_port(ip, port, timeout) as raw:
         with context.wrap_socket(raw, server_hostname=host) as tls:
-            return tls.getpeercert(binary_form=True), tls.version(), tls.cipher()
+            leaf_der = tls.getpeercert(binary_form=True)
+            return leaf_der, tls.version(), tls.cipher(), _peer_chain_ders(tls, leaf_der)
 
 
 def probe_certificate(ip: str, host: str, timeout: float = TIMEOUT, port: int = PORT) -> dict:
     info = {"verified": True, "verify_error": None, "chain_valid": True, "hostname_match": True}
     cert_obj = None
+    peer_chain: list = []
     try:
         try:
             # certifi: نفس جذور Mozilla على Windows وLinux، فلا تختلف النتيجة باختلاف الجهاز.
             verified = ssl.create_default_context(cafile=certifi.where())
-            der, version, cipher = _ssl_handshake(ip, host, verified, timeout, port=port)
+            der, version, cipher, peer_chain = _ssl_handshake(ip, host, verified, timeout, port=port)
         except ssl.SSLCertVerificationError as exc:
             msg = exc.verify_message or str(exc)
             info.update(verified=False, verify_error=msg)
@@ -725,19 +829,19 @@ def probe_certificate(ip: str, host: str, timeout: float = TIMEOUT, port: int = 
                 try:
                     no_host = ssl.create_default_context(cafile=certifi.where())
                     no_host.check_hostname = False
-                    der, version, cipher = _ssl_handshake(ip, host, no_host, timeout, port=port)
+                    der, version, cipher, peer_chain = _ssl_handshake(ip, host, no_host, timeout, port=port)
                     info.update(chain_valid=True, hostname_match=False)
                 except ssl.SSLCertVerificationError:
                     unverified = ssl.create_default_context()
                     unverified.check_hostname = False
                     unverified.verify_mode = ssl.CERT_NONE
-                    der, version, cipher = _ssl_handshake(ip, host, unverified, timeout, port=port)
+                    der, version, cipher, peer_chain = _ssl_handshake(ip, host, unverified, timeout, port=port)
                     info.update(chain_valid=False, hostname_match=False)
             else:
                 unverified = ssl.create_default_context()
                 unverified.check_hostname = False
                 unverified.verify_mode = ssl.CERT_NONE
-                der, version, cipher = _ssl_handshake(ip, host, unverified, timeout, port=port)
+                der, version, cipher, peer_chain = _ssl_handshake(ip, host, unverified, timeout, port=port)
                 info["chain_valid"] = False
                 info["hostname_match"] = None
     except (ssl.SSLError, OSError) as exc:
@@ -747,6 +851,8 @@ def probe_certificate(ip: str, host: str, timeout: float = TIMEOUT, port: int = 
         info.update(describe_certificate(cert_obj))
     except (ValueError, UnsupportedAlgorithm) as exc:
         raise ScanError('tls_failure', 'could not parse the server certificate') from exc
+    # Independent, pinned chain verification (does not trust the issuer-asserted chain_valid).
+    info.update(verify_chain_pin(peer_chain, host))
     if info["hostname_match"] is None and cert_obj is not None:
         info["hostname_match"] = _cert_matches_host(cert_obj, host)
     info["negotiated_version"] = version
@@ -800,14 +906,18 @@ def assess(kx: dict, cert: dict) -> dict:
     if any(f["status"] == "critical" for f in findings):
         grade = "F"
     elif kx.get("pq") and not kx.get("hrr") and not kx.get("error") and version == "TLSv1.3":
-        grade = "A"
+        # qa-grade-2: A is today's ceiling; A+ requires a post-quantum (ML-DSA) certificate,
+        # which public CAs do not issue yet. Letter depends only on key exchange and auth.
+        sig = str(cert.get("signature_algorithm") or "").lower()
+        pq_cert = any(p in sig for p in ("ml-dsa", "mldsa", "slh-dsa", "slhdsa", "falcon", "fn-dsa"))
+        grade = "A+" if pq_cert else "A"
     elif version == "TLSv1.3":
         grade = "B"
     elif version == "TLSv1.2":
         grade = "C"
     else:
         grade = "F"
-    return {"grade": grade, "findings": findings}
+    return {"grade": grade, "grade_version": GRADE_RULE_VERSION, "findings": findings}
 
 
 def _endpoint(ip: str, kx: dict) -> dict:

@@ -37,7 +37,6 @@ TITLE_OVERRIDES = {
     ("/adoption/arab-africa-hosting", "ar"): "TLS ما بعد الكمّي لدى الاستضافة العربية والأفريقية",
     ("/adoption/hosting", "ar"): "أي شركات الاستضافة وCDN تدعم TLS المقاوم للكم؟",
     ("/partners", "en"): "Partner programme: 30% on post-quantum TLS monitoring",
-    ("/partners", "de"): "Partnerprogramm: 30 % für Post-Quanten-TLS-Empfehlungen",
     ("/study/top-1000-post-quantum-tls", "en"): "Are the top 1,000 websites ready for post-quantum TLS?",
     ("/study/top-1000-post-quantum-tls", "de"): "Top-1.000-Websites: bereit für Post-Quanten-TLS?",
     ("/prooflab", "en"): "ProofLab: test a post-quantum TLS change first",

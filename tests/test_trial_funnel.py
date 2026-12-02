@@ -174,6 +174,11 @@ class ConsentPlacementTests(unittest.TestCase):
                     consent, button = form.find('name="consent"'), form.find('type="submit"')
                     self.assertGreater(consent, form.find('name="email"'))
                     self.assertGreater(button, consent)
-                    self.assertNotIn('name="', form[form.find("</label>", consent):button].replace('name="consent"', ""))
+                    between = form[form.find("</label>", consent):button]
+                    # Only optional follow-up consent may sit between required consent and the submit button.
+                    self.assertNotIn(
+                        'name="',
+                        between.replace('name="consent"', "").replace('name="follow_up"', ""),
+                    )
                     checked += 1
         self.assertGreaterEqual(checked, 1)

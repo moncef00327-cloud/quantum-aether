@@ -21,12 +21,17 @@
 } | tojson }}</script>
 {% endblock %}
 {% block content %}
+{% set invoice_request = request.args.get('request') == 'invoice' %}
+{% set invoice_label = 'اطلب فاتورة مسبقة' if lang == 'ar' else ('PayPal-Rechnung vorab anfordern' if lang == 'de' else 'Request a PayPal invoice') %}
+{% set invoice_url = url_for('site.audit_page', lang=lang, request='invoice', domain=request.args.get('domain')) ~ '#enterprise-quote' %}
+{% set sample_label = 'عاين تقريرًا فعليًا متعدد النطاقات (PDF)' if lang == 'ar' else ('Beispielbericht für mehrere Hosts (PDF)' if lang == 'de' else 'See a multi-host audit report (PDF)') %}
+{% set sample_url = url_for('static', filename='samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf') %}
 <section class="hero commercial-hero">
   <p class="eyebrow">{{ c.eyebrow }}</p>
   <h1>{{ c.title }}</h1>
   <p class="lead">{{ c.lead }}</p>
   <p class="notice">{{ c.example }}</p>
-  <div class="commercial-actions"><a class="button-link" href="#buy-audit" data-ev="audit_cta">{{ c.checkout.title }}</a><a href="#enterprise-quote">{{ c.submit }}</a><a href="{{ url_for('site.sample_report', lang=lang if lang != 'de' else 'en') }}">{{ t.sample_link }} ↗</a></div>
+  <div class="commercial-actions"><a class="button-link" href="#buy-audit" data-ev="audit_cta">{{ c.checkout.title }}</a><a href="{{ url_for('site.audit_page', lang=lang, domain=request.args.get('domain')) }}#enterprise-quote">{{ c.submit }}</a><a data-ev="audit_sample_open" href="{{ sample_url }}" target="_blank" rel="noopener">{{ sample_label }} ↗</a></div>
 </section>
 
 <section class="card">
@@ -43,15 +48,21 @@
 
 <section class="card" id="buy-audit">
   <h2>{{ c.checkout.title }} — <bdi>{{ c.checkout.price.format(price=price, currency=currency) }}</bdi></h2>
+  <p>{{ 'يتضمن التدقيق فحص نطاقاتك الفرعية العامة وتقريرًا يوضح إعدادات TLS وأولويات الإصلاح.' if lang == 'ar' else ('Das Audit prüft öffentliche Subdomains und liefert einen Bericht zu TLS-Konfiguration und Maßnahmenprioritäten.' if lang == 'de' else 'The audit checks public subdomains and provides a report on TLS configuration and remediation priorities.') }}
+    <a href="{{ sample_url }}" target="_blank" rel="noopener" data-ev="audit_sample_open">{{ sample_label }} ↗</a>
+  </p>
   <p class="notice small">
     {% if lang == 'de' %}
-    <strong>Zahlungsarten (AT / EU · direkt über PayPal):</strong> <strong>PayPal</strong>, <strong>SEPA-Lastschrift (IBAN)</strong>, <strong>EPS-Überweisung</strong> &amp; <strong>Karte</strong> — Buttons erscheinen direkt nach Eingabe der Rechnungsdaten unten, inkl. automatischer österreichischer PDF-Rechnung (QA-2026). Größerer Umfang oder <strong>PayPal-Rechnung</strong> gewünscht? → <a href="#enterprise-quote">hier anfordern ↓</a>
+    <strong>Zahlungsarten (AT / EU · direkt über PayPal):</strong> <strong>PayPal</strong>, <strong>SEPA-Lastschrift (IBAN)</strong>, <strong>EPS-Überweisung</strong> &amp; <strong>Karte</strong> — Buttons erscheinen direkt nach Eingabe der Rechnungsdaten unten, inkl. automatischer österreichischer PDF-Rechnung (QA-2026).
     {% elif lang == 'ar' %}
-    <strong>وسائل الدفع (مباشرة عبر PayPal):</strong> <strong>PayPal</strong> و<strong>الخصم البنكي SEPA (عبر IBAN)</strong> و<strong>EPS</strong> و<strong>البطاقة</strong> — تظهر أزرار الدفع فور إدخال بيانات الفوترة أدناه، مع فاتورة PDF نمساوية تلقائية (QA-2026). هل تحتاج عرضاً مؤسسياً أو <strong>فاتورة PayPal</strong>؟ → <a href="#enterprise-quote">اطلب من هنا ↓</a>
+    <strong>وسائل الدفع (مباشرة عبر PayPal):</strong> <strong>PayPal</strong> و<strong>الخصم البنكي SEPA (عبر IBAN)</strong> و<strong>EPS</strong> و<strong>البطاقة</strong> — تظهر أزرار الدفع فور إدخال بيانات الفوترة أدناه، مع فاتورة PDF نمساوية تلقائية (QA-2026).
     {% else %}
-    <strong>Payment methods (via PayPal):</strong> <strong>PayPal</strong>, <strong>SEPA Direct Debit (IBAN)</strong>, <strong>EPS</strong> &amp; <strong>Card</strong> — buttons unlock right below once billing details are entered, with automatic Austrian PDF invoice (QA-2026). Need custom scope or a <strong>PayPal Invoice</strong>? → <a href="#enterprise-quote">request below ↓</a>
+    <strong>Payment methods (via PayPal):</strong> <strong>PayPal</strong>, <strong>SEPA Direct Debit (IBAN)</strong>, <strong>EPS</strong> &amp; <strong>Card</strong> — buttons unlock right below once billing details are entered, with automatic Austrian PDF invoice (QA-2026).
     {% endif %}
   </p>
+{% include "_sepa_transfer.html" %}
+  <p><a class="button-link" href="{{ invoice_url }}">{{ invoice_label }} · <bdi>{{ c.checkout.price.format(price=price, currency=currency) }}</bdi></a></p>
+  {% if lang == 'ar' %}<p class="muted small">للدفع المباشر، اكتب اسم الشركة والاسم وعنوان الفوترة بالأحرف اللاتينية كما تظهر في بيانات الفوترة الرسمية.</p>{% endif %}
   {% if currency != 'EUR' %}<p class="notice">{{ c.checkout.currency_note.format(currency=currency) }}</p>{% endif %}
   {% if audit_payments_enabled and audit_sandbox %}<p class="notice">{{ 'وضع الاختبار (PayPal Sandbox): لا يُحصَّل أي مبلغ حقيقي.' if lang == 'ar' else ('Testmodus (PayPal-Sandbox): Es wird kein echtes Geld abgebucht.' if lang == 'de' else 'Test mode (PayPal sandbox): no real money is charged.') }}</p>{% endif %}
   <style>#audit-checkout-form .grid-2>p{min-width:0}#audit-checkout-form input:not([type=checkbox]),#audit-checkout-form select{width:100%;box-sizing:border-box}</style>
@@ -87,24 +98,30 @@
 </section>
 
 <section class="card" id="enterprise-quote">
+  {% if invoice_request %}
+  <h2>{{ invoice_label }} · <bdi>{{ c.checkout.price.format(price=price, currency=currency) }}</bdi></h2>
+  {% else %}
   <h2>{{ c.checkout.enterprise_title }}</h2>
   <p>{{ c.checkout.enterprise_note }}</p>
+  {% endif %}
+  {% if invoice_request %}
   <p class="muted small">
     {% if lang == 'de' %}
-    Gilt auch, wenn Sie vorab eine <strong>PayPal-Rechnung für den 490-€-Audit</strong> wünschen (zahlbar per PayPal, SEPA-Lastschrift/IBAN, EPS oder Karte; inkl. Rechnung QA-2026) — schriftliche Antwort binnen 24 Stunden, kein Telefonat erforderlich.
+    Sie können vorab eine <strong>PayPal-Rechnung für den Audit für {{ c.checkout.price.format(price=price, currency=currency) }}</strong> wünschen (zahlbar per PayPal, SEPA-Lastschrift/IBAN, EPS oder Karte; inkl. Rechnung QA-2026) — schriftliche Antwort binnen 24 Stunden, kein Telefonat erforderlich.
     {% elif lang == 'ar' %}
-    يمكنك أيضاً طلب <strong>فاتورة PayPal مسبقة لتدقيق 490 €</strong> (تُدفع عبر PayPal أو SEPA-Lastschrift/IBAN أو EPS أو البطاقة، مع فاتورة QA-2026) — رد كتابي خلال 24 ساعة دون مكالمات.
+    يمكنك طلب <strong>فاتورة PayPal مسبقة لتدقيق {{ c.checkout.price.format(price=price, currency=currency) }}</strong> (تُدفع عبر PayPal أو SEPA-Lastschrift/IBAN أو EPS أو البطاقة، مع فاتورة QA-2026) — رد كتابي خلال 24 ساعة دون مكالمات.
     {% else %}
-    Also available if you prefer a <strong>PayPal Invoice for the 490 € audit</strong> (payable via PayPal, SEPA Direct Debit/IBAN, EPS, or Card; includes Austrian invoice QA-2026) — written reply within 24 hours, no call required.
+    You can request a <strong>PayPal Invoice for the {{ c.checkout.price.format(price=price, currency=currency) }} audit</strong> (payable via PayPal, SEPA Direct Debit/IBAN, EPS, or Card; includes Austrian invoice QA-2026) — written reply within 24 hours, no call required.
     {% endif %}
   </p>
+  {% endif %}
   {% if state == 'sent' %}
     <h2>{{ c.sent_title }}</h2>
     <p role="status">{{ c.sent.format(email=form.email) }}</p>
   {% else %}
-    <h2>{{ c.form_title }}</h2>
+    {% if not invoice_request %}<h2>{{ c.form_title }}</h2>{% endif %}
     {% if state %}<p class="form-error" role="alert">{{ c[state] }}</p>{% endif %}
-    <form method="post" action="{{ url_for('site.audit_request', lang=lang) }}#enterprise-quote" class="audit-form">
+    <form method="post" action="{{ url_for('site.audit_request', lang=lang, request='invoice' if invoice_request else none) }}#enterprise-quote" class="audit-form">
       <p><label>{{ c.org }}<br><input name="org" required maxlength="200" autocomplete="organization" value="{{ form.org or '' }}"></label></p>
       <p><label>{{ c.domain }}<br><input name="domain" required maxlength="253" dir="ltr" inputmode="url" value="{{ form.domain or request.args.get('domain', '') }}"></label></p>
       <p><label>{{ c.email }}<br><input name="email" type="email" required maxlength="254" dir="ltr" autocomplete="email" value="{{ form.email or '' }}"></label></p>
@@ -112,7 +129,7 @@
       <p><label>{{ c.message }}<br><textarea name="message" rows="4" maxlength="2000">{{ form.message or '' }}</textarea></label></p>
       <p class="consent"><label><input type="checkbox" name="consent" value="1" required>
         <span>{{ c.consent }} (<a href="{{ url_for('site.legal_page', slug='datenschutz', lang=legal_lang) }}" target="_blank">{{ c.privacy }}</a>)</span></label></p>
-      <p><button type="submit" data-ev="audit_submit">{{ c.submit }}</button></p>
+      <p><button type="submit" data-ev="audit_submit">{{ invoice_label if invoice_request else c.submit }}</button></p>
     </form>
   {% endif %}
 </section>

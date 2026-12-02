@@ -23,6 +23,7 @@
   <p class="notice"><strong>{{ t.dash_trial_ended }}</strong></p>
   {% endif %}
   <h2>{{ t.dash_upgrade_title }}</h2>
+  {% include "_sepa_transfer.html" %}
   {% if enabled %}
   {% call company_form(c, 'sub-company-form', {'email': account.email, 'domain': (domains[0].domain if domains else '')}) %}
   <div class="grid-2">

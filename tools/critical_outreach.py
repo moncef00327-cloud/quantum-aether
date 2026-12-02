@@ -213,7 +213,7 @@ def render_critical_email(
         "tls_version": audit.get("tls_version") or "unknown",
         "group": audit.get("negotiated_group") or "unknown",
         "not_after": (cert.get("not_after") or "unknown")[:10],
-        "grade": verdict.get("grade") or "F",
+        "grade": receipts.display_grade(claims, grade_version=receipts.GRADE_RULE_VERSION),
         "jti": claims["jti"],
         "short_finding": FINDING_COPY[primary]["short"][lang],
     }
@@ -369,7 +369,7 @@ def main(argv=None) -> int:
             prev_pq = str(t.get("prev_pq") or "").strip().lower() in ("1", "true", "yes")
             codes = classify_critical(raw, claims, prev_pq=prev_pq)
             if not codes:
-                print(f"skip {domain}: not critical (grade={claims['policy_verdict']['grade']})")
+                print(f"skip {domain}: not critical (grade={receipts.display_grade(claims, grade_version=receipts.GRADE_RULE_VERSION)})")
                 continue
 
             signed_claims, token = receipts.sign_receipt(claims, key_path=key_path, kid=kid, data_dir=data_dir, issuer=SITE)

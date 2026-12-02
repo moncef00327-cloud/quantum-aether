@@ -4,7 +4,7 @@ import datetime as dt
 import json
 import re
 from urllib.parse import urlsplit, quote
-from flask import Response, current_app, jsonify, make_response, render_template, request, redirect
+from flask import Response, g, current_app, jsonify, make_response, render_template, request, redirect
 
 
 def _canonical_redirect(path: str):
@@ -154,18 +154,47 @@ def listed_tools():
               annotations={'destructiveHint':False,'openWorldHint':True,**t.get('annotations',{})}) for t in TOOLS]
 
 
+def evidence_next_action(base_url, domain=None, *, free_only=False):
+ """Describe an optional paid action. Merely returning it never invokes checkout."""
+ try:
+  host=quantum_vuln_scanner.normalize_domain(domain or '')
+ except quantum_vuln_scanner.ScanError:
+  host=''
+ q=f'?domain={quote(host,safe="")}' if host else ''
+ result={
+  'kind':'optional_x402_upgrade',
+  'amount':x402_micro.CBOM_PRICE_USD,
+  'currency':'USDC',
+  'network':'Base',
+  'method':'GET',
+  'url':base_url.rstrip('/')+'/api/v1/x402/cbom'+q,
+  'requires_explicit_spend_authorization':True,
+  'requires_domain':not bool(host),
+ }
+ if not free_only:
+  result['mcp_tool']='get_live_cbom'
+  if host:result['arguments']={'domain':host}
+ return result
+
+
 def _next_steps_for_mcp(base_url, domain, *, scan_id=None, free_only=False):
  b=base_url.rstrip('/')
  clean_dom=(domain or '').split(':')[0].strip().lower()
  q=f'?domain={quote(clean_dom,safe="")}' if clean_dom else ''
+ trial_query=q+('&' if q else '?')+'scan_ref='+quote(scan_id,safe='') if scan_id else q
  steps={
-  'monitoring_trial':{'label':'Daily PQ-TLS regression monitoring (14-day free trial, then 29 EUR/mo Starter or 99 EUR/mo Business)','url':f'{b}/monitoring{q}#trial-form'},
+  'monitoring_trial':{'label':'Daily PQ-TLS regression monitoring (14-day free trial, then 29 EUR/mo Starter or 99 EUR/mo Business)','url':f'{b}/monitoring{trial_query}#trial-form'},
   'sample_auditor_pdf':{'label':'Free archived Auditor PDF + CycloneDX 1.6 CBOM sample (no signup)','url':f'{b}/api/v1/attestation/sample.pdf'},
   'msp_pilot':{'label':'IT-Dienstleister / MSP Partner Pilot (up to 50 hostnames, German Ampel PDF + signed receipts, 290 EUR)','url':f'{b}/partners'},
   'org_audit':{'label':'Organization subdomain PQ-TLS & NIS2/DORA audit (490 EUR)','url':f'{b}/audit{q}'},
  }
  if scan_id:
-  steps['full_report_checkout']={'label':'Full remediation report ($49 via PayPal or USDC/USDT)','url':f'{b}/scan/{scan_id}'}
+  steps['full_report_checkout']={
+   'label':'Paid remediation report and complete CBOM',
+   'url':f'{b}/scan/{scan_id}#buy',
+   'paypal':{'method':'POST','url':f'{b}/api/v1/orders','amount':current_app.config['PRICE'],
+             'currency':current_app.config['CURRENCY'],'requires_explicit_delivery_consent':True},
+  }
  if not free_only:
   steps['x402_batch_scan']={'label':'Unthrottled batch PQ-TLS scan up to 10 domains ($0.10 USDC on Base via x402)','mcp_tool':'batch_scan_tls','http':f'{b}/api/v1/x402/batch-scan'}
   steps['x402_live_cbom']={'label':'Live full PQ-TLS scan + CycloneDX 1.6 CBOM JSON ($0.25 USDC on Base via x402)','mcp_tool':'get_live_cbom','http':f'{b}/api/v1/x402/cbom{q}'}
@@ -513,10 +542,15 @@ def register(bp, services):
   ctx_kwargs={'headers':headers or {}}
   if method=='POST':
    ctx_kwargs['json']=payload or {}
+  is_test=current_app.extensions.get('conversion_is_test',lambda:False)()
   with current_app.test_request_context(path,method=method,**ctx_kwargs):
-   response=current_app.make_response(view())
-   body=response.get_json(silent=True) or {}
-   return (response.status_code,body,dict(response.headers)) if include_headers else (response.status_code,body)
+   g.conversion_origin=('mcp',is_test)
+   try:
+    response=current_app.make_response(view())
+    body=response.get_json(silent=True) or {}
+    return (response.status_code,body,dict(response.headers)) if include_headers else (response.status_code,body)
+   finally:
+    g.pop('conversion_origin',None)
 
  def sector_bazaar(key):
   # x402 v2 bazaar discovery extension (coinbase/x402 specs/extensions/bazaar.md): dynamic route with a path parameter.
@@ -1209,6 +1243,8 @@ def register(bp, services):
        _, _, custom_text, dual=receipts.issue_and_store_receipt(
         services,raw,scan_id=scan_id,endpoint_type=args.get('endpoint_type'),discovered_manifest=args.get('discovered_manifest'))
        value=dual
+       if scan_id and services.get('evidence_preview'):
+        value['evidence_preview']=services['evidence_preview'](scan_id,raw)
       except quantum_vuln_scanner.ScanError as scan_exc:
        if scan_exc.code in ('tls_failure','connect_failure'):
         _, _, custom_text, dual=receipts.issue_and_store_failed_receipt(
@@ -1358,7 +1394,7 @@ def register(bp, services):
       sid=value.get('scan_id') or (value.get('receipt',{}).get('scan',{}).get('scan_id') if isinstance(value.get('receipt'),dict) else None)
       steps=_next_steps_for_mcp(base(),domain,scan_id=sid,free_only=free)
       value['recommended_next_steps']=steps
-      grade=value.get('grade') or (value.get('receipt',{}).get('policy_verdict',{}).get('grade') if isinstance(value.get('receipt'),dict) else None)
+      grade=value.get('grade') or (receipts.display_grade(value['receipt'], grade_version=receipts.GRADE_RULE_VERSION) if isinstance(value.get('receipt'),dict) else None)
       if custom_text is not None and grade!='A':
        extra=[f"Next steps: start a free 14-day daily monitoring trial ({steps['monitoring_trial']['url']}), preview a free Auditor PDF + CBOM sample ({steps['sample_auditor_pdf']['url']})"]
        if sid:
@@ -1366,6 +1402,8 @@ def register(bp, services):
        if not free:
         extra.append("or call MCP tools batch_scan_tls ($0.10 USDC), get_live_cbom ($0.25 USDC), or get_tls_attestation ($5.00 USDC) via x402")
        custom_text=custom_text+"\n"+"; ".join(extra)+"."
+     if not tool_is_error and name in FREE_TOOLS and isinstance(value,dict):
+      value['next_action']=evidence_next_action(base(),domain if domain else None,free_only=free)
      text_out=custom_text if custom_text is not None else json.dumps(value,ensure_ascii=False)
      result={'content':[{'type':'text','text':text_out}],'structuredContent':value,'isError':tool_is_error}
     if audit_fn:

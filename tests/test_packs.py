@@ -60,7 +60,7 @@ class PackTest(unittest.TestCase):
             self.assertIn("pack-checkout.js", body)
             self.assertIn("company-form.js", body)
             self.assertIn("currency=EUR", body)
-            self.assertIn("enable-funding=card,eps", body)
+            self.assertIn("enable-funding=card,sepa,eps", body)
             for box in ('name="company_buyer"', 'name="agb_consent"', 'name="contact_consent"', 'name="street"'):
                 self.assertIn(box, body)
             self.assertIn('id="paypal-button-container" hidden', body)

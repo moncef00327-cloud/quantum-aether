@@ -689,6 +689,25 @@ def employee_x_viral_replies(
     return out
 
 
+def conversion_lines(conn, base=SITE):
+    """Owner-only aggregate, with no customer contact information."""
+    import conversion_queue
+
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'conversion_delivery'").fetchone():
+        return []
+    snap = conversion_queue.snapshot(conn)
+    lines = ["## مسار التحويل خلال آخر 30 يومًا"]
+    for row in snap["rows"]:
+        lines.append(f"- {row['source']} · معاينات: {row['previews']} · تجارب: {row['trials']} · دفعات مؤكدة: {row['payments']}")
+    lines.append(f"- أحداث بانتظار المعالجة: {snap['pending']}")
+    for row in snap["deliveries"]:
+        route = "Webhook" if row["route"] == "webhook" else "متابعة التجربة"
+        state = {"pending": "مجدول", "sent": "تم التسليم", "skipped": "مستبعد", "failed": "فشل"}[row["state"]]
+        lines.append(f"- {route} · {state}: {row['count']}")
+    lines.append(f"- لوحة الوكلاء: {base.rstrip('/')}/admin/agents-live")
+    return lines
+
+
 def render_brief(
     day: str,
     radar_drafts: list[dict],
@@ -699,6 +718,7 @@ def render_brief(
     promo: dict | None = None,
     msp_hot: dict | None = None,
     x_viral: list[dict] | None = None,
+    conversion: list[str] | None = None,
 ) -> str:
     L = [
         f"# Quantum Aether — حزمة موظفي التسويق اليومية ({day})",
@@ -707,8 +727,10 @@ def render_brief(
         "",
         "---",
         "",
-        "## 1️⃣ موظف صائد النقاشات الساخنة (GitHub / HN — نقاشات جديدة فقط)",
     ]
+    if conversion:
+        L += conversion + ["", "---", ""]
+    L += ["## 1️⃣ موظف صائد النقاشات الساخنة (GitHub / HN — نقاشات جديدة فقط)"]
     if radar_drafts:
         for i, d in enumerate(radar_drafts, 1):
             L += [
@@ -879,6 +901,7 @@ def run(
         )
         msp_hot = employee_msp_hot_leads(c, today=today)
         promo = employee_promo_studio(c, today=today)
+        conversion = conversion_lines(c, os.environ.get("QS_PUBLIC_URL") or SITE)
     finally:
         c.close()
 
@@ -888,7 +911,7 @@ def run(
     x_viral = employee_x_viral_replies(data_dir, seen_tweet_ids=set(history["x_viral_tweet_ids"]))
     brief = render_brief(
         today_iso, radar_drafts, dj, badges, leads, geo,
-        promo=promo, msp_hot=msp_hot, x_viral=x_viral,
+        promo=promo, msp_hot=msp_hot, x_viral=x_viral, conversion=conversion,
     )
 
     out_dir = Path(data_dir) / "marketing_briefs"

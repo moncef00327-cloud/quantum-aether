@@ -28,7 +28,7 @@
   <p class="pt-cta-row">
     <a class="button-link" data-ev="msp_pilot_cta" href="#pilot-apply">Pilot schriftlich anfragen (SEPA / PayPal) ↓</a>
     <a class="button-link" style="background:transparent;border:1px solid var(--qa-accent,#55e5f4);color:inherit" data-ev="msp_sample_pdf" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">Muster-Bericht ansehen (Ampel-PDF) ↗</a>
-    <a href="/static/samples/bmf-gv-at/bmf-gv-at-report.pdf" target="_blank" rel="noopener">Öffentliches Beispiel <code>bmf.gv.at</code> ↗</a>
+    <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf" target="_blank" rel="noopener">Öffentliches Beispiel <code>bmf.gv.at</code> ↗</a>
     <a href="/policies/qa-pqc-transport/1.0">Richtlinie <code>qa-pqc-transport 1.0</code></a>
     <a href="/.well-known/jwks.json">JWKS</a>
   </p>
@@ -45,7 +45,7 @@
   <p class="pt-cta-row">
     <a class="button-link" data-ev="msp_pilot_cta" href="#pilot-apply">اطلب البايلوت كتابياً (SEPA / PayPal) ↓</a>
     <a class="button-link" style="background:transparent;border:1px solid var(--qa-accent,#55e5f4);color:inherit" data-ev="msp_sample_pdf" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">معاينة عيّنة التقرير الألماني (Ampel PDF) ↗</a>
-    <a href="/static/samples/bmf-gv-at/bmf-gv-at-report.pdf" target="_blank" rel="noopener">عيّنة <code>bmf.gv.at</code> ↗</a>
+    <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf" target="_blank" rel="noopener">عيّنة <code>bmf.gv.at</code> ↗</a>
     <a href="/policies/qa-pqc-transport/1.0">سياسة <code>qa-pqc-transport 1.0</code></a>
   </p>
   <p class="muted small">أو راسلنا كتابياً مباشرة على <a data-ev="msp_pilot_cta" href="mailto:reply@mail.ather-quantum.com?subject=MSP%20Pilot%20(50%20Hostnames)" dir="ltr">reply@mail.ather-quantum.com</a> · <a href="{{ url_for('site.partners_msp_offer', lang='ar') }}">عرض MSP للشركاء (290 €، ثم 290 €/شهراً) ↗</a></p>
@@ -62,7 +62,7 @@
   <p class="pt-cta-row">
     <a class="button-link" data-ev="msp_pilot_cta" href="#pilot-apply">Request Pilot in writing (SEPA / PayPal) ↓</a>
     <a class="button-link" style="background:transparent;border:1px solid var(--qa-accent,#55e5f4);color:inherit" data-ev="msp_sample_pdf" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">Preview Sample German Ampel PDF ↗</a>
-    <a href="/static/samples/bmf-gv-at/bmf-gv-at-report.pdf" target="_blank" rel="noopener">Public sample <code>bmf.gv.at</code> ↗</a>
+    <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf" target="_blank" rel="noopener">Public sample <code>bmf.gv.at</code> ↗</a>
     <a href="/policies/qa-pqc-transport/1.0">Policy <code>qa-pqc-transport 1.0</code></a>
     <a href="/.well-known/jwks.json">JWKS</a>
   </p>
@@ -73,6 +73,7 @@
 <section class="card" id="pilot-apply">
   <h2>{{ d.pilot.form_title }}</h2>
   <p class="muted small">{{ d.pilot.intro }} {% if lang == 'de' %}Abrechnung per <strong>PayPal-Rechnung (PayPal · SEPA-Lastschrift/IBAN · EPS · Karte · QA-2026)</strong>.{% elif lang == 'ar' %}الفوترة عبر <strong>فاتورة PayPal (PayPal · SEPA/IBAN · EPS · البطاقة · QA-2026)</strong>.{% else %}Billed via <strong>PayPal Invoice (PayPal · SEPA Direct Debit/IBAN · EPS · Card · QA-2026)</strong>.{% endif %}</p>
+  {% include "_sepa_transfer.html" %}
   {% if pilot_sent %}<p class="notice" role="status">{{ d.pilot.sent }}</p>{% endif %}
   {% if pilot_error %}<p class="notice" role="alert">{{ pilot_error }}</p>{% endif %}
   <form method="post" action="{{ url_for('site.partners_pilot') }}" class="pt-form">

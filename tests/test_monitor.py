@@ -533,13 +533,26 @@ class AdminExclusionAndSeoTest(unittest.TestCase):
         self.assertIn('xmlns:xhtml="http://www.w3.org/1999/xhtml"', body)
         self.assertIn('<xhtml:link rel="alternate" hreflang="x-default" href="https://ather-quantum.com/guides?lang=en"/>', body)
         self.assertIn("https://ather-quantum.com/impressum?lang=de", body)
-        # Pages sitemap (updated 2026-11-29 after publishing /partners/msp-offer):
-        # 50 trilingual paths + 48 bilingual paths + bare "/".
-        # English /index and /pricing locs omit ?lang=en. Update when pages are added;
-        # every <loc> must stay unique.
+        # Validate canonical URLs and reciprocal hreflang targets instead of
+        # freezing the count of pages in a published, data-driven sitemap.
         locs = re.findall(r"<loc>([^<]+)</loc>", body)
         self.assertEqual(len(locs), len(set(locs)))
-        self.assertEqual(body.count("<url>"), 50 * 3 + 48 * 2 + 1)
+        from xml.etree import ElementTree as ET
+        tree = ET.fromstring(body)
+        sm = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        xhtml = "{http://www.w3.org/1999/xhtml}"
+        hreflangs = {
+            entry.findtext(f"{sm}loc"): {link.attrib["hreflang"]: link.attrib["href"]
+                                      for link in entry.findall(f"{xhtml}link")}
+            for entry in tree.findall(f"{sm}url")
+        }
+        for loc, alternatives in hreflangs.items():
+            self.assertIn(loc, alternatives.values())
+            self.assertIn("x-default", alternatives)
+            for alternative in alternatives.values():
+                self.assertEqual(hreflangs[alternative], alternatives)
+        partners_url = "https://ather-quantum.com/partners"
+        self.assertEqual(set(hreflangs[partners_url + "?lang=ar"]), {"ar", "en", "x-default"})
         self.assertIn("https://ather-quantum.com/partners/msp-offer?lang=en", body)
         self.assertIn("https://ather-quantum.com/partners/msp-offer?lang=ar", body)
         self.assertIn("https://ather-quantum.com/partners/msp-offer?lang=de", body)

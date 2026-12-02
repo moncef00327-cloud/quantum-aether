@@ -7,6 +7,8 @@ Cache-Control: no-store. Never reads or exposes credentials or private keys.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -14,12 +16,14 @@ import re
 import sqlite3
 import subprocess
 
-from flask import Response, abort, current_app, jsonify, render_template, request
+from flask import Response, abort, current_app, jsonify, redirect, render_template, request, url_for
 from werkzeug.security import check_password_hash
 
 import a2ui_cards
 import agent_discovery
+import conversion_queue
 import partners as partners_mod
+import sales_db
 import ucp_commerce
 
 TIMER_META = {
@@ -369,6 +373,11 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         0,
     )
     cbom_calls_24h = int(tool_calls_24h.get("get_live_cbom", 0)) + int(tool_calls_24h.get("get_tls_attestation", 0)) + int(cbom_downloads_24h)
+    cbom_previews_24h = _safe_scalar(
+        conn, "SELECT COUNT(*) FROM scan_evidence e JOIN scans s ON s.id = e.scan_id "
+        "WHERE e.ready_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-24 hours') AND s.is_test = 0",
+        (), 0,
+    )
     if new_partners_24h > int(tool_calls_24h.get("register_agent_affiliate", 0)):
         tool_calls_24h["register_agent_affiliate"] = int(new_partners_24h)
 
@@ -599,6 +608,18 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
             "ok": True,
         })
 
+    for ready_at, scan_id, domain in _safe_fetchall(
+        conn, "SELECT e.ready_at, e.scan_id, s.domain FROM scan_evidence e JOIN scans s ON s.id = e.scan_id "
+        "WHERE s.is_test = 0 ORDER BY e.ready_at DESC LIMIT 15",
+    ):
+        events.append({
+            "ts": ready_at, "channel": "evidence", "badge": "CBOM",
+            "title": f"معاينة موقّعة: {domain}",
+            "detail": "scan.evidence_ready",
+            "url": f"{b}/api/v1/scans/{scan_id}/cbom-preview",
+            "ok": True,
+        })
+
     for ts, sender, subj in _safe_fetchall(
         conn,
         "SELECT COALESCE(received_at, created_at), from_addr, subject FROM inbound_mail "
@@ -702,6 +723,7 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
             "psa_accounts": int(psa_accounts),
             "tagged_customers": int(tagged_customers),
             "cbom_calls_24h": int(cbom_calls_24h),
+            "cbom_previews_24h": int(cbom_previews_24h),
             "platform_counts": platform_counts,
             "mcp_index": mcp_summary,
         },
@@ -713,6 +735,7 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         "a2ui": a2ui_info,
         "timers": timers,
         "events": final_events,
+        "conversion": conversion_queue.snapshot(conn),
     }
 
 
@@ -760,6 +783,51 @@ def register(bp, deps):
                 samesite="Lax",
             )
         return resp
+
+    def _madar_filters():
+        intent = request.args.get("intent", "")
+        status = request.args.get("status", "")
+        return {
+            "intent": intent if intent in sales_db.VOICE_INTENTS else "",
+            "status": status if status in sales_db.VOICE_STATUSES else "",
+            "follow_up": "1" if request.args.get("follow_up") == "1" else "",
+            "page": min(10000, max(1, request.args.get("page", 1, type=int))),
+        }
+
+    def _madar_form_token():
+        return hmac.new(admin_cookie_value().encode(), b"madar-lead-status", hashlib.sha256).hexdigest()
+
+    @bp.get("/admin/agents-live/madar")
+    def admin_madar():
+        deny, _ = _require_owner()
+        if deny is not None:
+            return deny
+        filters = _madar_filters()
+        page_size = 30
+        rows = sales_db.list_voice_leads(
+            db(), intent=filters["intent"], status=filters["status"], follow_up=filters["follow_up"],
+            limit=page_size + 1, offset=(filters["page"] - 1) * page_size,
+        )
+        return render_template(
+            "agents_madar.html", rows=rows[:page_size], has_more=len(rows) > page_size,
+            filters=filters, intents=sales_db.VOICE_INTENTS, statuses=sales_db.VOICE_STATUSES,
+            urgent=sales_db.VOICE_URGENT, form_token=_madar_form_token(),
+        )
+
+    @bp.post("/admin/agents-live/madar/<int:lead_id>/status")
+    def admin_madar_status(lead_id):
+        deny, _ = _require_owner()
+        if deny is not None:
+            return deny
+        supplied = request.form.get("token", "")
+        if not hmac.compare_digest(supplied.encode(), _madar_form_token().encode()):
+            abort(403)
+        status = request.form.get("new_status")
+        if status not in sales_db.VOICE_STATUSES:
+            abort(400)
+        if not sales_db.set_voice_lead_status(db(), lead_id, status):
+            abort(404)
+        return redirect(url_for(".admin_madar", **_madar_filters()) + f"#madar-{lead_id}", code=303)
 
     @bp.get("/admin/agents-live/feed")
     def admin_agents_live_feed():

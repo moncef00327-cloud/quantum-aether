@@ -75,7 +75,7 @@ class PartnerTests(unittest.TestCase):
         self.assertEqual(c.execute("SELECT COUNT(*) FROM referrals").fetchone()[0], 0)
 
     def test_application_page_and_form(self):
-        for lang, word in (("en", "Partner programme"), ("de", "Partnerprogramm"), ("ar", "برنامج الشركاء")):
+        for lang, word in (("en", "Partner programme"), ("ar", "برنامج الشركاء")):
             self.assertIn(word, self.client.get(f"/partners?lang={lang}").get_data(as_text=True))
         bad = self.client.post("/partners/apply", data={"name": "X", "email": "bad", "channel": "short"})
         self.assertIn("error=invalid", bad.headers["Location"])
@@ -87,7 +87,7 @@ class PartnerTests(unittest.TestCase):
 
     def test_msp_pilot_lead_capture(self):
         # Pilot CTAs are instrumented and the on-page capture form is present in every language.
-        for lang in ("en", "de", "ar"):
+        for lang in ("en", "ar"):
             html = self.client.get(f"/partners?lang={lang}").get_data(as_text=True)
             self.assertIn('data-ev="msp_pilot_cta"', html)
             self.assertIn('id="pilot-apply"', html)
@@ -314,10 +314,15 @@ class PartnerTests(unittest.TestCase):
             self.assertNotIn("#buy", html)
             self.assertNotIn("&lt;strong&gt;", html)
             self.assertIn("290", html)
-        partners_html = self.client.get("/partners?lang=de").get_data(as_text=True)
+        legacy = self.client.get("/partners?lang=de&psent=1")
+        self.assertEqual(legacy.status_code, 301)
+        self.assertIn("lang=en", legacy.headers["Location"])
+        self.assertIn("psent=1", legacy.headers["Location"])
+        partners_html = self.client.get("/partners?lang=en").get_data(as_text=True)
         self.assertIn("/partners/msp-offer", partners_html)
         sitemap = self.client.get("/sitemap-pages.xml").get_data(as_text=True)
         self.assertIn("/partners/msp-offer", sitemap)
+        self.assertNotIn("/partners?lang=de", sitemap)
         for lang in ("en", "ar", "de"):
             self.assertIn(f"/partners/msp-offer?lang={lang}", sitemap)
 

@@ -97,14 +97,15 @@ class PilotReportTests(unittest.TestCase):
         self.assertEqual(len(entries), 3)
         jwks = receipts.jwks_document(key_path=self.key_path, kid="qa-ed25519-2026-11")
         # Verify green receipt passes strict verify_receipt; red/yellow signatures verify with require_pass=False
-        self.assertEqual(
-            receipts.verify_receipt(entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks)["policy_verdict"]["grade"],
-            "A+",
-        )
-        self.assertEqual(
-            receipts.verify_receipt(entries[1]["signed_receipt_jws"], "login.kunde.at:443", jwks_doc=jwks, require_pass=False)["policy_verdict"]["grade"],
-            "B",
-        )
+        # grade is NOT in the signed verdict; it is a display label recomputed from the facts.
+        green = receipts.verify_receipt(entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks)
+        self.assertNotIn("grade", green["policy_verdict"])
+        # The pilot renders under qa-grade-2: A is the ceiling for hybrid KX + valid classical cert.
+        self.assertEqual(receipts.display_grade(green, grade_version=receipts.GRADE_RULE_VERSION), "A")
+        # Without a version it keeps the legacy letter — old evidence is never silently re-graded.
+        self.assertEqual(receipts.display_grade(green), "A+")
+        yellow = receipts.verify_receipt(entries[1]["signed_receipt_jws"], "login.kunde.at:443", jwks_doc=jwks, require_pass=False)
+        self.assertEqual(receipts.display_grade(yellow), "B")
         self.assertEqual(
             receipts.verify_receipt(entries[2]["signed_receipt_jws"], "broken.kunde.at:443", jwks_doc=jwks, require_pass=False)["policy_verdict"]["fail_reasons"],
             ["HANDSHAKE_FAILED"],
@@ -119,7 +120,7 @@ class PilotReportTests(unittest.TestCase):
         )
         self.assertIn("Post-Quanten-TLS-Prüfbericht", html_out)
         self.assertIn("Alpen IT GmbH", html_out)
-        self.assertIn("KX: Grün (A+)", html_out)
+        self.assertIn("KX: Grün (A)", html_out)
         self.assertIn("Auth: Klassisch (EC-P256)", html_out)
         self.assertIn("KX: Gelb (B)", html_out)
         self.assertIn("KX: Rot (F)", html_out)
@@ -149,7 +150,7 @@ class PilotReportTests(unittest.TestCase):
         )
         self.assertNotIn("qa:receipt-sha256", ep1_props)
         self.assertNotIn("qa:grade", ep1_props)
-        self.assertEqual(ep1_props["qa:grade-key-exchange"], "PQ-Hybrid (A+)")
+        self.assertEqual(ep1_props["qa:grade-key-exchange"], "PQ-Hybrid")
         self.assertEqual(ep1_props["qa:grade-authentication"], "Classical (EC-P256)")
         dep_map = {d["ref"]: d["dependsOn"] for d in cbom_doc["dependencies"]}
         self.assertIn("certificate-1", dep_map)
@@ -166,7 +167,8 @@ class PilotReportTests(unittest.TestCase):
             entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks, now=future_ts, mode="audit"
         )
         self.assertTrue(audited["evidence_durable"])
-        self.assertEqual(audited["policy_verdict"]["grade_breakdown"]["key_exchange"], "PQ-Hybrid (A+)")
+        self.assertEqual(audited["policy_verdict"]["grade_breakdown"]["key_exchange"], "PQ-Hybrid")
+        self.assertNotIn("grade", audited["policy_verdict"])
 
 
     def test_anchor_bundle_records_every_granted_tsa_and_survives_failures(self):
@@ -257,6 +259,42 @@ class PilotReportTests(unittest.TestCase):
         self.assertEqual(info["opentimestamps"]["status"], "skipped")
 
 
+class PublishedSampleGuardTests(unittest.TestCase):
+    """CI guard: the published bmf.gv.at sample must be a REFERENCE report built by the CURRENT
+    template under the current grade rule, while the previous qa-grade-1 issuance stays intact
+    in the archive (a grade-rule change issues a new receipt+TSA+anchors, never mutating a signed one)."""
+
+    SAMPLE = Path(__file__).resolve().parent.parent / "static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2-receipts.json"
+    ARCHIVED_V1 = Path(__file__).resolve().parent.parent / "static/samples/reference-bmf-gv-at-2026-12-02/reference-bmf-gv-at-2026-12-02-receipts.json"
+
+    def test_published_bmf_sample_is_reference_and_current(self):
+        self.assertTrue(self.SAMPLE.exists(), "published bmf.gv.at sample bundle is missing")
+        import json
+        bundle = json.loads(self.SAMPLE.read_text(encoding="utf-8"))
+        self.assertEqual(
+            bundle.get("report_kind"), "reference",
+            "published bmf.gv.at sample must be a reference report (no customer relationship)",
+        )
+        self.assertFalse(bundle.get("customer_relationship", True),
+                         "a public reference sample must not claim a customer relationship")
+        self.assertEqual(
+            bundle.get("grade_version"), receipts.GRADE_RULE_VERSION,
+            "published bmf.gv.at sample must carry the current grade_version",
+        )
+        self.assertEqual(
+            bundle.get("template_version"), bpr.template_version(),
+            "published bmf.gv.at sample is stale — rebuild it with the current template:\n"
+            "  python3 tools/build_pilot_report.py --kind reference --org bmf.gv.at "
+            "--hosts-file <(echo bmf.gv.at) --out static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2 "
+            "--stem reference-bmf-gv-at-2026-12-02-qa-grade-2",
+        )
+        # Verify archived qa-grade-1 issuance remains intact with a distinct jti.
+        self.assertTrue(self.ARCHIVED_V1.exists(), "archived qa-grade-1 bmf.gv.at sample must remain intact")
+        v1 = json.loads(self.ARCHIVED_V1.read_text(encoding="utf-8"))
+        v1_jti = v1["endpoints"][0]["receipt"]["jti"]
+        v2_jti = bundle["endpoints"][0]["receipt"]["jti"]
+        self.assertEqual(v1_jti, "qa_rcpt_f6fce51580bdabc41107f52bfda36fb4")
+        self.assertNotEqual(v2_jti, v1_jti, "new qa-grade-2 issuance must have a fresh jti")
 
 
 if __name__ == "__main__":

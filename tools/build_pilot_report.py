@@ -18,6 +18,7 @@ import concurrent.futures
 import datetime as dt
 import hashlib
 import html
+import inspect
 import json
 import mimetypes
 import os
@@ -106,9 +107,10 @@ def endpoint_priority(host: str, base_domain: str | None = None) -> str:
     return "high" if hit else "normal"
 
 
-def ampel_for_verdict(verdict: dict) -> tuple[str, str, str]:
-    """Map `qa-pqc-transport` 1.0 verdict to German traffic light: `(code, label, css_class)`."""
-    grade = (verdict or {}).get("grade") or "F"
+def ampel_for_receipt(rcpt: dict) -> tuple[str, str, str]:
+    """Map a receipt to the German traffic light: `(code, label, css_class)`. The Ampel is display,
+    so the letter grade is recomputed from the signed facts (never read from the receipt)."""
+    grade = receipts.display_grade(rcpt or {}, grade_version=receipts.GRADE_RULE_VERSION)
     if grade in ("A+", "A"):
         return ("green", f"KX: Grün ({grade})", "ampel-green")
     if grade in ("B", "C"):
@@ -283,11 +285,16 @@ def anchor_receipts_bundle(
                 timeout=max(timeout, 20),
             )
             if proc.returncode == 0 and ots_dest.exists():
+                # A fresh stamp is a calendar commitment, NOT yet in a Bitcoin block: it is
+                # "stamped, unconfirmed" until a block mines it (then "Bitcoin-anchored, block N").
+                # Naming it as anchored before the block would overclaim.
                 info["opentimestamps"] = {
                     "status": "stamped",
+                    "confirmed": False,
+                    "bitcoin_block": None,
                     "ots_file": ots_dest.name,
-                    "ledger": "Bitcoin (OpenTimestamps calendar Merkle proof; upgrades once mined)",
-                    "verify_hint": f"ots verify {ots_dest.name}  (with {rp.name} in the same directory)",
+                    "ledger": "OpenTimestamps calendar commitment; not yet in a Bitcoin block (run `ots upgrade` once mined)",
+                    "verify_hint": f"ots upgrade {ots_dest.name}; then ots verify {ots_dest.name}  (with {rp.name} in the same directory)",
                 }
             else:
                 err = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()[:160]
@@ -463,6 +470,17 @@ a { color: #0f766e; text-decoration: none; }
 """
 
 
+def template_version() -> str:
+    """A fingerprint of the report template. It changes whenever `render_pilot_html` changes, so a
+    published sample built by older code is detectable: the sample records the version it was built
+    with, and a CI test fails when that stamp no longer matches the current template."""
+    try:
+        src = inspect.getsource(render_pilot_html)
+    except OSError:
+        src = ""
+    return hashlib.sha256(src.encode("utf-8")).hexdigest()[:12]
+
+
 def render_pilot_html(
     *,
     org: str,
@@ -473,13 +491,13 @@ def render_pilot_html(
     issuer: str = BASE_URL,
     anchors: dict | None = None,
     legal_entity: str = LEGAL_ENTITY_FULL,
+    kind: str = "customer",
 ) -> str:
     e = html.escape
     counts = {"green": 0, "yellow": 0, "red": 0}
     enriched = []
     for item in entries:
-        verdict = item["receipt"]["policy_verdict"]
-        color, label, css_cls = ampel_for_verdict(verdict)
+        color, label, css_cls = ampel_for_receipt(item["receipt"])
         counts[color] += 1
         enriched.append((color, label, css_cls, item))
 
@@ -487,6 +505,12 @@ def render_pilot_html(
     enriched.sort(key=lambda x: (order_map[x[0]], x[3]["priority"] != "high", x[3]["sub"]))
 
     byline = f"{e(partner_name)} · technischer Aussteller: {e(LEGAL_ENTITY_SHORT)}" if partner_name else e(LEGAL_ENTITY_SHORT)
+    # A reference report measures a public domain and must disclose that it is NOT a customer: the
+    # confusion (a government domain in a "Kunde" field) becomes an explicit disclosure the auditor reads.
+    if kind == "reference":
+        subject_line = f"Öffentliche Referenzmessung: <b>{e(org)}</b> — keine Kundenbeziehung · Gemessen am: {e(measured_utc)} · {byline}"
+    else:
+        subject_line = f"Kunde: <b>{e(org)}</b> · Gemessen am: {e(measured_utc)} · {byline}"
     logo_html = f"<img class='logo' src='{logo_data_uri}' alt='{e(partner_name or 'Partner Logo')}'>" if logo_data_uri else ""
 
     rows = []
@@ -544,9 +568,11 @@ def render_pilot_html(
                 )
         ots = anchors.get("opentimestamps") or {}
         if ots.get("status") == "stamped":
-            anchor_lines.append(
-                f"OpenTimestamps (öffentliches Bitcoin-Merkle-Protokoll): <code>{e(ots.get('ots_file') or '')}</code>"
-            )
+            if ots.get("confirmed") and ots.get("bitcoin_block"):
+                ots_state = f"Bitcoin-verankert, Block {e(str(ots.get('bitcoin_block')))}"
+            else:
+                ots_state = "OpenTimestamps-Kalender gestempelt, noch nicht in einem Bitcoin-Block bestätigt"
+            anchor_lines.append(f"OpenTimestamps: {ots_state} — <code>{e(ots.get('ots_file') or '')}</code>")
     anchor_html = (
         "<p class='small'><b>Unabhängige Drittanbieter-Verankerung:</b><br>" + "<br>".join(anchor_lines) + "</p>"
         if anchor_lines
@@ -563,7 +589,7 @@ def render_pilot_html(
 <div class="hdr">
   <div>
     <h1>Post-Quanten-TLS-Prüfbericht</h1>
-    <p class="meta">Kunde: <b>{e(org)}</b> · Gemessen am: {e(measured_utc)} · {byline}</p>
+    <p class="meta">{subject_line}</p>
   </div>
   {logo_html}
 </div>
@@ -612,7 +638,7 @@ def render_pilot_html(
 </table>
 
 <div class="docs-box">
-<h2>Signierte Prüfbelege, CycloneDX-CBOM &amp; Drittanbieter-Zeitstempel (NISG 2026 / NIS2 Art. 21(2)(h) / DORA)</h2>
+<h2>Signierte Prüfbelege, CycloneDX-CBOM &amp; Drittanbieter-Zeitstempel</h2>
 <p class="small">
   Für jeden Endpunkt liegt im Paket (<code>*-receipts.json</code>) ein mit Ed25519 signierter Prüfbeleg
   (Compact JWS, <code>typ: qa-tls-receipt+jwt</code>) sowie ein kompaktes <b>CycloneDX 1.6 CBOM</b>
@@ -623,8 +649,9 @@ def render_pilot_html(
   offline prüfbar gegen die veröffentlichte Schlüsselhistorie unter
   <a href="{e(base)}/.well-known/jwks.json"><code>{e(base)}/.well-known/jwks.json</code></a>
   (<code>qa_verify.py --mode audit --host &lt;host&gt; --file receipts.json --jwks-file jwks.json</code>).
-  Dieser Bericht ist ein technischer Nachweis zur Unterstützung der NIS2-/NISG-2026-Dokumentation und stellt keine
-  rechtliche Compliance-Zertifizierung dar.
+  Dieser Bericht ist ein technischer Nachweis (gemessen: Key Exchange und Authentication) und keine rechtliche
+  Compliance-Zertifizierung. Welche regulatorische Pflicht welches Signal stützt — und wo der Nachweis endet —
+  steht unter <a href="{e(base)}/compliance?lang=de"><code>{e(base)}/compliance</code></a>.
 </p>
 {anchor_html}
 <div class="entity-box">
@@ -657,7 +684,11 @@ def to_pdf(html_path: str, pdf_path: str) -> bool:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Build German MSP Pilot report (HTML + PDF + signed v1 receipts)")
-    ap.add_argument("--org", required=True, help="Customer organization name")
+    ap.add_argument("--org", default=None, help="Customer organization name (required for --kind customer)")
+    ap.add_argument("--kind", choices=("customer", "reference"), default="customer",
+                    help="customer: a real customer report (labelled 'Kunde'). reference: a public reference "
+                         "measurement of a domain (labelled as such, with no customer relationship) — use this for "
+                         "public samples such as bmf.gv.at so a government domain is never dressed up as a customer.")
     ap.add_argument("--hosts-file", help="Path to text file with up to 50 hostnames (one per line)")
     ap.add_argument("--domain", help="Base domain to discover subdomains automatically if --hosts-file is omitted")
     ap.add_argument("--max-hosts", type=int, default=DEFAULT_MAX_HOSTS, help=f"Max hostnames (default: {DEFAULT_MAX_HOSTS})")
@@ -671,6 +702,20 @@ def main(argv=None) -> int:
 
     if not args.hosts_file and not args.domain:
         ap.error("Provide --hosts-file or --domain")
+
+    # Report subject. The bug was a path, not a word: the bmf.gv.at report was built on the customer path,
+    # so a government domain landed in the "Kunde" field. A reference report has its own subject and
+    # disclosure, and the demo placeholder is never mixed onto a real domain.
+    if args.kind == "customer":
+        if not args.org:
+            ap.error("--org is required for --kind customer")
+        subject = args.org
+    else:  # reference
+        subject = args.org or (qs.normalize_domain(args.domain) if args.domain else None)
+        if not subject:
+            ap.error("--kind reference needs --org or --domain to name the measured subject")
+        if "musterkunde" in subject.lower():
+            ap.error("Do not put the demo placeholder 'Musterkunde' on a reference report of a real domain")
 
     load_env()
     base_domain = None
@@ -704,12 +749,17 @@ def main(argv=None) -> int:
     )
 
     os.makedirs(args.out, exist_ok=True)
-    stem_name = args.stem or f"pilot-{slugify(args.org)}-{dt.date.today().isoformat()}-de"
+    prefix = "reference" if args.kind == "reference" else "pilot"
+    stem_name = args.stem or f"{prefix}-{slugify(subject)}-{dt.date.today().isoformat()}-de"
     stem = os.path.join(args.out, stem_name)
 
     bundle = {
         "schema": "quantum-aether-pilot-receipts/1.0",
-        "organization": args.org,
+        "report_kind": args.kind,
+        "grade_version": receipts.GRADE_RULE_VERSION,
+        "template_version": template_version(),
+        "organization": subject,
+        "customer_relationship": args.kind == "customer",
         "partner": args.partner_name,
         "issuer_entity": LEGAL_ENTITY_FULL,
         "generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -736,16 +786,17 @@ def main(argv=None) -> int:
         anchors = anchor_receipts_bundle(receipts_file)
         Path(stem + "-anchors.json").write_text(json.dumps(anchors, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    cbom_doc = qrisk.pilot_cbom(args.org, entries, partner_name=args.partner_name)
+    cbom_doc = qrisk.pilot_cbom(subject, entries, partner_name=args.partner_name)
     Path(stem + "-cbom.json").write_text(json.dumps(cbom_doc, indent=2, ensure_ascii=False), encoding="utf-8")
 
     html_doc = render_pilot_html(
-        org=args.org,
+        org=subject,
         entries=entries,
         measured_utc=measured,
         partner_name=args.partner_name,
         logo_data_uri=logo_uri,
         anchors=anchors,
+        kind=args.kind,
     )
     Path(stem + ".html").write_text(html_doc, encoding="utf-8")
 

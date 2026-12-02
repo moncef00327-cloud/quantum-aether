@@ -114,7 +114,8 @@ class ReceiptCoreTests(unittest.TestCase):
         verified = receipts.verify_receipt(token, "mcp.example.com:443", jwks_doc=self.jwks)
         self.assertEqual(verified, signed_claims)
         self.assertEqual(verified["rcpt_ver"], "1.0")
-        self.assertEqual(verified["policy_verdict"]["grade"], "A+")
+        self.assertNotIn("grade", verified["policy_verdict"])
+        self.assertEqual(receipts.display_grade(verified), "A+")
         self.assertEqual(verified["policy_verdict"]["result"], "pass")
         self.assertEqual(verified["policy_verdict"]["fail_reasons"], [])
         self.assertIn("CLASSICAL_CERT_SIGNATURE", verified["policy_verdict"]["warnings"])
@@ -134,7 +135,7 @@ class ReceiptCoreTests(unittest.TestCase):
         signed, token = receipts.sign_receipt(claims, key_path=self.key_path, kid=self.kid)
         h_b64, _, s_b64 = token.split(".")
         tampered_claims = copy.deepcopy(signed)
-        tampered_claims["policy_verdict"]["grade"] = "A"
+        tampered_claims["policy_verdict"]["result"] = "fail"
         bad_p = receipts._b64u_encode(json.dumps(tampered_claims, separators=(",", ":")).encode("utf-8"))
         with self.assertRaisesRegex(ValueError, "invalid signature"):
             receipts.verify_receipt(f"{h_b64}.{bad_p}.{s_b64}", "mcp.example.com:443", jwks_doc=self.jwks)
@@ -195,7 +196,7 @@ class ReceiptCoreTests(unittest.TestCase):
     def test_unaccepted_policy_or_fail_result_rejected(self):
         # Policy fail (classical TLS 1.3 -> grade B, result=fail)
         claims_b = receipts.build_receipt_claims(_pq_scan_result(group="x25519", pq=False))
-        self.assertEqual(claims_b["policy_verdict"]["grade"], "B")
+        self.assertEqual(receipts.display_grade(claims_b), "B")
         self.assertEqual(claims_b["policy_verdict"]["result"], "fail")
         self.assertIn("NO_HYBRID_PQ_GROUP", claims_b["policy_verdict"]["fail_reasons"])
         _, tok_b = receipts.sign_receipt(claims_b, key_path=self.key_path, kid=self.kid)
@@ -212,43 +213,94 @@ class ReceiptCoreTests(unittest.TestCase):
             )
 
     def test_policy_grading_matrix(self):
+        # grade is a display label (display_grade), NOT a signed field in policy_verdict.
         # A+ : all 5 + no legacy TLS + >= 30 days
         c_aplus = receipts.build_receipt_claims(_pq_scan_result(legacy_tls=False, days_left=45))
-        self.assertEqual((c_aplus["policy_verdict"]["grade"], c_aplus["policy_verdict"]["result"]), ("A+", "pass"))
+        self.assertNotIn("grade", c_aplus["policy_verdict"])
+        self.assertEqual((receipts.display_grade(c_aplus), c_aplus["policy_verdict"]["result"]), ("A+", "pass"))
 
         # A : legacy TLS enabled
         c_a_leg = receipts.build_receipt_claims(_pq_scan_result(legacy_tls=True, days_left=45))
-        self.assertEqual((c_a_leg["policy_verdict"]["grade"], c_a_leg["policy_verdict"]["result"]), ("A", "pass"))
+        self.assertEqual((receipts.display_grade(c_a_leg), c_a_leg["policy_verdict"]["result"]), ("A", "pass"))
         self.assertIn("LEGACY_TLS_ENABLED", c_a_leg["policy_verdict"]["warnings"])
 
         # A : cert expires < 30 days
         c_a_soon = receipts.build_receipt_claims(_pq_scan_result(legacy_tls=False, days_left=15))
-        self.assertEqual((c_a_soon["policy_verdict"]["grade"], c_a_soon["policy_verdict"]["result"]), ("A", "pass"))
+        self.assertEqual((receipts.display_grade(c_a_soon), c_a_soon["policy_verdict"]["result"]), ("A", "pass"))
         self.assertIn("CERT_EXPIRES_SOON", c_a_soon["policy_verdict"]["warnings"])
 
         # C : TLS 1.2 + valid cert
         c_c = receipts.build_receipt_claims(_pq_scan_result(tls_version="TLSv1.2", group="x25519", pq=False))
-        self.assertEqual((c_c["policy_verdict"]["grade"], c_c["policy_verdict"]["result"]), ("C", "fail"))
+        self.assertEqual((receipts.display_grade(c_c), c_c["policy_verdict"]["result"]), ("C", "fail"))
         self.assertIn("TLS_VERSION_BELOW_1_3", c_c["policy_verdict"]["fail_reasons"])
 
         # F : expired / mismatch / invalid chain / handshake failed
         c_exp = receipts.build_receipt_claims(_pq_scan_result(days_left=-2))
-        self.assertEqual(c_exp["policy_verdict"]["grade"], "F")
+        self.assertEqual(receipts.display_grade(c_exp), "F")
         self.assertIn("CERT_EXPIRED", c_exp["policy_verdict"]["fail_reasons"])
 
         c_mis = receipts.build_receipt_claims(_pq_scan_result(hostname_match=False))
-        self.assertEqual(c_mis["policy_verdict"]["grade"], "F")
+        self.assertEqual(receipts.display_grade(c_mis), "F")
         self.assertIn("CERT_HOSTNAME_MISMATCH", c_mis["policy_verdict"]["fail_reasons"])
 
         c_chain = receipts.build_receipt_claims(_pq_scan_result(chain_valid=False))
-        self.assertEqual(c_chain["policy_verdict"]["grade"], "F")
+        self.assertEqual(receipts.display_grade(c_chain), "F")
         self.assertIn("CERT_CHAIN_INVALID", c_chain["policy_verdict"]["fail_reasons"])
 
         c_fail = receipts.build_failed_receipt_claims("mcp.example.com", 443)
-        self.assertEqual(c_fail["policy_verdict"]["grade"], "F")
+        self.assertEqual(receipts.display_grade(c_fail), "F")
         self.assertEqual(c_fail["policy_verdict"]["fail_reasons"], ["HANDSHAKE_FAILED"])
         self.assertIsNone(c_fail["tls_audit"]["tls_version"])
         self.assertIsNone(c_fail["tls_audit"]["cert"])
+
+    def test_qa_grade_2_is_deterministic_function_of_kx_and_auth(self):
+        # Under qa-grade-2 the letter is a pure function of key exchange and authentication only.
+        v = receipts.GRADE_RULE_VERSION
+        # A is the ceiling for a hybrid KX with a valid classical cert (was A+ under qa-grade-1).
+        c_a = receipts.build_receipt_claims(_pq_scan_result(legacy_tls=False, days_left=45))
+        self.assertEqual(receipts.display_grade(c_a, grade_version=v), "A")
+        # Same KX + Auth, but legacy TLS on and cert expiring soon: the letter must NOT move.
+        c_noise = receipts.build_receipt_claims(_pq_scan_result(legacy_tls=True, days_left=5))
+        self.assertEqual(receipts.display_grade(c_noise, grade_version=v), "A")
+        self.assertEqual(
+            receipts.display_grade(c_a, grade_version=v),
+            receipts.display_grade(c_noise, grade_version=v),
+            "legacy TLS / cert expiry must not change the letter under qa-grade-2",
+        )
+        # Classical KX on TLS 1.3 -> B; on TLS 1.2 -> C.
+        c_b = receipts.build_receipt_claims(_pq_scan_result(group="x25519", pq=False))
+        self.assertEqual(receipts.display_grade(c_b, grade_version=v), "B")
+        c_c = receipts.build_receipt_claims(_pq_scan_result(tls_version="TLSv1.2", group="x25519", pq=False))
+        self.assertEqual(receipts.display_grade(c_c, grade_version=v), "C")
+        # Invalid / expired / mismatched / failed cert -> F regardless of KX.
+        for bad in (dict(days_left=-2), dict(hostname_match=False), dict(chain_valid=False)):
+            self.assertEqual(
+                receipts.display_grade(receipts.build_receipt_claims(_pq_scan_result(**bad)), grade_version=v), "F")
+        self.assertEqual(
+            receipts.display_grade(receipts.build_failed_receipt_claims("mcp.example.com", 443), grade_version=v), "F")
+
+    def test_grade_rule_version_stamp_keeps_old_receipts_on_their_letter(self):
+        v = receipts.GRADE_RULE_VERSION
+        self.assertEqual(v, "qa-grade-2")
+        c = receipts.build_receipt_claims(_pq_scan_result(legacy_tls=False, days_left=45))
+        # No version resolved -> legacy letter preserved: an old receipt is never silently re-graded.
+        self.assertEqual(receipts.display_grade(c), "A+")
+        # A receipt carrying the new stamp is graded under it; an explicit argument wins too.
+        self.assertEqual(receipts.display_grade(dict(c, grade_version=v)), "A")
+        self.assertEqual(receipts.display_grade(c, grade_version=v), "A")
+
+    def test_scanner_grade_rule_version_never_drifts_from_receipts(self):
+        import quantum_vuln_scanner
+        self.assertEqual(quantum_vuln_scanner.GRADE_RULE_VERSION, receipts.GRADE_RULE_VERSION)
+
+    def test_pure_letter_helper_consults_only_kx_auth_tls(self):
+        f = receipts._display_letter
+        self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "PQ (ML-DSA-65)", "TLSv1.3"), "A+")
+        self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "Classical (RSA-2048)", "TLSv1.3"), "A")
+        self.assertEqual(f("qa-grade-2", "Classical", "Classical (RSA-2048)", "TLSv1.3"), "B")
+        self.assertEqual(f("qa-grade-2", "Classical", "Classical (RSA-2048)", "TLSv1.2"), "C")
+        self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "Invalid (RSA-2048)", "TLSv1.3"), "F")
+        self.assertEqual(f("qa-grade-2", "Failed", "Classical (RSA-2048)", None), "F")
 
     def test_normalization_cases(self):
         self.assertEqual(receipts.normalize_target("MCP.Example.COM.", 443), "mcp.example.com:443")
@@ -310,6 +362,49 @@ class ReceiptCoreTests(unittest.TestCase):
         _, new_tok = receipts.sign_receipt(receipts.build_receipt_claims(_pq_scan_result()), key_path=new_key_path, kid="qa-ed25519-2027-02")
         self.assertEqual(receipts.verify_receipt(old_tok, "mcp.example.com:443", jwks_doc=rotated_jwks)["sub"], "mcp.example.com:443")
         self.assertEqual(receipts.verify_receipt(new_tok, "mcp.example.com:443", jwks_doc=rotated_jwks)["sub"], "mcp.example.com:443")
+
+    def test_retired_key_stays_verifiable_via_durable_public_jwk_archive(self):
+        """Item 3: once a key has signed, its PUBLIC JWK persists in a durable archive, so a receipt
+        it signed still verifies after the .pem is gone and the kid has left QA_SIGNING_EXTRA_KEYS —
+        and the archive never stores the private component `d`."""
+        receipts._KEY_CACHE.clear()
+        dd = Path(self.tmp.name) / "data"
+        dd.mkdir()
+        archive = dd / receipts.RETIRED_JWKS_FILENAME
+
+        # Old key A signs a receipt while it is the active key (this is when A gets archived).
+        old_claims, old_tok = receipts.sign_receipt(
+            receipts.build_receipt_claims(_pq_scan_result()), key_path=self.key_path, kid=self.kid, data_dir=dd)
+        self.assertTrue(archive.exists(), "signing should durably archive the public key")
+
+        # Rotate to a brand-new active key B; A is no longer active and NOT provided as an extra,
+        # and its .pem is deleted — the only trace of A is the durable public-JWK archive.
+        new_key_path = Path(self.tmp.name) / "qa-ed25519-2027-05.pem"
+        _make_pem_key(new_key_path)
+        self.key_path.unlink()
+        receipts._KEY_CACHE.clear()
+        jwks = receipts.jwks_document(key_path=new_key_path, kid="qa-ed25519-2027-05", data_dir=dd)
+
+        by_kid = {k["kid"]: k for k in jwks["keys"]}
+        self.assertIn(self.kid, by_kid, "retired key must survive in the published JWKS")
+        self.assertEqual(by_kid["qa-ed25519-2027-05"]["qa_status"], "active")
+        self.assertEqual(by_kid[self.kid]["qa_status"], "retired")
+        for k in jwks["keys"]:
+            self.assertNotIn("d", k)
+
+        # The receipt A signed still verifies against the JWKS that no longer has A's private key.
+        self.assertEqual(
+            receipts.verify_receipt(old_tok, "mcp.example.com:443", jwks_doc=jwks)["sub"],
+            "mcp.example.com:443",
+        )
+
+        # The on-disk archive is public-only: never a private `d`, for any key.
+        on_disk = json.loads(archive.read_text(encoding="utf-8"))
+        for k in on_disk["keys"]:
+            self.assertNotIn("d", k)
+            self.assertEqual(k["kty"], "OKP")
+            self.assertTrue(k["x"])
+        receipts._KEY_CACHE.clear()
 
     def test_scanner_rejects_private_ips_after_dns_and_literals(self):
         for bad_ip in ("127.0.0.1", "10.0.0.1", "192.168.1.5", "::1", "169.254.169.254"):
@@ -437,7 +532,7 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
             "params": {"name": "scan_tls", "arguments": {"host": "mcp.example.com", "port": 443, "endpoint_type": "mcp_remote"}},
         }).get_json()["result"]
         self.assertFalse(res["isError"])
-        self.assertIn("PASS (A+)", res["content"][0]["text"])
+        self.assertIn("PASS (A)", res["content"][0]["text"])  # qa-grade-2: A is the ceiling (hybrid KX + classical cert)
         sc = res["structuredContent"]
         jti = sc["receipt"]["jti"]
 
@@ -508,11 +603,27 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
             self.assertIn(marker, r_scan.text, lang)
             self.assertIn("signed-receipt-jws", r_scan.text, lang)
             self.assertIn("/.well-known/jwks.json", r_scan.text, lang)
-        r_pt = self.client.get("/partners?lang=de")
-        self.assertEqual(r_pt.status_code, 200)
-        self.assertIn("Pilot für IT-Dienstleister", r_pt.text)
-        self.assertIn("290 €", r_pt.text)
-        self.assertIn("50 Hostnamen", r_pt.text)
+        r_pt_legacy = self.client.get("/partners?lang=de")
+        self.assertEqual(r_pt_legacy.status_code, 301)
+        r_pt_en = self.client.get("/partners?lang=en")
+        self.assertEqual(r_pt_en.status_code, 200)
+        self.assertIn("MSP Pilot", r_pt_en.text)
+        self.assertIn("290 €", r_pt_en.text)
+        r_msp_de = self.client.get("/partners/msp-offer?lang=de")
+        self.assertEqual(r_msp_de.status_code, 200)
+        self.assertIn("290 €", r_msp_de.text)
+        self.assertIn("50 Hostnamen", r_msp_de.text)
+
+    def test_grade_definitions_shows_both_v2_and_archived_v1_proof(self):
+        for lang in ("en", "de", "ar"):
+            r = self.client.get(f"/grade-definitions?lang={lang}")
+            self.assertEqual(r.status_code, 200, lang)
+            self.assertIn("qa-grade-2", r.text, lang)
+            self.assertIn("qa-grade-1", r.text, lang)
+            self.assertIn("qa_rcpt_1b9e2861cb09c3aaedb0abad7b837777", r.text, lang)
+            self.assertIn("qa_rcpt_f6fce51580bdabc41107f52bfda36fb4", r.text, lang)
+            self.assertIn("reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf", r.text, lang)
+            self.assertIn("reference-bmf-gv-at-2026-12-02.pdf", r.text, lang)
 
 
 if __name__ == "__main__":

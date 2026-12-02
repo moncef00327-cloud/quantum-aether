@@ -271,7 +271,9 @@ class AgentDiscoveryTests(unittest.TestCase):
   res=self.client.post('/mcp',json={'jsonrpc':'2.0','id':10,'method':'tools/call','params':{'name':'scan_tls','arguments':{'domain':'example.com'}}}).json['result']
   sc=res['structuredContent']
   steps=sc['recommended_next_steps']
-  self.assertIn('/monitoring?domain=example.com#trial-form',steps['monitoring_trial']['url'])
+  self.assertIn('/monitoring?domain=example.com',steps['monitoring_trial']['url'])
+  self.assertIn('scan_ref=',steps['monitoring_trial']['url'])
+  self.assertTrue(steps['monitoring_trial']['url'].endswith('#trial-form'))
   self.assertIn('/api/v1/attestation/sample.pdf',steps['sample_auditor_pdf']['url'])
   self.assertIn('/scan/',steps['full_report_checkout']['url'])
   self.assertEqual(steps['x402_attestation']['mcp_tool'],'get_tls_attestation')

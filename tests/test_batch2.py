@@ -68,9 +68,10 @@ class ResultPageTests(Base):
             self.assertIn(f"<summary>{name}</summary>", page)
         self.assertLess(page.index('id="why"'), page.index('id="common-hosts"'))
         self.assertLess(page.index('id="common-hosts"'), page.index('id="discovery"'))
-        # paid report collapsed at the bottom, without the brief/sample links; dev tools after share
-        self.assertNotIn("executive-brief", page)
-        self.assertNotIn("/sample-report", page)
+        # paid report collapsed at the bottom, without the brief/sample links in scan content; dev tools after share
+        scan_body = page.split("window.QAV_CUSTOMER")[0]
+        self.assertNotIn("executive-brief", scan_body)
+        self.assertNotIn("/sample-report", scan_body)
         self.assertIn('<details class="card buy buy-more" id="buy"', page)
         self.assertLess(page.index('data-copy="#badge-html"'), page.index('id="buy"'))
         self.assertLess(page.index('linkedin.com/sharing'), page.index('data-copy="#badge-html"'))
@@ -84,7 +85,10 @@ class ResultPageTests(Base):
         self.assertNotIn('id="why"', page)
         self.assertIn('id="common-hosts"', page)
         self.assertIn('data-grade-a="1"', page)
-        self.assertLess(page.index('id="scan-trial"'), page.index('id="common-hosts"'))
+        # Top jump strip links to #scan-trial before #common-hosts and #buy; full #scan-trial form is present.
+        self.assertLess(page.index('href="#scan-trial"'), page.index('id="common-hosts"'))
+        self.assertLess(page.index('href="#scan-trial"'), page.index('id="buy"'))
+        self.assertIn('id="scan-trial"', page)
 
     def test_insights_api_probes_once_and_caches(self):
         self.make()

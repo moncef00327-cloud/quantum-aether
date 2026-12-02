@@ -40,6 +40,7 @@ def for_domain(conn, domain, now=None):
     if scan:
         result = scan['result']
         candidates.append(dict(checked_at=result['scanned_at'], grade=result['grade'], source='scan',
+                               grade_version=result.get('grade_version'),
                                observation_status=scan_experience.status(result),
                                tls=result['key_exchange'].get('version') or result['certificate'].get('negotiated_version'),
                                group=result['key_exchange'].get('group')))
@@ -61,6 +62,7 @@ def for_domain(conn, domain, now=None):
             kx, cert = res.get('key_exchange') or {}, res.get('certificate') or {}
             candidates.append(dict(
                 checked_at=mon['checked_at'], grade=mon['grade'], source='monitor',
+                grade_version=res.get('grade_version'),
                 observation_status='undetermined' if mon['pq'] is None else ('observed_pq' if mon['pq'] else 'observed_classical'),
                 tls=kx.get('version') or cert.get('negotiated_version'),
                 group=kx.get('group')
@@ -82,7 +84,7 @@ def for_domain(conn, domain, now=None):
     except Exception:
         pass
     candidates = [c for c in candidates if moment(c['checked_at']) is not None and moment(c['checked_at']) <= now]
-    base = dict(domain=domain, state='not_scanned', grade=None, checked_at=None, expires_at=None,
+    base = dict(domain=domain, state='not_scanned', grade=None, grade_version=None, checked_at=None, expires_at=None,
                 observation_status='undetermined', limitations=scan_experience.LIMITATION, cache_seconds=300,
                 attestation_sha256=None, fix_snippet=None)
     if not candidates:
@@ -94,6 +96,10 @@ def for_domain(conn, domain, now=None):
                 cache_seconds=min(300, max(0, int((expiry - now).total_seconds()))) if state != 'stale' else 300)
     if state != 'fresh':
         base['grade'] = None
+        base['grade_version'] = None
+    elif not base.get('grade_version'):
+        # A grade stored before versioning was introduced was produced under the first ruleset.
+        base['grade_version'] = 'qa-grade-1'
     base['attestation_sha256'] = attestation_hash(domain, state, base['grade'], base.get('tls'), base.get('group'), base['checked_at'])
     base['fix_snippet'] = fix_snippet_for(base['grade'], base.get('tls'), base.get('group'))
     return base

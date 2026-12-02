@@ -72,8 +72,8 @@ TEXTS = {
         ],
         "sample_link": "شاهد نموذج تقرير كامل حقيقي",
         "sample_title": "نموذج تقرير كامل",
-        "sample_banner": "هذا تقرير حقيقي كامل لموقع github.com كما يصل للمشتري بعد الدفع، من فحص أُجري في {date}. "
-                         "النتيجة تتغير إن غيّر الموقع إعداداته.",
+        "sample_banner": "هذا تقرير حقيقي كامل لموقع github.com من فحص أُجري في {date}. github.com قياس مرجعي عام، وليس عميلاً لنا — "
+                         "وهذه الصفحة تعرض نفس صيغة تقريرك المدفوع. النتيجة تتغير إن غيّر الموقع إعداداته.",
         "sample_buy": "افحص موقعك واحصل على تقريرك",
         "limits_title": "ما الذي لا يغطيه الفحص",
         "limits_items": [
@@ -244,7 +244,8 @@ TEXTS = {
         ],
         "sample_link": "See a real full sample report",
         "sample_title": "Sample full report",
-        "sample_banner": "This is a real, complete report for github.com, exactly as a buyer receives it after payment, from a scan run on {date}. "
+        "sample_banner": "This is a real, complete report for github.com, from a scan run on {date}. github.com is a public reference "
+                         "measurement, not a customer of ours — this page shows the same format your own paid report uses. "
                          "The result changes if the site changes its configuration.",
         "sample_buy": "Scan your site and get your report",
         "limits_title": "What this scan does not cover",
@@ -443,12 +444,12 @@ FINDINGS = {
         "en": ("Weak RSA key ({bits} bits)", "RSA keys below 2048 bits are weak even against classical computers."),
     },
     "CERT_SHOR_VULNERABLE": {
-        "ar": ("توقيع الشهادة ({algorithm}) قابل للكسر بخوارزمية Shor",
+        "ar": ("توقيع الشهادة ({algorithm}) تقليدي — مسألة منفصلة لاحقة، ليست مكسورة اليوم",
                "كل خوارزميات الشهادات المستخدمة اليوم (RSA وECDSA وEdDSA) يكسرها حاسوب كمّي كبير بأي طول مفتاح؛ "
                "تكبير المفتاح إلى 4096 بت لا يحمي. الخطر أقل إلحاحاً من تبادل المفاتيح لأن انتحال الهوية يحتاج الحاسوب "
                "الكمّي لحظة الاتصال ولا يُطبَّق بأثر رجعي. الحل المستقبلي شهادات ML-DSA (FIPS 204) عندما تدعمها "
                "جهات الإصدار والمتصفحات؛ حتى ذلك الحين اجعل تجديد الشهادات آلياً لتسهيل الانتقال."),
-        "en": ("Certificate signature ({algorithm}) is breakable by Shor's algorithm",
+        "en": ("Certificate signature ({algorithm}) is classical — a separate problem for later, not a break today",
                "Every certificate algorithm in use today (RSA, ECDSA, EdDSA) falls to a large quantum computer at any key size; "
                "moving to RSA-4096 does not help. It is less urgent than key exchange because impersonation needs the quantum "
                "computer at connection time and cannot be done retroactively. The long-term fix is ML-DSA (FIPS 204) "
@@ -911,8 +912,9 @@ TEXTS["de"].update({
     ],
     "sample_link": "Echten vollständigen Beispielbericht ansehen",
     "sample_title": "Beispiel: vollständiger Bericht",
-    "sample_banner": "Dies ist ein echter, vollständiger Bericht für github.com, genau so, wie Käufer ihn nach der Zahlung erhalten, "
-                     "aus einer Prüfung vom {date}. Ändert die Website ihre Konfiguration, ändert sich auch das Ergebnis.",
+    "sample_banner": "Dies ist ein echter, vollständiger Bericht für github.com aus einer Prüfung vom {date}. github.com ist eine "
+                     "öffentliche Referenzmessung und kein Kunde von uns — diese Seite zeigt dasselbe Format wie Ihr eigener "
+                     "kostenpflichtiger Bericht. Ändert die Website ihre Konfiguration, ändert sich auch das Ergebnis.",
     "sample_buy": "Prüfen Sie Ihre Website und erhalten Sie Ihren Bericht",
     "limits_title": "Was die Prüfung nicht abdeckt",
     "limits_items": [
@@ -2503,7 +2505,7 @@ for _l in ("en", "ar", "de"):
 # Quantum exposure score + CBOM (qrisk.py, 2026-11-21). Factual: an external observation, not a compliance rating.
 _QES = {
     "en": {
-        "qes_title": "Quantum exposure score",
+        "qes_title": "What raises your quantum exposure",
         "qes_scale": "0 = nothing exposed in what we observed, 100 = fully exposed. Higher is worse. Each point is listed below.",
         "qes_bands": {"low": "Low exposure", "moderate": "Moderate exposure", "high": "High exposure"},
         "qes_items": {
@@ -2514,15 +2516,15 @@ _QES = {
             "cert_classical": "Certificate signature {algorithm} is classical. This is true for the whole web today (no post-quantum certificates in public PKI yet); no action needed now.",
         },
         "qes_none": "Nothing exposed in what we observed.",
-        "qes_hosts_pending": "Checking www/api/mail/auth/login … the score may rise if any of them is classical.",
-        "qes_undetermined": "No score: the server's answer did not let us determine the key exchange. We do not guess a number.",
+        "qes_hosts_pending": "Checking www/api/mail/auth/login … any that is classical is added to the list below.",
+        "qes_undetermined": "Undetermined: the server's answer did not let us determine the key exchange, so we list nothing rather than guess.",
         "qes_cta": "Full report: step-by-step fix plan + machine-readable CBOM (CycloneDX 1.6)",
-        "qes_disclaimer": "Formula {version}, computed only from this scan (one location, port 443). An external observation, not a compliance certificate or a complete security assessment.",
+        "qes_disclaimer": "Observed only from this scan (one location, port 443). An external observation, not a compliance certificate or a complete security assessment.",
         "qes_cbom_download": "Download CBOM (CycloneDX 1.6 JSON)",
         "qes_cbom_sub": "Cryptographic bill of materials for the observed public TLS endpoint: protocol, key exchange, cipher, certificate key and signature, with NIST quantum security levels. Import it into Dependency-Track or any CycloneDX tool.",
     },
     "ar": {
-        "qes_title": "درجة التعرّض الكمّي",
+        "qes_title": "ما يرفع تعرّضك الكمّي",
         "qes_scale": "0 = لا تعرّض فيما رصدناه، 100 = تعرّض كامل. الأعلى أسوأ. كل نقطة مذكورة أدناه.",
         "qes_bands": {"low": "تعرّض منخفض", "moderate": "تعرّض متوسط", "high": "تعرّض مرتفع"},
         "qes_items": {
@@ -2533,15 +2535,15 @@ _QES = {
             "cert_classical": "توقيع الشهادة {algorithm} كلاسيكي. هذا حال الويب كله اليوم (لا توجد شهادات ما بعد كمّية في البنية العامة بعد)؛ لا إجراء مطلوب الآن.",
         },
         "qes_none": "لا تعرّض فيما رصدناه.",
-        "qes_hosts_pending": "جارٍ فحص www/api/mail/auth/login … قد ترتفع الدرجة إن كان أحدها كلاسيكياً.",
-        "qes_undetermined": "لا درجة: ردّ الخادم لم يسمح بتحديد تبادل المفاتيح. لا نخمّن رقماً.",
+        "qes_hosts_pending": "جارٍ فحص www/api/mail/auth/login … أي واحد كلاسيكي يُضاف إلى القائمة أدناه.",
+        "qes_undetermined": "غير محدَّد: ردّ الخادم لم يسمح بتحديد تبادل المفاتيح، فلا نُدرج شيئاً بدل التخمين.",
         "qes_cta": "التقرير الكامل: خطة إصلاح خطوة بخطوة + ملف CBOM قابل للقراءة آلياً (CycloneDX 1.6)",
-        "qes_disclaimer": "المعادلة {version}، محسوبة من هذا الفحص فقط (موقع واحد، المنفذ 443). ملاحظة خارجية، وليست شهادة امتثال ولا تقييماً أمنياً شاملاً.",
+        "qes_disclaimer": "مرصودة من هذا الفحص فقط (موقع واحد، المنفذ 443). ملاحظة خارجية، وليست شهادة امتثال ولا تقييماً أمنياً شاملاً.",
         "qes_cbom_download": "تنزيل CBOM (CycloneDX 1.6 JSON)",
         "qes_cbom_sub": "جرد المواد التشفيرية لنقطة TLS العامة المرصودة: البروتوكول، تبادل المفاتيح، التشفير، مفتاح الشهادة وتوقيعها، مع مستويات الأمان الكمّي حسب NIST. يمكن استيراده في Dependency-Track أو أي أداة CycloneDX.",
     },
     "de": {
-        "qes_title": "Quanten-Exposure-Score",
+        "qes_title": "Was Ihre Quanten-Exposition erhöht",
         "qes_scale": "0 = in unserer Beobachtung nichts exponiert, 100 = vollständig exponiert. Höher ist schlechter. Jeder Punkt ist unten aufgeführt.",
         "qes_bands": {"low": "Geringe Exposition", "moderate": "Mittlere Exposition", "high": "Hohe Exposition"},
         "qes_items": {
@@ -2552,10 +2554,10 @@ _QES = {
             "cert_classical": "Zertifikatssignatur {algorithm} ist klassisch. Das gilt heute für das gesamte Web (noch keine Post-Quanten-Zertifikate in der öffentlichen PKI); derzeit kein Handlungsbedarf.",
         },
         "qes_none": "In unserer Beobachtung nichts exponiert.",
-        "qes_hosts_pending": "Prüfe www/api/mail/auth/login … der Score kann steigen, falls eine davon klassisch ist.",
-        "qes_undetermined": "Kein Score: Die Antwort des Servers ließ keine Bestimmung des Schlüsselaustauschs zu. Wir raten keine Zahl.",
+        "qes_hosts_pending": "Prüfe www/api/mail/auth/login … jede klassische wird der Liste unten hinzugefügt.",
+        "qes_undetermined": "Unbestimmt: Die Antwort des Servers ließ keine Bestimmung des Schlüsselaustauschs zu; wir listen nichts, statt zu raten.",
         "qes_cta": "Vollständiger Bericht: Schritt-für-Schritt-Plan + maschinenlesbare CBOM (CycloneDX 1.6)",
-        "qes_disclaimer": "Formel {version}, nur aus diesem Scan berechnet (ein Standort, Port 443). Eine externe Beobachtung, kein Compliance-Zertifikat und keine vollständige Sicherheitsbewertung.",
+        "qes_disclaimer": "Nur aus diesem Scan beobachtet (ein Standort, Port 443). Eine externe Beobachtung, kein Compliance-Zertifikat und keine vollständige Sicherheitsbewertung.",
         "qes_cbom_download": "CBOM herunterladen (CycloneDX 1.6 JSON)",
         "qes_cbom_sub": "Cryptographic Bill of Materials des beobachteten öffentlichen TLS-Endpunkts: Protokoll, Schlüsselaustausch, Cipher, Zertifikatsschlüssel und -signatur, mit NIST-Quantensicherheitsstufen. Importierbar in Dependency-Track oder jedes CycloneDX-Tool.",
     },

@@ -65,9 +65,13 @@ IANA_GROUP_CANONICAL = {
 FORBIDDEN_HEADERS = frozenset({"jku", "x5u", "jwk"})
 ACCEPTED_ALGS = frozenset({"EdDSA", "Ed25519"})
 KEY_FILENAME = "receipt_ed25519.pem"
+RETIRED_JWKS_FILENAME = "retired_jwks.json"
 DEFAULT_RETENTION_DAYS = 90
 
 _KEY_CACHE = {}
+# Public JWK fields that are safe to persist. `d` (the private scalar) is deliberately absent:
+# the durable archive is public-only, so a retired key stays verifiable without ever storing a secret.
+_ARCHIVE_JWK_FIELDS = ("kty", "crv", "kid", "use", "alg", "x", "not_before")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS receipts (
@@ -105,7 +109,7 @@ RECEIPT_OUTPUT_SCHEMA = {
                 "tls_audit": {"type": "object"},
                 "policy_verdict": {
                     "type": "object",
-                    "required": ["policy_id", "policy_version", "policy_uri", "result", "grade", "fail_reasons", "warnings"],
+                    "required": ["policy_id", "policy_version", "policy_uri", "result", "fail_reasons", "warnings"],
                 },
             },
         },
@@ -368,6 +372,66 @@ def _parse_extra_keys(spec: str | None) -> list[tuple[str, Path]]:
     return out
 
 
+def _jwks_archive_path(data_dir) -> Path | None:
+    """Durable location for the public-JWK history. `QA_JWKS_ARCHIVE` overrides; otherwise it lives
+    beside the app data (never beside the private key, which is root-owned and not runtime-writable)."""
+    env = os.environ.get("QA_JWKS_ARCHIVE", "").strip()
+    if env:
+        return Path(env).resolve()
+    if data_dir is not None:
+        return Path(data_dir).resolve() / RETIRED_JWKS_FILENAME
+    return None
+
+
+def _load_jwks_archive(path: Path | None) -> dict:
+    """Read the durable archive as `{kid: public_jwk}`. Any private `d` present on disk is dropped."""
+    if not path:
+        return {}
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    keys = raw.get("keys") if isinstance(raw, dict) else raw
+    out = {}
+    for jwk in keys or []:
+        if not isinstance(jwk, dict):
+            continue
+        kid = jwk.get("kid")
+        if not kid or jwk.get("kty") != "OKP" or jwk.get("crv") != "Ed25519" or not jwk.get("x"):
+            continue
+        out[str(kid)] = {k: v for k, v in jwk.items() if k != "d"}
+    return out
+
+
+def _archive_public_jwks(path: Path | None, jwks: list[dict]) -> None:
+    """Persist each live public JWK (public fields only, never `d`) so the key remains in the
+    published JWKS after its .pem leaves disk / `QA_SIGNING_EXTRA_KEYS`. Writes only on change,
+    atomically; the archive is a monotonic union, so concurrent writers converge."""
+    if not path:
+        return
+    existing = _load_jwks_archive(path)
+    changed = False
+    for jwk in jwks:
+        kid = jwk.get("kid")
+        if not kid or "d" in jwk:  # never archive a record that carries a private component
+            continue
+        record = {k: jwk[k] for k in _ARCHIVE_JWK_FIELDS if k in jwk}
+        if existing.get(str(kid)) != record:
+            existing[str(kid)] = record
+            changed = True
+    if not changed:
+        return
+    doc = {"keys": [existing[k] for k in sorted(existing)]}
+    try:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.parent / f".{path.name}.{os.getpid()}.tmp"
+        tmp.write_text(json.dumps(doc, separators=(",", ":"), sort_keys=True), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
 def load_signing_bundle(*, key_path=None, kid: str | None = None, data_dir=None, extra_keys=None):
     """Load and cache `(private_key, active_kid, active_jwk, all_jwks)`.
 
@@ -432,6 +496,21 @@ def load_signing_bundle(*, key_path=None, kid: str | None = None, data_dir=None,
         )
         seen_kids.add(extra_kid)
 
+    # Durable key history (Item 3): persist the live public keys, then serve any archived key that
+    # is no longer live as retired. This gives `evidence_durable` a real basis — a receipt signed by
+    # a rotated-out key still verifies against the published JWKS, with no private material stored.
+    archive_path = _jwks_archive_path(data_dir)
+    _archive_public_jwks(archive_path, jwks_list)
+    for arch_kid, record in _load_jwks_archive(archive_path).items():
+        if arch_kid in seen_kids:
+            continue
+        served = {k: record[k] for k in _ARCHIVE_JWK_FIELDS if k in record}
+        served.setdefault("use", "sig")
+        served.setdefault("alg", "EdDSA")
+        served["qa_status"] = "retired"
+        jwks_list.append(served)
+        seen_kids.add(arch_kid)
+
     bundle = (priv, active_kid, active_jwk, jwks_list)
     try:
         mtime = resolved_path.stat().st_mtime_ns
@@ -458,7 +537,15 @@ def discovery_configuration(issuer: str = ISSUER) -> dict:
         "freshness_window_s": RECEIPT_LIFETIME_S,
         "durable_audit_verification": True,
         "key_history_published": True,
-        "third_party_anchoring": ["rfc3161", "opentimestamps"],
+        # Honest scope (Item 2): an individual receipt carries NO third-party timestamp. Its
+        # integrity rests on the Ed25519 signature, the published JWKS, and a certificate chain a
+        # third party can re-pin offline (tls_audit.cert.chain_proof). RFC 3161 timestamping is
+        # applied to the signed audit-report bundle (tools/build_pilot_report.py), not per receipt.
+        "third_party_anchoring": {
+            "per_receipt": [],
+            "audit_report_bundle": ["rfc3161"],
+            "note": "Individual receipts are not third-party timestamped; RFC 3161 tokens cover the audit-report bundle.",
+        },
         "policies": [
             {
                 "id": POLICY_ID,
@@ -471,9 +558,11 @@ def discovery_configuration(issuer: str = ISSUER) -> dict:
 
 # ---------------------------------------------------------------- Policy qa-pqc-transport 1.0 (Section 7)
 
-def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) -> dict:
-    """Evaluate `qa-pqc-transport` version `1.0` over `tls_audit` and `observed_at`."""
-    policy_uri = f"{issuer.rstrip('/')}{POLICY_PATH}"
+def _grade_result(tls_audit: dict, observed_at: str) -> dict:
+    """Evaluate the policy facts. Returns the signed, factual parts (result, factual kx/auth
+    classification, fail_reasons, warnings) plus a derived letter `grade` that is NOT signed —
+    the grade is a display label, recomputed from these facts whenever something wants to show it.
+    """
     tls_version = tls_audit.get("tls_version")
     negotiated_group = tls_audit.get("negotiated_group")
     hybrid_pq = bool(tls_audit.get("hybrid_pq_key_exchange"))
@@ -483,15 +572,10 @@ def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) 
 
     if tls_audit.get("handshake_failed") or (tls_version is None and cert is None):
         return {
-            "policy_id": POLICY_ID,
-            "policy_version": POLICY_VERSION,
-            "policy_uri": policy_uri,
             "result": "fail",
             "grade": "F",
-            "grade_breakdown": {
-                "key_exchange": "Failed (F)",
-                "authentication": "None (Handshake failed)",
-            },
+            "key_exchange": "Failed",
+            "authentication": "None (Handshake failed)",
             "fail_reasons": ["HANDSHAKE_FAILED"],
             "warnings": [],
         }
@@ -549,32 +633,94 @@ def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) 
 
     cert_key_type = cert_dict.get("key_type") or "unknown"
     if not cert_ok:
-        auth_grade = f"Invalid ({cert_key_type})"
+        auth_class = f"Invalid ({cert_key_type})"
     elif pq_auth:
-        auth_grade = f"PQ ({cert_key_type})"
+        auth_class = f"PQ ({cert_key_type})"
     else:
-        auth_grade = f"Classical ({cert_key_type})"
+        auth_class = f"Classical ({cert_key_type})"
 
     if grade in ("A+", "A"):
-        kx_grade = f"PQ-Hybrid ({grade})"
+        kx_class = "PQ-Hybrid"
     elif grade in ("B", "C"):
-        kx_grade = f"Classical ({grade})"
+        kx_class = "Classical"
     else:
-        kx_grade = f"Failed ({grade})"
+        kx_class = "Failed"
 
     return {
-        "policy_id": POLICY_ID,
-        "policy_version": POLICY_VERSION,
-        "policy_uri": policy_uri,
         "result": result,
         "grade": grade,
-        "grade_breakdown": {
-            "key_exchange": kx_grade,
-            "authentication": auth_grade,
-        },
+        "key_exchange": kx_class,
+        "authentication": auth_class,
         "fail_reasons": fail_reasons,
         "warnings": warnings,
     }
+
+
+def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) -> dict:
+    """Evaluate `qa-pqc-transport` version `1.0` over `tls_audit` and `observed_at`.
+
+    The signed verdict asserts facts only: the policy result, a factual key-exchange/authentication
+    classification, and the fail reasons and warnings. The single letter grade (A+/A/B/C/F) is NOT
+    signed — it is a display label recomputed by `display_grade()`. What appears in the receipt is
+    evidence; a presentation grade is not.
+    """
+    r = _grade_result(tls_audit, observed_at)
+    return {
+        "policy_id": POLICY_ID,
+        "policy_version": POLICY_VERSION,
+        "policy_uri": f"{issuer.rstrip('/')}{POLICY_PATH}",
+        "result": r["result"],
+        "grade_breakdown": {
+            "key_exchange": r["key_exchange"],
+            "authentication": r["authentication"],
+        },
+        "fail_reasons": r["fail_reasons"],
+        "warnings": r["warnings"],
+    }
+
+
+# The published, versioned grade ruleset. The displayed letter is a PURE, deterministic function of the
+# two signed facts (key_exchange, authentication) under this version — see /grade-definitions and
+# _display_letter("qa-grade-2", ...). Bump this id (never edit a published row) when the table changes;
+# evidence issued under an older id keeps its letter, so a rule change never re-grades past receipts.
+GRADE_RULE_VERSION = "qa-grade-2"
+
+
+def _display_letter(version: str, key_exchange: str, authentication: str, tls_version: str | None) -> str:
+    """Deterministic letter from (key_exchange, authentication) only — nothing else. qa-grade-2:
+    A+ = PQ-Hybrid KX + post-quantum certificate (ML-DSA); A = PQ-Hybrid KX + valid classical cert
+    (today's ceiling, since public CAs do not issue PQ certificates yet); B = classical KX on TLS 1.3;
+    C = classical KX on TLS 1.2; F = failed handshake or invalid/expired certificate.
+    """
+    kx = str(key_exchange or "")
+    auth = str(authentication or "")
+    if kx == "Failed" or auth.startswith(("Invalid", "None")):
+        return "F"
+    if kx == "PQ-Hybrid":
+        return "A+" if auth.startswith("PQ") else "A"
+    return "B" if tls_version == "TLSv1.3" else "C"
+
+
+def display_grade(claims_or_tls_audit: dict, observed_at: str | None = None, *,
+                  grade_version: str | None = None) -> str:
+    """The letter grade (A+/A/B/C/F) for DISPLAY only — never part of the signed receipt. Pass the
+    full receipt claims (tls_audit + scan.observed_at are read from it) or a tls_audit with observed_at.
+
+    grade_version selects the published ruleset: pass `GRADE_RULE_VERSION` for the current grade; omit
+    it (or pass the receipt's own stamp) so evidence issued before a rule change keeps its original
+    letter. When no version is resolved, the legacy letter recorded by `_grade_result` is returned
+    unchanged, so an older receipt is never silently re-graded.
+    """
+    src = claims_or_tls_audit or {}
+    tls_audit = src.get("tls_audit") if "tls_audit" in src else src
+    if observed_at is None:
+        observed_at = ((src.get("scan") or {}).get("observed_at")) or _rfc3339_utc(None)
+    res = _grade_result(tls_audit or {}, observed_at)
+    version = grade_version or src.get("grade_version")
+    if version == GRADE_RULE_VERSION:
+        return _display_letter(version, res["key_exchange"], res["authentication"],
+                               (tls_audit or {}).get("tls_version"))
+    return res["grade"]
 
 
 # ---------------------------------------------------------------- Claim builder (Section 3)
@@ -668,6 +814,21 @@ def build_receipt_claims(
             "spki_sha256": cert.get("spki_sha256"),
         },
     }
+
+    # Independent, pinned chain evidence (Item 2): the scanner rebuilt the peer-sent chain and
+    # pinned its anchor against OUR trust store. We ship the leaf+intermediate certs and the
+    # pinned root FINGERPRINT (never the root cert itself) so qa_verify can re-pin offline against
+    # its own roots and recompute the verdict, instead of trusting the issuer-asserted chain_valid.
+    chain_der = cert.get("chain_der") or []
+    if chain_der:
+        chain_proof = {
+            "chain_pinned": bool(cert.get("chain_pinned")),
+            "root_sha256": cert.get("root_sha256"),
+            "root_label": cert.get("root_label"),
+            "chain_sha256": list(cert.get("chain_sha256") or []),
+            "chain_der": list(chain_der),
+        }
+        tls_audit["cert"]["chain_proof"] = chain_proof
 
     verdict = evaluate_policy_v1(tls_audit, observed_at, issuer=issuer)
 
@@ -939,7 +1100,7 @@ def format_summary_text(claims: dict) -> str:
     audit = claims.get("tls_audit") or {}
     cert = audit.get("cert") or {}
     verdict_word = "PASS" if v.get("result") == "pass" else "FAIL"
-    grade = v.get("grade") or "F"
+    grade = display_grade(claims, grade_version=claims.get("grade_version") or GRADE_RULE_VERSION)  # display label, recomputed from the signed facts (not a signed field)
     pol = f"{v.get('policy_id', POLICY_ID)} {v.get('policy_version', POLICY_VERSION)}"
     try:
         fresh_iso = _rfc3339_utc(freshness_deadline(claims))
@@ -1357,6 +1518,11 @@ def register_routes(bp, services: dict) -> None:
             endpoint_type=endpoint_type,
             discovered_manifest=discovered_manifest,
         )
+        if not is_ip and clean_port == 443 and services.get("summary"):
+            summary = services["summary"](scan_id, raw)
+            for name in ("evidence_preview", "recommended_next_steps", "next_action"):
+                if name in summary:
+                    dual[name] = summary[name]
         return jsonify(dual), 200
 
     @bp.get("/api/v1/receipts/<jti>")

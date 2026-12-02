@@ -28,10 +28,14 @@ import sys
 import time
 import urllib.request
 
+import certifi
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from cryptography.x509.oid import NameOID
+from cryptography.x509.verification import DNSName, PolicyBuilder, Store
 
 try:
     import idna as _idna
@@ -141,6 +145,82 @@ def fetch_live_spki_sha256(host: str, port: int = 443, timeout: float = 8.0) -> 
     return hashlib.sha256(spki_der).hexdigest()
 
 
+_VERIFIER_ROOTS = None
+
+
+def _load_verifier_roots():
+    """Parse THIS verifier's own trusted root store (certifi Mozilla roots), once."""
+    global _VERIFIER_ROOTS
+    if _VERIFIER_ROOTS is not None:
+        return _VERIFIER_ROOTS
+    roots = []
+    try:
+        data = Path(certifi.where()).read_bytes()
+    except OSError:
+        _VERIFIER_ROOTS = []
+        return _VERIFIER_ROOTS
+    for block in data.split(b"-----END CERTIFICATE-----"):
+        block = block.strip()
+        if b"BEGIN CERTIFICATE" in block:
+            try:
+                roots.append(x509.load_pem_x509_certificate(block + b"\n-----END CERTIFICATE-----\n"))
+            except Exception:
+                continue
+    _VERIFIER_ROOTS = roots
+    return _VERIFIER_ROOTS
+
+
+def recompute_chain(chain_proof: dict, host: str) -> dict:
+    """Independently rebuild the receipt's leaf+intermediate chain and pin it to a root in
+    THIS verifier's own trust store (never a root the receipt supplies), then confirm that
+    pinned root's SHA-256 matches the fingerprint the receipt recorded.
+
+    This is the point of Item 2: the receipt asserts `cert.chain_valid`, but a third party must
+    be able to recompute that verdict from the shipped certificates against its own roots. The
+    returned dict is what the report prints instead of echoing the issuer's `chain_valid: true`.
+    """
+    out = {
+        "attempted": False,
+        "chain_sound": False,
+        "root_matches_receipt": False,
+        "recomputed_root_sha256": None,
+        "recomputed_root_label": None,
+        "receipt_root_sha256": (chain_proof or {}).get("root_sha256"),
+        "note": None,
+    }
+    der_b64 = (chain_proof or {}).get("chain_der") or []
+    if not der_b64:
+        out["note"] = "receipt carries no chain certificates"
+        return out
+    out["attempted"] = True
+    try:
+        certs = [x509.load_der_x509_certificate(base64.b64decode(b)) for b in der_b64]
+    except Exception as exc:
+        out["note"] = f"could not parse carried chain: {exc}"
+        return out
+    try:
+        store = Store(_load_verifier_roots())
+        verifier = PolicyBuilder().store(store).build_server_verifier(DNSName(host))
+        built = verifier.verify(certs[0], certs[1:])
+        anchor = built[-1]
+        out["chain_sound"] = True
+        out["recomputed_root_sha256"] = anchor.fingerprint(hashes.SHA256()).hex()
+        try:
+            out["recomputed_root_label"] = (
+                anchor.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
+                or anchor.subject.get_attributes_for_oid(NameOID.ORGANIZATION_NAME)[0].value
+            )
+        except Exception:
+            out["recomputed_root_label"] = None
+        recorded = str(out["receipt_root_sha256"] or "").lower()
+        out["root_matches_receipt"] = bool(recorded) and recorded == out["recomputed_root_sha256"]
+        if not out["root_matches_receipt"]:
+            out["note"] = "chain rebuilt, but the pinned root does not match the fingerprint in the receipt"
+    except Exception as exc:
+        out["note"] = f"chain did not build to a trusted root in this verifier's store: {exc}"
+    return out
+
+
 def verify_receipt(
     token: str,
     expected_sub: str,
@@ -153,6 +233,7 @@ def verify_receipt(
     check_live_spki: bool = False,
     mode: str = "live",
     require_pass: bool = True,
+    verify_chain: bool = True,
 ) -> dict:
     # Step 1: split JWS and parse unverified header
     if not isinstance(token, str) or token.count(".") != 2:
@@ -226,6 +307,34 @@ def verify_receipt(
         raise ValueError(f"policy not accepted: {v.get('policy_id')} {v.get('policy_version')}")
     if require_pass and v.get("result") != "pass":
         raise ValueError(f"policy failed: {v.get('fail_reasons') or []}")
+
+    # Step 7b: independent chain recomputation. Do NOT trust the receipt's own `chain_valid`;
+    # rebuild the shipped leaf+intermediate certs and pin to a root in OUR store, then confirm
+    # the pinned root matches the fingerprint the receipt recorded. In live mode a contradiction
+    # is fatal; in audit mode it is reported (an archived root may have left the trust store).
+    chain_proof = ((claims.get("tls_audit") or {}).get("cert") or {}).get("chain_proof")
+    if verify_chain and isinstance(chain_proof, dict):
+        target = claims.get("target") or {}
+        rc = recompute_chain(chain_proof, str(target.get("host") or ""))
+        claims["_recomputed_chain"] = rc
+        if mode != "audit" and rc.get("attempted") and not (
+            rc.get("chain_sound") and rc.get("root_matches_receipt")
+        ):
+            raise ValueError(
+                "independent chain verification failed: "
+                + (rc.get("note") or "chain could not be re-pinned to the recorded root")
+            )
+    elif verify_chain:
+        # The receipt carries no chain_proof: it was issued before independent certificate-chain
+        # pinning (Item 2) existed. The Ed25519 signature is still fully verified above, so this is
+        # SOUND evidence — it simply cannot be re-pinned independently. Record that explicitly so the
+        # report says "verified, chain not independently pinned" and never silently or as "invalid".
+        claims["_recomputed_chain"] = {
+            "attempted": False,
+            "chain_absent": True,
+            "note": "receipt carries no chain_proof (issued before independent chain pinning); "
+                    "signature verified, certificate chain not independently pinned",
+        }
 
     # Step 8 (optional): live SPKI comparison
     if check_live_spki:
@@ -343,6 +452,8 @@ def main(argv=None) -> int:
                         help="'live' enforces 24h freshness (CI gating); 'audit' verifies historical evidence indefinitely")
     parser.add_argument("--allow-fail", action="store_true",
                         help="Verify signature authenticity even when policy_verdict.result is 'fail' (e.g. classical TLS archive)")
+    parser.add_argument("--no-verify-chain", action="store_true",
+                        help="Skip independent re-pinning of the shipped certificate chain (not recommended)")
     parser.add_argument("--json", action="store_true", help="Print verified claims JSON on success")
     parser.add_argument("--verify-webhook", action="store_true", help="Verify a Standard Webhooks v2a Ed25519 webhook")
     parser.add_argument("--endpoint-id", help="Webhook endpoint_id (X-QA-Endpoint-Id)")
@@ -396,6 +507,7 @@ def main(argv=None) -> int:
             check_live_spki=args.check_live_spki,
             mode=args.mode,
             require_pass=not args.allow_fail,
+            verify_chain=not args.no_verify_chain,
         )
     except Exception as exc:
         print(f"VERIFY FAILED: {exc}", file=sys.stderr)
@@ -418,9 +530,24 @@ def main(argv=None) -> int:
         )
         mode_note = f" mode={args.mode}({freshness}) observed={obs}" if args.mode == "audit" else ""
         print(
-            f"OK: {claims['sub']} {verdict_lbl} ({v['grade']}) under {v['policy_id']} {v['policy_version']} "
+            f"OK: {claims['sub']} {verdict_lbl} under {v['policy_id']} {v['policy_version']} "
             f"[{t['tls_version']}, {t['negotiated_group']}]{split}{mode_note} jti={claims['jti']}"
         )
+        rc = claims.get("_recomputed_chain")
+        if isinstance(rc, dict) and rc.get("attempted"):
+            if rc.get("chain_sound") and rc.get("root_matches_receipt"):
+                print(
+                    f"    recomputed: chain sound, receipt valid "
+                    f"(re-pinned independently to {rc.get('recomputed_root_label') or rc.get('recomputed_root_sha256')})"
+                )
+            else:
+                print(f"    recomputed: {rc.get('note') or 'chain could not be independently re-pinned'}")
+        elif isinstance(rc, dict) and rc.get("chain_absent"):
+            issued = time.strftime("%Y-%m-%d", time.gmtime(int(claims["iat"])))
+            print(
+                f"    verified; certificate chain NOT independently pinned "
+                f"(receipt carries no chain_proof — issued {issued}, before independent chain pinning)"
+            )
     return 0
 
 

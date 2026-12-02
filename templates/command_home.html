@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='command/dashboard.css', v='20261125-compact2') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261126-perf1') }}">
 {% for obj in jsonld %}<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='5') }}">
 </head>
 <body><div id="command-root">{% if lang == "ar" %}{% include "command/ar.html" %}{% else %}{% include "command/en.html" %}{% endif %}</div>
 <div data-qa-command-search>
@@ -55,7 +56,15 @@
 <script id="qa-home-snapshot" type="application/json">{{ home_snapshot | tojson }}</script>
 <script type="module" src="/static/command/app.js?v=20261119-ar-brand1"></script>
 <script src="/static/command/home-metrics.js?v=20261126-home-metrics6" defer></script>
-<script src="/static/trial-form.js?v=20261129-conv1" defer></script>
+<script src="/static/trial-form.js?v=20261201-funnel1" defer></script>
 <script src="/static/a2a-search.js?v=20261126-homefocus1" defer></script>
 {% include "_ref_bar.html" %}
+<script>
+window.QAV_CUSTOMER = { service_catalog: {{ madar_catalog_data() | tojson }} };
+window.QAV_CONFIG = {
+  wrapUpMs: 2147483647, maxCallMs: 2147483647{% if madar_owner_test %}, tokenEndpoint: "/api/voice/token"{% endif %}
+};
+</script>
+<script defer src="{{ url_for('static', filename='voice-widget-site.js', v='5') }}"></script>
+{% include "_voice_widget.html" %}
 </body></html>

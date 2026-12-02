@@ -16,36 +16,15 @@
     <p class="muted small">{{ t.scanned_at }}: <span dir="ltr">{{ r.scanned_at }}</span></p>
   </div>
 </section>
-<section class="card qes" id="exposure">{% include "_exposure.html" %}</section>
-{% if not paid and observation == 'observed_classical' and (payments_enabled or crypto_networks) %}
-<section class="card highlight report-offer" id="report-offer">
-  <h2>{{ t.qes_offer_title.format(domain=r.domain) }}</h2>
-  <ul class="ticks">{% for item in t.paid_items[:2] + t.paid_items[-1:] %}<li>{{ item }}</li>{% endfor %}</ul>
-  <p><a class="button-link" href="#buy" data-ev="buy_cta_top">{{ t.qes_offer_button }} · <bdi>{{ price }} {{ currency }}</bdi></a>
-     <span class="muted small">{{ t.one_time }}</span></p>
-  <p class="small"><a href="{{ url_for('site.sample_report', lang=lang if lang != 'de' else 'en') }}" data-ev="sample_report">{{ t.qes_offer_sample }} →</a></p>
-</section>
-{% endif %}
 {% if not paid %}
-{% if conversion_variant == 'treatment' %}
-{% set offer_grade = 'unknown' if observation == 'undetermined' else r.grade|lower %}
-{% set offer_title = t['conversion_offer_title_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_title_c %}
-{% set offer_body = t['conversion_offer_body_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_body_c %}
-<p class="small">{{ t.conversion_offer_manage_domain }}</p>
-{{ trial_cta('scan-trial', title=offer_title, sub=offer_body ~ ' ' ~ t.conversion_offer_trial, prefill=dbase, editable_domain=true, source='scan_result', show_title=true) }}
-<p class="small"><a href="{{ url_for('site.index', lang=lang) }}#scan" data-ev="scan_cta">{{ t.conversion_offer_scan }} →</a></p>
-{% else %}
-{{ trial_cta('scan-trial', title=t.trial_cta_title, prefill=dbase, editable_domain=true, source='scan_result') }}
+<div class="scan-next-actions no-print">
+  {% if payments_enabled or crypto_networks %}
+  <a class="button-link" href="#buy" data-ev="buy_cta_top">{{ 'شراء التقرير الكامل وملف CBOM' if lang == 'ar' else ('Vollständigen Bericht und CBOM kaufen' if lang == 'de' else 'Buy full report and CBOM') }}</a>
+  {% endif %}
+  <a class="button-link" href="#scan-trial" data-ev="trial_cta">{{ 'جرّب المراقبة مجانًا لمدة 14 يومًا' if lang == 'ar' else ('14 Tage kostenlos überwachen' if lang == 'de' else 'Start 14 days of free monitoring') }}</a>
+</div>
 {% endif %}
-{% if observation != 'observed_classical' and (payments_enabled or crypto_networks) %}
-{# 2026-11-22: the paid report card stays at the bottom; this strip only points to it so it is easy to find on mobile. #}
-<a class="report-jump no-print" href="#buy" data-ev="buy_cta_top">
-  <span class="report-jump-title"><strong>{{ t.buy_title }}</strong> · <bdi>{{ price }} {{ currency }}</bdi></span>
-  <span class="report-jump-sub">{{ t.one_time }}{% if payments_enabled %} · <bdi dir="ltr">PayPal{% if currency == 'EUR' %} · SEPA{% endif %} · Card</bdi>{% endif %}{% for key, net in (crypto_networks or {}).items() %} · <bdi dir="ltr">{{ net.token }} {{ net.chain }}</bdi>{% endfor %}</span>
-  <span class="report-jump-arrow" aria-hidden="true">↓</span>
-</a>
-{% endif %}
-{% endif %}
+<section class="card qes" id="exposure">{% include "_exposure.html" %}</section>
 {% set glang = lang if lang in ("en", "ar") else "en" %}
 {% if observation != 'observed_pq' and t.ins_reasons.get(pq_reason) %}
 <section class="card fix-now" id="why">
@@ -122,6 +101,11 @@
     <tr><th>{{ t.findings_count }}</th><td>{{ r.findings | length }}</td></tr>
   </table>
 </section>
+{% if evidence_preview %}
+<p class="no-print"><a href="{{ evidence_preview.cbom_url }}">
+  {{ 'تنزيل معاينة CBOM موقّعة' if lang == 'ar' else ('Signierte CBOM-Vorschau herunterladen' if lang == 'de' else 'Download signed CBOM preview') }}
+</a></p>
+{% endif %}
 {% if signed_receipt %}
 {% set rcpt = signed_receipt.receipt %}{% set pv = rcpt.policy_verdict %}
 <section class="card" id="signed-receipt">
@@ -131,7 +115,7 @@
   </p>
   <table class="kv">
     <tr><th>{{ 'النتيجة والسياسة' if lang == 'ar' else ('Urteil & Richtlinie' if lang == 'de' else 'Verdict & Policy') }}</th>
-        <td dir="ltr"><strong>{{ pv.result | upper }} ({{ pv.grade }})</strong> · <a href="/policies/qa-pqc-transport/1.0">{{ pv.policy_id }} {{ pv.policy_version }}</a></td></tr>
+        <td dir="ltr"><strong>{{ pv.result | upper }} ({{ display_grade(rcpt) }})</strong> · <a href="/policies/qa-pqc-transport/1.0">{{ pv.policy_id }} {{ pv.policy_version }}</a></td></tr>
     <tr><th>{{ 'معرّف الإيصال (jti)' if lang == 'ar' else ('Beleg-ID (jti)' if lang == 'de' else 'Receipt ID (jti)') }}</th>
         <td dir="ltr"><a href="/api/v1/receipts/{{ rcpt.jti }}"><code>{{ rcpt.jti }}</code></a></td></tr>
     <tr><th>{{ 'المفتاح العام (JWKS)' if lang == 'ar' else ('Öffentlicher Schlüssel (JWKS)' if lang == 'de' else 'Public Key (JWKS)') }}</th>
@@ -203,6 +187,7 @@
 {% set buy_card %}
 <details class="card buy buy-more" id="buy" open>
   <summary><strong>{{ t.buy_title }} — <bdi>{{ price }} {{ currency }}</bdi></strong></summary>
+  {% if not paid %}{% include "_sepa_transfer.html" %}{% endif %}
   <p class="one-time">{{ t.one_time }} · <a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ t.agency_home_link.format(credits=agency_credits, price_dual=agency_price_dual) }}</a></p>
   <ul class="ticks">{% for item in t.paid_items %}<li>{{ item }}</li>{% endfor %}</ul>
   {% if paid %}
@@ -294,6 +279,18 @@
 
 {{ badge_card }}
 {{ buy_card }}
+{% if not paid %}
+{% if conversion_variant == 'treatment' %}
+{% set offer_grade = 'unknown' if observation == 'undetermined' else r.grade|lower %}
+{% set offer_title = t['conversion_offer_title_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_title_c %}
+{% set offer_body = t['conversion_offer_body_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_body_c %}
+<p class="small">{{ t.conversion_offer_manage_domain }}</p>
+{{ trial_cta('scan-trial', title=offer_title, sub=offer_body ~ ' ' ~ t.conversion_offer_trial, prefill=dbase, editable_domain=true, source='scan_result', show_title=true, scan_ref=scan.id) }}
+<p class="small"><a href="{{ url_for('site.index', lang=lang) }}#scan" data-ev="scan_cta">{{ t.conversion_offer_scan }} →</a></p>
+{% else %}
+{{ trial_cta('scan-trial', title=t.trial_cta_title, prefill=dbase, editable_domain=true, source='scan_result', scan_ref=scan.id) }}
+{% endif %}
+{% endif %}
 
 <p><a class="button-link" href="{{ url_for('site.index', lang=lang) }}">{{ t.scan_again }}</a></p>
 {% endblock %}

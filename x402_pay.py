@@ -9,7 +9,9 @@ import re
 import sqlite3
 
 import requests
-from flask import current_app, jsonify, request
+from flask import current_app, g, jsonify, request
+
+import conversion_queue
 
 log = logging.getLogger(__name__)
 
@@ -138,6 +140,15 @@ def paywall(conn, price_usd, description, deliver, mime="application/json", disc
         with conn:
             conn.execute("INSERT INTO x402_payments (tx, resource, amount_usd, created_at) VALUES (?, ?, ?, ?)",
                          (tx, request.path, str(price_usd), dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))
+            # This table may be used standalone; full application installs the conversion queue schema.
+            is_test_request = current_app.extensions.get("conversion_is_test")
+            if is_test_request:
+                origin = getattr(g, "conversion_origin", None)
+                channel, is_test = origin if origin is not None else ("x402", is_test_request())
+                if not is_test:
+                    result = data.get("scan", {})
+                    scan_id = result.get("scan_id") if isinstance(result, dict) else None
+                    conversion_queue.enqueue(conn, "paid", "x402:" + tx, channel, scan_id)
     except sqlite3.IntegrityError:  # this transaction already paid for a response
         return jsonify(error="payment_already_consumed"), 409
     except sqlite3.Error:
