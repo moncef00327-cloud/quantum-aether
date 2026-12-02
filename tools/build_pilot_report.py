@@ -473,6 +473,7 @@ def render_pilot_html(
     issuer: str = BASE_URL,
     anchors: dict | None = None,
     legal_entity: str = LEGAL_ENTITY_FULL,
+    kind: str = "customer",
 ) -> str:
     e = html.escape
     counts = {"green": 0, "yellow": 0, "red": 0}
@@ -487,6 +488,12 @@ def render_pilot_html(
     enriched.sort(key=lambda x: (order_map[x[0]], x[3]["priority"] != "high", x[3]["sub"]))
 
     byline = f"{e(partner_name)} · technischer Aussteller: {e(LEGAL_ENTITY_SHORT)}" if partner_name else e(LEGAL_ENTITY_SHORT)
+    # A reference report measures a public domain and must disclose that it is NOT a customer: the
+    # confusion (a government domain in a "Kunde" field) becomes an explicit disclosure the auditor reads.
+    if kind == "reference":
+        subject_line = f"Öffentliche Referenzmessung: <b>{e(org)}</b> — keine Kundenbeziehung · Gemessen am: {e(measured_utc)} · {byline}"
+    else:
+        subject_line = f"Kunde: <b>{e(org)}</b> · Gemessen am: {e(measured_utc)} · {byline}"
     logo_html = f"<img class='logo' src='{logo_data_uri}' alt='{e(partner_name or 'Partner Logo')}'>" if logo_data_uri else ""
 
     rows = []
@@ -563,7 +570,7 @@ def render_pilot_html(
 <div class="hdr">
   <div>
     <h1>Post-Quanten-TLS-Prüfbericht</h1>
-    <p class="meta">Kunde: <b>{e(org)}</b> · Gemessen am: {e(measured_utc)} · {byline}</p>
+    <p class="meta">{subject_line}</p>
   </div>
   {logo_html}
 </div>
@@ -657,7 +664,11 @@ def to_pdf(html_path: str, pdf_path: str) -> bool:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Build German MSP Pilot report (HTML + PDF + signed v1 receipts)")
-    ap.add_argument("--org", required=True, help="Customer organization name")
+    ap.add_argument("--org", default=None, help="Customer organization name (required for --kind customer)")
+    ap.add_argument("--kind", choices=("customer", "reference"), default="customer",
+                    help="customer: a real customer report (labelled 'Kunde'). reference: a public reference "
+                         "measurement of a domain (labelled as such, with no customer relationship) — use this for "
+                         "public samples such as bmf.gv.at so a government domain is never dressed up as a customer.")
     ap.add_argument("--hosts-file", help="Path to text file with up to 50 hostnames (one per line)")
     ap.add_argument("--domain", help="Base domain to discover subdomains automatically if --hosts-file is omitted")
     ap.add_argument("--max-hosts", type=int, default=DEFAULT_MAX_HOSTS, help=f"Max hostnames (default: {DEFAULT_MAX_HOSTS})")
@@ -671,6 +682,20 @@ def main(argv=None) -> int:
 
     if not args.hosts_file and not args.domain:
         ap.error("Provide --hosts-file or --domain")
+
+    # Report subject. The bug was a path, not a word: the bmf.gv.at report was built on the customer path,
+    # so a government domain landed in the "Kunde" field. A reference report has its own subject and
+    # disclosure, and the demo placeholder is never mixed onto a real domain.
+    if args.kind == "customer":
+        if not args.org:
+            ap.error("--org is required for --kind customer")
+        subject = args.org
+    else:  # reference
+        subject = args.org or (qs.normalize_domain(args.domain) if args.domain else None)
+        if not subject:
+            ap.error("--kind reference needs --org or --domain to name the measured subject")
+        if "musterkunde" in subject.lower():
+            ap.error("Do not put the demo placeholder 'Musterkunde' on a reference report of a real domain")
 
     load_env()
     base_domain = None
@@ -704,12 +729,15 @@ def main(argv=None) -> int:
     )
 
     os.makedirs(args.out, exist_ok=True)
-    stem_name = args.stem or f"pilot-{slugify(args.org)}-{dt.date.today().isoformat()}-de"
+    prefix = "reference" if args.kind == "reference" else "pilot"
+    stem_name = args.stem or f"{prefix}-{slugify(subject)}-{dt.date.today().isoformat()}-de"
     stem = os.path.join(args.out, stem_name)
 
     bundle = {
         "schema": "quantum-aether-pilot-receipts/1.0",
-        "organization": args.org,
+        "report_kind": args.kind,
+        "organization": subject,
+        "customer_relationship": args.kind == "customer",
         "partner": args.partner_name,
         "issuer_entity": LEGAL_ENTITY_FULL,
         "generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -736,16 +764,17 @@ def main(argv=None) -> int:
         anchors = anchor_receipts_bundle(receipts_file)
         Path(stem + "-anchors.json").write_text(json.dumps(anchors, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    cbom_doc = qrisk.pilot_cbom(args.org, entries, partner_name=args.partner_name)
+    cbom_doc = qrisk.pilot_cbom(subject, entries, partner_name=args.partner_name)
     Path(stem + "-cbom.json").write_text(json.dumps(cbom_doc, indent=2, ensure_ascii=False), encoding="utf-8")
 
     html_doc = render_pilot_html(
-        org=args.org,
+        org=subject,
         entries=entries,
         measured_utc=measured,
         partner_name=args.partner_name,
         logo_data_uri=logo_uri,
         anchors=anchors,
+        kind=args.kind,
     )
     Path(stem + ".html").write_text(html_doc, encoding="utf-8")
 
