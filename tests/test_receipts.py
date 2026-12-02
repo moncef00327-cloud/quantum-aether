@@ -311,6 +311,49 @@ class ReceiptCoreTests(unittest.TestCase):
         self.assertEqual(receipts.verify_receipt(old_tok, "mcp.example.com:443", jwks_doc=rotated_jwks)["sub"], "mcp.example.com:443")
         self.assertEqual(receipts.verify_receipt(new_tok, "mcp.example.com:443", jwks_doc=rotated_jwks)["sub"], "mcp.example.com:443")
 
+    def test_retired_key_stays_verifiable_via_durable_public_jwk_archive(self):
+        """Item 3: once a key has signed, its PUBLIC JWK persists in a durable archive, so a receipt
+        it signed still verifies after the .pem is gone and the kid has left QA_SIGNING_EXTRA_KEYS —
+        and the archive never stores the private component `d`."""
+        receipts._KEY_CACHE.clear()
+        dd = Path(self.tmp.name) / "data"
+        dd.mkdir()
+        archive = dd / receipts.RETIRED_JWKS_FILENAME
+
+        # Old key A signs a receipt while it is the active key (this is when A gets archived).
+        old_claims, old_tok = receipts.sign_receipt(
+            receipts.build_receipt_claims(_pq_scan_result()), key_path=self.key_path, kid=self.kid, data_dir=dd)
+        self.assertTrue(archive.exists(), "signing should durably archive the public key")
+
+        # Rotate to a brand-new active key B; A is no longer active and NOT provided as an extra,
+        # and its .pem is deleted — the only trace of A is the durable public-JWK archive.
+        new_key_path = Path(self.tmp.name) / "qa-ed25519-2027-05.pem"
+        _make_pem_key(new_key_path)
+        self.key_path.unlink()
+        receipts._KEY_CACHE.clear()
+        jwks = receipts.jwks_document(key_path=new_key_path, kid="qa-ed25519-2027-05", data_dir=dd)
+
+        by_kid = {k["kid"]: k for k in jwks["keys"]}
+        self.assertIn(self.kid, by_kid, "retired key must survive in the published JWKS")
+        self.assertEqual(by_kid["qa-ed25519-2027-05"]["qa_status"], "active")
+        self.assertEqual(by_kid[self.kid]["qa_status"], "retired")
+        for k in jwks["keys"]:
+            self.assertNotIn("d", k)
+
+        # The receipt A signed still verifies against the JWKS that no longer has A's private key.
+        self.assertEqual(
+            receipts.verify_receipt(old_tok, "mcp.example.com:443", jwks_doc=jwks)["sub"],
+            "mcp.example.com:443",
+        )
+
+        # The on-disk archive is public-only: never a private `d`, for any key.
+        on_disk = json.loads(archive.read_text(encoding="utf-8"))
+        for k in on_disk["keys"]:
+            self.assertNotIn("d", k)
+            self.assertEqual(k["kty"], "OKP")
+            self.assertTrue(k["x"])
+        receipts._KEY_CACHE.clear()
+
     def test_scanner_rejects_private_ips_after_dns_and_literals(self):
         for bad_ip in ("127.0.0.1", "10.0.0.1", "192.168.1.5", "::1", "169.254.169.254"):
             with self.subTest(bad_ip=bad_ip):

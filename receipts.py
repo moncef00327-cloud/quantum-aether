@@ -65,9 +65,13 @@ IANA_GROUP_CANONICAL = {
 FORBIDDEN_HEADERS = frozenset({"jku", "x5u", "jwk"})
 ACCEPTED_ALGS = frozenset({"EdDSA", "Ed25519"})
 KEY_FILENAME = "receipt_ed25519.pem"
+RETIRED_JWKS_FILENAME = "retired_jwks.json"
 DEFAULT_RETENTION_DAYS = 90
 
 _KEY_CACHE = {}
+# Public JWK fields that are safe to persist. `d` (the private scalar) is deliberately absent:
+# the durable archive is public-only, so a retired key stays verifiable without ever storing a secret.
+_ARCHIVE_JWK_FIELDS = ("kty", "crv", "kid", "use", "alg", "x", "not_before")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS receipts (
@@ -368,6 +372,66 @@ def _parse_extra_keys(spec: str | None) -> list[tuple[str, Path]]:
     return out
 
 
+def _jwks_archive_path(data_dir) -> Path | None:
+    """Durable location for the public-JWK history. `QA_JWKS_ARCHIVE` overrides; otherwise it lives
+    beside the app data (never beside the private key, which is root-owned and not runtime-writable)."""
+    env = os.environ.get("QA_JWKS_ARCHIVE", "").strip()
+    if env:
+        return Path(env).resolve()
+    if data_dir is not None:
+        return Path(data_dir).resolve() / RETIRED_JWKS_FILENAME
+    return None
+
+
+def _load_jwks_archive(path: Path | None) -> dict:
+    """Read the durable archive as `{kid: public_jwk}`. Any private `d` present on disk is dropped."""
+    if not path:
+        return {}
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    keys = raw.get("keys") if isinstance(raw, dict) else raw
+    out = {}
+    for jwk in keys or []:
+        if not isinstance(jwk, dict):
+            continue
+        kid = jwk.get("kid")
+        if not kid or jwk.get("kty") != "OKP" or jwk.get("crv") != "Ed25519" or not jwk.get("x"):
+            continue
+        out[str(kid)] = {k: v for k, v in jwk.items() if k != "d"}
+    return out
+
+
+def _archive_public_jwks(path: Path | None, jwks: list[dict]) -> None:
+    """Persist each live public JWK (public fields only, never `d`) so the key remains in the
+    published JWKS after its .pem leaves disk / `QA_SIGNING_EXTRA_KEYS`. Writes only on change,
+    atomically; the archive is a monotonic union, so concurrent writers converge."""
+    if not path:
+        return
+    existing = _load_jwks_archive(path)
+    changed = False
+    for jwk in jwks:
+        kid = jwk.get("kid")
+        if not kid or "d" in jwk:  # never archive a record that carries a private component
+            continue
+        record = {k: jwk[k] for k in _ARCHIVE_JWK_FIELDS if k in jwk}
+        if existing.get(str(kid)) != record:
+            existing[str(kid)] = record
+            changed = True
+    if not changed:
+        return
+    doc = {"keys": [existing[k] for k in sorted(existing)]}
+    try:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.parent / f".{path.name}.{os.getpid()}.tmp"
+        tmp.write_text(json.dumps(doc, separators=(",", ":"), sort_keys=True), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
 def load_signing_bundle(*, key_path=None, kid: str | None = None, data_dir=None, extra_keys=None):
     """Load and cache `(private_key, active_kid, active_jwk, all_jwks)`.
 
@@ -431,6 +495,21 @@ def load_signing_bundle(*, key_path=None, kid: str | None = None, data_dir=None,
             )
         )
         seen_kids.add(extra_kid)
+
+    # Durable key history (Item 3): persist the live public keys, then serve any archived key that
+    # is no longer live as retired. This gives `evidence_durable` a real basis — a receipt signed by
+    # a rotated-out key still verifies against the published JWKS, with no private material stored.
+    archive_path = _jwks_archive_path(data_dir)
+    _archive_public_jwks(archive_path, jwks_list)
+    for arch_kid, record in _load_jwks_archive(archive_path).items():
+        if arch_kid in seen_kids:
+            continue
+        served = {k: record[k] for k in _ARCHIVE_JWK_FIELDS if k in record}
+        served.setdefault("use", "sig")
+        served.setdefault("alg", "EdDSA")
+        served["qa_status"] = "retired"
+        jwks_list.append(served)
+        seen_kids.add(arch_kid)
 
     bundle = (priv, active_kid, active_jwk, jwks_list)
     try:
