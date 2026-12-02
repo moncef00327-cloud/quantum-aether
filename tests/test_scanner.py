@@ -132,7 +132,9 @@ class AssessTests(unittest.TestCase):
     def test_grades(self):
         self.assertEqual(self.grade({"version": "TLSv1.3", "group": "X25519MLKEM768", "pq": True})["grade"], "A")
         self.assertEqual(self.grade({"version": "TLSv1.3", "group": "x25519", "pq": False})["grade"], "B")
-        self.assertEqual(self.grade({"version": "TLSv1.2", "group": "x25519", "kx": "ECDHE"})["grade"], "C")
+        tls12 = self.grade({"version": "TLSv1.2", "group": "x25519", "kx": "ECDHE"})
+        self.assertEqual(tls12["grade"], "B")
+        self.assertIn("TLS12_ONLY", {f["code"] for f in tls12["findings"]})
         self.assertEqual(self.grade({"version": "TLSv1.2", "kx": "RSA"})["grade"], "F")
         bad_cert = dict(self.CERT_OK, verified=False, verify_error="expired")
         self.assertEqual(self.grade({"version": "TLSv1.3", "pq": True}, bad_cert)["grade"], "F")

@@ -374,6 +374,7 @@ def _inject():
             # German text with an Arabic note (legal_page). No Arabic legal text exists, so none is invented.
             "legal_lang": lang if lang in LEGAL_LINK_LANGS else "de", "contact_email": contact_email, "lang_names": i18n.LANG_NAMES,
             "grade_guide_url": url_for("site.study", lang=lang) + "#grade-definitions",
+            "grade_rule": receipts.GRADE_RULE_VERSION,
             "report_price": current_app.config["PRICE"], "currency": current_app.config["CURRENCY"],
             "agency_price_dual": dual_price_label(current_app.config["PACK_PRICE"], current_app.config["PACK_CURRENCY"]),
             "pack_currency": current_app.config["PACK_CURRENCY"],

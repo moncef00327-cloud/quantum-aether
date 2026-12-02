@@ -686,11 +686,12 @@ def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) 
 GRADE_RULE_VERSION = "qa-grade-2"
 
 
-def _display_letter(version: str, key_exchange: str, authentication: str, tls_version: str | None) -> str:
+def _display_letter(version: str, key_exchange: str, authentication: str, tls_version: str | None = None) -> str:
     """Deterministic letter from (key_exchange, authentication) only — nothing else. qa-grade-2:
     A+ = PQ-Hybrid KX + post-quantum certificate (ML-DSA); A = PQ-Hybrid KX + valid classical cert
-    (today's ceiling, since public CAs do not issue PQ certificates yet); B = classical KX on TLS 1.3;
-    C = classical KX on TLS 1.2; F = failed handshake or invalid/expired certificate.
+    (today's ceiling, since public CAs do not issue PQ certificates yet); B = classical KX with a
+    valid certificate (TLS 1.2 and legacy TLS appear as separate protocol warnings, not letter changes);
+    F = failed handshake or invalid/expired certificate.
     """
     kx = str(key_exchange or "")
     auth = str(authentication or "")
@@ -698,7 +699,7 @@ def _display_letter(version: str, key_exchange: str, authentication: str, tls_ve
         return "F"
     if kx == "PQ-Hybrid":
         return "A+" if auth.startswith("PQ") else "A"
-    return "B" if tls_version == "TLSv1.3" else "C"
+    return "B"
 
 
 def display_grade(claims_or_tls_audit: dict, observed_at: str | None = None, *,

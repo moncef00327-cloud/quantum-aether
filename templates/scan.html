@@ -11,7 +11,7 @@
   <div>
     <p class="muted">{{ t.result_title }}</p>
     <h1 dir="ltr" class="domain">{{ r.domain }}</h1>
-    <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }}</p>
+    <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }} <a class="pill" dir="ltr" href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ r.grade_version or grade_rule }}</a></p>
     <p class="observation-status">{{ sx[observation] }}</p>
     <p class="muted small">{{ t.scanned_at }}: <span dir="ltr">{{ r.scanned_at }}</span></p>
   </div>

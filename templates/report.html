@@ -11,17 +11,34 @@
   <h2>{{ t.sample_title }}</h2>
   <p>{{ t.sample_banner.format(date=r.scanned_at[:10]) }}</p>
   <p><strong>{{ t.sample_excerpt_title }}.</strong> {{ t.sample_excerpt_body }}</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin:.85rem 0">
+    <div style="border:1px solid rgba(127,127,127,.35);border-radius:10px;padding:.75rem .9rem">
+      <p class="small muted" style="margin:0 0 .25rem">{{ '1 · مثال بنتائج وإصلاحات (هذه الصفحة)' if lang == 'ar' else ('1 · Beispiel mit Befunden (diese Seite)' if lang == 'de' else '1 · Example with findings (this page)') }}</p>
+      <p style="margin:0 0 .35rem"><strong dir="ltr">github.com</strong> · <span class="pill" dir="ltr">Grade {{ r.grade }} · {{ r.grade_version or grade_rule }}</span></p>
+      <p class="small muted" style="margin:0">{{ 'قياس مرجعي عام لتبادل مفاتيح تقليدي (X25519) مع نتائج وتوصيات الإصلاح وملف CBOM.' if lang == 'ar' else ('Öffentliche Referenzmessung mit klassischem Schlüsselaustausch (X25519), Befunden und CBOM.' if lang == 'de' else 'Public reference measurement showing classical TLS (X25519), remediation findings, and CBOM structure.') }}</p>
+    </div>
+    <div style="border:1px solid rgba(103,232,249,.55);border-radius:10px;padding:.75rem .9rem">
+      <p class="small muted" style="margin:0 0 .25rem">{{ '2 · سلسلة الدليل الكاملة (سقف الدرجة اليوم)' if lang == 'ar' else ('2 · Vollständiger Nachweis (heutiges Maximum)' if lang == 'de' else '2 · Full evidence (today’s ceiling)') }}</p>
+      <p style="margin:0 0 .35rem"><strong dir="ltr">bmf.gv.at</strong> · <span class="pill" dir="ltr">Grade A · qa-grade-2</span></p>
+      <p class="small muted" style="margin:0 0 .45rem">{{ 'قياس مرجعي عام (وليس عميلاً): X25519MLKEM768 + تثبيت سلسلة الشهادة + إيصال Ed25519 + أختام RFC 3161 وOTS.' if lang == 'ar' else ('Öffentliche Referenzmessung (kein Kunde): X25519MLKEM768 + Ketten-Pinning + Ed25519-Beleg + RFC-3161- & OTS-Zeitstempel.' if lang == 'de' else 'Public reference measurement (not a customer): X25519MLKEM768 + independent chain pinning + Ed25519 receipt + RFC 3161 & OTS timestamps.') }}</p>
+      <p class="small" style="margin:0" dir="ltr">
+        <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf" target="_blank" rel="noopener">Ampel PDF ↗</a> ·
+        <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2-receipts.json" target="_blank" rel="noopener">receipts.json</a> ·
+        <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2-anchors.json" target="_blank" rel="noopener">anchors.json</a> ·
+        <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2-cbom.json" target="_blank" rel="noopener">cbom.json</a>
+      </p>
+    </div>
+  </div>
   <p><a class="button-link" href="{{ url_for('site.index', lang=lang) }}">{{ t.sample_buy }}</a></p>
 </section>
-{{ trial_cta('trial', compact=true) }}
 {% endif %}
 <section class="card result-head">
   <div class="grade grade-{{ r.grade }}">{{ '?' if observation == 'undetermined' else r.grade }}</div>
   <div>
-    <p class="muted">{{ t.report_title }}</p>
+    <p class="muted">{{ t.report_title }} · <code dir="ltr">{{ r.grade_version or grade_rule }}</code></p>
     <h1 dir="ltr" class="domain">{{ r.domain }}</h1>
-    <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }}</p>
-    <p class="small"><a href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ 'كيف حُسبت الدرجة؟' if lang == 'ar' else ('How is this grade determined?' if lang == 'en' else 'Wie wird diese Note vergeben?') }}</a></p>
+    <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }} <span class="pill" dir="ltr">{{ r.grade_version or grade_rule }}</span></p>
+    <p class="small"><a href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ 'كيف حُسبت الدرجة؟' if lang == 'ar' else ('How is this grade determined?' if lang == 'en' else 'Wie wird diese Note vergeben?') }} (<code dir="ltr">{{ r.grade_version or grade_rule }}</code>)</a></p>
     {% if r.grade in ['A', 'A+'] %}<p class="muted small">{{ 'A هو السقف اليوم؛ A+ يتطلّب شهادة توقيع مقاومة للكم (ML-DSA)، وهي غير متاحة من جهات الإصدار العامة بعد.' if lang == 'ar' else ('A ist heute das Maximum; A+ erfordert ein Post-Quanten-Zertifikat (ML-DSA), das öffentliche CAs noch nicht ausstellen.' if lang == 'de' else 'A is the ceiling today; A+ requires a post-quantum certificate, which public CAs do not yet issue.') }}</p>{% endif %}
     <p class="muted small">{{ t.scanned_at }}: <span dir="ltr">{{ r.scanned_at }}</span> · IP <span dir="ltr">{{ r.ip }}</span></p>
   </div>
@@ -29,7 +46,7 @@
 </section>
 
 {% if cert.chain_pinned and cert.root_label %}
-<section class="card">
+<section class="card highlight" id="chain-verification">
   <h2>{{ 'سلسلة الشهادة — أُعيد حسابها بشكل مستقل' if lang == 'ar' else ('Zertifikatskette — unabhängig nachgerechnet' if lang == 'de' else 'Certificate chain — recomputed independently') }}</h2>
   <p>{{ 'لم نكتفِ بادعاء المُصدِر. أعدنا بناء السلسلة وثبّتناها على جذرنا الموثوق المستقل:' if lang == 'ar' else ('Wir verlassen uns nicht auf die Zusage des Ausstellers. Wir haben die Kette neu aufgebaut und gegen unseren eigenen vertrauenswürdigen Stamm verankert:' if lang == 'de' else 'We do not rely on the issuer’s own assertion. We rebuilt the chain and pinned it to our own trusted root:') }}</p>
   <p><strong>{{ 'أُعيد الحساب: السلسلة سليمة، الإيصال صحيح' if lang == 'ar' else ('Nachgerechnet: Kette gültig, Beleg korrekt' if lang == 'de' else 'Recomputed: chain sound, receipt valid') }}</strong> — {{ 'مثبّتة على' if lang == 'ar' else ('verankert bei' if lang == 'de' else 'pinned to') }} <strong dir="ltr">{{ cert.root_label }}</strong> <span class="muted small">(root SHA-256 <code dir="ltr">{{ cert.root_sha256[:16] }}…</code>)</span>.</p>
@@ -44,6 +61,9 @@
   <p><span class="pill" dir="ltr">Partial</span> {{ 'النقل (TLS) فقط — لا سياسة التشفير المؤسسية نفسها، ولا البيانات الساكنة أو قيد الاستخدام. هذا الإيصال سطر دليل واحد يغذّي السياسة، لا يُحقّقها.' if lang == 'ar' else ('Nur Transport (TLS) — nicht die unternehmensweite Krypto-Policy selbst, keine ruhenden oder in Verwendung befindlichen Daten. Dieser Beleg ist eine Nachweiszeile, die in die Policy einfließt, nicht ihre Erfüllung.' if lang == 'de' else 'Transport (TLS) only — not the organisation-wide cryptography policy itself, not data at rest or in use. This receipt is one line of evidence that feeds the policy, not fulfilment of it.') }}</p>
   <p class="muted small"><a href="{{ url_for('site.compliance_page', lang=lang) }}">{{ 'ورقة المطابقة الكاملة (NIS2 وDORA، حرفياً مع الفجوات) ↗' if lang == 'ar' else ('Vollständige Compliance-Zuordnung (NIS2 & DORA, wörtlich mit Lücken) ↗' if lang == 'de' else 'Full compliance mapping (NIS2 & DORA, verbatim with gaps) ↗') }}</a></p>
 </section>
+{% if sample %}
+{{ trial_cta('trial', compact=true) }}
+{% endif %}
 
 {% include "_endpoints.html" %}
 

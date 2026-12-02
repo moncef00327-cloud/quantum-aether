@@ -911,10 +911,10 @@ def assess(kx: dict, cert: dict) -> dict:
         sig = str(cert.get("signature_algorithm") or "").lower()
         pq_cert = any(p in sig for p in ("ml-dsa", "mldsa", "slh-dsa", "slhdsa", "falcon", "fn-dsa"))
         grade = "A+" if pq_cert else "A"
-    elif version == "TLSv1.3":
+    elif version in ("TLSv1.3", "TLSv1.2"):
+        # qa-grade-2: classical key exchange with a valid certificate is one row (B);
+        # TLS 1.2 appears as a separate TLS12_ONLY warning finding, not a letter downgrade.
         grade = "B"
-    elif version == "TLSv1.2":
-        grade = "C"
     else:
         grade = "F"
     return {"grade": grade, "grade_version": GRADE_RULE_VERSION, "findings": findings}

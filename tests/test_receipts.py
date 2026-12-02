@@ -267,11 +267,12 @@ class ReceiptCoreTests(unittest.TestCase):
             receipts.display_grade(c_noise, grade_version=v),
             "legacy TLS / cert expiry must not change the letter under qa-grade-2",
         )
-        # Classical KX on TLS 1.3 -> B; on TLS 1.2 -> C.
+        # Classical KX with valid cert -> B regardless of protocol version (TLS 1.3 vs TLS 1.2);
+        # protocol version appears as a separate warning, never moving the letter.
         c_b = receipts.build_receipt_claims(_pq_scan_result(group="x25519", pq=False))
         self.assertEqual(receipts.display_grade(c_b, grade_version=v), "B")
-        c_c = receipts.build_receipt_claims(_pq_scan_result(tls_version="TLSv1.2", group="x25519", pq=False))
-        self.assertEqual(receipts.display_grade(c_c, grade_version=v), "C")
+        c_tls12 = receipts.build_receipt_claims(_pq_scan_result(tls_version="TLSv1.2", group="x25519", pq=False))
+        self.assertEqual(receipts.display_grade(c_tls12, grade_version=v), "B")
         # Invalid / expired / mismatched / failed cert -> F regardless of KX.
         for bad in (dict(days_left=-2), dict(hostname_match=False), dict(chain_valid=False)):
             self.assertEqual(
@@ -293,12 +294,12 @@ class ReceiptCoreTests(unittest.TestCase):
         import quantum_vuln_scanner
         self.assertEqual(quantum_vuln_scanner.GRADE_RULE_VERSION, receipts.GRADE_RULE_VERSION)
 
-    def test_pure_letter_helper_consults_only_kx_auth_tls(self):
+    def test_pure_letter_helper_consults_only_kx_and_auth(self):
         f = receipts._display_letter
         self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "PQ (ML-DSA-65)", "TLSv1.3"), "A+")
         self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "Classical (RSA-2048)", "TLSv1.3"), "A")
         self.assertEqual(f("qa-grade-2", "Classical", "Classical (RSA-2048)", "TLSv1.3"), "B")
-        self.assertEqual(f("qa-grade-2", "Classical", "Classical (RSA-2048)", "TLSv1.2"), "C")
+        self.assertEqual(f("qa-grade-2", "Classical", "Classical (RSA-2048)", "TLSv1.2"), "B")
         self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "Invalid (RSA-2048)", "TLSv1.3"), "F")
         self.assertEqual(f("qa-grade-2", "Failed", "Classical (RSA-2048)", None), "F")
 
@@ -624,6 +625,21 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
             self.assertIn("qa_rcpt_f6fce51580bdabc41107f52bfda36fb4", r.text, lang)
             self.assertIn("reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf", r.text, lang)
             self.assertIn("reference-bmf-gv-at-2026-12-02.pdf", r.text, lang)
+            # Single Classical -> B row (no TLS 1.2 -> C row contradicting "not protocol version").
+            self.assertNotIn("Classical, TLS 1.2", r.text, lang)
+
+    def test_sample_report_promotes_chain_pinning_pairs_bmf_and_drops_complete_contradiction(self):
+        r = self.client.get("/sample-report?lang=en")
+        self.assertEqual(r.status_code, 200)
+        body = r.text
+        self.assertNotIn("real, complete report", body)
+        self.assertIn("Example with findings", body)
+        self.assertIn("Full evidence", body)
+        self.assertIn("reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf", body)
+        self.assertIn('id="chain-verification"', body)
+        self.assertIn("qa-grade-2", body.split('class="grade-text"')[1][:200])
+        # Chain-pinning proof appears ABOVE the compact trial form (never buried underneath it).
+        self.assertLess(body.index('id="chain-verification"'), body.index('id="trial"'))
 
 
 if __name__ == "__main__":

@@ -8,11 +8,11 @@
   <p class="muted small" dir="ltr">grade rule: {{ grade_rule }}</p>
 
   {% if lang == 'ar' %}
-  <p>الحرف دالّة محدَّدة من بُعدين مُقاسين فقط: <strong>تبادل المفاتيح</strong> (هل حمى الاتصالَ تبادلٌ هجين مقاوم للكم؟) و<strong>المصادقة</strong> (هل الشهادة صالحة، وهل توقيعها مقاوم للكم؟). لا شيء آخر يغيّر الحرف — لا إصدار TLS القديم، ولا قرب انتهاء الشهادة؛ هذه تظهر كتنبيهات في التقرير لكنها لا تُحرّك الحرف.</p>
+  <p>الحرف دالّة محدَّدة من بُعدين مُقاسين فقط: <strong>تبادل المفاتيح</strong> (هل حمى الاتصالَ تبادلٌ هجين مقاوم للكم؟) و<strong>المصادقة</strong> (هل الشهادة صالحة، وهل توقيعها مقاوم للكم؟). لا شيء آخر يغيّر الحرف — لا إصدار البروتوكول (مثل TLS 1.2 أو TLS القديم)، ولا قرب انتهاء الشهادة؛ هذه تظهر كتحذيرات منفصلة في التقرير لكنها لا تُحرّك الحرف.</p>
   {% elif lang == 'de' %}
-  <p>Der Buchstabe ist eine deterministische Funktion aus genau zwei gemessenen Dimensionen: <strong>Schlüsselaustausch</strong> (schützte ein hybrider Post-Quanten-Austausch die Verbindung?) und <strong>Authentifizierung</strong> (ist das Zertifikat gültig und ist seine Signatur Post-Quanten?). Nichts anderes verändert den Buchstaben — weder veraltete TLS-Versionen noch ein baldiger Zertifikatsablauf; diese erscheinen als Hinweise im Bericht, bewegen aber den Buchstaben nicht.</p>
+  <p>Der Buchstabe ist eine deterministische Funktion aus genau zwei gemessenen Dimensionen: <strong>Schlüsselaustausch</strong> (schützte ein hybrider Post-Quanten-Austausch die Verbindung?) und <strong>Authentifizierung</strong> (ist das Zertifikat gültig und ist seine Signatur Post-Quanten?). Nichts anderes verändert den Buchstaben — weder die Protokollversion (etwa TLS 1.2 oder veraltetes TLS) noch ein baldiger Zertifikatsablauf; diese erscheinen als separate Hinweise im Bericht, bewegen aber den Buchstaben nicht.</p>
   {% else %}
-  <p>The letter is a deterministic function of exactly two measured dimensions: <strong>key exchange</strong> (did a hybrid post-quantum exchange protect the connection?) and <strong>authentication</strong> (is the certificate valid, and is its signature post-quantum?). Nothing else changes the letter — not legacy TLS versions, not a soon-to-expire certificate; those appear as warnings in the report but do not move the letter.</p>
+  <p>The letter is a deterministic function of exactly two measured dimensions: <strong>key exchange</strong> (did a hybrid post-quantum exchange protect the connection?) and <strong>authentication</strong> (is the certificate valid, and is its signature post-quantum?). Nothing else changes the letter — not protocol version (such as TLS 1.2 or legacy TLS), not a soon-to-expire certificate; those appear as separate warnings in the report and do not move the letter.</p>
   {% endif %}
 
   <table class="kv" dir="ltr">
@@ -20,10 +20,9 @@
       <th>Key exchange</th><th>Authentication (certificate)</th><th>Grade</th>
     </tr></thead>
     <tbody>
-      <tr><td>PQ-Hybrid (ML-KEM, TLS 1.3)</td><td>Post-quantum (ML-DSA)</td><td><strong>A+</strong></td></tr>
-      <tr><td>PQ-Hybrid (ML-KEM, TLS 1.3)</td><td>Valid classical (RSA / ECDSA)</td><td><strong>A</strong></td></tr>
-      <tr><td>Classical, TLS 1.3</td><td>Valid</td><td><strong>B</strong></td></tr>
-      <tr><td>Classical, TLS 1.2</td><td>Valid</td><td><strong>C</strong></td></tr>
+      <tr><td>PQ-Hybrid (ML-KEM)</td><td>Post-quantum (ML-DSA)</td><td><strong>A+</strong></td></tr>
+      <tr><td>PQ-Hybrid (ML-KEM)</td><td>Valid classical (RSA / ECDSA)</td><td><strong>A</strong></td></tr>
+      <tr><td>Classical (no PQ key exchange)</td><td>Valid</td><td><strong>B</strong></td></tr>
       <tr><td>Failed handshake / any</td><td>Invalid, expired or hostname mismatch</td><td><strong>F</strong></td></tr>
     </tbody>
   </table>
