@@ -638,7 +638,7 @@ def render_pilot_html(
 </table>
 
 <div class="docs-box">
-<h2>Signierte Prüfbelege, CycloneDX-CBOM &amp; Drittanbieter-Zeitstempel (NISG 2026 / NIS2 Art. 21(2)(h) / DORA)</h2>
+<h2>Signierte Prüfbelege, CycloneDX-CBOM &amp; Drittanbieter-Zeitstempel</h2>
 <p class="small">
   Für jeden Endpunkt liegt im Paket (<code>*-receipts.json</code>) ein mit Ed25519 signierter Prüfbeleg
   (Compact JWS, <code>typ: qa-tls-receipt+jwt</code>) sowie ein kompaktes <b>CycloneDX 1.6 CBOM</b>
@@ -649,8 +649,9 @@ def render_pilot_html(
   offline prüfbar gegen die veröffentlichte Schlüsselhistorie unter
   <a href="{e(base)}/.well-known/jwks.json"><code>{e(base)}/.well-known/jwks.json</code></a>
   (<code>qa_verify.py --mode audit --host &lt;host&gt; --file receipts.json --jwks-file jwks.json</code>).
-  Dieser Bericht ist ein technischer Nachweis zur Unterstützung der NIS2-/NISG-2026-Dokumentation und stellt keine
-  rechtliche Compliance-Zertifizierung dar.
+  Dieser Bericht ist ein technischer Nachweis (gemessen: Key Exchange und Authentication) und keine rechtliche
+  Compliance-Zertifizierung. Welche regulatorische Pflicht welches Signal stützt — und wo der Nachweis endet —
+  steht unter <a href="{e(base)}/compliance?lang=de"><code>{e(base)}/compliance</code></a>.
 </p>
 {anchor_html}
 <div class="entity-box">

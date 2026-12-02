@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:ff9c68ff-f49d-4fd3-a479-b4cde5a78ad5",
+  "serialNumber": "urn:uuid:c9e62160-ded9-4b27-ae9f-5f5bcb0078a1",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T06:31:08Z",
+    "timestamp": "2026-12-02T06:48:51Z",
     "tools": {
       "components": [
         {
@@ -48,7 +48,7 @@
         },
         {
           "name": "qa:receipt-jti",
-          "value": "qa_rcpt_792480c9198410739584d1b061e2d106"
+          "value": "qa_rcpt_f1fec6d04c3775525e694bc100560d78"
         },
         {
           "name": "qa:grade-key-exchange",
@@ -60,7 +60,7 @@
         },
         {
           "name": "qa:receipt-jws-sha256",
-          "value": "9e49aad8a510f46a3b52585dd07d388b463b3ef509e3e0f51e57ba1b174ef915"
+          "value": "a19d0ae9a75647af58b1ba23727afda7f381ea0f1cd75bb80efa2030a586d0af"
         },
         {
           "name": "qa:network",
