@@ -36,6 +36,14 @@
 </section>
 {% endif %}
 
+<section class="card">
+  <h2>{{ 'المطابقة — ما يدعمه هذا الإيصال، والفجوة' if lang == 'ar' else ('Compliance — was dieser Beleg unterstützt, und die Lücke' if lang == 'de' else 'Compliance — what this receipt supports, and the gap') }}</h2>
+  <blockquote dir="ltr" style="border-inline-start:3px solid #67e8f9;padding-inline-start:.9rem;margin:.5rem 0;font-style:italic">“policies and procedures regarding the use of cryptography and, where appropriate, encryption” — NIS2, Directive (EU) 2022/2555, Art. 21(2)(h)</blockquote>
+  <p>{{ 'يدعمه هذا الإيصال: تشفير النقل المُتفاوَض عليه فعلاً لـ' if lang == 'ar' else ('Von diesem Beleg unterstützt: die tatsächlich ausgehandelte Transport-Kryptografie für ' if lang == 'de' else 'Supported by this receipt: the transport cryptography actually negotiated for ') }}<strong dir="ltr">{{ r.domain }}</strong>.</p>
+  <p><span class="pill" dir="ltr">Partial</span> {{ 'النقل (TLS) فقط — لا سياسة التشفير المؤسسية نفسها، ولا البيانات الساكنة أو قيد الاستخدام. هذا الإيصال سطر دليل واحد يغذّي السياسة، لا يُحقّقها.' if lang == 'ar' else ('Nur Transport (TLS) — nicht die unternehmensweite Krypto-Policy selbst, keine ruhenden oder in Verwendung befindlichen Daten. Dieser Beleg ist eine Nachweiszeile, die in die Policy einfließt, nicht ihre Erfüllung.' if lang == 'de' else 'Transport (TLS) only — not the organisation-wide cryptography policy itself, not data at rest or in use. This receipt is one line of evidence that feeds the policy, not fulfilment of it.') }}</p>
+  <p class="muted small"><a href="{{ url_for('site.compliance_page', lang=lang) }}">{{ 'ورقة المطابقة الكاملة (NIS2 وDORA، حرفياً مع الفجوات) ↗' if lang == 'ar' else ('Vollständige Compliance-Zuordnung (NIS2 & DORA, wörtlich mit Lücken) ↗' if lang == 'de' else 'Full compliance mapping (NIS2 & DORA, verbatim with gaps) ↗') }}</a></p>
+</section>
+
 {% include "_endpoints.html" %}
 
 {% if exposure %}

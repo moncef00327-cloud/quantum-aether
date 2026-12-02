@@ -5,6 +5,7 @@
 {% block content %}
 <article class="card prose">
   <h1>{{ d.title }}</h1>
+  <p class="muted small">{{ d.updated_label }}: <span dir="ltr">{{ updated }}</span> · <span dir="ltr">Directive (EU) 2022/2555 (NIS2)</span> · <span dir="ltr">Regulation (EU) 2022/2554 (DORA)</span></p>
   {% for para in d.intro %}<p{% if loop.first %} class="lead"{% endif %}>{{ para }}</p>{% endfor %}
 </article>
 
@@ -12,10 +13,15 @@
 <section class="card compliance-row" id="{{ m.id }}">
   <h2 style="margin-bottom:.25rem">
     <span class="pill" dir="ltr">{{ m.reg }}</span>
-    <span dir="ltr">{{ m.cite }}</span>
-    <span class="muted small" dir="ltr">· {{ m.badge }}</span>
+    <span class="muted small" dir="ltr">{{ m.badge }}</span>
   </h2>
   <blockquote dir="ltr" style="border-inline-start:3px solid #67e8f9;padding-inline-start:.9rem;margin:.6rem 0;font-style:italic">“{{ m.quote }}”</blockquote>
+
+  {% if d.rows[m.id].applies %}
+  <p class="notice" style="border-inline-start:3px solid #fbbf24;padding-inline-start:.9rem;margin:.6rem 0">
+    <strong>{{ d.applies_label }}</strong> {{ d.rows[m.id].applies }}
+  </p>
+  {% endif %}
 
   <p style="margin-bottom:.2rem"><strong>{{ d.answered_label }}:</strong></p>
   <ul>{% for a in m.answered_by %}<li><code dir="ltr">{{ a }}</code></li>{% endfor %}</ul>
@@ -34,6 +40,7 @@
 <section class="card">
   <h2>{{ d.sources_title }}</h2>
   <ul>{% for label, url in sources %}<li><a href="{{ url }}" rel="noopener" target="_blank" dir="ltr">{{ label }}</a></li>{% endfor %}</ul>
+  <p class="muted small">{{ d.provenance_label.format(date=retrieved) }}</p>
   <p class="muted small">{{ d.updated_label }}: <span dir="ltr">{{ updated }}</span></p>
 </section>
 {% endblock %}

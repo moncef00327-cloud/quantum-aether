@@ -2258,7 +2258,8 @@ def compliance_page():
               "author": {"@type": "Organization", "name": "Quantum Aether"},
               "citation": [url for _, url in compliance.SOURCES]}
     return render_template("compliance.html", d=d, mapping=compliance.MAPPING,
-                           sources=compliance.SOURCES, updated=compliance.UPDATED, jsonld=jsonld)
+                           sources=compliance.SOURCES, updated=compliance.UPDATED,
+                           retrieved=compliance.RETRIEVED, jsonld=jsonld)
 
 
 @bp.get("/guides/<slug>")
