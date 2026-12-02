@@ -614,6 +614,17 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
         self.assertIn("290 €", r_msp_de.text)
         self.assertIn("50 Hostnamen", r_msp_de.text)
 
+    def test_grade_definitions_shows_both_v2_and_archived_v1_proof(self):
+        for lang in ("en", "de", "ar"):
+            r = self.client.get(f"/grade-definitions?lang={lang}")
+            self.assertEqual(r.status_code, 200, lang)
+            self.assertIn("qa-grade-2", r.text, lang)
+            self.assertIn("qa-grade-1", r.text, lang)
+            self.assertIn("qa_rcpt_1b9e2861cb09c3aaedb0abad7b837777", r.text, lang)
+            self.assertIn("qa_rcpt_f6fce51580bdabc41107f52bfda36fb4", r.text, lang)
+            self.assertIn("reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf", r.text, lang)
+            self.assertIn("reference-bmf-gv-at-2026-12-02.pdf", r.text, lang)
+
 
 if __name__ == "__main__":
     unittest.main()

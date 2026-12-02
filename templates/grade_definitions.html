@@ -38,5 +38,43 @@
   <p class="muted small">This table is versioned <code dir="ltr">{{ grade_rule }}</code>. When the rule changes we publish a new version and never edit a published row; a receipt issued under an older version keeps its recorded letter, so prior evidence is never re-classified retroactively.</p>
   {% endif %}
 </section>
+
+<section class="card">
+  <h2>{{ 'دليل عملي منشور: إصدار جديد عند تغيّر القاعدة' if lang == 'ar' else ('Veröffentlichter Nachweis: neue Ausstellung bei Regeländerung' if lang == 'de' else 'Published proof: a rule change produces a new issuance') }}</h2>
+  {% if lang == 'ar' %}
+  <p>عند الانتقال من <code dir="ltr">qa-grade-1</code> إلى <code dir="ltr">qa-grade-2</code> لم نعدّل ملف PDF أو الإيصال الموقّع السابق لـ <code dir="ltr">bmf.gv.at</code>؛ بل أبقينا الإصدار القديم كاملاً في الأرشيف وأصدرنا حزمة جديدة بالكامل بمعرّف <code dir="ltr">jti</code> جديد وأختام زمنية RFC 3161 وOpenTimestamps جديدة.</p>
+  {% elif lang == 'de' %}
+  <p>Beim Wechsel von <code dir="ltr">qa-grade-1</code> auf <code dir="ltr">qa-grade-2</code> wurde weder das bestehende PDF noch der signierte Beleg für <code dir="ltr">bmf.gv.at</code> verändert: Die ältere Ausstellung bleibt vollständig im Archiv erhalten, während eine komplett neue Ausstellung mit neuer <code dir="ltr">jti</code> sowie neuen RFC-3161- und OpenTimestamps-Nachweisen erstellt wurde.</p>
+  {% else %}
+  <p>When moving from <code dir="ltr">qa-grade-1</code> to <code dir="ltr">qa-grade-2</code>, neither the existing PDF nor the signed receipt for <code dir="ltr">bmf.gv.at</code> was edited: the earlier issuance remains intact in the archive, and a fresh issuance was created with a new <code dir="ltr">jti</code>, new RFC 3161 timestamps, and new OpenTimestamps anchors.</p>
+  {% endif %}
+  <table class="kv" dir="ltr">
+    <thead><tr>
+      <th>Rule</th><th>Displayed grade</th><th>Receipt <code>jti</code></th><th>Artifacts</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td><code>qa-grade-2</code> (current)</td>
+        <td><strong>A</strong></td>
+        <td><code>qa_rcpt_1b9e2861cb09c3aaedb0abad7b837777</code></td>
+        <td>
+          <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf" target="_blank" rel="noopener">PDF</a> ·
+          <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2-receipts.json" target="_blank" rel="noopener">receipts.json</a> ·
+          <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2-anchors.json" target="_blank" rel="noopener">anchors.json</a>
+        </td>
+      </tr>
+      <tr>
+        <td><code>qa-grade-1</code> (archived)</td>
+        <td><strong>A+</strong></td>
+        <td><code>qa_rcpt_f6fce51580bdabc41107f52bfda36fb4</code></td>
+        <td>
+          <a href="/static/samples/reference-bmf-gv-at-2026-12-02/reference-bmf-gv-at-2026-12-02.pdf" target="_blank" rel="noopener">PDF</a> ·
+          <a href="/static/samples/reference-bmf-gv-at-2026-12-02/reference-bmf-gv-at-2026-12-02-receipts.json" target="_blank" rel="noopener">receipts.json</a> ·
+          <a href="/static/samples/reference-bmf-gv-at-2026-12-02/reference-bmf-gv-at-2026-12-02-anchors.json" target="_blank" rel="noopener">anchors.json</a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
 </div>
 {% endblock %}
