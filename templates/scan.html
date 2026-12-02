@@ -13,6 +13,9 @@
     <h1 dir="ltr" class="domain">{{ r.domain }}</h1>
     <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }} <a class="pill" dir="ltr" href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ r.grade_version or grade_rule }}</a></p>
     <p class="observation-status">{{ sx[observation] }}</p>
+    {% if observation not in ('observed_pq', 'undetermined') %}
+    <p class="pq-urgency small" style="color:#e8c37a;margin-top:.3rem">{{ 'متصفّحا Chrome وFirefox يُفعّلان التبادل الهجين ما بعد الكمّي افتراضيًا. ما دام HTTPS لديك تقليديًا، يمكن التقاط البيانات اليوم وتخزينها وفكّها لاحقًا — «احصد الآن، فُكّ لاحقًا».' if lang == 'ar' else ('Chrome und Firefox aktivieren hybriden Post-Quantum-Schlüsselaustausch bereits standardmäßig. Solange Ihr HTTPS klassisch bleibt, kann heute abgefangener Verkehr gespeichert und später entschlüsselt werden — „Harvest now, decrypt later".' if lang == 'de' else 'Chrome and Firefox already enable hybrid post-quantum key exchange by default. While your HTTPS stays classical, traffic captured today can be stored and decrypted later — “harvest now, decrypt later”.') }}</p>
+    {% endif %}
     <p class="muted small">{{ t.scanned_at }}: <span dir="ltr">{{ r.scanned_at }}</span></p>
   </div>
 </section>
@@ -161,7 +164,7 @@
       <p class="consent"><label><input type="checkbox" name="consent" value="1" required>
         <span>{{ t.disc_consent }} (<a href="{{ url_for('site.legal_page', slug='datenschutz', lang=legal_lang) }}" target="_blank">{{ t.legal_privacy }}</a>)</span></label></p>
       <div class="scan-row stack-row">
-        <input type="email" name="email" required maxlength="254" placeholder="you@{{ dbase }}" dir="ltr"
+        <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@{{ dbase }}" dir="ltr"
                aria-label="{{ t.disc_email_label.format(base=dbase) }}">
         <button type="submit" data-ev="disc_email">{{ t.disc_list_button }}</button>
       </div>
@@ -225,7 +228,7 @@
       <h3>{{ t.crypto_title }}</h3>
       <p class="small">{{ t.crypto_sub }}</p>
       <p><label>{{ t.crypto_email_label }}<br>
-        <input type="email" class="crypto-email" dir="ltr" autocomplete="email" placeholder="you@example.com"></label></p>
+        <input type="email" class="crypto-email" maxlength="254" dir="ltr" autocomplete="email" placeholder="you@{{ dbase }}"></label></p>
       <label>{{ t.crypto_network_label }}<br>
         <select class="crypto-network" aria-label="{{ t.crypto_network_label }}">
           {% for key, net in crypto_networks.items() %}<option value="{{ key }}">{{ net.token }} · {{ net.chain }}</option>{% endfor %}
