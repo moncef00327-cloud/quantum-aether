@@ -18,10 +18,10 @@
 </section>
 {% if not paid %}
 <div class="scan-next-actions no-print">
+  <a class="button-link" href="#scan-trial" data-ev="trial_cta">{{ 'ابدأ 14 يومًا مراقبة مجانية — بدون بطاقة' if lang == 'ar' else ('14 Tage kostenlos überwachen — ohne Karte' if lang == 'de' else 'Start 14 days of free monitoring — no card') }}</a>
   {% if payments_enabled or crypto_networks %}
-  <a class="button-link" href="#buy" data-ev="buy_cta_top">{{ 'شراء التقرير الكامل وملف CBOM' if lang == 'ar' else ('Vollständigen Bericht und CBOM kaufen' if lang == 'de' else 'Buy full report and CBOM') }}</a>
+  <p class="muted small secondary-cta"><a href="#buy" data-ev="buy_cta_top">{{ 'أو اشترِ التقرير الكامل وملف CBOM الآن' if lang == 'ar' else ('oder vollständigen Bericht & CBOM jetzt kaufen' if lang == 'de' else 'or buy the full report & CBOM now') }}</a></p>
   {% endif %}
-  <a class="button-link" href="#scan-trial" data-ev="trial_cta">{{ 'جرّب المراقبة مجانًا لمدة 14 يومًا' if lang == 'ar' else ('14 Tage kostenlos überwachen' if lang == 'de' else 'Start 14 days of free monitoring') }}</a>
 </div>
 {% endif %}
 <section class="card qes" id="exposure">{% include "_exposure.html" %}</section>
