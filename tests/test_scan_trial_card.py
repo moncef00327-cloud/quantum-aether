@@ -37,9 +37,9 @@ class ScanTrialCardTest(unittest.TestCase):
         self.assertIn('action="/monitoring/trial', html)
         self.assertIn('id="scan-trial-domain"', html)
         self.assertIn('value="acme.org"', html)  # editable suggestion, not an ownership assumption
-        self.assertIn('data-ev="trial_start"', html)
-        self.assertLess(html.index('id="scan-trial"'), html.index('id="discovery"'))
-        self.assertLess(html.index('id="scan-trial"'), html.index('id="buy"'))
+        self.assertIn('data-ev="trial_cta_clicked"', html)
+        self.assertLess(html.index('href="#scan-trial"'), html.index('id="discovery"'))
+        self.assertLess(html.index('href="#scan-trial"'), html.index('id="buy"'))
         self.assertNotIn('id="consent" name="consent"', html)  # does not clash with the checkout's #consent
         # result pages exist in en/ar (German visitors get English)
         self.assertIn("مجان", self.page(lang="ar").split('id="scan-trial"')[1][:600])
@@ -49,7 +49,7 @@ class ScanTrialCardTest(unittest.TestCase):
         html = self.page()
         self.assertIn('id="scan-trial"', html)
         self.assertNotIn("silently drop", html.split('id="scan-trial"')[1][:1500])
-        self.assertLess(html.index('id="scan-trial"'), html.index('id="discovery"'))
+        self.assertLess(html.index('href="#scan-trial"'), html.index('id="discovery"'))
         self.assertLess(html.index('id="alert"'), html.index('id="buy"'))  # the paid report comes last for A
 
     def test_inline_form_starts_a_trial(self):

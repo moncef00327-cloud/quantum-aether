@@ -100,9 +100,11 @@ class CommercialPagesTest(unittest.TestCase):
         audit = self.client.get('/audit?lang=de').text
         self.assertIn('enable-funding=card,sepa,eps', audit)
         self.assertIn('SEPA-Lastschrift (IBAN)', audit)
-        partners_de = self.client.get('/partners?lang=de').text
-        self.assertIn('SEPA', partners_de)
-        self.assertIn('href="#pilot-apply"', partners_de)
+        partners_de = self.client.get('/partners?lang=de')
+        self.assertEqual(partners_de.status_code, 301)
+        partners_en = self.client.get('/partners?lang=en').text
+        self.assertIn('SEPA', partners_en)
+        self.assertIn('href="#pilot-apply"', partners_en)
         verify_de = self.client.get('/verify/example.com?lang=de').text
         self.assertIn('id="verify-next-steps"', verify_de)
         self.assertIn('TLS-Prüfnachweis', verify_de)

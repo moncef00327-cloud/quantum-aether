@@ -9,8 +9,12 @@ import unittest
 from unittest.mock import Mock
 import uuid
 
-from jsonschema import Draft202012Validator
-from referencing import Registry, Resource
+try:
+    from jsonschema import Draft202012Validator
+    from referencing import Registry, Resource
+except ImportError:
+    Draft202012Validator = None  # type: ignore[assignment]
+    Registry = Resource = None  # type: ignore[assignment]
 
 import quantum_saas_app
 import ucp_commerce
@@ -21,7 +25,9 @@ UCP_BASE_URI = "https://ucp.dev/2026-08-25/"
 AGENT_META = {"ucp-agent": {"profile": "https://platform.example.com/.well-known/ucp"}}
 
 
-def _build_registry() -> Registry:
+def _build_registry():
+    if Registry is None or Resource is None:
+        return None
     resources = []
     for path in sorted((FIXTURE_ROOT / "schemas").rglob("*.json")):
         rel = path.relative_to(FIXTURE_ROOT).as_posix()
@@ -46,6 +52,7 @@ def _assert_schema(tc: unittest.TestCase, instance: dict, schema_ref: str):
         tc.fail(f"Schema validation failed against {schema_ref}: {detail}")
 
 
+@unittest.skipIf(Draft202012Validator is None, "jsonschema not installed (see requirements-dev.txt)")
 class Ucp20260825ConformanceTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

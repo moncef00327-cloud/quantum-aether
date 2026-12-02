@@ -237,11 +237,11 @@ class TrialTest(unittest.TestCase):
 
     def test_trial_button_click_is_tracked(self):
         body = self.client.get("/monitoring?lang=en").get_data(as_text=True)
-        self.assertIn('data-ev="trial_start"', body)
-        self.client.post("/api/ev", data='{"name": "trial_start", "page": "/monitoring", "lang": "en"}',
+        self.assertIn('data-ev="trial_cta_clicked"', body)
+        self.client.post("/api/ev", data='{"name": "trial_cta_clicked", "page": "/monitoring", "lang": "en"}',
                          headers={"User-Agent": "Mozilla/5.0"}, content_type="text/plain")
         with self.conn() as c:
-            self.assertEqual(c.execute("SELECT COUNT(*) FROM events WHERE name = 'trial_start'").fetchone()[0], 1)
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM events WHERE name = 'trial_cta_clicked'").fetchone()[0], 1)
 
     def test_admin_counts_trials(self):
         self.start_trial()

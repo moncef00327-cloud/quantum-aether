@@ -146,6 +146,7 @@ class X402AttestationTests(unittest.TestCase):
             self.assertIn("290 €", pricing, lang)
             self.assertIn("5.00 USDC", pricing, lang)
             self.assertIn("/api/v1/attestation/sample.pdf", pricing, lang)
+        for lang in ("en", "ar"):
             partners_html = self.client.get(f"/partners?lang={lang}").get_data(as_text=True)
             self.assertIn("register_agent_affiliate", partners_html, lang)
 
