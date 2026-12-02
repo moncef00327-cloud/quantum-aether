@@ -1,4 +1,5 @@
 import base64
+import datetime as _dt
 import shutil
 import tempfile
 import unittest
@@ -27,7 +28,9 @@ RESULT = {
     "domain": "example.com",
     "ip": "93.184.215.14",
     "port": 443,
-    "scanned_at": "2026-11-02T10:00:00+00:00",
+    # Relative, so the shared fixture never rots: a "fresh" scan must stay inside the badge's 30-day
+    # window whatever the wall clock reads. Tests that need an expired/stale scan set their own date.
+    "scanned_at": (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=2)).isoformat(timespec="seconds"),
     "scanner_version": "2.0",
     "key_exchange": {"version": "TLSv1.3", "group": "x25519", "pq": False, "pq_hello_ok": True, "hrr": False,
                      "cipher": "TLS_AES_128_GCM_SHA256", "kx": "TLS1.3"},

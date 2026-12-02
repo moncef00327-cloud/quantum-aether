@@ -154,13 +154,54 @@ class ConversionTests(unittest.TestCase):
         now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         conn = self.conn()
         with conn:
-            conn.execute("UPDATE adoption_results SET scanned_at = ? WHERE domain = 'alpha.test' AND week = '2026-W45'", (now,))
+            conn.execute(
+                "UPDATE adoption_results SET scanned_at = ? "
+                "WHERE domain IN ('alpha.test', 'gamma.test') AND week = '2026-W45'",
+                (now,),
+            )
         svg = self.client.get("/badge/alpha.test.svg").get_data(as_text=True)
         self.assertNotIn("not scanned", svg)
         self.assertIn("A ·", svg)
-        old = self.client.get("/badge/beta.test.svg").get_data(as_text=True)   # فحص قديم (>30 يوماً في الاختبار؟)
-        self.assertTrue("not scanned" in old or "B ·" in old)
         self.assertIn("undetermined", self.client.get("/badge/gamma.test.svg").get_data(as_text=True))  # observed but inconclusive, not absent
+
+    def test_badge_stale_and_grade_version_own_their_dates(self):
+        """Dedicated expiry & grade-version guard: owns every timestamp (relative to now) so it never rots."""
+        import copy
+        import datetime as dt
+        now = dt.datetime.now(dt.timezone.utc)
+        fresh_iso = (now - dt.timedelta(days=2)).isoformat(timespec="seconds")
+        stale_iso = (now - dt.timedelta(days=40)).isoformat(timespec="seconds")
+        conn = self.conn()
+
+        # 1) Expired (>30d) observation reads as 'stale' (never 'not scanned') and hides grade/version.
+        with conn:
+            conn.execute("UPDATE adoption_results SET scanned_at = ? WHERE domain = 'beta.test'", (stale_iso,))
+        stale_svg = self.client.get("/badge/beta.test.svg").get_data(as_text=True)
+        self.assertIn("stale", stale_svg)
+        self.assertNotIn("not scanned", stale_svg)
+        stale_api = self.client.get("/api/v1/badge/beta.test").get_json()
+        self.assertEqual(stale_api["state"], "stale")
+        self.assertIsNone(stale_api["grade"])
+        self.assertIsNone(stale_api["grade_version"])
+
+        # 2) Fresh scan recorded under qa-grade-2 carries grade_version='qa-grade-2'.
+        v2_res = copy.deepcopy(RESULT)
+        v2_res.update({"domain": "fresh-v2.test", "scanned_at": fresh_iso, "grade": "B", "grade_version": "qa-grade-2"})
+        sales_db.create_scan(conn, "scn_fresh_v2", "tok_fresh_v2", v2_res, "hash_v2")
+        v2_api = self.client.get("/api/v1/badge/fresh-v2.test").get_json()
+        self.assertEqual(v2_api["state"], "fresh")
+        self.assertEqual(v2_api["grade"], "B")
+        self.assertEqual(v2_api["grade_version"], "qa-grade-2")
+
+        # 3) Fresh legacy scan stored without grade_version reports 'qa-grade-1' (never silently relabeled).
+        v1_res = copy.deepcopy(RESULT)
+        v1_res.pop("grade_version", None)
+        v1_res.update({"domain": "fresh-v1.test", "scanned_at": fresh_iso, "grade": "A+"})
+        sales_db.create_scan(conn, "scn_fresh_v1", "tok_fresh_v1", v1_res, "hash_v1")
+        v1_api = self.client.get("/api/v1/badge/fresh-v1.test").get_json()
+        self.assertEqual(v1_api["state"], "fresh")
+        self.assertEqual(v1_api["grade"], "A+")
+        self.assertEqual(v1_api["grade_version"], "qa-grade-1")
 
     def test_og_tags_point_to_images(self):
         body = self.client.get("/site/alpha.test?lang=en").get_data(as_text=True)
