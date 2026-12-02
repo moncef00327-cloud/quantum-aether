@@ -46,7 +46,7 @@
     <p class="muted small" style="margin-top:6px;">
       {{ 'تريد المعاينة أولاً بدون بريد؟' if lang == 'ar' else ('Erst ansehen ohne E-Mail?' if lang == 'de' else 'Want to preview first without email?') }}
       <a href="{{ url_for('site.sample_report', lang=lang) }}">{{ 'نموذج تقرير التدقيق ↗' if lang == 'ar' else ('Beispielbericht ansehen ↗' if lang == 'de' else 'Sample audit report ↗') }}</a>
-      · <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf" target="_blank" rel="noopener">{{ 'عيّنة bmf.gv.at (PDF) ↗' if lang == 'ar' else ('Öffentliches Beispiel bmf.gv.at (PDF) ↗' if lang == 'de' else 'Public bmf.gv.at PDF ↗') }}</a>
+      · <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf">{{ 'عيّنة bmf.gv.at (PDF) ↗' if lang == 'ar' else ('Öffentliches Beispiel bmf.gv.at (PDF) ↗' if lang == 'de' else 'Public bmf.gv.at PDF ↗') }}</a>
       · <a href="{{ url_for('site.partners_page', lang=lang) }}">{{ 'برنامج MSP Pilot (50 نطاقاً · 290 €) ↗' if lang == 'ar' else ('MSP-Pilot (50 Hosts · 290 €) ↗' if lang == 'de' else 'MSP Pilot (50 hosts · 290 €) ↗') }}</a>
     </p>
     {% endif %}

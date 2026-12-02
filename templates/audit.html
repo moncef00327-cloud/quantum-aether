@@ -31,7 +31,7 @@
   <h1>{{ c.title }}</h1>
   <p class="lead">{{ c.lead }}</p>
   <p class="notice">{{ c.example }}</p>
-  <div class="commercial-actions"><a class="button-link" href="#buy-audit" data-ev="audit_cta">{{ c.checkout.title }}</a><a href="{{ url_for('site.audit_page', lang=lang, domain=request.args.get('domain')) }}#enterprise-quote">{{ c.submit }}</a><a data-ev="audit_sample_open" href="{{ sample_url }}" target="_blank" rel="noopener">{{ sample_label }} ↗</a></div>
+  <div class="commercial-actions"><a class="button-link" href="#buy-audit" data-ev="audit_cta">{{ c.checkout.title }}</a><a href="{{ url_for('site.audit_page', lang=lang, domain=request.args.get('domain')) }}#enterprise-quote">{{ c.submit }}</a><a data-ev="audit_sample_open" href="{{ sample_url }}">{{ sample_label }} ↗</a></div>
 </section>
 
 <section class="card">

@@ -32,7 +32,7 @@
     <a class="button-link" href="{{ url_for('site.monitoring', domain=evidence.domain, lang=lang) }}#trial-form" data-ev="trial_cta">{{ ('مراقبة ' ~ evidence.domain ~ ' (14 يوماً مجاناً)') if ar else ((evidence.domain ~ ' 14 Tage kostenlos überwachen') if de else ('Monitor ' ~ evidence.domain ~ ' free (14 days)')) }} →</a>
     · <a href="{{ url_for('site.audit_page', domain=evidence.domain, lang=lang) }}#buy-audit" data-ev="audit_cta">{{ 'تدقيق النطاقات الفرعية (490 € · PayPal / SEPA)' if ar else ('Subdomain-Audit (490 € · PayPal / SEPA)' if de else 'Org Audit (490 € · PayPal / SEPA)') }} ↗</a>
     · <a href="{{ url_for('site.partners_page', lang=lang) }}#msp-pilot">{{ 'MSP Pilot (50 مضيفاً · 290 €)' if ar else ('MSP-Pilot (50 Hosts · 290 €)' if de else 'MSP Pilot (50 hosts · 290 €)') }} ↗</a>
-    · <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf" target="_blank" rel="noopener">{{ 'عينة PDF (bmf.gv.at) ↗' if ar else ('Muster-PDF (bmf.gv.at) ↗' if de else 'Sample PDF (bmf.gv.at) ↗') }}</a>
+    · <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf">{{ 'عينة PDF (bmf.gv.at) ↗' if ar else ('Muster-PDF (bmf.gv.at) ↗' if de else 'Sample PDF (bmf.gv.at) ↗') }}</a>
   </p>
 </section>
 {% endblock %}

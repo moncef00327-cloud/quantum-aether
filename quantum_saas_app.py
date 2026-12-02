@@ -5376,7 +5376,9 @@ def track_event():
 @bp.after_app_request
 def _security_headers(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
+    # PDF viewers in some browsers/WebViews render inline PDFs inside an internal frame; allow SAMEORIGIN for PDFs.
+    frame_opt = "SAMEORIGIN" if response.mimetype == "application/pdf" else "DENY"
+    response.headers.setdefault("X-Frame-Options", frame_opt)
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     if (request.path in ('/', '/agents', '/partners', '/llms.txt', '/llms-full.txt', '/openapi.yaml')
             or request.path.startswith(('/site/', '/exposure/', '/verify/', '/api/v1/badge/', '/api/v1/exposure/'))):
