@@ -1,0 +1,242 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:04fca995-a7bc-4cf8-a737-a02fb3789f99",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-02T13:41:05Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "Quantum Aether",
+          "version": "2.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "pilot-bundle",
+      "name": "bmf.gv.at",
+      "description": "Post-quantum TLS inventory for bmf.gv.at (1 public endpoints)"
+    },
+    "properties": [
+      {
+        "name": "qa:evidence-note",
+        "value": "Technical TLS transport evidence supporting NIS2 / NISG 2026 Article 21(2)(h) documentation; not a legal compliance certification."
+      },
+      {
+        "name": "quantum-aether:limitation",
+        "value": "Observed from one location on port 443, one TLS handshake per public address; not a comprehensive security assessment, and a CDN edge may differ from the origin."
+      },
+      {
+        "name": "qa:endpoint-count",
+        "value": "1"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "endpoint-1",
+      "name": "bmf.gv.at:443",
+      "description": "Public TLS endpoint bmf.gv.at:443",
+      "properties": [
+        {
+          "name": "qa:policy-result",
+          "value": "pass"
+        },
+        {
+          "name": "qa:receipt-jti",
+          "value": "qa_rcpt_1b9e2861cb09c3aaedb0abad7b837777"
+        },
+        {
+          "name": "qa:grade-key-exchange",
+          "value": "PQ-Hybrid"
+        },
+        {
+          "name": "qa:grade-authentication",
+          "value": "Classical (RSA-4096)"
+        },
+        {
+          "name": "qa:receipt-jws-sha256",
+          "value": "39bb4a83f3d45f89998f65d1432194681b5a7748b60ad25150ceaac49cdac3fd"
+        },
+        {
+          "name": "qa:network",
+          "value": "BRZ Bundesrechenzentrum GmbH"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "protocol-tls-1",
+      "name": "TLSv1.3",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cipherSuites": [
+            {
+              "name": "TLS_AES_256_GCM_SHA384"
+            }
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "qa:negotiated-group",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "qa:negotiated-group-codepoint",
+          "value": "0x11EC"
+        },
+        {
+          "name": "qa:negotiated-group-iana-id",
+          "value": "4588"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "certificate-1",
+      "name": "bmf.gv.at",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "bmf.gv.at",
+          "issuerName": "Hellenic Academic and Research Institutions CA",
+          "signatureAlgorithmRef": "sig-rsa-4096",
+          "certificateFormat": "X.509",
+          "notValidAfter": "2027-03-05T14:18:32+00:00"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "kx-x25519mlkem768",
+      "name": "X25519MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "executionEnvironment": "unknown",
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ],
+          "nistQuantumSecurityLevel": 3,
+          "parameterSetIdentifier": "768"
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-mlkem768",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.4.2",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "768",
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ],
+          "nistQuantumSecurityLevel": 3
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-x25519",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.101.110",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "curve": "curve25519",
+          "cryptoFunctions": [
+            "keygen",
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "cipher-tls_aes_256_gcm_sha384",
+      "name": "TLS_AES_256_GCM_SHA384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "nistQuantumSecurityLevel": 5
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "sig-rsa-4096",
+      "name": "RSA-4096",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pilot-bundle",
+      "dependsOn": [
+        "endpoint-1"
+      ]
+    },
+    {
+      "ref": "kx-x25519mlkem768",
+      "dependsOn": [
+        "alg-mlkem768",
+        "alg-x25519"
+      ]
+    },
+    {
+      "ref": "certificate-1",
+      "dependsOn": [
+        "sig-rsa-4096"
+      ]
+    },
+    {
+      "ref": "protocol-tls-1",
+      "dependsOn": [
+        "kx-x25519mlkem768",
+        "cipher-tls_aes_256_gcm_sha384",
+        "certificate-1"
+      ]
+    },
+    {
+      "ref": "endpoint-1",
+      "dependsOn": [
+        "protocol-tls-1"
+      ]
+    }
+  ]
+}

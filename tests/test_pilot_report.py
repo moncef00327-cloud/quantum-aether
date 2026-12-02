@@ -261,10 +261,11 @@ class PilotReportTests(unittest.TestCase):
 
 class PublishedSampleGuardTests(unittest.TestCase):
     """CI guard: the published bmf.gv.at sample must be a REFERENCE report built by the CURRENT
-    template. The published sample once drifted to old code unnoticed (a government domain in the
-    'Kunde' field); this fails the build if it drifts again, forcing regeneration."""
+    template under the current grade rule, while the previous qa-grade-1 issuance stays intact
+    in the archive (a grade-rule change issues a new receipt+TSA+anchors, never mutating a signed one)."""
 
-    SAMPLE = Path(__file__).resolve().parent.parent / "static/samples/reference-bmf-gv-at-2026-12-02/reference-bmf-gv-at-2026-12-02-receipts.json"
+    SAMPLE = Path(__file__).resolve().parent.parent / "static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2-receipts.json"
+    ARCHIVED_V1 = Path(__file__).resolve().parent.parent / "static/samples/reference-bmf-gv-at-2026-12-02/reference-bmf-gv-at-2026-12-02-receipts.json"
 
     def test_published_bmf_sample_is_reference_and_current(self):
         self.assertTrue(self.SAMPLE.exists(), "published bmf.gv.at sample bundle is missing")
@@ -277,12 +278,23 @@ class PublishedSampleGuardTests(unittest.TestCase):
         self.assertFalse(bundle.get("customer_relationship", True),
                          "a public reference sample must not claim a customer relationship")
         self.assertEqual(
+            bundle.get("grade_version"), receipts.GRADE_RULE_VERSION,
+            "published bmf.gv.at sample must carry the current grade_version",
+        )
+        self.assertEqual(
             bundle.get("template_version"), bpr.template_version(),
             "published bmf.gv.at sample is stale — rebuild it with the current template:\n"
             "  python3 tools/build_pilot_report.py --kind reference --org bmf.gv.at "
-            "--hosts-file <(echo bmf.gv.at) --out static/samples/reference-bmf-gv-at-2026-12-02 "
-            "--stem reference-bmf-gv-at-2026-12-02",
+            "--hosts-file <(echo bmf.gv.at) --out static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2 "
+            "--stem reference-bmf-gv-at-2026-12-02-qa-grade-2",
         )
+        # Verify archived qa-grade-1 issuance remains intact with a distinct jti.
+        self.assertTrue(self.ARCHIVED_V1.exists(), "archived qa-grade-1 bmf.gv.at sample must remain intact")
+        v1 = json.loads(self.ARCHIVED_V1.read_text(encoding="utf-8"))
+        v1_jti = v1["endpoints"][0]["receipt"]["jti"]
+        v2_jti = bundle["endpoints"][0]["receipt"]["jti"]
+        self.assertEqual(v1_jti, "qa_rcpt_f6fce51580bdabc41107f52bfda36fb4")
+        self.assertNotEqual(v2_jti, v1_jti, "new qa-grade-2 issuance must have a fresh jti")
 
 
 if __name__ == "__main__":
