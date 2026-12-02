@@ -51,6 +51,7 @@ import bot_page
 import legal
 import monitor
 import countries
+import compliance
 import deadlines
 import free_alerts
 import audit
@@ -2245,6 +2246,19 @@ def deadlines_page():
               "citation": [url for _, _, url in deadlines.TIMELINE]}
     return render_template("deadlines.html", d=d, timeline=deadlines.TIMELINE, milestones=deadlines.MILESTONES,
                            updated=deadlines.UPDATED, jsonld=jsonld)
+
+
+@bp.get("/compliance")
+def compliance_page():
+    d = compliance.TEXT[current_lang()]
+    jsonld = {"@context": "https://schema.org", "@type": "Article", "headline": d["title"],
+              "description": d["description"], "inLanguage": current_lang(),
+              "datePublished": compliance.PUBLISHED, "dateModified": compliance.UPDATED,
+              "url": public_base() + url_for(".compliance_page"), "publisher": org_jsonld(),
+              "author": {"@type": "Organization", "name": "Quantum Aether"},
+              "citation": [url for _, url in compliance.SOURCES]}
+    return render_template("compliance.html", d=d, mapping=compliance.MAPPING,
+                           sources=compliance.SOURCES, updated=compliance.UPDATED, jsonld=jsonld)
 
 
 @bp.get("/guides/<slug>")
@@ -4801,6 +4815,7 @@ def _sitemap_pages():
     pages.append(("/analytics", _template_day("analytics.html"), de_langs))
     pages.append(("/scanning", _template_day("scanning.html"), de_langs))
     pages.append(("/deadlines", deadlines.UPDATED, de_langs))
+    pages.append(("/compliance", compliance.UPDATED, de_langs))
     pages.append(("/business", _template_day("commercial.html"), de_langs))
     pages.append(("/pricing", _template_day("commercial.html"), de_langs))
     pages.append(("/agency", _template_day("agency.html"), de_langs))
@@ -5545,6 +5560,8 @@ i18n.DE_ENDPOINTS.add("site.pq_tls_checker_page")
 DE_PAGES.add("site.pq_tls_checker_page")
 i18n.DE_ENDPOINTS.add("site.adoption_sector_page")
 DE_PAGES.add("site.adoption_sector_page")
+i18n.DE_ENDPOINTS.add("site.compliance_page")
+DE_PAGES.add("site.compliance_page")
 
 import inbound_mail  # noqa: E402  Replies to reply@/outreach@mail.ather-quantum.com via Resend webhook (2026-11-21)
 inbound_mail.register(bp, {"db": db, "mailer": lambda: current_app.extensions["mailer"],

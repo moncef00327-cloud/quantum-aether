@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ d.title }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ d.description }}{% endblock %}
+{% block head %}<script type="application/ld+json">{{ jsonld | tojson }}</script>{% endblock %}
+{% block content %}
+<article class="card prose">
+  <h1>{{ d.title }}</h1>
+  {% for para in d.intro %}<p{% if loop.first %} class="lead"{% endif %}>{{ para }}</p>{% endfor %}
+</article>
+
+{% for m in mapping %}
+<section class="card compliance-row" id="{{ m.id }}">
+  <h2 style="margin-bottom:.25rem">
+    <span class="pill" dir="ltr">{{ m.reg }}</span>
+    <span dir="ltr">{{ m.cite }}</span>
+    <span class="muted small" dir="ltr">· {{ m.badge }}</span>
+  </h2>
+  <blockquote dir="ltr" style="border-inline-start:3px solid #67e8f9;padding-inline-start:.9rem;margin:.6rem 0;font-style:italic">“{{ m.quote }}”</blockquote>
+
+  <p style="margin-bottom:.2rem"><strong>{{ d.answered_label }}:</strong></p>
+  <ul>{% for a in m.answered_by %}<li><code dir="ltr">{{ a }}</code></li>{% endfor %}</ul>
+  <p>{{ d.rows[m.id].how }}</p>
+
+  <p class="notice" style="margin-top:.6rem"><strong>{{ d.partial_label }} —</strong> {{ d.rows[m.id].partial }}</p>
+</section>
+{% endfor %}
+
+<section class="card">
+  <h2>{{ d.not_title }}</h2>
+  <ul>{% for item in d.not_items %}<li>{{ item }}</li>{% endfor %}</ul>
+  <p class="muted small">{{ d.scope_note }}</p>
+</section>
+
+<section class="card">
+  <h2>{{ d.sources_title }}</h2>
+  <ul>{% for label, url in sources %}<li><a href="{{ url }}" rel="noopener" target="_blank" dir="ltr">{{ label }}</a></li>{% endfor %}</ul>
+  <p class="muted small">{{ d.updated_label }}: <span dir="ltr">{{ updated }}</span></p>
+</section>
+{% endblock %}
