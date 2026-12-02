@@ -458,7 +458,15 @@ def discovery_configuration(issuer: str = ISSUER) -> dict:
         "freshness_window_s": RECEIPT_LIFETIME_S,
         "durable_audit_verification": True,
         "key_history_published": True,
-        "third_party_anchoring": ["rfc3161", "opentimestamps"],
+        # Honest scope (Item 2): an individual receipt carries NO third-party timestamp. Its
+        # integrity rests on the Ed25519 signature, the published JWKS, and a certificate chain a
+        # third party can re-pin offline (tls_audit.cert.chain_proof). RFC 3161 timestamping is
+        # applied to the signed audit-report bundle (tools/build_pilot_report.py), not per receipt.
+        "third_party_anchoring": {
+            "per_receipt": [],
+            "audit_report_bundle": ["rfc3161"],
+            "note": "Individual receipts are not third-party timestamped; RFC 3161 tokens cover the audit-report bundle.",
+        },
         "policies": [
             {
                 "id": POLICY_ID,
@@ -668,6 +676,21 @@ def build_receipt_claims(
             "spki_sha256": cert.get("spki_sha256"),
         },
     }
+
+    # Independent, pinned chain evidence (Item 2): the scanner rebuilt the peer-sent chain and
+    # pinned its anchor against OUR trust store. We ship the leaf+intermediate certs and the
+    # pinned root FINGERPRINT (never the root cert itself) so qa_verify can re-pin offline against
+    # its own roots and recompute the verdict, instead of trusting the issuer-asserted chain_valid.
+    chain_der = cert.get("chain_der") or []
+    if chain_der:
+        chain_proof = {
+            "chain_pinned": bool(cert.get("chain_pinned")),
+            "root_sha256": cert.get("root_sha256"),
+            "root_label": cert.get("root_label"),
+            "chain_sha256": list(cert.get("chain_sha256") or []),
+            "chain_der": list(chain_der),
+        }
+        tls_audit["cert"]["chain_proof"] = chain_proof
 
     verdict = evaluate_policy_v1(tls_audit, observed_at, issuer=issuer)
 

@@ -18,6 +18,14 @@
  "certificate": {
   "verified": true,
   "verify_error": null,
+  "chain_pinned": true,
+  "root_label": "Sectigo Public Server Authentication Root E46",
+  "root_sha256": "c90f26f0fb1b4018b22227519b5ca2b53e2ca5b3be5cf18efe1bef47380c5383",
+  "chain_sha256": [
+   "7dc4d85cf1e310971225bc9a9257679043a243d70a3cc2a91cc5d389892c2776",
+   "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df",
+   "c90f26f0fb1b4018b22227519b5ca2b53e2ca5b3be5cf18efe1bef47380c5383"
+  ],
   "key_algorithm": "ECDSA",
   "key_bits": 256,
   "curve": "secp256r1",

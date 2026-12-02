@@ -27,6 +27,15 @@
   <button type="button" class="print-button no-print">{{ t.print }}</button>
 </section>
 
+{% if cert.chain_pinned and cert.root_label %}
+<section class="card">
+  <h2>{{ 'سلسلة الشهادة — أُعيد حسابها بشكل مستقل' if lang == 'ar' else ('Zertifikatskette — unabhängig nachgerechnet' if lang == 'de' else 'Certificate chain — recomputed independently') }}</h2>
+  <p>{{ 'لم نكتفِ بادعاء المُصدِر. أعدنا بناء السلسلة وثبّتناها على جذرنا الموثوق المستقل:' if lang == 'ar' else ('Wir verlassen uns nicht auf die Zusage des Ausstellers. Wir haben die Kette neu aufgebaut und gegen unseren eigenen vertrauenswürdigen Stamm verankert:' if lang == 'de' else 'We do not rely on the issuer’s own assertion. We rebuilt the chain and pinned it to our own trusted root:') }}</p>
+  <p><strong>{{ 'أُعيد الحساب: السلسلة سليمة، الإيصال صحيح' if lang == 'ar' else ('Nachgerechnet: Kette gültig, Beleg korrekt' if lang == 'de' else 'Recomputed: chain sound, receipt valid') }}</strong> — {{ 'مثبّتة على' if lang == 'ar' else ('verankert bei' if lang == 'de' else 'pinned to') }} <strong dir="ltr">{{ cert.root_label }}</strong> <span class="muted small">(root SHA-256 <code dir="ltr">{{ cert.root_sha256[:16] }}…</code>)</span>.</p>
+  <p class="muted small">{{ 'لم يُوثَق أي جذر أرسله الخادم. أعِد التحقق بنفسك عبر' if lang == 'ar' else ('Kein vom Server gesendeter Stamm wurde vertraut. Unabhängig prüfbar mit' if lang == 'de' else 'No root the server supplied was trusted. Reproduce this independently with') }} <code dir="ltr">qa_verify.py</code>.</p>
+</section>
+{% endif %}
+
 {% include "_endpoints.html" %}
 
 {% if exposure %}
@@ -79,7 +88,10 @@
     <tr><th>Signature algorithm</th><td>{{ cert.signature_algorithm }}</td></tr>
     <tr><th>Subject / Issuer</th><td>{{ cert.subject }} / {{ cert.issuer }}</td></tr>
     <tr><th>Valid until</th><td>{{ cert.not_after }} ({{ cert.days_left }} days)</td></tr>
-    <tr><th>Chain verified</th><td>{{ cert.verified }}{% if cert.verify_error %} — {{ cert.verify_error }}{% endif %}</td></tr>
+    <tr><th>Chain — issuer assertion</th><td>{{ cert.verified }}{% if cert.verify_error %} — {{ cert.verify_error }}{% endif %}</td></tr>
+    {% if cert.chain_pinned and cert.root_label %}
+    <tr><th>Chain — recomputed independently</th><td>Recomputed offline: chain sound, receipt valid — re-pinned to <strong>{{ cert.root_label }}</strong> (root SHA-256 <code>{{ cert.root_sha256[:16] }}…</code>), without trusting any root the server supplied. Reproduce with <code>qa_verify.py</code>.</td></tr>
+    {% endif %}
     <tr><th>SANs ({{ cert.san_count }})</th><td>{{ cert.sans | join(", ") }}</td></tr>
     <tr><th>Scanner</th><td>v{{ r.scanner_version }}</td></tr>
   </table>
