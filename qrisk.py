@@ -7,6 +7,7 @@ import hashlib
 import uuid
 
 import scan_experience
+import receipts
 
 FORMULA_VERSION = "qes-1"
 
@@ -252,10 +253,10 @@ def cbom(result, insights=None, now=None, *, receipt_jws=None, receipt_jti=None,
             cert_props["notValidAfter"] = not_after
         add("certificate", cert.get("subject") or domain, {"assetType": "certificate", "certificateProperties": cert_props})
         proto_deps.append("certificate")
-    risk = score(result, insights)
-    props = [{"name": "quantum-aether:exposure-score", "value": "" if risk["score"] is None else str(risk["score"])},
-             {"name": "quantum-aether:exposure-band", "value": risk["band"]},
-             {"name": "quantum-aether:formula", "value": FORMULA_VERSION},
+    # The /100 exposure score is INTERNAL only — it orders the "why" reasons shown on the report. It is
+    # deliberately not published in the CBOM or anywhere auditor-visible: the one grade is the letter,
+    # a deterministic function of key exchange and authentication (see /grade-definitions).
+    props = [{"name": "quantum-aether:grade-rule", "value": receipts.GRADE_RULE_VERSION},
              {"name": "quantum-aether:scanned-at", "value": result.get("scanned_at") or ""},
              {"name": "quantum-aether:observed-address", "value": result.get("ip") or ""},
              {"name": "quantum-aether:limitation", "value": scan_experience.LIMITATION},

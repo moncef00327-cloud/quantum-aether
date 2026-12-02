@@ -902,7 +902,11 @@ def assess(kx: dict, cert: dict) -> dict:
     if any(f["status"] == "critical" for f in findings):
         grade = "F"
     elif kx.get("pq") and not kx.get("hrr") and not kx.get("error") and version == "TLSv1.3":
-        grade = "A"
+        # qa-grade-2: A is today's ceiling; A+ requires a post-quantum (ML-DSA) certificate,
+        # which public CAs do not issue yet. Letter depends only on key exchange and auth.
+        sig = str(cert.get("signature_algorithm") or "").lower()
+        pq_cert = any(p in sig for p in ("ml-dsa", "mldsa", "slh-dsa", "slhdsa", "falcon", "fn-dsa"))
+        grade = "A+" if pq_cert else "A"
     elif version == "TLSv1.3":
         grade = "B"
     elif version == "TLSv1.2":

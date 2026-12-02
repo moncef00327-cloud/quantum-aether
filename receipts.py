@@ -679,15 +679,48 @@ def evaluate_policy_v1(tls_audit: dict, observed_at: str, issuer: str = ISSUER) 
     }
 
 
-def display_grade(claims_or_tls_audit: dict, observed_at: str | None = None) -> str:
+# The published, versioned grade ruleset. The displayed letter is a PURE, deterministic function of the
+# two signed facts (key_exchange, authentication) under this version — see /grade-definitions and
+# _display_letter("qa-grade-2", ...). Bump this id (never edit a published row) when the table changes;
+# evidence issued under an older id keeps its letter, so a rule change never re-grades past receipts.
+GRADE_RULE_VERSION = "qa-grade-2"
+
+
+def _display_letter(version: str, key_exchange: str, authentication: str, tls_version: str | None) -> str:
+    """Deterministic letter from (key_exchange, authentication) only — nothing else. qa-grade-2:
+    A+ = PQ-Hybrid KX + post-quantum certificate (ML-DSA); A = PQ-Hybrid KX + valid classical cert
+    (today's ceiling, since public CAs do not issue PQ certificates yet); B = classical KX on TLS 1.3;
+    C = classical KX on TLS 1.2; F = failed handshake or invalid/expired certificate.
+    """
+    kx = str(key_exchange or "")
+    auth = str(authentication or "")
+    if kx == "Failed" or auth.startswith(("Invalid", "None")):
+        return "F"
+    if kx == "PQ-Hybrid":
+        return "A+" if auth.startswith("PQ") else "A"
+    return "B" if tls_version == "TLSv1.3" else "C"
+
+
+def display_grade(claims_or_tls_audit: dict, observed_at: str | None = None, *,
+                  grade_version: str | None = None) -> str:
     """The letter grade (A+/A/B/C/F) for DISPLAY only — never part of the signed receipt. Pass the
     full receipt claims (tls_audit + scan.observed_at are read from it) or a tls_audit with observed_at.
+
+    grade_version selects the published ruleset: pass `GRADE_RULE_VERSION` for the current grade; omit
+    it (or pass the receipt's own stamp) so evidence issued before a rule change keeps its original
+    letter. When no version is resolved, the legacy letter recorded by `_grade_result` is returned
+    unchanged, so an older receipt is never silently re-graded.
     """
     src = claims_or_tls_audit or {}
     tls_audit = src.get("tls_audit") if "tls_audit" in src else src
     if observed_at is None:
         observed_at = ((src.get("scan") or {}).get("observed_at")) or _rfc3339_utc(None)
-    return _grade_result(tls_audit or {}, observed_at)["grade"]
+    res = _grade_result(tls_audit or {}, observed_at)
+    version = grade_version or src.get("grade_version")
+    if version == GRADE_RULE_VERSION:
+        return _display_letter(version, res["key_exchange"], res["authentication"],
+                               (tls_audit or {}).get("tls_version"))
+    return res["grade"]
 
 
 # ---------------------------------------------------------------- Claim builder (Section 3)
@@ -1067,7 +1100,7 @@ def format_summary_text(claims: dict) -> str:
     audit = claims.get("tls_audit") or {}
     cert = audit.get("cert") or {}
     verdict_word = "PASS" if v.get("result") == "pass" else "FAIL"
-    grade = display_grade(claims)  # display label, recomputed from the signed facts (not a signed field)
+    grade = display_grade(claims, grade_version=claims.get("grade_version") or GRADE_RULE_VERSION)  # display label, recomputed from the signed facts (not a signed field)
     pol = f"{v.get('policy_id', POLICY_ID)} {v.get('policy_version', POLICY_VERSION)}"
     try:
         fresh_iso = _rfc3339_utc(freshness_deadline(claims))

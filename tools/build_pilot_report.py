@@ -110,7 +110,7 @@ def endpoint_priority(host: str, base_domain: str | None = None) -> str:
 def ampel_for_receipt(rcpt: dict) -> tuple[str, str, str]:
     """Map a receipt to the German traffic light: `(code, label, css_class)`. The Ampel is display,
     so the letter grade is recomputed from the signed facts (never read from the receipt)."""
-    grade = receipts.display_grade(rcpt or {})
+    grade = receipts.display_grade(rcpt or {}, grade_version=receipts.GRADE_RULE_VERSION)
     if grade in ("A+", "A"):
         return ("green", f"KX: Grün ({grade})", "ampel-green")
     if grade in ("B", "C"):
@@ -756,6 +756,7 @@ def main(argv=None) -> int:
     bundle = {
         "schema": "quantum-aether-pilot-receipts/1.0",
         "report_kind": args.kind,
+        "grade_version": receipts.GRADE_RULE_VERSION,
         "template_version": template_version(),
         "organization": subject,
         "customer_relationship": args.kind == "customer",

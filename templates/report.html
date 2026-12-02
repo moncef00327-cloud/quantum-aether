@@ -21,7 +21,8 @@
     <p class="muted">{{ t.report_title }}</p>
     <h1 dir="ltr" class="domain">{{ r.domain }}</h1>
     <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }}</p>
-    <p class="small"><a href="{{ grade_guide_url }}">{{ 'كيف حُسبت الدرجة؟' if lang == 'ar' else ('How is this grade determined?' if lang == 'en' else 'Wie wird diese Note vergeben?') }}</a></p>
+    <p class="small"><a href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ 'كيف حُسبت الدرجة؟' if lang == 'ar' else ('How is this grade determined?' if lang == 'en' else 'Wie wird diese Note vergeben?') }}</a></p>
+    {% if r.grade in ['A', 'A+'] %}<p class="muted small">{{ 'A هو السقف اليوم؛ A+ يتطلّب شهادة توقيع مقاومة للكم (ML-DSA)، وهي غير متاحة من جهات الإصدار العامة بعد.' if lang == 'ar' else ('A ist heute das Maximum; A+ erfordert ein Post-Quanten-Zertifikat (ML-DSA), das öffentliche CAs noch nicht ausstellen.' if lang == 'de' else 'A is the ceiling today; A+ requires a post-quantum certificate, which public CAs do not yet issue.') }}</p>{% endif %}
     <p class="muted small">{{ t.scanned_at }}: <span dir="ltr">{{ r.scanned_at }}</span> · IP <span dir="ltr">{{ r.ip }}</span></p>
   </div>
   <button type="button" class="print-button no-print">{{ t.print }}</button>

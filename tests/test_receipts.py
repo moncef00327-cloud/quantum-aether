@@ -253,6 +253,51 @@ class ReceiptCoreTests(unittest.TestCase):
         self.assertIsNone(c_fail["tls_audit"]["tls_version"])
         self.assertIsNone(c_fail["tls_audit"]["cert"])
 
+    def test_qa_grade_2_is_deterministic_function_of_kx_and_auth(self):
+        # Under qa-grade-2 the letter is a pure function of key exchange and authentication only.
+        v = receipts.GRADE_RULE_VERSION
+        # A is the ceiling for a hybrid KX with a valid classical cert (was A+ under qa-grade-1).
+        c_a = receipts.build_receipt_claims(_pq_scan_result(legacy_tls=False, days_left=45))
+        self.assertEqual(receipts.display_grade(c_a, grade_version=v), "A")
+        # Same KX + Auth, but legacy TLS on and cert expiring soon: the letter must NOT move.
+        c_noise = receipts.build_receipt_claims(_pq_scan_result(legacy_tls=True, days_left=5))
+        self.assertEqual(receipts.display_grade(c_noise, grade_version=v), "A")
+        self.assertEqual(
+            receipts.display_grade(c_a, grade_version=v),
+            receipts.display_grade(c_noise, grade_version=v),
+            "legacy TLS / cert expiry must not change the letter under qa-grade-2",
+        )
+        # Classical KX on TLS 1.3 -> B; on TLS 1.2 -> C.
+        c_b = receipts.build_receipt_claims(_pq_scan_result(group="x25519", pq=False))
+        self.assertEqual(receipts.display_grade(c_b, grade_version=v), "B")
+        c_c = receipts.build_receipt_claims(_pq_scan_result(tls_version="TLSv1.2", group="x25519", pq=False))
+        self.assertEqual(receipts.display_grade(c_c, grade_version=v), "C")
+        # Invalid / expired / mismatched / failed cert -> F regardless of KX.
+        for bad in (dict(days_left=-2), dict(hostname_match=False), dict(chain_valid=False)):
+            self.assertEqual(
+                receipts.display_grade(receipts.build_receipt_claims(_pq_scan_result(**bad)), grade_version=v), "F")
+        self.assertEqual(
+            receipts.display_grade(receipts.build_failed_receipt_claims("mcp.example.com", 443), grade_version=v), "F")
+
+    def test_grade_rule_version_stamp_keeps_old_receipts_on_their_letter(self):
+        v = receipts.GRADE_RULE_VERSION
+        self.assertEqual(v, "qa-grade-2")
+        c = receipts.build_receipt_claims(_pq_scan_result(legacy_tls=False, days_left=45))
+        # No version resolved -> legacy letter preserved: an old receipt is never silently re-graded.
+        self.assertEqual(receipts.display_grade(c), "A+")
+        # A receipt carrying the new stamp is graded under it; an explicit argument wins too.
+        self.assertEqual(receipts.display_grade(dict(c, grade_version=v)), "A")
+        self.assertEqual(receipts.display_grade(c, grade_version=v), "A")
+
+    def test_pure_letter_helper_consults_only_kx_auth_tls(self):
+        f = receipts._display_letter
+        self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "PQ (ML-DSA-65)", "TLSv1.3"), "A+")
+        self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "Classical (RSA-2048)", "TLSv1.3"), "A")
+        self.assertEqual(f("qa-grade-2", "Classical", "Classical (RSA-2048)", "TLSv1.3"), "B")
+        self.assertEqual(f("qa-grade-2", "Classical", "Classical (RSA-2048)", "TLSv1.2"), "C")
+        self.assertEqual(f("qa-grade-2", "PQ-Hybrid", "Invalid (RSA-2048)", "TLSv1.3"), "F")
+        self.assertEqual(f("qa-grade-2", "Failed", "Classical (RSA-2048)", None), "F")
+
     def test_normalization_cases(self):
         self.assertEqual(receipts.normalize_target("MCP.Example.COM.", 443), "mcp.example.com:443")
         self.assertEqual(receipts.normalize_target("  Example.DE. ", 8443), "example.de:8443")
@@ -483,7 +528,7 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
             "params": {"name": "scan_tls", "arguments": {"host": "mcp.example.com", "port": 443, "endpoint_type": "mcp_remote"}},
         }).get_json()["result"]
         self.assertFalse(res["isError"])
-        self.assertIn("PASS (A+)", res["content"][0]["text"])
+        self.assertIn("PASS (A)", res["content"][0]["text"])  # qa-grade-2: A is the ceiling (hybrid KX + classical cert)
         sc = res["structuredContent"]
         jti = sc["receipt"]["jti"]
 

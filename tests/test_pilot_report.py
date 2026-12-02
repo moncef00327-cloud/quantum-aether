@@ -100,6 +100,9 @@ class PilotReportTests(unittest.TestCase):
         # grade is NOT in the signed verdict; it is a display label recomputed from the facts.
         green = receipts.verify_receipt(entries[0]["signed_receipt_jws"], "pq.kunde.at:443", jwks_doc=jwks)
         self.assertNotIn("grade", green["policy_verdict"])
+        # The pilot renders under qa-grade-2: A is the ceiling for hybrid KX + valid classical cert.
+        self.assertEqual(receipts.display_grade(green, grade_version=receipts.GRADE_RULE_VERSION), "A")
+        # Without a version it keeps the legacy letter — old evidence is never silently re-graded.
         self.assertEqual(receipts.display_grade(green), "A+")
         yellow = receipts.verify_receipt(entries[1]["signed_receipt_jws"], "login.kunde.at:443", jwks_doc=jwks, require_pass=False)
         self.assertEqual(receipts.display_grade(yellow), "B")
@@ -117,7 +120,7 @@ class PilotReportTests(unittest.TestCase):
         )
         self.assertIn("Post-Quanten-TLS-Prüfbericht", html_out)
         self.assertIn("Alpen IT GmbH", html_out)
-        self.assertIn("KX: Grün (A+)", html_out)
+        self.assertIn("KX: Grün (A)", html_out)
         self.assertIn("Auth: Klassisch (EC-P256)", html_out)
         self.assertIn("KX: Gelb (B)", html_out)
         self.assertIn("KX: Rot (F)", html_out)

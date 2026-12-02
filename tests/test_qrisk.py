@@ -78,7 +78,10 @@ class CbomTests(unittest.TestCase):
         self.assertEqual(kx["cryptoProperties"]["algorithmProperties"]["primitive"], "kem")
         self.assertEqual(kx["cryptoProperties"]["algorithmProperties"]["nistQuantumSecurityLevel"], 3)
         props = {p["name"]: p["value"] for p in doc["metadata"]["properties"]}
-        self.assertEqual(props["quantum-aether:exposure-score"], "15")
+        # Regression guard: the internal /100 exposure score must NEVER be published in the CBOM.
+        self.assertNotIn("quantum-aether:exposure-score", props)
+        self.assertNotIn("quantum-aether:exposure-band", props)
+        self.assertEqual(props["quantum-aether:grade-rule"], "qa-grade-2")
         self.assertIn("mail.example.com", json.dumps(doc))
         self.assertEqual(doc["dependencies"][0]["dependsOn"], [c["bom-ref"] for c in doc["components"]])
 
@@ -115,12 +118,13 @@ class CbomTests(unittest.TestCase):
 
 
 class PageTests(AppTestCase):
-    def test_result_page_shows_score_and_paid_cta(self):
+    def test_result_page_hides_the_100_score_but_keeps_reasons_and_cta(self):
         sid = self.scan()["scan_id"]
-        for lang, word in (("en", "Quantum exposure score"), ("ar", "درجة التعرّض الكمّي")):
+        for lang, word in (("en", "What raises your quantum exposure"), ("ar", "ما يرفع تعرّضك الكمّي")):
             html = self.client.get(f"/scan/{sid}?lang={lang}").get_data(as_text=True)
-            self.assertIn(word, html)
-            self.assertIn("<strong>70</strong>/100", html)
+            self.assertIn(word, html)                         # the exposure REASONS still render
+            self.assertNotIn("qes-score", html)               # but never the /100 score element
+            self.assertNotIn("<strong>70</strong>/100", html)
             self.assertIn('data-ev="qes_buy"', html)
 
     def test_buy_and_trial_actions_near_top_before_payment(self):
@@ -139,11 +143,13 @@ class PageTests(AppTestCase):
         for name in ("qes_buy", "buy_cta_top", "cbom_download", "cbom_sample"):
             self.assertIn(name, analytics_db.EVENT_NAMES)
 
-    def test_insights_api_returns_rendered_score(self):
+    def test_insights_api_hides_the_100_score(self):
         sid = self.scan()["scan_id"]
         d = self.client.post(f"/api/scan/{sid}/insights?lang=en").get_json()
         self.assertEqual(d["state"], "done")
-        self.assertIn("Quantum exposure score", d["exposure_html"])
+        self.assertIn("What raises your quantum exposure", d["exposure_html"])
+        self.assertNotIn("qes-score", d["exposure_html"])
+        self.assertNotIn("<strong>70</strong>/100", d["exposure_html"])
         self.assertNotIn("Checking www/api", d["exposure_html"])
 
     def test_cbom_only_after_payment(self):

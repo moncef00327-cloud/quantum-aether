@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ 'تعريفات الدرجة' if lang == 'ar' else ('Notendefinitionen' if lang == 'de' else 'Grade definitions') }} · Quantum Aether{% endblock %}
+{% block description %}{{ 'كيف يُسنَد حرف الدرجة: دالة محدَّدة من تبادل المفاتيح والمصادقة فقط.' if lang == 'ar' else ('Wie der Notenbuchstabe vergeben wird: eine deterministische Funktion aus Schlüsselaustausch und Authentifizierung.' if lang == 'de' else 'How the letter grade is assigned: a deterministic function of key exchange and authentication only.') }}{% endblock %}
+{% block content %}
+<div class="full-report">
+<section class="card">
+  <h1>{{ 'تعريفات الدرجة' if lang == 'ar' else ('Notendefinitionen' if lang == 'de' else 'Grade definitions') }}</h1>
+  <p class="muted small" dir="ltr">grade rule: {{ grade_rule }}</p>
+
+  {% if lang == 'ar' %}
+  <p>الحرف دالّة محدَّدة من بُعدين مُقاسين فقط: <strong>تبادل المفاتيح</strong> (هل حمى الاتصالَ تبادلٌ هجين مقاوم للكم؟) و<strong>المصادقة</strong> (هل الشهادة صالحة، وهل توقيعها مقاوم للكم؟). لا شيء آخر يغيّر الحرف — لا إصدار TLS القديم، ولا قرب انتهاء الشهادة؛ هذه تظهر كتنبيهات في التقرير لكنها لا تُحرّك الحرف.</p>
+  {% elif lang == 'de' %}
+  <p>Der Buchstabe ist eine deterministische Funktion aus genau zwei gemessenen Dimensionen: <strong>Schlüsselaustausch</strong> (schützte ein hybrider Post-Quanten-Austausch die Verbindung?) und <strong>Authentifizierung</strong> (ist das Zertifikat gültig und ist seine Signatur Post-Quanten?). Nichts anderes verändert den Buchstaben — weder veraltete TLS-Versionen noch ein baldiger Zertifikatsablauf; diese erscheinen als Hinweise im Bericht, bewegen aber den Buchstaben nicht.</p>
+  {% else %}
+  <p>The letter is a deterministic function of exactly two measured dimensions: <strong>key exchange</strong> (did a hybrid post-quantum exchange protect the connection?) and <strong>authentication</strong> (is the certificate valid, and is its signature post-quantum?). Nothing else changes the letter — not legacy TLS versions, not a soon-to-expire certificate; those appear as warnings in the report but do not move the letter.</p>
+  {% endif %}
+
+  <table class="kv" dir="ltr">
+    <thead><tr>
+      <th>Key exchange</th><th>Authentication (certificate)</th><th>Grade</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>PQ-Hybrid (ML-KEM, TLS 1.3)</td><td>Post-quantum (ML-DSA)</td><td><strong>A+</strong></td></tr>
+      <tr><td>PQ-Hybrid (ML-KEM, TLS 1.3)</td><td>Valid classical (RSA / ECDSA)</td><td><strong>A</strong></td></tr>
+      <tr><td>Classical, TLS 1.3</td><td>Valid</td><td><strong>B</strong></td></tr>
+      <tr><td>Classical, TLS 1.2</td><td>Valid</td><td><strong>C</strong></td></tr>
+      <tr><td>Failed handshake / any</td><td>Invalid, expired or hostname mismatch</td><td><strong>F</strong></td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>{{ 'A هو السقف اليوم؛ A+ يتطلّب شهادة توقيع مقاومة للكم (ML-DSA)، وهي غير متاحة من جهات الإصدار العامة بعد.' if lang == 'ar' else ('A ist heute das Maximum; A+ erfordert ein Post-Quanten-Zertifikat (ML-DSA), das öffentliche CAs noch nicht ausstellen.' if lang == 'de' else 'A is the ceiling today; A+ requires a post-quantum certificate, which public CAs do not yet issue.') }}</strong></p>
+
+  {% if lang == 'ar' %}
+  <p class="muted small">هذا الجدول مُرقَّم بالنسخة <code dir="ltr">{{ grade_rule }}</code>. عند تغيّر القاعدة نُنشئ نسخة جديدة ولا نعدّل صفًّا منشوراً؛ أي إيصال صدر تحت نسخة أقدم يحتفظ بحرفه المُسجَّل، فلا يُعاد تصنيف دليل سابق بأثر رجعي.</p>
+  {% elif lang == 'de' %}
+  <p class="muted small">Diese Tabelle trägt die Version <code dir="ltr">{{ grade_rule }}</code>. Ändert sich die Regel, legen wir eine neue Version an und bearbeiten keine veröffentlichte Zeile; ein unter einer älteren Version ausgestellter Beleg behält seinen festgehaltenen Buchstaben, sodass frühere Nachweise nicht rückwirkend neu bewertet werden.</p>
+  {% else %}
+  <p class="muted small">This table is versioned <code dir="ltr">{{ grade_rule }}</code>. When the rule changes we publish a new version and never edit a published row; a receipt issued under an older version keeps its recorded letter, so prior evidence is never re-classified retroactively.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

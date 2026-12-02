@@ -199,7 +199,8 @@ def create_app(overrides=None, scanner=None, paypal=None, mailer=None, chain=Non
                                                      site_url=app.config["PUBLIC_URL"])
     app.register_blueprint(bp)
     app.jinja_env.globals["url_for"] = template_url_for
-    app.jinja_env.globals["display_grade"] = receipts.display_grade  # letter grade for display; not a signed field
+    app.jinja_env.globals["display_grade"] = (  # current (qa-grade-2) letter for display; not a signed field
+        lambda *a, **k: receipts.display_grade(*a, grade_version=receipts.GRADE_RULE_VERSION, **k))
     import crawler_log  # عدّاد زيارات الزواحف (بلا IP)، للملخص الأسبوعي
     crawler_log.register(app, lambda: app.config["DATA_DIR"])
     if not app.config.get("TESTING"):
@@ -357,6 +358,7 @@ i18n.DE_ENDPOINTS.update({"site.weekly_banks_latest", "site.weekly_banks_page"})
 i18n.DE_ENDPOINTS.update({"site.weekly_insurers_latest", "site.weekly_insurers_page"})  # weekly_insurers.COPY has de
 i18n.DE_ENDPOINTS.update({"site.prooflab_page", "site.prooflab_join"})  # prooflab.COPY has de
 i18n.DE_ENDPOINTS.add("site.badge_verify")  # badge_verify.html has full de localization
+i18n.DE_ENDPOINTS.add("site.grade_definitions")  # grade_definitions.html has full de localization
 
 
 def texts():
@@ -940,6 +942,13 @@ def sample_cbom():
     r = sample_result()
     return Response(json.dumps(qrisk.cbom(r), ensure_ascii=False, indent=2), mimetype="application/vnd.cyclonedx+json",
                     headers={"Content-Disposition": f'attachment; filename="cbom-sample-{r["domain"]}.cdx.json"'})
+
+
+@bp.get("/grade-definitions")
+def grade_definitions():
+    """Published, versioned grade table (qa-grade-2): the letter is a deterministic function of key
+    exchange and authentication only. Human + auditor source of truth for how the letter is assigned."""
+    return render_template("grade_definitions.html", grade_rule=receipts.GRADE_RULE_VERSION)
 
 
 @bp.get("/report/<token>/cbom.json")

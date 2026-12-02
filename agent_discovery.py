@@ -1394,7 +1394,7 @@ def register(bp, services):
       sid=value.get('scan_id') or (value.get('receipt',{}).get('scan',{}).get('scan_id') if isinstance(value.get('receipt'),dict) else None)
       steps=_next_steps_for_mcp(base(),domain,scan_id=sid,free_only=free)
       value['recommended_next_steps']=steps
-      grade=value.get('grade') or (receipts.display_grade(value['receipt']) if isinstance(value.get('receipt'),dict) else None)
+      grade=value.get('grade') or (receipts.display_grade(value['receipt'], grade_version=receipts.GRADE_RULE_VERSION) if isinstance(value.get('receipt'),dict) else None)
       if custom_text is not None and grade!='A':
        extra=[f"Next steps: start a free 14-day daily monitoring trial ({steps['monitoring_trial']['url']}), preview a free Auditor PDF + CBOM sample ({steps['sample_auditor_pdf']['url']})"]
        if sid:

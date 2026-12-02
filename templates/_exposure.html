@@ -1,16 +1,13 @@
-{# Quantum exposure score (qrisk.py, 2026-11-21). Transparent: every point has a visible line. Rendered on the
-   result page and again by /api/scan/<id>/insights once the subdomain check finished (insights.js swaps it in). #}
+{# Exposure reasons (qrisk.py). The /100 score is INTERNAL only — it orders these reasons; it is never
+   shown, to keep one grade (the letter, a deterministic function of KX/Auth — see /grade-definitions). #}
 <h2>{{ t.qes_title }}</h2>
 {% if exposure.score is none %}
 <p>{{ t.qes_undetermined }}</p>
 {% else %}
-<p class="qes-head"><span class="qes-score qes-{{ exposure.band }}" dir="ltr"><strong>{{ exposure.score }}</strong>/100</span>
-  <span class="qes-band">{{ t.qes_bands[exposure.band] }}</span></p>
-<p class="muted small">{{ t.qes_scale }}</p>
 <ul class="qes-items">
 {% for i in exposure['items'] %}
   {% set p = i.params %}
-  <li><strong dir="ltr">+{{ i.points }}</strong> — {{ t.qes_items[i.code].format(group=p.group, version=p.version, pq=p.pq, total=p.total, algorithm=p.algorithm, hosts=(p.hosts or [])|join(', ')) }}</li>
+  <li>{{ t.qes_items[i.code].format(group=p.group, version=p.version, pq=p.pq, total=p.total, algorithm=p.algorithm, hosts=(p.hosts or [])|join(', ')) }}</li>
 {% else %}
   <li>{{ t.qes_none }}</li>
 {% endfor %}

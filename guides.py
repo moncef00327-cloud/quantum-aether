@@ -49,7 +49,7 @@ openssl version</pre>
 <h2>Watch out for</h2>
 <ul>
 <li><strong>Large ClientHello.</strong> The ML-KEM key share makes the browser's first message about 1.2 KB larger and it often spans two TCP packets. Old firewalls, load balancers and middleboxes that expect it in one packet drop the connection. The scan reports this as a separate finding.</li>
-<li><strong>Certificates are a separate problem.</strong> Your RSA or ECDSA certificate is still breakable by Shor's algorithm, but that only matters once a quantum computer exists and only for live impersonation. Key exchange is what protects recorded traffic, so fix it first.</li>
+<li><strong>Certificates are a separate problem.</strong> Your RSA or ECDSA certificate stays classical for now; a quantum computer could forge it only once one exists, and only for live impersonation, never retroactively. Key exchange is what protects recorded traffic, so fix it first.</li>
 </ul>
 """,
         },
@@ -98,7 +98,7 @@ openssl version</pre>
 <h2>انتبه إلى</h2>
 <ul>
 <li><strong>رسالة ClientHello الكبيرة.</strong> مفتاح ML-KEM يزيد أول رسالة من المتصفح بنحو 1.2 كيلوبايت، فتمتد غالباً على حزمتي TCP. بعض الجدران النارية وموازنات الحمل القديمة تتوقعها في حزمة واحدة فتقطع الاتصال. الفحص يذكر هذا كنتيجة مستقلة.</li>
-<li><strong>الشهادات مسألة منفصلة.</strong> شهادة RSA أو ECDSA قابلة للكسر بخوارزمية Shor، لكن هذا يهم فقط بعد وجود حاسوب كمومي وفقط لانتحال الموقع لحظياً. تبادل المفاتيح هو ما يحمي الحركة المسجلة، فابدأ به.</li>
+<li><strong>الشهادات مسألة منفصلة.</strong> شهادة RSA أو ECDSA تبقى تقليدية الآن، ولن يزوّرها حاسوب كمومي إلا بعد وجوده فعلاً، ولانتحال لحظي فقط لا بأثر رجعي. تبادل المفاتيح هو ما يحمي الحركة المسجلة، فابدأ به.</li>
 </ul>
 """,
         },
@@ -145,7 +145,7 @@ openssl version</pre>
 <h2>Worauf Sie achten sollten</h2>
 <ul>
 <li><strong>Großes ClientHello.</strong> Der ML-KEM-Schlüsselanteil macht die erste Nachricht des Browsers etwa 1,2 KB größer, sodass sie oft auf zwei TCP-Pakete verteilt wird. Alte Firewalls, Load Balancer und Middleboxes, die sie in einem Paket erwarten, verwerfen die Verbindung. Der Scan meldet das als eigenen Befund.</li>
-<li><strong>Zertifikate sind ein eigenes Thema.</strong> Ihr RSA- oder ECDSA-Zertifikat bleibt mit dem Shor-Algorithmus brechbar, das spielt aber erst eine Rolle, wenn ein Quantencomputer existiert, und nur für eine Echtzeit-Imitation der Website. Der Schlüsselaustausch schützt aufgezeichneten Datenverkehr, deshalb zuerst ihn absichern.</li>
+<li><strong>Zertifikate sind ein eigenes Thema.</strong> Ihr RSA- oder ECDSA-Zertifikat bleibt vorerst klassisch; ein Quantencomputer könnte es erst fälschen, wenn er existiert, und nur für eine Echtzeit-Imitation, nie rückwirkend. Der Schlüsselaustausch schützt aufgezeichneten Datenverkehr, deshalb zuerst ihn absichern.</li>
 </ul>
 
 """,
