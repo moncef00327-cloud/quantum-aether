@@ -35,7 +35,7 @@
 </section>
 {% else %}
 <section class="card highlight trial-cta" id="guide-next">
-  {% set g_title = 'راقب شهادات TLS وتشفير X25519MLKEM768 يومياً — 14 يوماً مجاناً' if lang == 'ar' else ('Zertifikatsablauf & stille PQ-TLS-Rückfälle täglich überwachen — 14 Tage kostenlos' if lang == 'de' else 'Catch certificate expiries & silent PQ-TLS downgrades — 14 days free') %}
+  {% set g_title = 'راقب شهادات TLS وتشفير X25519MLKEM768 يومياً — عرض تأسيس: تجربة مجانية لأوّل مشترك' if lang == 'ar' else ('Zertifikatsablauf & stille PQ-TLS-Rückfälle täglich überwachen — Gründerangebot: Gratis-Test für den ersten Abonnenten' if lang == 'de' else 'Catch certificate expiries & silent PQ-TLS downgrades — founding offer: free trial for our first subscriber') %}
   {% set g_sub = 'لا تكتفِ بفحص واحد: تلقَّ تنبيهاً فورياً قبل انتهاء الشهادة أو إذا أعاد تحديث الخادم/CDN التشفير للكلاسيكي، مع حزمة PDF وإيصالات Ed25519 جاهزة للتدقيق.' if lang == 'ar' else ('Nicht bei einem Einzelcheck stehen bleiben: automatische Warnung vor Zertifikatsablauf oder stillen Rückfällen von X25519MLKEM768 nach Updates — inkl. signierter Ed25519-Belege für NIS2/DORA.' if lang == 'de' else 'Don’t stop at a one-off check: get alerted before a certificate expires or a proxy/CDN update silently breaks X25519MLKEM768 — plus signed Ed25519 audit evidence for NIS2, DORA & SAMA.') %}
   {{ trial_cta('guide-trial', source='guide', title=g_title, sub=g_sub) }}
 </section>

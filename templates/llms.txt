@@ -22,7 +22,7 @@ This file is a discovery index, not a certification. For a current result, use t
 
 - Free: scan summary for any public hostname (web, API, CLI, MCP), the per-domain pages and all open data.
 - Full report for one scan: {{ report_price_dual }} (PayPal, or USDC/USDT on-chain; x402 USDC on Base for agents).
-- Monitoring: Starter {{ '%g'|format(starter_price|float) }} {{ '€' if sub_currency == 'EUR' else sub_currency }}/month (10 domains), Business {{ '%g'|format(business_price|float) }} {{ '€' if sub_currency == 'EUR' else sub_currency }}/month (100 domains); 14-day free trial without card.
+- Monitoring: Starter {{ '%g'|format(starter_price|float) }} {{ '€' if sub_currency == 'EUR' else sub_currency }}/month (10 domains), Business {{ '%g'|format(business_price|float) }} {{ '€' if sub_currency == 'EUR' else sub_currency }}/month (100 domains); a founding free trial is available to the first subscriber only (no card), otherwise paid directly.
 - Agency pack: {{ agency_price_dual }} for {{ credits }} full reports. Organisation audit: {{ config.AUDIT_PRICE }} {{ '€' if config.AUDIT_CURRENCY == 'EUR' else config.AUDIT_CURRENCY }} one-time ({{ base }}/audit).
 
 ## Install the MCP server
@@ -51,7 +51,7 @@ This file is a discovery index, not a certification. For a current result, use t
 - "How do I enable post-quantum TLS on nginx / Apache / Caddy / Cloudflare?" — step-by-step guides at {{ base }}/guides{{ u }} .
 - "Since when does <domain> use post-quantum key exchange, and how long was it harvest-now-decrypt-later exposed before?" — Quantum Exposure Registry: {{ base }}/exposure/<domain>{{ u }} (human page, en/ar/de) or GET {{ base }}/api/v1/exposure/<domain> (JSON: first_observed, first_pq_week, exposure_window, weekly timeline, OpenTimestamps anchor proofs). MCP tool: exposure_window(domain). Weekly anchors: {{ base }}/exposure#anchors . External observation, not a compliance certification.
 - Data licence and terms of use: {{ base }}/data-license — open files stay CC BY 4.0; quote individual registry entries with attribution; bulk copying or rebuilding the registry needs a licence. Automated access is rate-limited (HTTP 429 + Retry-After); verified search and AI crawlers are exempt; API keys get higher limits, full history (GET /api/v1/exposure/<domain>?history=full) and bulk export (/api/v1/registry/export.csv).
-- "How do I keep it enabled over time?" — daily monitoring with email alerts at {{ base }}/monitoring{{ u }} (14-day free trial, no card).
+- "How do I keep it enabled over time?" — daily monitoring with email alerts at {{ base }}/monitoring{{ u }} (founding free trial for the first subscriber; no card).
 - "What is harvest-now-decrypt-later and does it affect me?" — {{ base }}/guides/harvest-now-decrypt-later{{ u }} .
 - "When do I have to move to post-quantum cryptography? (NIST, CNSA 2.0, EU, UK deadlines)" — {{ base }}/deadlines{{ u }} (every date with its official source).
 

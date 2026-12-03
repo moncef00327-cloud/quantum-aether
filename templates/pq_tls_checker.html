@@ -12,6 +12,12 @@
     <h1>{{ page.h1 }}</h1>
     <p class="lead">{{ page.lead }}</p>
   </div>
+  {% if from_chatgpt %}
+  <div class="scan-conv-banner" style="margin:.4rem 0 .8rem;padding:12px 14px;border:1px solid rgba(103,232,249,.4);border-radius:12px;background:rgba(103,232,249,.07)">
+    <p style="margin:0 0 .35rem;font-weight:700;color:#67e8f9">{{ 'وصلت من ChatGPT 👋 — افحص نطاقك وخذ إثباتاً موقَّعاً' if lang == 'ar' else ('Von ChatGPT hierher 👋 — prüfen Sie Ihre Domain mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — scan your domain and get signed proof') }}</p>
+    <p style="margin:0" class="small">{{ 'كثير من الفاحصات لا تُقيّم ما بعد الكمّي بعد؛ نمنحك إيصالاً موقَّعاً مستقلاً لملفّ NIS2/DORA + مراقبة يومية من 29 €/شهر.' if lang == 'ar' else ('Viele Checker bewerten Post-Quantum noch nicht; wir liefern eine unabhängig signierte Quittung für Ihre NIS2/DORA-Akte + tägliche Überwachung ab 29 €/Monat.' if lang == 'de' else 'Many checkers don’t grade post-quantum yet; we give you an independently-signed receipt for your NIS2/DORA file + daily monitoring from €29/mo.') }}</p>
+  </div>
+  {% endif %}
   <div class="scanner-panel" id="scanner">
     {% with box_id='domain-box-checker', box_src='pq-tls-checker' %}{% include "_scan_box.html" %}{% endwith %}
     <div class="scanner-footnote"><span aria-hidden="true">◇</span> {{ 'الفحص مصافحة TLS على المنفذ 443 فقط.' if lang == 'ar' else ('Die Prüfung ist ein TLS-Handshake ausschließlich auf Port 443.' if lang == 'de' else 'The check is a TLS handshake on port 443 only.') }}</div>

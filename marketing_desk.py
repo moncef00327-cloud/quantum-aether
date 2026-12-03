@@ -697,6 +697,16 @@ def conversion_lines(conn, base=SITE):
         return []
     snap = conversion_queue.snapshot(conn)
     lines = ["## مسار التحويل خلال آخر 30 يومًا"]
+    try:
+        cg_today = conn.execute(
+            "SELECT COUNT(*) FROM scans WHERE source='chatgpt' AND substr(created_at,1,10)=strftime('%Y-%m-%d','now')"
+        ).fetchone()[0]
+        cg_30 = conn.execute(
+            "SELECT COUNT(*) FROM scans WHERE source='chatgpt' AND created_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-30 days')"
+        ).fetchone()[0]
+        lines.append(f"- قمع ChatGPT · فحوصات: اليوم {cg_today} · 30 يومًا {cg_30}")
+    except sqlite3.Error:
+        pass
     for row in snap["rows"]:
         lines.append(f"- {row['source']} · معاينات: {row['previews']} · تجارب: {row['trials']} · دفعات مؤكدة: {row['payments']}")
     lines.append(f"- أحداث بانتظار المعالجة: {snap['pending']}")

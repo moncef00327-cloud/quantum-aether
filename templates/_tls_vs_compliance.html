@@ -92,7 +92,7 @@
         {% if c_lang == 'ar' %}
         <div class="qa-cmp-item">
           <strong>مراقبة يومية وتنبيهات فورية</strong>
-          <p>سجل يومي يثبت الاستمرارية وينبّهك عند أي تراجع أو قرب انتهاء شهادة — 14 يومًا مجانًا، ثم من <bdi dir="ltr">29 €</bdi> شهريًا.</p>
+          <p>سجل يومي يثبت الاستمرارية وينبّهك عند أي تراجع أو قرب انتهاء شهادة — تجربة تأسيس مجانية لأوّل مشترك، ثم من <bdi dir="ltr">29 €</bdi> شهريًا.</p>
         </div>
         <div class="qa-cmp-item">
           <strong>إيصالات موقّعة رقميًا (<bdi dir="ltr">Ed25519</bdi>)</strong>
@@ -118,7 +118,7 @@
         {% else %}
         <div class="qa-cmp-item">
           <strong>Daily monitoring &amp; instant alerts</strong>
-          <p>Continuous history alerting you to TLS regressions or expiring certificates — 14 days free, then from <bdi dir="ltr">29 €</bdi>/month.</p>
+          <p>Continuous history alerting you to TLS regressions or expiring certificates — founding free trial for our first subscriber, then from <bdi dir="ltr">29 €</bdi>/month.</p>
         </div>
         <div class="qa-cmp-item">
           <strong>Signed receipts (<bdi dir="ltr">Ed25519</bdi>)</strong>
@@ -132,15 +132,15 @@
       </div>
       <div class="qa-cmp-actions">
         {% if c_lang == 'ar' %}
-        <a class="qa-cmp-btn is-primary" href="{{ trial_href }}">ابدأ المراقبة المجانية (14 يومًا)</a>
+        <a class="qa-cmp-btn is-primary" href="{{ trial_href }}">احجز تجربة التأسيس المجانية</a>
         <a class="qa-cmp-btn" href="/partners?lang=ar">بايلوت الشركاء · <bdi dir="ltr">290 €</bdi></a>
         <a class="qa-cmp-btn" href="/sample-report?lang=ar">نموذج التقرير</a>
         {% elif c_lang == 'de' %}
-        <a class="qa-cmp-btn is-primary" href="{{ trial_href }}">14 Tage kostenlos testen</a>
+        <a class="qa-cmp-btn is-primary" href="{{ trial_href }}">Gründer-Gratistest sichern</a>
         <a class="qa-cmp-btn" href="/partners?lang=de">MSP-Pilot · <bdi dir="ltr">290 €</bdi></a>
         <a class="qa-cmp-btn" href="/sample-report?lang=en">Beispielbericht</a>
         {% else %}
-        <a class="qa-cmp-btn is-primary" href="{{ trial_href }}">Start 14-day free trial</a>
+        <a class="qa-cmp-btn is-primary" href="{{ trial_href }}">Claim the founding free trial</a>
         <a class="qa-cmp-btn" href="/partners?lang=en">MSP Pilot · <bdi dir="ltr">290 €</bdi></a>
         <a class="qa-cmp-btn" href="/sample-report?lang=en">Sample report</a>
         {% endif %}

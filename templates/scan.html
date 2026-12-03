@@ -20,8 +20,12 @@
   </div>
 </section>
 {% if not paid %}
+<div class="scan-conv-banner no-print" style="margin:.6rem 0 0;padding:12px 14px;border:1px solid rgba(103,232,249,.4);border-radius:12px;background:rgba(103,232,249,.07)">
+  {% if from_chatgpt %}<p style="margin:0 0 .35rem;font-weight:700;color:#67e8f9">{{ 'وصلت من ChatGPT 👋 — هذا فحص حيّ بإثبات موقَّع' if lang == 'ar' else ('Von ChatGPT hierher 👋 — eine Live-Prüfung mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — a live check with signed proof') }}</p>{% endif %}
+  <p style="margin:0" class="small">{{ 'الفاحصات المجانية تعطيك صورة فقط، وكثير من الأدوات الشائعة لا تُقيّم ما بعد الكمّي بعد. الأثير الكمومي يمنحك إيصالاً موقَّعاً مستقلاً لملفّ NIS2/DORA، مع مراقبة يومية من 29 €/شهر.' if lang == 'ar' else ('Kostenlose Checker liefern nur einen Screenshot, und viele gängige Scanner bewerten Post-Quantum noch nicht. Quantum Aether liefert eine unabhängig signierte Quittung für Ihre NIS2/DORA-Akte, plus tägliche Überwachung ab 29 €/Monat.' if lang == 'de' else 'Free checkers give you a screenshot, and many popular scanners don’t grade post-quantum yet. Quantum Aether gives you an independently-signed receipt for your NIS2/DORA file, plus daily monitoring from €29/mo.') }}</p>
+</div>
 <div class="scan-next-actions no-print">
-  <a class="button-link" href="#scan-trial" data-ev="trial_cta">{{ 'ابدأ 14 يومًا مراقبة مجانية — بدون بطاقة' if lang == 'ar' else ('14 Tage kostenlos überwachen — ohne Karte' if lang == 'de' else 'Start 14 days of free monitoring — no card') }}</a>
+  <a class="button-link" href="#scan-trial" data-ev="trial_cta">{{ ('عرض التأسيس: تجربة مجانية لأوّل مشترك' if free_trial_open else 'ابدأ المراقبة من 29 €/شهر') if lang == 'ar' else (('Gründerangebot: Gratis-Test für den ersten Abonnenten' if free_trial_open else 'Überwachung ab 29 €/Monat starten') if lang == 'de' else ('Founding offer: free trial for our first subscriber' if free_trial_open else 'Start monitoring from €29/mo')) }}</a>
   {% if payments_enabled or crypto_networks %}
   <p class="muted small secondary-cta"><a href="#buy" data-ev="buy_cta_top">{{ 'أو اشترِ التقرير الكامل وملف CBOM الآن' if lang == 'ar' else ('oder vollständigen Bericht & CBOM jetzt kaufen' if lang == 'de' else 'or buy the full report & CBOM now') }}</a></p>
   {% endif %}
@@ -36,7 +40,7 @@
   {% set lock_tab = 'السطر الدقيق لخادمك — يُفتح مع التقرير' if lang == 'ar' else ('Genaue Konfigzeile — im Bericht' if lang == 'de' else 'Exact config line — in the report') %}
   {% set lock_msg = 'إصلاح مضيف واحد ليس خط النهاية: السطر الدقيق لخادمك، وإعادة الفحص التي تُثبت انتقالك من ' ~ r.grade ~ ' إلى A، وكل نطاقاتك الفرعية الأخرى — كلها في التقرير الموقّع.' if lang == 'ar' else ('Einen Host zu fixen ist nicht das Ziel: die genaue Zeile für Ihren Stack, der Re-Check (' ~ r.grade ~ '→A) und alle weiteren Subdomains gehören zum signierten Bericht.' if lang == 'de' else 'Fixing one host is not the finish line: the exact line for your stack, the re-check that proves ' ~ r.grade ~ '→A, and every other subdomain you own come with the signed report.') %}
   {% set unlock_buy = 'افتح التقرير الكامل وخطوات الإصلاح' if lang == 'ar' else ('Bericht & Fix-Schritte freischalten' if lang == 'de' else 'Unlock the full report & fix steps') %}
-  {% set unlock_trial = 'أو راقب مجاناً 14 يومًا (بدون بطاقة)' if lang == 'ar' else ('oder 14 Tage kostenlos (ohne Karte)' if lang == 'de' else 'or monitor free for 14 days (no card)') %}
+  {% set unlock_trial = ('أو احجز تجربة التأسيس المجانية' if free_trial_open else 'أو ابدأ المراقبة من 29 €/شهر') if lang == 'ar' else (('oder Gründer-Gratistest sichern' if free_trial_open else 'oder Überwachung ab 29 €/Monat') if lang == 'de' else ('or claim the founding free trial' if free_trial_open else 'or start monitoring from €29/mo')) %}
   <h3>{{ t.ins_fix_title }}</h3>
   <p class="ins-detected" hidden data-msg="{{ t.ins_detected }}"></p>
   <p class="ins-pick muted small">{{ t.ins_pick }}</p>

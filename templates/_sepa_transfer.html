@@ -1,0 +1,12 @@
+{% set transfer = madar_catalog_data().payment_methods.wise_sepa %}
+<details class="notice sepa-transfer">
+  <summary id="sepa-transfer"><strong>{{ 'تحويل بنكي للشركات عبر Wise · SEPA (EUR)' if lang == 'ar' else ('Wise · SEPA-Überweisung für Unternehmen (EUR)' if lang == 'de' else 'Wise · SEPA bank transfer for businesses (EUR)') }}</strong></summary>
+  <p>{{ 'اطلب فاتورة باليورو قبل التحويل، ثم استخدم المبلغ ورقم الفاتورة الواردين فيها. نؤكد الدفع ونفعّل الخدمة بعد وصول الحوالة ومطابقتها يدويًا.' if lang == 'ar' else ('Fordern Sie vor der Überweisung eine EUR-Rechnung an. Verwenden Sie den Rechnungsbetrag und die Rechnungsnummer als Verwendungszweck. Wir bestätigen die Zahlung und schalten die Leistung nach manueller Zuordnung frei.' if lang == 'de' else 'Request an invoice in EUR before transferring. Use the invoice amount and enter the invoice number as your payment reference. We confirm payment and activate the service after manually matching the transfer.') }}</p>
+  <dl>
+    <dt>{{ 'اسم المستفيد' if lang == 'ar' else ('Empfänger' if lang == 'de' else 'Beneficiary') }}</dt>
+    <dd><bdi dir="ltr">{{ transfer.beneficiary }}</bdi></dd>
+    <dt>IBAN</dt>
+    <dd><bdi dir="ltr">{{ transfer.iban }}</bdi></dd>
+  </dl>
+  <p><a href="mailto:{{ transfer.invoice_email }}?subject=SEPA%20invoice%20request">{{ 'اطلب فاتورة للتحويل' if lang == 'ar' else ('Rechnung für Überweisung anfordern' if lang == 'de' else 'Request a bank transfer invoice') }}</a></p>
+</details>

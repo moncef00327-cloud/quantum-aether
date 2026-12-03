@@ -382,6 +382,7 @@ def _inject():
             "agency_credits": current_app.config["PACK_CREDITS"],
             "starter_price": monitor.PLANS["starter"]["price"],
             "business_price": monitor.PLANS["business"]["price"],
+            "free_trial_open": free_trial_open(),
             "usd_per_eur": business_pages.USD_PER_EUR, "fx_rate_date": business_pages.FX_RATE_DATE,
             "page_langs": ["en", "ar", "de"] if german_allowed() else ["en", "ar"],
             "madar_owner_test": is_admin_visitor(), "madar_catalog_data": _madar_catalog_data,
@@ -552,7 +553,7 @@ def is_api_request():
     return request.path.startswith("/api/")
 
 
-SCAN_SOURCES = {"home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan"}
+SCAN_SOURCES = {"home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt"}
 
 
 def _recent_scan(conn, raw_domain, seconds):
@@ -817,11 +818,17 @@ def index():
                            home_snapshot=home_adoption_metrics())
 
 
+def _chatgpt_referred():
+    """A browser visit originating from ChatGPT (referrer or utm), for acquisition attribution."""
+    ref = request.referrer or ""
+    return ("chatgpt.com" in ref) or (request.values.get("utm_source") == "chatgpt.com")
+
+
 @bp.post("/scan")
 def scan_form():
     raw = request.form.get("domain", "")
     try:
-        scan_id, _ = perform_scan(raw, request.form.get("src") or "home")
+        scan_id, _ = perform_scan(raw, "chatgpt" if _chatgpt_referred() else (request.form.get("src") or "home"))
     except sqlite3.OperationalError as exc:
         if (getattr(exc, "sqlite_errorcode", 0) & 0xff) not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
             raise
@@ -881,8 +888,12 @@ def scan_page(scan_id):
                 )
     except Exception:
         log.debug("Could not attach v1 signed receipt on scan page", exc_info=True)
+    # Acquisition: a visitor arriving from ChatGPT (referrer or utm) gets a tailored conversion banner.
+    _ref = request.referrer or ""
+    from_chatgpt = ("chatgpt.com" in _ref) or (request.args.get("utm_source") == "chatgpt.com")
     return render_template(
         "scan.html", scan=scan, r=scan["result"], paid=sales_db.is_scan_paid(db(), scan["id"]), findings=findings,
+        from_chatgpt=from_chatgpt,
         payments_enabled=payments_enabled(), paypal_client_id=cfg["PAYPAL_CLIENT_ID"],
         crypto_networks=crypto_pay.enabled_networks(cfg), badge=badge_snippets(scan["result"]["domain"]),
         price=cfg["PRICE"], currency=cfg["CURRENCY"],
@@ -1299,8 +1310,10 @@ def pq_config_server(server):
 def pq_tls_checker_page():
     lang = current_lang()
     page = pq_tls_checker.page(lang)
+    _ref = request.referrer or ""
+    from_chatgpt = (request.args.get("utm_source") == "chatgpt.com") or ("chatgpt.com" in _ref)
     return render_template(
-        "pq_tls_checker.html", page=page, updated=pq_tls_checker.UPDATED,
+        "pq_tls_checker.html", page=page, updated=pq_tls_checker.UPDATED, from_chatgpt=from_chatgpt,
         jsonld=pq_tls_checker.jsonld(lang, public_base(), org_jsonld()))
 
 
@@ -1371,8 +1384,13 @@ def _madar_catalog_data():
             },
         },
         free_scan={"amount": "0", "scope": "One public TLS endpoint", "url": "/"},
-        trial={"amount": "0", "days": monitor.TRIAL_DAYS, "max_hosts": monitor.TRIAL_DOMAINS,
-               "card_required": False, "url": "/monitoring#trial"},
+        founding_trial={
+            "open_free_trial": False,
+            "note": ("There is NO open free trial. A single founding free trial may be available to the very first "
+                     "subscriber only, and is claimed on the website — never promise callers a free trial. Lead with "
+                     "the free instant scan and paid monthly monitoring (from 29 €/mo)."),
+            "url": "/monitoring",
+        },
         monthly={
             key: {"name": plan["name"], "amount": plan["price"], "currency": sub_currency,
                   "max_hosts": plan["domains"], "url": "/monitoring#subscribe"}
@@ -3263,6 +3281,8 @@ def api_scan():
     source = data.get("source") or "api"
     if isinstance(source, str) and source in ("mcp", "mcp_scan", "a2a", "acp", "ucp", "x402"):
         source = "api"
+    if _chatgpt_referred():  # browser visit from ChatGPT → acquisition attribution
+        source = "chatgpt"
     try:
         scan_id, result = perform_scan(data.get("domain", ""), source)
     except quantum_vuln_scanner.ScanError as exc:
@@ -3855,6 +3875,20 @@ def monitoring():
 
 
 TRIALS_PER_CLIENT_PER_DAY = 3
+# Founding free-trial cap (2026-12-03): 0 = open trials (legacy default). 1 = a single founding free trial, for the
+# first NEW subscriber only; accounts created before QS_FREE_TRIAL_OFFER_START (e.g. the old cancelled one) don't count.
+# Reversible: raise QS_FREE_TRIAL_LIMIT to reopen trials.
+FREE_TRIAL_LIMIT = int(os.environ.get("QS_FREE_TRIAL_LIMIT", "0") or "0")
+FREE_TRIAL_OFFER_START = os.environ.get("QS_FREE_TRIAL_OFFER_START", "")
+
+
+def free_trial_open(conn=None):
+    """هل مقعد التجربة التأسيسية المجانية ما زال متاحاً؟ (LIMIT=0 ⇒ تجارب مفتوحة.)"""
+    if not FREE_TRIAL_LIMIT:
+        return True
+    return monitor_db.trials_since(conn or db(), FREE_TRIAL_OFFER_START) < FREE_TRIAL_LIMIT
+
+
 FREEMAIL_DOMAINS = frozenset((
     "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.de", "live.com", "live.de", "msn.com",
     "yahoo.com", "yahoo.de", "ymail.com", "icloud.com", "me.com", "mac.com", "aol.com", "gmx.at", "gmx.de", "gmx.net",
@@ -3924,6 +3958,9 @@ def monitor_trial():
     elif monitor_db.has_account(conn, email):
         # تجربة واحدة لكل بريد. الرد نفسه دائماً؛ صاحب الحساب يستلم رابط استرجاع (رابطه الحالي يبقى صالحاً).
         send_recovery(conn, email, "monitor")
+    elif not free_trial_open(conn):
+        # عرض التأسيس: مقعد مجاني واحد لأوّل مشترك. بعد حجزه، يُوجَّه الباقون للاشتراك المباشر.
+        state, status = "trial_closed", 403
     else:
         day_ago = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
         if monitor_db.trials_by_client_since(conn, client_hash(), day_ago) >= TRIALS_PER_CLIENT_PER_DAY:

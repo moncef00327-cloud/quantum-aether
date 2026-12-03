@@ -163,6 +163,14 @@ def trials_by_client_since(conn, client_hash, since):
                         (client_hash, since)).fetchone()[0]
 
 
+def trials_since(conn, since):
+    """عدد الحسابات (غير PENDING) المُنشأة منذ وقت معيّن — لحدّ التجربة التأسيسية. بلا وقت = كل الحسابات."""
+    if since:
+        return conn.execute("SELECT COUNT(*) FROM monitor_accounts WHERE status != 'PENDING' AND created_at >= ?",
+                            (since,)).fetchone()[0]
+    return conn.execute("SELECT COUNT(*) FROM monitor_accounts WHERE status != 'PENDING'").fetchone()[0]
+
+
 def accounts_for_login(conn, email):
     """من يحق له استلام رابط لوحة التحكم: المشترك الفعّال، ومن في التجربة أو انتهت تجربته (ليشترك من اللوحة)."""
     rows = conn.execute("SELECT * FROM monitor_accounts WHERE email = ? AND status IN ('ACTIVE', 'TRIAL', 'TRIAL_ENDED')",
