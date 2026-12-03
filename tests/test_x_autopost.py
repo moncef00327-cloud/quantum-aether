@@ -172,6 +172,23 @@ class XAutopostTests(unittest.TestCase):
                 self.assertNotIn("http://", txt)
                 self.assertNotIn("https://", txt)
 
+    def test_dynamic_a2a_telemetry_pair_under_280_chars_and_no_main_links(self):
+        conn = sqlite3.connect(":memory:")
+        conn.execute("CREATE TABLE a2a_outreach_sent (kex_class TEXT)")
+        for _ in range(25):
+            conn.execute("INSERT INTO a2a_outreach_sent VALUES ('hybrid-pq')")
+        for _ in range(10):
+            conn.execute("INSERT INTO a2a_outreach_sent VALUES ('classical')")
+        pairs = xa.build_dynamic_a2a_post_pairs(conn, day=dt.date(2026, 12, 3))
+        self.assertEqual(len(pairs), 1)
+        pid, main_t, reply_t, topic = pairs[0]
+        self.assertTrue(pid.startswith("a2a_agents_telemetry_2026-W"))
+        self.assertEqual(topic, "mcp")
+        self.assertLessEqual(len(main_t), 280)
+        self.assertLessEqual(len(reply_t), 280)
+        self.assertEqual(xa.extract_urls(main_t), [])
+        self.assertIn("https://ather-quantum.com/mcp-index", reply_t)
+
 
 if __name__ == "__main__":
     unittest.main()

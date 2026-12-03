@@ -556,6 +556,43 @@ def build_dynamic_sector_post_pairs(conn: sqlite3.Connection | None) -> list[tup
     return dynamic
 
 
+def build_dynamic_a2a_post_pairs(conn: sqlite3.Connection | None, day: dt.date | None = None) -> list[tuple[str, str, str, str]]:
+    """Build fresh live A2A agent PQ-TLS telemetry post pairs from a2a_outreach_sent."""
+    if conn is None:
+        return []
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) AS n, "
+            "SUM(CASE WHEN kex_class = 'hybrid-pq' THEN 1 ELSE 0 END) AS pq_n, "
+            "SUM(CASE WHEN kex_class = 'classical' THEN 1 ELSE 0 END) AS cls_n "
+            "FROM a2a_outreach_sent WHERE kex_class IN ('hybrid-pq', 'classical')"
+        ).fetchone()
+    except sqlite3.Error:
+        return []
+    if not row or int(row[0] or 0) < 20:
+        return []
+    total_i, pq_i, cls_i = int(row[0] or 0), int(row[1] or 0), int(row[2] or 0)
+    pq_pct = round(100.0 * pq_i / total_i, 1) if total_i else 0.0
+    cls_pct = round(100.0 * cls_i / total_i, 1) if total_i else 0.0
+    d = day or now_utc().date()
+    iso_year, iso_week, _ = d.isocalendar()
+    week_tag = f"{iso_year}-W{iso_week:02d}"
+    pair_id = f"a2a_agents_telemetry_{week_tag}"
+    main_txt = (
+        f"Live A2A Agent PQ-TLS Telemetry ({week_tag} — {total_i} public agent endpoints measured):\n\n"
+        f"• {pq_i} ({pq_pct}%) negotiate hybrid X25519MLKEM768\n"
+        f"• {cls_i} ({cls_pct}%) still negotiate classical TLS (HNDL exposed)\n\n"
+        f"Is your AI agent endpoint quantum-safe on the wire? #AIAgents #PQC"
+    )
+    reply_txt = (
+        "Check any AI agent, MCP server, or domain in 5 seconds with an offline-verifiable Ed25519 signed receipt "
+        "(zero signup, zero API key):\n\nhttps://ather-quantum.com/mcp-index"
+    )
+    if len(main_txt) <= 280 and len(reply_txt) <= 280:
+        return [(pair_id, main_txt, reply_txt, "mcp")]
+    return []
+
+
 def _text_hash(text: str) -> str:
     return hashlib.sha1((text or "").strip().encode("utf-8")).hexdigest()[:10]
 
@@ -569,11 +606,11 @@ def pick_fresh_post_pair(
 ) -> tuple[str, str, str, str] | None:
     """Return (main_tweet, reply_text, topic, pair_id), strictly never repeating any previously posted pair/hash.
 
-    Prefers fresh live sector telemetry from adoption_results before rotating unused static templates.
+    Prefers fresh live sector & A2A telemetry before rotating unused static templates.
     Returns None when every candidate has already been posted (caller must skip rather than repeat).
     """
     d = day or now_utc().date()
-    dynamic_pairs = build_dynamic_sector_post_pairs(conn)
+    dynamic_pairs = build_dynamic_a2a_post_pairs(conn, d) + build_dynamic_sector_post_pairs(conn)
     static_pairs = build_daily_post_pair_pool(summary, d, upgrade=upgrade)
     all_pairs = dynamic_pairs + static_pairs
     if not all_pairs:

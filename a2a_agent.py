@@ -895,6 +895,10 @@ def register(bp, services, version):
                 data = dict(services["summary"](scan_id, raw), services=offer, actions=[
                     {"label": {"ar": "فتح صفحة نتيجة الفحص والإيصال ↗", "de": "Prüfergebnis & Quittung öffnen ↗", "en": "Open scan report & receipt ↗"}[lang],
                      "url": f"{b}/scan/{scan_id}?lang={lang}"},
+                    {"label": {"ar": "عينة تقرير PDF للمدقق ↗", "de": "Kostenlose Auditor-PDF-Probe ↗", "en": "Free sample Auditor PDF ↗"}[lang],
+                     "url": offer["tls_attestation"]["sample_pdf"]},
+                    {"label": {"ar": "تدقيق المؤسسة (490 €) ↗", "de": "Organisations-Audit (490 €) ↗", "en": "Organization audit (490 €) ↗"}[lang],
+                     "url": f"{b}/audit?domain={domain}&lang={lang}#buy-audit"},
                     {"label": {"ar": "مراقبة يومية مجانية 14 يوماً ↗", "de": "14 Tage kostenlos überwachen ↗", "en": "14-day free monitoring ↗"}[lang],
                      "url": offer["monitoring"]["trial_url"]},
                 ])
@@ -902,15 +906,22 @@ def register(bp, services, version):
                 _, _, _, dual = receipts.issue_and_store_receipt(services, raw, scan_id=scan_id, endpoint_type="a2a")
                 data.update(dual)
                 pq = data.get("post_quantum_key_exchange")
+                scan_page_url = f"{b}/scan/{scan_id}?lang={lang}"
+                sample_pdf_url = offer["tls_attestation"]["sample_pdf"]
+                audit_page_url = f"{b}/audit?domain={domain}&lang={lang}#buy-audit"
                 if lang == "ar":
                     text = (f"نتيجة فحص {domain}: الدرجة {data.get('grade')}، تبادل المفاتيح {data.get('key_exchange_group') or 'غير محدد'}"
-                            f"{' (مقاوم للكم ✓)' if pq else ' (تقليدي فقط)'}. تم إصدار إيصال Ed25519 موقّع v1.")
+                            f"{' (مقاوم للكم ✓)' if pq else ' (تقليدي فقط)'}. تم إصدار إيصال Ed25519 موقّع v1.\n"
+                            f"التقرير الحي: {scan_page_url} | عينة PDF: {sample_pdf_url} | تدقيق المؤسسة (490 €): {audit_page_url}")
                 elif lang == "de":
                     text = (f"Scan-Ergebnis für {domain}: Note {data.get('grade')}, Schlüsselaustausch {data.get('key_exchange_group') or 'unbekannt'}"
-                            f"{' (Post-Quantum ✓)' if pq else ' (nur klassisch)'}. Signierte Ed25519-Quittung v1 erstellt.")
+                            f"{' (Post-Quantum ✓)' if pq else ' (nur klassisch)'}. Signierte Ed25519-Quittung v1 erstellt.\n"
+                            f"Live-Bericht: {scan_page_url} | Sample-PDF: {sample_pdf_url} | Audit (490 €): {audit_page_url}")
                 else:
                     text = (f"{domain}: grade {data.get('grade')}, key exchange {data.get('key_exchange_group') or 'unknown'}"
                             f"{' (post-quantum)' if pq else ''}. Full report via x402: use scan_id {scan_id}. "
+                            f"Live scan card: {scan_page_url} | Sample PDF: {sample_pdf_url} | "
+                            f"Organization audit (490 EUR): {audit_page_url} | "
                             f"Daily monitoring (14-day free trial, from 29 EUR/mo): {offer['monitoring']['trial_url']}")
                 _audit("tls-scan", domain, "ok")
             else:
@@ -928,24 +939,32 @@ def register(bp, services, version):
                         "en": f"No stored evidence for {domain} yet (not proof of anything). Ask to 'scan {domain}' for a measurement.",
                     }[lang]
                 else:
+                    verify_page_url = f"{b}/verify/{domain}"
+                    sample_pdf_url = offer["tls_attestation"]["sample_pdf"]
+                    audit_page_url = f"{b}/audit?domain={domain}&lang={lang}#buy-audit"
                     data["actions"] = [
                         {"label": {"ar": f"فحص جديد لـ {domain}", "de": f"{domain} neu prüfen", "en": f"Re-scan {domain} now"}[lang], "scan_domain": domain},
-                        {"label": {"ar": "صفحة التحقق والأدلة ↗", "de": "Verifizierungsseite ↗", "en": "Verification page ↗"}[lang], "url": b + "/verify/" + domain},
+                        {"label": {"ar": "صفحة التحقق والأدلة ↗", "de": "Verifizierungsseite ↗", "en": "Verification page ↗"}[lang], "url": verify_page_url},
+                        {"label": {"ar": "عينة تقرير PDF للمدقق ↗", "de": "Kostenlose Auditor-PDF-Probe ↗", "en": "Free sample Auditor PDF ↗"}[lang], "url": sample_pdf_url},
+                        {"label": {"ar": "تدقيق المؤسسة (490 €) ↗", "de": "Organisations-Audit (490 €) ↗", "en": "Organization audit (490 €) ↗"}[lang], "url": audit_page_url},
                         {"label": {"ar": "تجربة مراقبة 14 يوماً ↗", "de": "14 Tage kostenlos überwachen ↗", "en": "14-day free monitoring ↗"}[lang], "url": offer["monitoring"]["trial_url"]},
                     ]
                     if lang == "ar":
                         obs = {"observed_pq": "يدعم تبادل المفاتيح لما بعد الكم ✓", "observed_classical": "تبادل مفاتيح تقليدي فقط",
                                "undetermined": "غير محسوم"}.get(data.get("observation_status"), "انظر التفاصيل")
-                        text = f"{domain}: {obs} (المجموعة: {data.get('group') or 'غير محددة'}، الدرجة: {data.get('grade')})، آخر قياس: {data.get('checked_at')}."
+                        text = (f"{domain}: {obs} (المجموعة: {data.get('group') or 'غير محددة'}، الدرجة: {data.get('grade')})، آخر قياس: {data.get('checked_at')}.\n"
+                                f"التحقق الحي: {verify_page_url} | عينة PDF: {sample_pdf_url} | تدقيق المؤسسة (490 €): {audit_page_url}")
                     elif lang == "de":
                         obs = {"observed_pq": "handelt Post-Quantum-Schlüsselaustausch aus ✓", "observed_classical": "nur klassischer Schlüsselaustausch",
                                "undetermined": "nicht eindeutig"}.get(data.get("observation_status"), "siehe Daten")
-                        text = f"{domain}: {obs} (Gruppe {data.get('group') or 'unbekannt'}, Note {data.get('grade')}), geprüft {data.get('checked_at')}."
+                        text = (f"{domain}: {obs} (Gruppe {data.get('group') or 'unbekannt'}, Note {data.get('grade')}), geprüft {data.get('checked_at')}.\n"
+                                f"Verifizierung: {verify_page_url} | Sample-PDF: {sample_pdf_url} | Audit (490 €): {audit_page_url}")
                     else:
                         obs = {"observed_pq": "negotiates post-quantum key exchange", "observed_classical": "classical key exchange only",
                                "undetermined": "undetermined"}.get(data.get("observation_status"), "see data")
                         text = (f"{domain}: {obs} (group {data.get('group') or 'unknown'}, grade {data.get('grade')}), "
                                 f"checked {data.get('checked_at')}, evidence {data.get('state')}. Ask to 'scan' for a fresh measurement. "
+                                f"Verify: {verify_page_url} | Sample PDF: {sample_pdf_url} | Audit (490 EUR): {audit_page_url} | "
                                 f"Daily monitoring (14-day free trial): {offer['monitoring']['trial_url']}")
                 _audit("tls-evidence", domain, "ok")
         except quantum_vuln_scanner.ScanError as exc:

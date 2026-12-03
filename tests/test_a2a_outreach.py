@@ -267,6 +267,40 @@ class A2AOutreachTests(unittest.TestCase):
                 "request_demo",
             )
 
+    def test_require_contact_skill_filter_and_structured_tls_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            targets_file = os.path.join(tmp, "a2a_targets.json")
+            db_path = os.path.join(tmp, "test.db")
+            Path(targets_file).write_text(json.dumps({"targets": [
+                {"host": "nocontact.example.org", "card_url": "https://nocontact.example.org/.well-known/agent-card.json"},
+                {"host": "salesbot.example.org", "card_url": "https://salesbot.example.org/.well-known/agent-card.json"},
+            ]}), encoding="utf-8")
+            cards = {
+                "https://nocontact.example.org/.well-known/agent-card.json": {
+                    "name": "NoContact", "url": "https://nocontact.example.org/a2a", "skills": [{"id": "lookup_only"}],
+                },
+                "https://salesbot.example.org/.well-known/agent-card.json": {
+                    "name": "SalesBot", "url": "https://salesbot.example.org/a2a", "skills": [{"id": "request_demo"}],
+                },
+            }
+            dr = a2a_outreach.run_batch(
+                mode="dry-run", targets_path=targets_file, db_path=db_path, limit=5,
+                require_contact_skill=True,
+                card_fetcher=lambda u, **k: (200, cards[u]),
+                handshake_fn=lambda h: {"tls_version": "TLSv1.3", "group": "X25519", "kex_class": "classical"},
+                sleep_fn=lambda _: None,
+            )
+            self.assertEqual([i["host"] for i in dr["items"]], ["salesbot.example.org"])
+            pitch = a2a_outreach.build_a2a_pitch(
+                {"name": "SalesBot", "skills": [{"id": "request_demo"}]},
+                "salesbot.example.org",
+                {"tls_version": "TLSv1.3", "group": "X25519", "kex_class": "classical"},
+            )
+            data = pitch["params"]["message"]["parts"][1]["data"]
+            self.assertEqual(data["tls_report"]["domain"], "salesbot.example.org")
+            self.assertTrue(data["tls_report"]["hndl_exposed"])
+            self.assertIn("/api/v1/attestation/sample.pdf", data["tls_report"]["sample_pdf_url"])
+
 
 if __name__ == "__main__":
     unittest.main()

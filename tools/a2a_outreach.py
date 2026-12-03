@@ -358,10 +358,17 @@ def build_a2a_pitch(summary: dict, host: str, obs: dict, *, date_iso: str | None
 
     verify_url = f"{SITE}/verify/{host}"
     sample_url = f"{SITE}/sample-report"
+    sample_pdf_url = f"{SITE}/api/v1/attestation/sample.pdf"
     trial_url = f"{SITE}/monitoring?domain={host}#trial-form"
     audit_url = f"{SITE}/audit?domain={host}"
     msp_url = f"{SITE}/partners/msp-offer"
     msp_de_url = f"{SITE}/partners?lang=de#msp-pilot"
+    hndl_exposed = (obs["kex_class"] != "hybrid-pq")
+    remediation_hint = (
+        f"Enable hybrid X25519MLKEM768 in TLS 1.3 (OpenSSL 3.5+ / Nginx ssl_ecdh_curve X25519MLKEM768:X25519 / Cloudflare PQ) and re-verify at {verify_url}"
+        if hndl_exposed else
+        f"Monitor {host} and all public subdomains (api/mail/vpn) daily to catch silent PQ-TLS regressions after certificate or CDN updates."
+    )
 
     text = (
         f"Hello {name} — one-time post-quantum TLS transport note from Quantum Aether ({SITE}). "
@@ -385,11 +392,24 @@ def build_a2a_pitch(summary: dict, host: str, obs: dict, *, date_iso: str | None
         "jwks_url": f"{SITE}/.well-known/jwks.json",
         "verify_url": verify_url,
         "sample_report_url": sample_url,
+        "sample_pdf_url": sample_pdf_url,
         "observed_host": host,
         "observed_date": today,
         "observed_tls": tls_v,
         "observed_group": grp,
         "observed_kex_class": obs["kex_class"],
+        "tls_report": {
+            "domain": host,
+            "measured_date": today,
+            "tls_version": tls_v,
+            "key_exchange_group": grp,
+            "kex_class": obs["kex_class"],
+            "hndl_exposed": hndl_exposed,
+            "verify_url": verify_url,
+            "sample_pdf_url": sample_pdf_url,
+            "audit_url": audit_url,
+            "remediation_hint": remediation_hint,
+        },
         "msp_pilot": {
             "price_eur": "290",
             "hostnames": 50,
@@ -516,6 +536,7 @@ def run_batch(
     daily_cap: int = 10,
     pause_s: float = 60.0,
     classical_only: bool = True,
+    require_contact_skill: bool = False,
     card_fetcher=a2a_client._http_json,
     handshake_fn=outreach_send.handshake,
     sleep_fn=time.sleep,
@@ -561,6 +582,9 @@ def run_batch(
                 continue
 
             if is_paid_storefront_only(card):
+                summary_out["skipped"] += 1
+                continue
+            if require_contact_skill and not pick_contact_skill(info):
                 summary_out["skipped"] += 1
                 continue
 
@@ -742,6 +766,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--limit", type=int, default=10)
     ap.add_argument("--daily-cap", type=int, default=10)
     ap.add_argument("--pause", type=float, default=60.0)
+    ap.add_argument("--require-contact-skill", action="store_true",
+                    help="Only contact agents advertising a human contact/sales/demo/partner skill")
     args = ap.parse_args(argv)
 
     if args.sync:
@@ -759,6 +785,7 @@ def main(argv: list[str] | None = None) -> int:
         limit=args.limit,
         daily_cap=args.daily_cap,
         pause_s=args.pause,
+        require_contact_skill=args.require_contact_skill,
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0
