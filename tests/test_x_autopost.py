@@ -124,6 +124,42 @@ class XAutopostTests(unittest.TestCase):
         self.assertNotEqual(id1, id2)
         self.assertNotEqual(m1, m2)
 
+    def test_never_repeats_once_pool_exhausted_and_uses_dynamic_sector_telemetry(self):
+        summary = {"measured": 152, "pq_hybrid": 120, "pq_pct": 78.9, "classical": 28, "tls12": 4}
+        day = dt.date(2026, 12, 3)
+        conn = sqlite3.connect(":memory:")
+        self.addCleanup(conn.close)
+        xa.init_db(conn)
+        conn.execute(
+            "CREATE TABLE adoption_results (week TEXT, domain TEXT, sector TEXT, ok INTEGER, pq INTEGER)"
+        )
+        rows = [("2026-W49", f"bank{i}.example", "banks-dach", 1, 1 if i < 12 else 0) for i in range(25)]
+        conn.executemany("INSERT INTO adoption_results VALUES (?, ?, ?, ?, ?)", rows)
+        conn.commit()
+
+        # First pick should come from fresh live sector telemetry
+        picked = xa.pick_fresh_post_pair(conn, summary, day=day, slot=0)
+        self.assertIsNotNone(picked)
+        main_t, reply_t, topic, pid = picked
+        self.assertEqual(pid, "sector_banks-dach_2026-W49")
+        self.assertEqual(topic, "pqc")
+        self.assertLessEqual(len(main_t), 280)
+        self.assertLessEqual(len(reply_t), 280)
+        self.assertEqual(xa.extract_urls(main_t), [])
+        self.assertIn("/adoption/sector/banks-dach", reply_t)
+
+        # Exhaust every candidate (1 dynamic + all static) and verify None is returned instead of repeating
+        seen = set()
+        for step in range(30):
+            nxt = xa.pick_fresh_post_pair(conn, summary, day=day, slot=step % 3)
+            if nxt is None:
+                break
+            mt, _, _, npid = nxt
+            self.assertNotIn(npid, seen, f"repeated pair_id {npid}")
+            seen.add(npid)
+            xa.record_post(conn, "daily_post", f"2026-12-03-s{step}", f"pair={npid} hash={xa._text_hash(mt)} tweet_id={step}")
+        self.assertIsNone(xa.pick_fresh_post_pair(conn, summary, day=day, slot=0))
+
     def test_viral_radar_replies_zero_links_and_non_repeating(self):
         summary = {"measured": 152, "pq_hybrid": 120, "pq_pct": 78.9, "classical": 28, "tls12": 4}
         used = set()

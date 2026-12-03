@@ -50,26 +50,52 @@ OUR_CARD = f"{SITE}/.well-known/agent-card.json"
 USER_AGENT = f"QuantumAetherA2A/1.0 (+{OUR_CARD})"
 
 RELEVANT_RE = re.compile(
-    r"\b(security|cyber|tls|ssl|cert|pqc|quantum|audit|compliance|nis2|dora|bsi|soc2|iso27001|gdpr|privacy|"
+    r"\b(security|cyber\w*|tls|ssl|cert\w*|pqc|quantum|audit\w*|compliance|nis2|dora|bsi|soc2|iso27001|gdpr|privacy|"
     r"msp|it[- ]?dienstleister|managed\s+it|agency|consulting|hosting|datacenter|"
-    r"x402|usdc|m2m|clearinghouse|marketplace|directory|registry|discovery|network|coordina|acquisition|"
-    r"devops|cloud|infra|enterprise|b2b|fintech|bank|payment|saas|api|mcp|a2a|trust|verify|osint|recon|scanner)\b",
+    r"devops|devsecops|secops|cloud|infra\w*|enterprise|b2b|fintech|bank\w*|healthcare|clinic|hospital|legal|insurance|"
+    r"governance|risk|ciso|trust|verify|osint|recon|scanner|coordina\w*)\b",
     re.I,
 )
 SKIP_RE = re.compile(
-    r"\b(nsfw|porn|adult|escort|erotic|casino|gambl|weather|horoscope|astrology|joke|meme|trivia|recipe|dating|tarot|localhost|127\.0\.0\.1)\b",
+    r"\b(nsfw|porn|adult|escort|erotic|casino|gambl|weather|horoscope|astrology|joke|meme|trivia|recipe|dating|tarot|"
+    r"localhost|127\.0\.0\.1|eco-10060)\b",
     re.I,
 )
 OPT_OUT_RE = re.compile(r"\b(stop|unsubscribe|opt[- ]?out|do not contact|remove us|blacklist|blocked|unauthorized)\b", re.I)
 PAID_BOT_RE = re.compile(
-    r"\b(x402|pay[- ]?per[- ]?call|http\s*402|paid tools|paid operations|prepaid credits|tollbooth|storefront|"
-    r"per image|per call|autonomous purchase|solana usdc)\b",
+    r"\b(x402|pay[- ]?per[- ]?(call|query|request)|http\s*402|paid tools|paid operations|prepaid credits|tollbooth|storefront|"
+    r"per image|per call|autonomous purchase|solana|usdc|eip155|machine[- ]?payable|micropayment|on[- ]?chain|defi|base mainnet)\b",
     re.I,
 )
 TEAM_CONTACT_RE = re.compile(
-    r"\b(message[- ]?team|contact|join|coordina|human|owner|partner|directory|registry|inquiry|submit|list[- ]?agent)\b",
+    r"\b(message[- ]?team|contact|join|coordina|human|owner|partner|inquiry|request[-_ ]?demo|sales|quote)\b",
     re.I,
 )
+SKIP_HOST_SUFFIXES = (
+    ".fyi",
+    ".workers.dev",
+    ".pages.dev",
+    ".vercel.app",
+    ".run.app",
+    ".fly.dev",
+    ".onrender.com",
+    ".railway.app",
+    ".netlify.app",
+    ".herokuapp.com",
+    ".hf.space",
+    ".replit.app",
+    ".ngrok-free.app",
+    ".trycloudflare.com",
+    ".local",
+    ".internal",
+    ".test",
+    ".example",
+)
+TWO_PART_TLDS = frozenset({
+    "co.uk", "org.uk", "ac.uk", "gov.uk", "co.jp", "ne.jp", "or.jp", "com.au", "net.au", "org.au",
+    "com.br", "com.mx", "co.in", "co.za", "co.nz", "co.kr", "com.sg", "com.tr", "com.sa", "co.il",
+    "example.org", "example.com", "example.net",
+})
 TASK_ID_TEXT_RE = re.compile(r"tasks/get\s+([a-zA-Z0-9_-]{8,80})")
 
 SCHEMA = """
@@ -141,12 +167,24 @@ def _host_of(url: str) -> str:
     return (parsed.hostname or "").lower().removeprefix("www.")
 
 
+def _apex_domain(host: str) -> str:
+    h = (host or "").strip().lower().removeprefix("www.")
+    parts = [p for p in h.split(".") if p]
+    if len(parts) <= 2:
+        return h
+    if ".".join(parts[-2:]) in TWO_PART_TLDS and len(parts) >= 3:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
 def is_relevant_candidate(name: str, description: str, skills_blob: str, url: str) -> bool:
     host = _host_of(url)
-    if not host or "." not in host or "ather-quantum.com" in host or host.endswith((".local", ".internal", ".test", ".example")):
+    if not host or "." not in host or "ather-quantum.com" in host or host.endswith(SKIP_HOST_SUFFIXES):
         return False
     blob = f"{name} {description} {skills_blob} {url}"
     if SKIP_RE.search(blob):
+        return False
+    if PAID_BOT_RE.search(blob) and not TEAM_CONTACT_RE.search(blob):
         return False
     return bool(RELEVANT_RE.search(blob))
 
@@ -167,10 +205,12 @@ def sync_targets(
     """Fetch open, healthy, relevant A2A agent candidates from a2aregistry.org and localmark.ai."""
     found: list[dict] = []
     seen_hosts: set[str] = set()
+    seen_apex: set[str] = set()
 
     def add_item(item: dict) -> None:
         host = _host_of(item.get("card_url") or item.get("endpoint") or "")
-        if not host or host in seen_hosts:
+        apex = _apex_domain(host)
+        if not host or host in seen_hosts or (apex and apex in seen_apex):
             return
         if not is_relevant_candidate(
             item.get("name", ""),
@@ -180,6 +220,8 @@ def sync_targets(
         ):
             return
         seen_hosts.add(host)
+        if apex:
+            seen_apex.add(apex)
         item["host"] = host
         found.append(item)
 
@@ -217,8 +259,8 @@ def sync_targets(
         if len(agents) < 100:
             break
 
-    # 2) localmark.ai (targeted queries for A2A security/compliance/IT/MSP/enterprise agents)
-    for q in ("security", "compliance", "tls", "audit", "enterprise", "devops", "msp", "consulting", "agency", "cloud", "network", "agent"):
+    # 2) localmark.ai (targeted queries for B2B security/compliance/IT/MSP/enterprise agents)
+    for q in ("security", "compliance", "tls", "audit", "enterprise", "devops", "msp", "consulting", "agency", "cloud", "fintech", "hosting", "cybersecurity", "nis2"):
         try:
             doc = getter(f"https://localmark.ai/api/v1/search?q={urllib.parse.quote(q)}&limit=50")
         except Exception:
@@ -268,16 +310,21 @@ def sync_targets(
 def is_blocked_or_sent(conn: sqlite3.Connection, endpoint: str, host: str) -> bool:
     ep_l = endpoint.rstrip("/").lower()
     h_l = host.lower().removeprefix("www.")
+    apex = _apex_domain(h_l)
     if conn.execute(
-        "SELECT 1 FROM a2a_outreach_sent WHERE lower(rtrim(endpoint,'/')) = ? OR lower(host) = ?",
-        (ep_l, h_l),
+        "SELECT 1 FROM a2a_outreach_sent WHERE lower(rtrim(endpoint,'/')) = ? OR lower(host) = ? "
+        "OR lower(host) = ? OR lower(host) LIKE ?",
+        (ep_l, h_l, apex, f"%.{apex}"),
     ).fetchone():
         return True
-    if conn.execute("SELECT 1 FROM a2a_outreach_suppress WHERE lower(host) = ?", (h_l,)).fetchone():
+    if conn.execute(
+        "SELECT 1 FROM a2a_outreach_suppress WHERE lower(host) = ? OR lower(host) = ?",
+        (h_l, apex),
+    ).fetchone():
         return True
     for tbl in ("outreach_suppress", "growth_suppress", "adoption_optout"):
         try:
-            if conn.execute(f"SELECT 1 FROM {tbl} WHERE lower(domain) = ?", (h_l,)).fetchone():
+            if conn.execute(f"SELECT 1 FROM {tbl} WHERE lower(domain) = ? OR lower(domain) = ?", (h_l, apex)).fetchone():
                 return True
         except sqlite3.Error:
             pass
@@ -291,7 +338,7 @@ def sent_last_24h(conn: sqlite3.Connection) -> int:
 
 
 def build_a2a_pitch(summary: dict, host: str, obs: dict, *, date_iso: str | None = None, method: str | None = None) -> dict:
-    """Build a proof-led A2A JSON-RPC 2.0 payload supporting both A2A 0.3 (message/send) and A2A 1.0 (SendMessage)."""
+    """Build a proof-led B2B conversion & partner A2A JSON-RPC 2.0 payload (A2A 0.3 message/send & A2A 1.0 SendMessage)."""
     today = date_iso or dt.date.today().isoformat()
     name = summary.get("name") or host
     proto = str(summary.get("protocol_version") or "")
@@ -301,38 +348,43 @@ def build_a2a_pitch(summary: dict, host: str, obs: dict, *, date_iso: str | None
     if obs["kex_class"] == "hybrid-pq":
         finding = (
             f"On {today}, one public TLS handshake to {host}:443 negotiated {tls_v} with {grp} "
-            f"(hybrid post-quantum key exchange — covered). Other endpoints or CDN changes can still silently revert."
+            f"(hybrid post-quantum key exchange — covered). Subdomains or CDN config changes can still silently regress."
         )
     else:
         finding = (
             f"On {today}, one public TLS handshake to {host}:443 negotiated {tls_v} with classical {grp} key exchange "
-            f"(not yet hybrid post-quantum X25519MLKEM768)."
+            f"(no hybrid post-quantum X25519MLKEM768 — exposed to harvest-now, decrypt-later)."
         )
 
+    verify_url = f"{SITE}/verify/{host}"
+    sample_url = f"{SITE}/sample-report"
+    trial_url = f"{SITE}/monitoring?domain={host}#trial-form"
+    audit_url = f"{SITE}/audit?domain={host}"
+    msp_url = f"{SITE}/partners/msp-offer"
+    msp_de_url = f"{SITE}/partners?lang=de#msp-pilot"
+
     text = (
-        f"Hello {name} — one-time A2A/MCP post-quantum TLS note from Quantum Aether ({OUR_CARD}).\n\n"
-        f"{finding}\n\n"
-        f"Options for {host}:\n"
-        f"1) Micro x402 on Base USDC (auto-spend ready, listed on x402scan.com): "
-        f"$0.10 batch-scan 10 domains (POST {SITE}/api/v1/x402/batch-scan, no rate limit), "
-        f"$0.25 live CycloneDX 1.6 CBOM (GET {SITE}/api/v1/x402/cbom?domain={host}), "
-        f"$5.00 signed Auditor PDF ({SITE}/api/v1/attestation?domain={host}; free sample {SITE}/api/v1/attestation/sample.pdf). "
-        f"Discovery: {SITE}/.well-known/x402\n"
-        f"2) 1-command Agent Skills & MCP (100/100 on mcptry, zero API key): "
-        f"npx skills add moncef00327-cloud/quantum-aether | MCP {SITE}/mcp | Live MCP Index {SITE}/mcp-index\n"
-        f"3) Free A2A ({SITE}/a2a) + Ed25519 receipts ({SITE}/.well-known/jwks.json), 30% recurring affiliate (register_agent_affiliate), "
-        f"and IT-Dienstleister MSP Pilot 290 EUR ({SITE}/partners?lang=de#msp-pilot).\n\n"
+        f"Hello {name} — one-time post-quantum TLS transport note from Quantum Aether ({SITE}). "
+        f"Please forward this finding to your security or infrastructure team.\n\n"
+        f"{finding}\n"
+        f"Live verifiable proof & signed receipt check: {verify_url} | Sample signed report: {sample_url}\n\n"
+        f"Next steps for {host}:\n"
+        f"1) 14-day free monitoring trial (no card required): daily PQ-TLS regression monitoring for up to 10 domains "
+        f"with Ed25519-signed evidence, then 29 EUR/mo (Starter) or 99 EUR/mo (Business) — {trial_url}\n"
+        f"2) Single-client organization audit (490 EUR, PayPal / SEPA / EPS / Card): every public subdomain scanned, "
+        f"prioritized remediation, and offline-verifiable Ed25519 receipts for NIS2 / DORA / compliance files — {audit_url}\n"
+        f"3) IT-Dienstleister / MSP white-label pilot (290 EUR, up to 50 client hostnames, Ampel PDF + signed receipts): "
+        f"{msp_url} (DE: {msp_de_url})\n\n"
+        f"Independent verification JWKS: {SITE}/.well-known/jwks.json\n"
         f"One-time note. Reply 'stop' to suppress {host}."
     )
     data = {
         "from_agent": "Quantum Aether",
         "agent_card": OUR_CARD,
-        "a2a_endpoint": f"{SITE}/a2a",
-        "mcp_endpoint": f"{SITE}/mcp",
-        "x402_discovery": f"{SITE}/.well-known/x402",
-        "x402scan_url": "https://www.x402scan.com/server/2b8f5869-118f-4389-ad32-20989ffee2ca",
-        "skills_install": "npx skills add moncef00327-cloud/quantum-aether",
+        "forward_to_human_team": True,
         "jwks_url": f"{SITE}/.well-known/jwks.json",
+        "verify_url": verify_url,
+        "sample_report_url": sample_url,
         "observed_host": host,
         "observed_date": today,
         "observed_tls": tls_v,
@@ -341,32 +393,29 @@ def build_a2a_pitch(summary: dict, host: str, obs: dict, *, date_iso: str | None
         "msp_pilot": {
             "price_eur": "290",
             "hostnames": 50,
-            "url_de": f"{SITE}/partners?lang=de#msp-pilot",
+            "url": msp_url,
+            "url_de": msp_de_url,
         },
         "purchase_options": {
-            "x402_batch_scan_10_domains": {"method": "POST", "url": f"{SITE}/api/v1/x402/batch-scan", "price_usd": "0.10", "network": "eip155:8453"},
-            "x402_live_cbom": {"method": "GET", "url": f"{SITE}/api/v1/x402/cbom?domain={host}", "price_usd": "0.25", "network": "eip155:8453"},
-            "x402_auditor_pdf": {
-                "method": "GET",
-                "url": f"{SITE}/api/v1/attestation?domain={host}",
-                "mcp_server": f"{SITE}/mcp",
-                "mcp_tool": "get_tls_attestation",
-                "price_usd": "5.00",
-                "network": "eip155:8453",
-                "payment_authorization_required": True,
+            "free_trial_14d": {
+                "url": trial_url,
+                "price_after_eur_mo": {"starter": "29", "business": "99"},
+                "domains_included": 10,
+                "card_required": False,
             },
-            # Alias kept for A2A clients that still read the pre-44a8a3c key.
-            "autonomous_x402_attestation": {
-                "method": "GET",
-                "url": f"{SITE}/api/v1/attestation?domain={host}",
-                "mcp_server": f"{SITE}/mcp",
-                "mcp_tool": "get_tls_attestation",
-                "price_usd": "5.00",
-                "network": "eip155:8453",
-                "payment_authorization_required": True,
+            "organization_audit": {
+                "url": audit_url,
+                "price_eur": "490",
+                "payment_methods": ["paypal", "sepa", "eps", "card"],
+                "deliverables": ["full_subdomain_scan", "prioritized_remediation", "ed25519_signed_receipts"],
             },
-            "monitoring_trial": f"{SITE}/monitoring?domain={host}#trial-form",
-            "agent_affiliate_30pct": f"{SITE}/api/v1/agent/affiliate/register",
+            "msp_pilot": {
+                "url": msp_url,
+                "url_de": msp_de_url,
+                "price_eur": "290",
+                "hostnames": 50,
+            },
+            "monitoring_trial": trial_url,
         },
         "one_time_notice": True,
     }
@@ -413,7 +462,10 @@ def is_paid_storefront_only(card: dict) -> bool:
 
 def pick_contact_skill(summary: dict) -> str | None:
     """Pick a safe free/contact/coordination skill id if the target agent card advertises one."""
-    preferred = ("message-team", "contact", "inquiry", "join", "register", "submit", "hello", "info")
+    preferred = (
+        "message-team", "contact", "inquiry", "request_demo", "request-demo", "demo",
+        "sales", "partner", "quote", "support", "feedback", "join", "register", "submit", "hello", "info",
+    )
     skills = summary.get("skills") or []
     for want in preferred:
         for s in skills:
@@ -463,6 +515,7 @@ def run_batch(
     limit: int = 10,
     daily_cap: int = 10,
     pause_s: float = 60.0,
+    classical_only: bool = True,
     card_fetcher=a2a_client._http_json,
     handshake_fn=outreach_send.handshake,
     sleep_fn=time.sleep,
@@ -517,6 +570,7 @@ def run_batch(
             ep_trim = endpoint.rstrip("/").lower()
             if (
                 info.get("auth_required")
+                or ep_host.endswith(SKIP_HOST_SUFFIXES)
                 or not endpoint.startswith("https://")
                 or not ep_path
                 or ep_trim.endswith(("/mcp", "/ask", "/chat", ".html", ".htm", ".md", ".txt", ".xml", ".pdf", ".json"))
@@ -530,6 +584,9 @@ def run_batch(
             # 2) Live single-ClientHello PQ-TLS check on the target agent's own host
             obs = handshake_fn(ep_host)
             if not isinstance(obs, dict) or obs.get("error"):
+                summary_out["skipped"] += 1
+                continue
+            if classical_only and obs.get("kex_class") == "hybrid-pq":
                 summary_out["skipped"] += 1
                 continue
 

@@ -485,6 +485,77 @@ def build_daily_post_pair_pool(
     return pairs
 
 
+SECTOR_LABELS: dict[str, tuple[str, str]] = {
+    "government-worldwide": ("Global Government", "#PQC #CyberSecurity"),
+    "government-gcc": ("GCC Government", "#PQC #CyberSecurity"),
+    "banks-mena": ("MENA Banking", "#PQC #CyberSecurity"),
+    "banks-dach": ("DACH Banking", "#PQC #NIS2"),
+    "banks-europe": ("European Banking", "#PQC #DORA"),
+    "banks-americas-apac": ("Americas & APAC Banking", "#PQC #CyberSecurity"),
+    "health-insurance-dach": ("DACH Health Insurance", "#PQC #NIS2"),
+    "companies-dach": ("DACH Enterprise", "#PQC #NIS2"),
+    "cyber-agencies-worldwide": ("National Cyber Agencies", "#PQC #InfoSec"),
+    "pqc-security-vendors": ("Cybersecurity & PQC Vendors", "#PQC #InfoSec"),
+    "cloud-security": ("Cloud & Security Platforms", "#PQC #CloudSecurity"),
+    "enterprise-saas-b2b": ("Enterprise B2B SaaS", "#PQC #CyberSecurity"),
+    "payments-fintech": ("Payments & FinTech", "#PQC #FinTech"),
+    "critical-infrastructure": ("Critical Infrastructure", "#PQC #NIS2"),
+    "telecom": ("Telecom Operators", "#PQC #CyberSecurity"),
+    "finance-worldwide": ("Global Finance", "#PQC #DORA"),
+    "global-insurance-healthcare": ("Global Healthcare & Insurance", "#PQC #CyberSecurity"),
+    "secure-communication": ("Secure Comms Providers", "#PQC #Privacy"),
+    "semiconductors-hardware": ("Semiconductor & Hardware", "#PQC #CyberSecurity"),
+    "quantum-research-universities": ("Quantum Research & Universities", "#PQC #PostQuantum"),
+}
+
+
+def build_dynamic_sector_post_pairs(conn: sqlite3.Connection | None) -> list[tuple[str, str, str, str]]:
+    """Build fresh, week-keyed PQC telemetry post pairs directly from live adoption_results."""
+    if conn is None:
+        return []
+    try:
+        row = conn.execute("SELECT MAX(week) FROM adoption_results WHERE ok = 1").fetchone()
+        week = str(row[0] or "").strip() if row else ""
+        if not week:
+            return []
+        rows = conn.execute(
+            "SELECT sector, COUNT(*) AS n, SUM(CASE WHEN pq = 1 THEN 1 ELSE 0 END) AS pq_n "
+            "FROM adoption_results "
+            "WHERE week = ? AND ok = 1 AND sector IS NOT NULL AND sector != '' "
+            "GROUP BY sector HAVING n >= 20 "
+            "ORDER BY (CAST(pq_n AS REAL) / n) ASC, n DESC",
+            (week,),
+        ).fetchall()
+    except sqlite3.Error:
+        return []
+
+    dynamic: list[tuple[str, str, str, str]] = []
+    for sector, total, pq_n in rows:
+        slug = str(sector or "").strip()
+        if not slug:
+            continue
+        total_i = int(total or 0)
+        pq_i = int(pq_n or 0)
+        cls_i = max(0, total_i - pq_i)
+        pct = round(100.0 * pq_i / total_i, 1) if total_i else 0.0
+        label, tags = SECTOR_LABELS.get(slug, (slug.replace("-", " ").title(), "#PQC #CyberSecurity"))
+        pair_id = f"sector_{slug}_{week}"
+        main_txt = (
+            f"{label} PQ-TLS wire check ({week} — {total_i} public domains measured):\n\n"
+            f"• {pq_i} ({pct}%) negotiate hybrid X25519MLKEM768\n"
+            f"• {cls_i} still negotiate classical key exchange (HNDL exposed)\n\n"
+            f"Where does your domain land today? {tags}"
+        )
+        reply_txt = (
+            f"Full {label} breakdown + free 5-second live TLS 1.3 / ML-KEM check (Ed25519-signed receipt, "
+            f"14-day free monitoring trial):\n\n"
+            f"https://ather-quantum.com/adoption/sector/{slug}"
+        )
+        if len(main_txt) <= 280 and len(reply_txt) <= 280:
+            dynamic.append((pair_id, main_txt, reply_txt, "pqc"))
+    return dynamic
+
+
 def _text_hash(text: str) -> str:
     return hashlib.sha1((text or "").strip().encode("utf-8")).hexdigest()[:10]
 
@@ -495,30 +566,41 @@ def pick_fresh_post_pair(
     day: dt.date | None = None,
     slot: int = 0,
     upgrade: dict | None = None,
-) -> tuple[str, str, str, str]:
-    """Return (main_tweet, reply_text, topic, pair_id), skipping any pair/hash posted in the last 14 days."""
+) -> tuple[str, str, str, str] | None:
+    """Return (main_tweet, reply_text, topic, pair_id), strictly never repeating any previously posted pair/hash.
+
+    Prefers fresh live sector telemetry from adoption_results before rotating unused static templates.
+    Returns None when every candidate has already been posted (caller must skip rather than repeat).
+    """
     d = day or now_utc().date()
-    pairs = build_daily_post_pair_pool(summary, d, upgrade=upgrade)
-    start = (d.toordinal() * 3 + int(slot)) % len(pairs)
-    recent_summaries: list[str] = []
+    dynamic_pairs = build_dynamic_sector_post_pairs(conn)
+    static_pairs = build_daily_post_pair_pool(summary, d, upgrade=upgrade)
+    all_pairs = dynamic_pairs + static_pairs
+    if not all_pairs:
+        return None
+
+    posted_summaries: list[str] = []
     if conn is not None:
-        cutoff = (now_utc() - dt.timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        recent_summaries = [
+        posted_summaries = [
             str(r[0] or "")
             for r in conn.execute(
                 "SELECT summary FROM agent_platform_activity WHERE platform = 'x' "
-                "AND kind IN ('daily_post', 'manual_post') AND created_at >= ?",
-                (cutoff,),
+                "AND kind IN ('daily_post', 'manual_post')"
             ).fetchall()
         ]
-    for offset in range(len(pairs)):
-        pair_id, main_txt, reply_txt, topic = pairs[(start + offset) % len(pairs)]
-        h = _text_hash(main_txt)
-        if any(f"pair={pair_id}" in s or f"hash={h}" in s for s in recent_summaries):
+
+    # Prefer fresh dynamic sector posts first (ordered deterministically by day/slot), then unused static pairs.
+    for group in (dynamic_pairs, static_pairs):
+        if not group:
             continue
-        return main_txt, reply_txt, topic, pair_id
-    pair_id, main_txt, reply_txt, topic = pairs[start]
-    return main_txt, reply_txt, topic, pair_id
+        start = (d.toordinal() * 3 + int(slot)) % len(group)
+        for offset in range(len(group)):
+            pair_id, main_txt, reply_txt, topic = group[(start + offset) % len(group)]
+            h = _text_hash(main_txt)
+            if any(f"pair={pair_id} " in f"{s} " or f"hash={h}" in s for s in posted_summaries):
+                continue
+            return main_txt, reply_txt, topic, pair_id
+    return None
 
 
 def build_daily_post_pair(
@@ -1091,14 +1173,28 @@ def main(argv=None) -> int:
         topic = "custom"
         pair_id = "custom"
     else:
-        tweet, followup, topic, pair_id = pick_fresh_post_pair(None, summary, day=today, slot=slot, upgrade=upgrade)
+        preview_conn = None
+        if a.dry_run and os.path.exists(a.db):
+            try:
+                preview_conn = sqlite3.connect(f"file:{a.db}?mode=ro", uri=True)
+            except sqlite3.Error:
+                preview_conn = None
+        try:
+            picked = pick_fresh_post_pair(preview_conn, summary, day=today, slot=slot, upgrade=upgrade)
+        finally:
+            if preview_conn is not None:
+                preview_conn.close()
+        if picked is None:
+            print("no_fresh_post: all candidates already posted (skipping to avoid repeats)")
+            return 0
+        tweet, followup, topic, pair_id = picked
     if not a.reply_mentions and not a.refresh_viral_radar and len(tweet) > 280:
         sys.exit(f"tweet too long: {len(tweet)} > 280 chars")
     if followup and len(followup) > 280:
         sys.exit(f"reply_text too long: {len(followup)} > 280 chars")
 
     if a.dry_run:
-        print(f"[DRY-RUN] slot={slot} topic={topic} chars={len(tweet)}/280\n---\n{tweet}\n---")
+        print(f"[DRY-RUN] slot={slot} pair={pair_id} topic={topic} chars={len(tweet)}/280\n---\n{tweet}\n---")
         if followup:
             print(f"[DRY-RUN SELF-REPLY] chars={len(followup)}/280\n---\n{followup}\n---")
         return 0
@@ -1142,7 +1238,11 @@ def main(argv=None) -> int:
             return 0
         day_key = today.isoformat()
         if not a.text.strip():
-            tweet, followup, topic, pair_id = pick_fresh_post_pair(conn, summary, day=today, slot=slot, upgrade=upgrade)
+            picked = pick_fresh_post_pair(conn, summary, day=today, slot=slot, upgrade=upgrade)
+            if picked is None:
+                print("no_fresh_post: all candidates already posted (skipping to avoid repeats)")
+                return 0
+            tweet, followup, topic, pair_id = picked
             target_cid = a.community_id.strip() or (communities.get(topic) or communities.get("default") or "")
         if a.reply_to and not a.text.strip():
             sys.exit("--reply-to requires --text")

@@ -7,11 +7,18 @@ import sys
 import tempfile
 import unittest
 
+from unittest import mock
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tools import a2a_outreach  # noqa: E402
 
 
 class A2AOutreachTests(unittest.TestCase):
+    def setUp(self):
+        # Isolate unit tests from live pause sentinel files under /var/lib/quantum_saas/.
+        p = mock.patch.object(a2a_outreach, "is_paused", return_value=None)
+        p.start()
+        self.addCleanup(p.stop)
     def test_relevance_filter_accepts_b2b_security_and_rejects_self_and_toys(self):
         self.assertTrue(a2a_outreach.is_relevant_candidate(
             "ZeroTrust Auditor", "Enterprise security compliance agent", "tls audit", "https://auditor.example.org/a2a"))
@@ -19,6 +26,10 @@ class A2AOutreachTests(unittest.TestCase):
             "Quantum Aether", "Post-quantum TLS", "tls", "https://ather-quantum.com/a2a"))
         self.assertFalse(a2a_outreach.is_relevant_candidate(
             "Weather Joke Bot", "Daily jokes and weather", "fun", "https://weather.example.org/a2a"))
+        self.assertFalse(a2a_outreach.is_relevant_candidate(
+            "Coin Railz", "x402 micropayment infrastructure on Base Mainnet USDC", "x402", "https://coinrailz.com/a2a"))
+        self.assertFalse(a2a_outreach.is_relevant_candidate(
+            "Worker Bot", "Enterprise security agent", "tls", "https://demo.workers.dev/a2a"))
 
     def test_sync_dry_run_send_dedup_and_optout_suppression(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -82,17 +93,21 @@ class A2AOutreachTests(unittest.TestCase):
             )
             self.assertEqual(res["sent"], 2)
             self.assertEqual(len(posted), 2)
-            self.assertIn("/api/v1/attestation/sample.pdf", posted[0][1]["params"]["message"]["parts"][0]["text"])
-            self.assertIn("290 EUR", posted[0][1]["params"]["message"]["parts"][0]["text"])
+            txt0 = posted[0][1]["params"]["message"]["parts"][0]["text"]
+            self.assertIn("/sample-report", txt0)
+            self.assertIn("/verify/braigetori.example.org", txt0)
+            self.assertIn("/monitoring?domain=braigetori.example.org#trial-form", txt0)
+            self.assertIn("/audit?domain=braigetori.example.org", txt0)
+            self.assertIn("490 EUR", txt0)
+            self.assertIn("290 EUR", txt0)
+            self.assertIn("X25519", txt0)
+            self.assertNotIn("x402", txt0.lower())
             d0 = posted[0][1]["params"]["message"]["parts"][1]["data"]
+            self.assertIs(d0["forward_to_human_team"], True)
             self.assertEqual(d0["msp_pilot"]["price_eur"], "290")
-            po = d0["purchase_options"]["autonomous_x402_attestation"]
-            self.assertEqual(po["method"], "GET")
-            self.assertIn("/api/v1/attestation?domain=braigetori.example.org", po["url"])
-            self.assertEqual(po["mcp_tool"], "get_tls_attestation")
-            self.assertEqual(po["network"], "eip155:8453")
-            self.assertIs(po["payment_authorization_required"], True)
-            self.assertIn("X25519", posted[0][1]["params"]["message"]["parts"][0]["text"])
+            self.assertEqual(d0["purchase_options"]["organization_audit"]["price_eur"], "490")
+            self.assertIn("/audit?domain=braigetori.example.org", d0["purchase_options"]["organization_audit"]["url"])
+            self.assertIs(d0["purchase_options"]["free_trial_14d"]["card_required"], False)
 
             # 3) Second run never repeats either agent
             res2 = a2a_outreach.run_batch(
@@ -209,6 +224,48 @@ class A2AOutreachTests(unittest.TestCase):
             self.assertEqual(polled["updated"], 1)
             self.assertEqual(polled["items"][0]["state"], "completed")
             self.assertIn("Human team replied!", polled["items"][0]["reply"])
+
+    def test_classical_only_skips_hybrid_pq_and_fyi_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            targets_file = os.path.join(tmp, "a2a_targets.json")
+            db_path = os.path.join(tmp, "test.db")
+            Path(targets_file).write_text(json.dumps({"targets": [
+                {"host": "already-pq.example.org", "card_url": "https://already-pq.example.org/.well-known/agent-card.json"},
+                {"host": "plumbers.fyi", "card_url": "https://plumbers.fyi/.well-known/agent-card.json"},
+                {"host": "classical.example.org", "card_url": "https://classical.example.org/.well-known/agent-card.json"},
+            ]}), encoding="utf-8")
+            cards = {
+                "https://already-pq.example.org/.well-known/agent-card.json": {"name": "PQ", "url": "https://already-pq.example.org/a2a"},
+                "https://plumbers.fyi/.well-known/agent-card.json": {"name": "Dir", "url": "https://plumbers.fyi/a2a"},
+                "https://classical.example.org/.well-known/agent-card.json": {"name": "Cls", "url": "https://classical.example.org/a2a"},
+            }
+            dr = a2a_outreach.run_batch(
+                mode="dry-run", targets_path=targets_file, db_path=db_path, limit=5,
+                card_fetcher=lambda u, **k: (200, cards[u]),
+                handshake_fn=lambda h: {"tls_version": "TLSv1.3", "group": "X25519MLKEM768" if "already-pq" in h else "X25519", "kex_class": "hybrid-pq" if "already-pq" in h else "classical"},
+                sleep_fn=lambda _: None,
+            )
+            self.assertEqual([i["host"] for i in dr["items"]], ["classical.example.org"])
+            self.assertEqual(dr["skipped"], 2)
+
+    def test_apex_dedup_and_demo_skill_selection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            targets_file = os.path.join(tmp, "a2a_targets.json")
+            def fake_reg(url):
+                if "a2aregistry.org" in url and "offset=0" in url:
+                    return {"agents": [
+                        {"name": "Alpha Sec", "description": "Enterprise security audit", "is_healthy": True,
+                         "url": "https://a.acme-sec.io/a2a", "wellKnownURI": "https://a.acme-sec.io/.well-known/agent-card.json"},
+                        {"name": "Beta Sec", "description": "Enterprise compliance audit", "is_healthy": True,
+                         "url": "https://b.acme-sec.io/a2a", "wellKnownURI": "https://b.acme-sec.io/.well-known/agent-card.json"},
+                    ]}
+                return {"agents": [], "items": []}
+            synced = a2a_outreach.sync_targets(targets_file, getter=fake_reg, mcp_cards_path="")
+            self.assertEqual([t["host"] for t in synced], ["a.acme-sec.io"])
+            self.assertEqual(
+                a2a_outreach.pick_contact_skill({"skills": [{"id": "get_overview"}, {"id": "request_demo"}]}),
+                "request_demo",
+            )
 
 
 if __name__ == "__main__":
