@@ -91,6 +91,35 @@ class VoiceLeadBridgeTests(unittest.TestCase):
         tables = {r[0] for r in self._conn().execute("SELECT name FROM sqlite_master WHERE type='table'")}
         self.assertIn("voice_leads", tables)
 
+    def test_madar_rich_telemetry_fields_stored_and_returned(self):
+        headers = {"X-Bridge-Secret": BRIDGE_SECRET}
+        payload = {
+            "call_id": "qa-web-telemetry-1",
+            "source": "web",
+            "call_time": "2026-12-03 19:10 UTC",
+            "country": "Germany (DE)",
+            "device": "mobile",
+            "duration_sec": 135,
+            "domains_checked": "example.com (Grade B · X25519)",
+            "questions": ["Is example.com quantum safe?", "How much is monitoring?"],
+            "page": "Post-Quantum TLS Checker",
+            "lang": "en",
+            "need": "Is example.com quantum safe?",
+            "summary": "Caller checked example.com",
+        }
+        r = self.client.post("/api/internal/voice-lead", json=payload, headers=headers)
+        self.assertEqual(r.status_code, 201)
+        rows = sales_db.list_voice_leads(self._conn(), intent="", status="", follow_up="", limit=10, offset=0)
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["country"], "Germany (DE)")
+        self.assertEqual(row["device"], "mobile")
+        self.assertEqual(row["duration_sec"], 135)
+        self.assertIn("example.com", row["domains_checked"])
+        self.assertIn("Is example.com quantum safe?", row["questions"])
+        self.assertEqual(row["page"], "Post-Quantum TLS Checker")
+        self.assertEqual(row["lang"], "en")
+
 
 if __name__ == "__main__":
     unittest.main()

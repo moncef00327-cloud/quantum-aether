@@ -209,6 +209,13 @@ def _migrate(conn):
             ("follow_up", "INTEGER"),
             ("status", "TEXT NOT NULL DEFAULT 'new'"),
             ("call_id", "TEXT"),
+            ("country", "TEXT"),
+            ("device", "TEXT"),
+            ("duration_sec", "INTEGER"),
+            ("domains_checked", "TEXT"),
+            ("questions", "TEXT"),
+            ("page", "TEXT"),
+            ("lang", "TEXT"),
         ):
             if name not in voice_columns:
                 conn.execute(f"ALTER TABLE voice_leads ADD COLUMN {name} {definition}")
@@ -358,16 +365,21 @@ def voice_intent(intent, need):
 
 def create_voice_lead(conn, name=None, company=None, email=None, phone=None,
                       need=None, summary=None, channel=None, call_time=None,
-                      *, intent=None, service=None, follow_up=None, call_id=None):
+                      *, intent=None, service=None, follow_up=None, call_id=None,
+                      country=None, device=None, duration_sec=None,
+                      domains_checked=None, questions=None, page=None, lang=None):
     """Return the record ID and whether it was newly created."""
     with conn:
         cur = conn.execute(
             """INSERT INTO voice_leads
-               (name, company, email, phone, need, summary, channel, call_time, intent, service, follow_up, call_id)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               (name, company, email, phone, need, summary, channel, call_time,
+                intent, service, follow_up, call_id,
+                country, device, duration_sec, domains_checked, questions, page, lang)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(call_id) DO NOTHING""",
             (name, company, email, phone, need, summary, channel, call_time,
-             voice_intent(intent, need), service, follow_up, call_id))
+             voice_intent(intent, need), service, follow_up, call_id,
+             country, device, duration_sec, domains_checked, questions, page, lang))
         if cur.rowcount:
             return cur.lastrowid, True
         return conn.execute("SELECT id FROM voice_leads WHERE call_id = ?", (call_id,)).fetchone()["id"], False
@@ -388,7 +400,8 @@ def list_voice_leads(conn, *, intent, status, follow_up, limit, offset):
     filters = " AND ".join(where) if where else "1=1"
     return conn.execute(
         f"""SELECT id, name, company, email, phone, need, summary, channel, call_time, created_at,
-                   intent, service, follow_up, status
+                   intent, service, follow_up, status,
+                   country, device, duration_sec, domains_checked, questions, page, lang
             FROM voice_leads WHERE {filters}
             ORDER BY (status = 'new' AND intent IN ('subscription', 'quote')) DESC, id DESC
             LIMIT ? OFFSET ?""", (*params, limit, offset)).fetchall()

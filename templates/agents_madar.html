@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>مكالمات مدار · غرفة الوكلاء</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='agents-live.css', v='6') }}">
+</head>
+<body>
+<main class="wrap">
+  <header class="topbar">
+    <strong class="brand">مكالمات مدار</strong>
+    <a class="btn sec" href="{{ url_for('site.admin_agents_live') }}">لوحة الوكلاء</a>
+  </header>
+  <section class="panel">
+    <form method="get" class="controls madar-filters">
+      <label>نوع الطلب
+        <select name="intent">
+          <option value="">الكل</option>
+          {% for key, label in intents.items() %}<option value="{{ key }}" {% if filters.intent == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>الحالة
+        <select name="status">
+          <option value="">الكل</option>
+          {% for key, label in statuses.items() %}<option value="{{ key }}" {% if filters.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><input type="checkbox" name="follow_up" value="1" {% if filters.follow_up %}checked{% endif %}> تحتاج متابعة وافق عليها العميل</label>
+      <button class="btn" type="submit">تصفية</button>
+    </form>
+    {% if rows %}
+    <div class="cards-grid madar-records">
+      {% for row in rows %}
+      <article class="item-card" id="madar-{{ row.id }}">
+        <div class="item-top">
+          <strong>{{ intents[row.intent] }}</strong>
+          {% if row.intent in urgent and row.status == 'new' %}<span class="madar-priority">أولوية عالية</span>{% endif %}
+          <time class="item-meta" dir="ltr">{{ row.call_time or row.created_at }}</time>
+        </div>
+        <div class="item-title" dir="auto">{{ row.service or row.need or intents[row.intent] }}</div>
+        {% set dev_lbl = {'mobile': '📱 هاتف', 'tablet': '📲 جهاز لوحي', 'desktop': '💻 كمبيوتر'}.get(row.device or '', '') %}
+        {% set dur_s = row.duration_sec if row.duration_sec is not none else none %}
+        <p class="item-meta">
+          {% if row.country %}🌍 {{ row.country }} · {% endif %}
+          {% if dev_lbl %}{{ dev_lbl }} · {% endif %}
+          {% if dur_s is not none %}⏱️ {{ (dur_s // 60) }}:{{ '%02d'|format(dur_s % 60) }} دقيقة · {% endif %}
+          {% if row.lang %}🌐 {{ row.lang|upper }} · {% endif %}
+          {% if row.page %}📄 <bdi>{{ row.page }}</bdi> · {% endif %}
+          {{ {'web': 'الموقع', 'phone': 'الهاتف'}.get(row.channel, 'قناة غير محددة') }}
+        </p>
+        {% if row.domains_checked %}
+        <p class="item-meta"><strong>🔍 النطاقات التي تحقّق منها:</strong> <bdi dir="ltr">{{ row.domains_checked }}</bdi></p>
+        {% endif %}
+        {% if row.questions %}
+        <div class="item-desc madar-summary" dir="auto"><strong>💬 ماذا سأل الزائر:</strong><br>{{ row.questions }}</div>
+        {% endif %}
+        {% if row.name or row.company %}<p dir="auto">{{ [row.name, row.company]|select|join(' · ') }}</p>{% endif %}
+        {% if row.summary %}<p class="item-desc madar-summary" dir="auto">{{ row.summary }}</p>{% endif %}
+        <p class="item-meta">
+          {% if row.follow_up == 1 %}وافق على المتابعة
+          {% elif row.follow_up == 0 %}لم يوافق على المتابعة
+          {% else %}الموافقة غير موثّقة{% endif %}
+        </p>
+        {% if row.follow_up == 1 %}
+          {% if row.email %}<p class="item-meta"><bdi>{{ row.email }}</bdi></p>{% endif %}
+          {% if row.phone %}<p class="item-meta"><bdi>{{ row.phone }}</bdi></p>{% endif %}
+          {% if not row.email and not row.phone %}<p class="item-meta">لا توجد وسيلة تواصل.</p>{% endif %}
+        {% endif %}
+        <form class="controls item-foot" method="post" action="{{ url_for('site.admin_madar_status', lead_id=row.id, **filters) }}">
+          <input type="hidden" name="token" value="{{ form_token }}">
+          <label>حالة المتابعة
+            <select name="new_status">
+              {% for key, label in statuses.items() %}<option value="{{ key }}" {% if row.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <button type="submit" class="btn">حفظ</button>
+        </form>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}<p>لا توجد مكالمات توافق هذه التصفية.</p>{% endif %}
+    {% if filters.page > 1 or has_more %}
+    <nav class="controls madar-pages" aria-label="صفحات المكالمات">
+      {% if filters.page > 1 %}<a class="btn sec" href="{{ url_for('site.admin_madar', **dict(filters, page=filters.page - 1)) }}">السابق</a>{% endif %}
+      {% if has_more %}<a class="btn sec" href="{{ url_for('site.admin_madar', **dict(filters, page=filters.page + 1)) }}">التالي</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>

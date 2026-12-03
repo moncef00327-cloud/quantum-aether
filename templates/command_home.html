@@ -62,7 +62,7 @@
 <script>
 window.QAV_CUSTOMER = { service_catalog: {{ madar_catalog_data() | tojson }} };
 window.QAV_CONFIG = {
-  wrapUpMs: 2147483647, maxCallMs: 2147483647{% if madar_owner_test %}, tokenEndpoint: "/api/voice/token"{% endif %}
+  tokenEndpoint: "/api/voice/token"{% if madar_owner_test %}, wrapUpMs: 2147483647, maxCallMs: 2147483647{% endif %}
 };
 </script>
 <script defer src="{{ url_for('static', filename='voice-widget-site.js', v='5') }}"></script>

@@ -3452,8 +3452,24 @@ def api_internal_voice_lead():
     need = field("need", 300)
     summary = field("summary", 4000)
     service = field("service", 160)
-    intent = sales_db.voice_intent(lead.get("intent"), need)
-    if not (need or summary or service or intent != "other"):
+    country = field("country", 80)
+    device = field("device", 32)
+    page = field("page", 180)
+    lang_val = field("lang", 12)
+    raw_dur = lead.get("duration_sec")
+    duration_sec = int(raw_dur) if isinstance(raw_dur, (int, float)) and raw_dur >= 0 else None
+    raw_domains = lead.get("domains_checked")
+    if isinstance(raw_domains, list):
+        domains_checked = json.dumps(raw_domains[:20], ensure_ascii=False)[:2000]
+    else:
+        domains_checked = field("domains_checked", 2000)
+    raw_qs = lead.get("questions")
+    if isinstance(raw_qs, list):
+        questions = "\n".join(str(q).strip()[:240] for q in raw_qs[:20] if str(q).strip())[:3500] or None
+    else:
+        questions = field("questions", 3500)
+    intent = sales_db.voice_intent(lead.get("intent"), need or questions)
+    if not (need or summary or service or questions or domains_checked or duration_sec is not None or intent != "other"):
         return jsonify(ok=True, excluded=True)
     follow_up = lead.get("follow_up")
     if type(follow_up) is not bool:
@@ -3465,6 +3481,8 @@ def api_internal_voice_lead():
         name=field("name", 160), company=field("company", 160), email=email, phone=phone,
         need=need, summary=summary, channel=field("source", 30),
         call_time=field("call_time", 80), intent=intent, service=service, follow_up=follow_up, call_id=call_id,
+        country=country, device=device, duration_sec=duration_sec,
+        domains_checked=domains_checked, questions=questions, page=page, lang=lang_val,
     )
     notify = intent in sales_db.VOICE_URGENT or (follow_up and (email or phone))
     if created and notify:
