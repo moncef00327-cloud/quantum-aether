@@ -63,7 +63,18 @@
 <section class="card"><p>{{ t.site_unknown.format(domain=domain) }}</p></section>
 {% endif %}
 
-{{ trial_cta('site-trial', domain=domain) }}
+{% set cf_urgent = summary and not summary.unsure and summary.grade in ('C', 'F') %}
+{% set domain_cta_title = ('ابدأ مراقبة ' ~ domain ~ ' مجاناً') if lang == 'ar' else (('Überwachung von ' ~ domain ~ ' kostenlos starten') if lang == 'de' else ('Start monitoring ' ~ domain ~ ' free')) %}
+{% if conversion_variant == 'treatment' %}
+{% set offer_grade = 'unknown' if not summary or summary.unsure else summary.grade|lower %}
+{% set offer_body = t['conversion_offer_body_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_body_c %}
+<p class="small">{{ t.site_offer_title.format(domain=domain) }} {{ t.site_offer_body }}</p>
+{{ trial_cta('site-trial', title=domain_cta_title, sub=offer_body ~ ' ' ~ t.conversion_offer_trial,
+             prefill=domain, editable_domain=true, source='scan_result', urgent=cf_urgent) }}
+<p class="small"><a href="{{ url_for('site.index', lang=lang) }}#scan" data-ev="scan_cta">{{ t.conversion_offer_scan }} →</a></p>
+{% else %}
+{{ trial_cta('site-trial', title=domain_cta_title, prefill=domain, editable_domain=true, source='scan_result', urgent=cf_urgent) }}
+{% endif %}
 
 {% if summary %}
 
@@ -159,7 +170,7 @@
 <section class="card" id="plans">
   <h2>{{ sa.plans_title.format(domain=domain) }}</h2>
   <p>{{ sa.plans_body.format(starter=plan_prices.starter, business=plan_prices.business) }}</p>
-  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang) }}#subscribe" data-ev="subscribe_cta">{{ sa.trial_cta }}</a>
+  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang) }}#trial" data-ev="trial_cta">{{ sa.trial_cta }}</a>
     · <a href="{{ url_for('site.pricing_page', lang=lang) }}" data-ev="pricing_cta">{{ sa.plans_cta }} →</a></p>
 </section>
 <section class="card" id="explore">
@@ -200,7 +211,7 @@
     </div>
     <p class="muted small">{{ t.alert_consent }} (<a href="{{ url_for('site.legal_page', slug='datenschutz', lang=legal_lang) }}" target="_blank">{{ t.legal_privacy }}</a>)</p>
   </form>
-  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.mon_shield_cta.format(domain=domain, price=starter_monthly_label) }}</a></p>
+  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang) }}" data-ev="monitoring_cta">{{ t.mon_shield_cta.format(domain=domain) }}</a></p>
 </section>
 
 <section class="card buy">

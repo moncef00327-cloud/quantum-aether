@@ -106,16 +106,15 @@ class AppTestCase(unittest.TestCase):
 
 
 class PageTests(AppTestCase):
-    def test_scan_audit_offer_and_optional_summary_email(self):
+    def test_scan_summary_email_and_grade_aware_capture(self):
         mailer = FakeMailer()
         self.app.extensions["mailer"] = mailer
         scan = self.scan("example.org")
         result_path = scan["scan_url"].split("?")[0]
         body = self.client.get(f"{result_path}?lang=ar").get_data(as_text=True)
-        self.assertIn("اطّلع على تدقيق تشفير ما بعد الكم", body)
-        self.assertIn("490 €", body)
+        self.assertIn('id="scan-summary"', body)
         self.assertIn("#buy-audit", body)
-        self.assertNotIn("scan-trial", body)
+        self.assertIn("scan-trial", body)
         self.assertEqual(mailer.sent, [])
 
         url = f"{result_path}/summary?lang=ar"
@@ -134,7 +133,6 @@ class PageTests(AppTestCase):
         self.assertIn("#buy-audit", text)
         self.assertIn("/monitoring", text)
         self.assertIn("TLS:", text)
-        self.assertIn('<details id="scan-summary" open>', body)
 
     def test_headless_webdriver_and_crawler_pageviews_marked_as_bot(self):
         import json as _json
@@ -142,7 +140,6 @@ class PageTests(AppTestCase):
         self.assertTrue(analytics_db.BOT_RE.search("Mozilla/5.0 (compatible; Reflectionbot/1.0)"))
         self.assertTrue(analytics_db.BOT_RE.search("Mozilla/5.0 (compatible; SemrushBot/7~bl)"))
         self.assertTrue(analytics_db.BOT_RE.search("Mozilla/5.0 Playwright/1.48"))
-        # WebDriver flag marks headless browser pageviews as bot even with a desktop Chrome UA
         ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         res_wd = self.client.post(
             "/api/pv",

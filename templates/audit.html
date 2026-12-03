@@ -37,6 +37,7 @@
 <section class="card">
   <h2>{{ c.included_title }}</h2>
   <ul class="ticks">{% for item in c.included %}<li>{{ item }}</li>{% endfor %}</ul>
+  <p class="muted small">{{ c.limits }}</p>
 </section>
 
 <section class="card">
@@ -50,7 +51,6 @@
   <p>{{ 'يتضمن التدقيق فحص نطاقاتك الفرعية العامة وتقريرًا يوضح إعدادات TLS وأولويات الإصلاح.' if lang == 'ar' else ('Das Audit prüft öffentliche Subdomains und liefert einen Bericht zu TLS-Konfiguration und Maßnahmenprioritäten.' if lang == 'de' else 'The audit checks public subdomains and provides a report on TLS configuration and remediation priorities.') }}
     <a href="{{ sample_url }}" target="_blank" rel="noopener" data-ev="audit_sample_open">{{ sample_label }} ↗</a>
   </p>
-  <p class="muted small">{{ c.limits }}</p>
   <p class="small" style="border-inline-start:2px solid #8ae5f7;padding-inline-start:.7rem">
     {{ 'كل نتيجة في التقرير مرفقة بإيصال موقّع رقميًا (Ed25519) يمكن لأي طرف التحقّق منه بنفسه مقابل مفتاحنا العام — دليل قابل للتحقّق لا يحتاج الثقة بنا، لا مجرّد درجة.' if lang == 'ar' else ('Jedes Ergebnis im Bericht trägt eine digital signierte Quittung (Ed25519), die jeder unabhängig gegen unseren öffentlichen Schlüssel prüfen kann — verifizierbarer Nachweis ohne Vertrauensvorschuss, keine bloße Note.' if lang == 'de' else 'Every finding ships with a digitally signed receipt (Ed25519) that anyone can verify independently against our public key — evidence you can check without trusting us, not just a score.') }}
     <a href="/.well-known/jwks.json" target="_blank" rel="noopener" data-ev="audit_jwks">{{ 'المفتاح العام' if lang == 'ar' else ('Öffentlicher Schlüssel' if lang == 'de' else 'Public key') }} ↗</a>

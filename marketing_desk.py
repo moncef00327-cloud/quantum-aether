@@ -655,7 +655,7 @@ def employee_promo_studio(c: sqlite3.Connection, today: dt.date | None = None) -
         else:
             snippet = (
                 f"Check whether your public domains negotiate post-quantum TLS (X25519MLKEM768) in seconds — "
-                f"free instant scan + paid daily monitoring: {ref_url}"
+                f"free instant scan + 14-day monitoring trial (no card): {ref_url}"
             )
         partner_snippets.append({"code": code, "name": name, "lang": lang, "ref_url": ref_url, "snippet": snippet})
 

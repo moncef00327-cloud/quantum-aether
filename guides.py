@@ -1041,7 +1041,7 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 <tr><td>Full one-off TLS &amp; cipher audit</td><td>Yes (60–120s)</td><td>Focused on PQ key exchange + cert summary (2–5s)</td></tr>
 <tr><td>X25519MLKEM768 &amp; HelloRetryRequest</td><td>Reports groups; PQ-only configs can fail</td><td>Offers hybrid + pure ML-KEM, handles HRR like browsers</td></tr>
 <tr><td>IPv4 + IPv6 endpoint consistency</td><td>All A/AAAA IPs</td><td>Up to 6 public IPs, flags mixed CDN edges</td></tr>
-<tr><td>Daily regression alerts (silent downgrade)</td><td>No (manual one-off)</td><td>Yes (<a href="/monitoring?lang=en">daily monitoring subscription</a>, CI GitHub Action)</td></tr>
+<tr><td>Daily regression alerts (silent downgrade)</td><td>No (manual one-off)</td><td>Yes (<a href="/monitoring?lang=en">14-day free trial</a>, CI GitHub Action)</td></tr>
 <tr><td>Automation (API, CLI, MCP, A2A)</td><td>REST API</td><td>REST API, CLI (<code>npx quantum-aether</code>), MCP &amp; A2A</td></tr>
 </tbody>
 </table>
@@ -1082,7 +1082,7 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 <tr><td>تدقيق TLS الكامل والشهادات</td><td>شامل لمرة واحدة (60–120 ثانية)</td><td>مركّز على تبادل المفاتيح الكمومي + ملخص الشهادة (2–5 ثوانٍ)</td></tr>
 <tr><td>X25519MLKEM768 وHelloRetryRequest</td><td>يعرض المجموعات؛ قد تفشل إعدادات PQ فقط</td><td>يعرض الهجين وML-KEM الخالص ويجيب HRR كالمتصفحات</td></tr>
 <tr><td>اتساق نقاط IPv4 وIPv6</td><td>كل العناوين</td><td>حتى 6 عناوين عامة مع تنبيه اختلاف حواف CDN</td></tr>
-<tr><td>مراقبة يومية للتراجع الصامت</td><td>لا (فحص يدوي لمرة واحدة)</td><td>نعم (<a href="/monitoring?lang=ar">اشتراك في المراقبة</a> + GitHub Action)</td></tr>
+<tr><td>مراقبة يومية للتراجع الصامت</td><td>لا (فحص يدوي لمرة واحدة)</td><td>نعم (<a href="/monitoring?lang=ar">تجربة 14 يوماً مجاناً</a> + GitHub Action)</td></tr>
 <tr><td>الأتمتة (API / CLI / MCP)</td><td>REST API</td><td>REST API وCLI وMCP وA2A</td></tr>
 </tbody>
 </table>
@@ -1123,7 +1123,7 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 <tr><td>Vollständiges einmaliges TLS-Audit</td><td>Ja (60–120 s)</td><td>Fokus auf PQ-Schlüsselaustausch + Zertifikatsübersicht (2–5 s)</td></tr>
 <tr><td>X25519MLKEM768 &amp; HelloRetryRequest</td><td>Zeigt Gruppen; PQ-only-Setups können scheitern</td><td>Bietet Hybrid + reines ML-KEM, beantwortet HRR wie Browser</td></tr>
 <tr><td>Konsistenz über IPv4 &amp; IPv6</td><td>Alle A/AAAA-IPs</td><td>Bis zu 6 öffentliche IPs, erkennt uneinheitliche CDN-Edges</td></tr>
-<tr><td>Tägliche Warnung bei leisem Rückfall</td><td>Nein (manuell)</td><td>Ja (<a href="/monitoring?lang=de">Monitoring abonnieren</a>, GitHub Action)</td></tr>
+<tr><td>Tägliche Warnung bei leisem Rückfall</td><td>Nein (manuell)</td><td>Ja (<a href="/monitoring?lang=de">14 Tage kostenlos testen</a>, GitHub Action)</td></tr>
 </tbody>
 </table>
 
@@ -1406,7 +1406,7 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 <p>If your server lists <code>X25519MLKEM768</code> first while a client sends only a classical key share (or vice versa), TLS 1.3 falls back to a <code>HelloRetryRequest</code>, adding one full network round trip (1 RTT). Match Chrome, Firefox and Safari by keeping <code>X25519MLKEM768</code> first in your group preference list, with <code>X25519</code> and <code>prime256v1</code> as fallbacks — see our <a href="/guides/enable-x25519mlkem768-nginx?lang=en">nginx guide</a> or <a href="/tools/pq-tls-config?lang=en">config generator</a>.</p>
 
 <h2>Verify and monitor after enabling</h2>
-<p>Measure any host now at <a href="/?lang=en">ather-quantum.com</a>, or start a <a href="/monitoring?lang=en#subscribe">daily monitoring subscription</a> (up to 10 domains on Starter) to get alerted if a CDN or firewall change silently reverts your endpoints back to classical TLS.</p>
+<p>Measure any host now at <a href="/?lang=en">ather-quantum.com</a>, or start a <a href="/monitoring?lang=en#trial-form">14-day free daily monitoring trial</a> (up to 10 domains, no card) to get alerted if a CDN or firewall change silently reverts your endpoints back to classical TLS.</p>
 """,
         },
         "ar": {
@@ -1434,7 +1434,7 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 <p>لأن رسالة ClientHello الهجينة تتجاوز حد حزمة Ethernet القياسية (1,500 بايت) وتنقسم إلى حزمتي TCP، فإن بعض الجدران النارية القديمة وأجهزة الفحص العميق (DPI) وموازنات الحمل غير المحدّثة قد تُسقط الاتصال أو تسبب تراجعاً صامتاً. تحقق فوراً من مضيفك عبر <a href="/?lang=ar">الفحص المجاني</a>.</p>
 
 <h2>تجنب جولة HelloRetryRequest الإضافية</h2>
-<p>ضع <code>X25519MLKEM768</code> أولاً في قائمة المجموعات متبوعة بـ <code>X25519</code> و<code>prime256v1</code> لتطابق ترتيب المتصفحات الحديثة وتتجنب جولة إضافية. راجع <a href="/guides/enable-x25519mlkem768-nginx?lang=ar">دليل nginx</a> أو <a href="/tools/pq-tls-config?lang=ar">مولّد الإعدادات</a>، ويمكنك بدء <a href="/monitoring?lang=ar#subscribe">اشتراك في المراقبة اليومية</a> (حتى 10 نطاقات في باقة Starter).</p>
+<p>ضع <code>X25519MLKEM768</code> أولاً في قائمة المجموعات متبوعة بـ <code>X25519</code> و<code>prime256v1</code> لتطابق ترتيب المتصفحات الحديثة وتتجنب جولة إضافية. راجع <a href="/guides/enable-x25519mlkem768-nginx?lang=ar">دليل nginx</a> أو <a href="/tools/pq-tls-config?lang=ar">مولّد الإعدادات</a>، ويمكنك بدء <a href="/monitoring?lang=ar#trial-form">تجربة مراقبة يومية مجانية لمدة 14 يوماً</a> (حتى 10 نطاقات بلا بطاقة).</p>
 """,
         },
         "de": {
@@ -1455,7 +1455,7 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 </table>
 
 <h2>Praxispunkt: 2-Segment-ClientHello und Middleboxes</h2>
-<p>Ältere Firewalls, DPI-Appliances oder Load Balancer, die das gesamte TLS-ClientHello in einem einzigen TCP-Paket erwarten, können Verbindungen abbrechen oder verlangsamen. Prüfen Sie Ihre öffentlichen Endpunkte sofort mit dem <a href="/?lang=de">kostenlosen Scan</a> oder richten Sie die <a href="/monitoring?lang=de#subscribe">14-tägige kostenlose Überwachung</a> für bis zu 10 Domains ein.</p>
+<p>Ältere Firewalls, DPI-Appliances oder Load Balancer, die das gesamte TLS-ClientHello in einem einzigen TCP-Paket erwarten, können Verbindungen abbrechen oder verlangsamen. Prüfen Sie Ihre öffentlichen Endpunkte sofort mit dem <a href="/?lang=de">kostenlosen Scan</a> oder richten Sie die <a href="/monitoring?lang=de#trial-form">14-tägige kostenlose Überwachung</a> für bis zu 10 Domains ein.</p>
 """,
         },
     },
@@ -1486,7 +1486,7 @@ curl --version | head -n 2</pre>
 <h2>4. Zero-install CLI &amp; automated monitoring</h2>
 <p>If your workstation still ships OpenSSL 3.0/3.2, you can run a live external probe without upgrading OpenSSL locally:</p>
 <pre dir="ltr">curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=text"</pre>
-<p>Or use the <a href="/tools/post-quantum-tls-checker?lang=en">post-quantum TLS checker</a>, the longer cookbook <a href="/guides/openssl-3-5-x25519mlkem768?lang=en">Test X25519MLKEM768 with OpenSSL 3.5</a>, and the <a href="/monitoring?lang=en#subscribe">daily monitoring subscription</a> to get email alerts if a deployment ever drops <code>X25519MLKEM768</code>.</p>
+<p>Or use the <a href="/tools/post-quantum-tls-checker?lang=en">post-quantum TLS checker</a>, the longer cookbook <a href="/guides/openssl-3-5-x25519mlkem768?lang=en">Test X25519MLKEM768 with OpenSSL 3.5</a>, and the <a href="/monitoring?lang=en#trial-form">14-day free daily monitoring trial</a> to get email alerts if a deployment ever drops <code>X25519MLKEM768</code>.</p>
 """,
         },
         "ar": {
@@ -1513,7 +1513,7 @@ curl --version | head -n 2</pre>
 <h2>4. الفحص الفوري بدون ترقية OpenSSL محلياً</h2>
 <p>إذا كان جهازك لا يزال على OpenSSL 3.0 يمكنك الفحص مباشرة عبر API النصي:</p>
 <pre dir="ltr">curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=text"</pre>
-<p>أو عبر <a href="/tools/post-quantum-tls-checker?lang=ar">فاحص TLS المقاوم للكم</a>، والدليل الأوسع <a href="/guides/openssl-3-5-x25519mlkem768?lang=ar">اختبار X25519MLKEM768 باستخدام OpenSSL 3.5</a>، مع إمكانية بدء <a href="/monitoring?lang=ar#subscribe">اشتراك في المراقبة اليومية</a> (حتى 10 نطاقات في باقة Starter).</p>
+<p>أو عبر <a href="/tools/post-quantum-tls-checker?lang=ar">فاحص TLS المقاوم للكم</a>، والدليل الأوسع <a href="/guides/openssl-3-5-x25519mlkem768?lang=ar">اختبار X25519MLKEM768 باستخدام OpenSSL 3.5</a>، مع إمكانية بدء <a href="/monitoring?lang=ar#trial-form">تجربة مراقبة يومية مجانية لمدة 14 يوماً</a> (حتى 10 نطاقات بلا بطاقة).</p>
 """,
         },
         "de": {
@@ -1533,7 +1533,7 @@ curl --version | head -n 2</pre>
 <h2>3. Mit curl oder ohne lokales OpenSSL 3.5 testen</h2>
 <pre dir="ltr">curl -Iv --tlsv1.3 --curves X25519MLKEM768 https://example.com 2&gt;&amp;1 | grep -iE "SSL connection|group|X25519MLKEM768"
 curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=text"</pre>
-<p>Alternativ direkt im <a href="/tools/post-quantum-tls-checker?lang=de">Post-Quanten-TLS-Checker</a> oder im ausführlichen Leitfaden <a href="/guides/openssl-3-5-x25519mlkem768?lang=de">X25519MLKEM768 mit OpenSSL 3.5 prüfen</a> nachvollziehen, oder die <a href="/monitoring?lang=de#subscribe">14-tägige kostenlose Überwachung</a> aktivieren.</p>
+<p>Alternativ direkt im <a href="/tools/post-quantum-tls-checker?lang=de">Post-Quanten-TLS-Checker</a> oder im ausführlichen Leitfaden <a href="/guides/openssl-3-5-x25519mlkem768?lang=de">X25519MLKEM768 mit OpenSSL 3.5 prüfen</a> nachvollziehen, oder die <a href="/monitoring?lang=de#trial-form">14-tägige kostenlose Überwachung</a> aktivieren.</p>
 """,
         },
     },
@@ -1560,7 +1560,7 @@ curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=tex
 </ul>
 
 <h2>3. Check your IIS endpoint right now</h2>
-<p>Run our <a href="/?lang=en">free public TLS scan</a> against your IIS hostname (and <code>api.</code> / <code>portal.</code> subdomains) to confirm what external browsers actually negotiate today. For ongoing compliance (<a href="/guides/nis2-dora-post-quantum-cryptography?lang=en">NIS2 / DORA</a> or <a href="/guides/gulf-banks-post-quantum-cryptography-requirements?lang=en">SAMA</a>), start a <a href="/monitoring?lang=en#subscribe">daily monitoring subscription</a> (up to 10 domains on Starter).</p>
+<p>Run our <a href="/?lang=en">free public TLS scan</a> against your IIS hostname (and <code>api.</code> / <code>portal.</code> subdomains) to confirm what external browsers actually negotiate today. For ongoing compliance (<a href="/guides/nis2-dora-post-quantum-cryptography?lang=en">NIS2 / DORA</a> or <a href="/guides/gulf-banks-post-quantum-cryptography-requirements?lang=en">SAMA</a>), start a <a href="/monitoring?lang=en#trial-form">14-day free daily monitoring trial</a> (up to 10 domains, no card).</p>
 """,
         },
         "ar": {
@@ -1583,7 +1583,7 @@ curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=tex
 </ul>
 
 <h2>3. افحص خادم IIS الآن</h2>
-<p>اختبر نطاقك العام الآن عبر <a href="/?lang=ar">الفحص المجاني</a>، وللامتثال المستمر (<a href="/guides/gulf-banks-post-quantum-cryptography-requirements?lang=ar">ساما</a> أو <a href="/guides/nis2-dora-post-quantum-cryptography?lang=ar">NIS2/DORA</a>) ابدأ <a href="/monitoring?lang=ar#subscribe">الاشتراك في المراقبة اليومية</a> (حتى 10 نطاقات في باقة Starter).</p>
+<p>اختبر نطاقك العام الآن عبر <a href="/?lang=ar">الفحص المجاني</a>، وللامتثال المستمر (<a href="/guides/gulf-banks-post-quantum-cryptography-requirements?lang=ar">ساما</a> أو <a href="/guides/nis2-dora-post-quantum-cryptography?lang=ar">NIS2/DORA</a>) ابدأ <a href="/monitoring?lang=ar#trial-form">تجربة المراقبة اليومية المجانية لمدة 14 يوماً</a> (حتى 10 نطاقات بلا بطاقة).</p>
 """,
         },
         "de": {
@@ -1600,7 +1600,7 @@ curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=tex
 </ul>
 
 <h2>2. Schnellster Produktionsweg für IIS heute</h2>
-<p>Terminieren Sie externes TLS vor IIS über einen PQ-fähigen Reverse Proxy (nginx mit OpenSSL 3.5+, Caddy, HAProxy) oder ein CDN wie Cloudflare — siehe unseren <a href="/guides/enable-x25519mlkem768-nginx?lang=de">nginx-Leitfaden</a>. Prüfen Sie Ihren IIS-Endpunkt sofort mit dem <a href="/?lang=de">kostenlosen Scan</a> oder starten Sie die <a href="/monitoring?lang=de#subscribe">14-tägige kostenlose Überwachung</a>.</p>
+<p>Terminieren Sie externes TLS vor IIS über einen PQ-fähigen Reverse Proxy (nginx mit OpenSSL 3.5+, Caddy, HAProxy) oder ein CDN wie Cloudflare — siehe unseren <a href="/guides/enable-x25519mlkem768-nginx?lang=de">nginx-Leitfaden</a>. Prüfen Sie Ihren IIS-Endpunkt sofort mit dem <a href="/?lang=de">kostenlosen Scan</a> oder starten Sie die <a href="/monitoring?lang=de#trial-form">14-tägige kostenlose Überwachung</a>.</p>
 """,
         },
     },
@@ -1633,7 +1633,7 @@ curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=tex
 <p>Evidence responses include a compact <strong>Ed25519 JWS</strong> receipt (<code>receipt_jws</code>, <code>alg: EdDSA</code>) verifiable offline against the public OKP JWK set at <code>GET https://ather-quantum.com/.well-known/jwks.json</code>.</p>
 
 <h2>4. Verify &amp; Monitor Your Agent Endpoints Continuously</h2>
-<p>Test your MCP, A2A, or ACP public hostname right now with our <a href="/?lang=en">free post-quantum TLS scanner</a>, or automate daily regression and certificate monitoring across up to 10 endpoints with a <a href="/monitoring?lang=en#subscribe">daily monitoring subscription</a> (Starter 29 €/month, Business 99 €/month). For organization-wide subdomain inventories and compliance reports, see our <a href="/audit?lang=en">490 € TLS audit</a>.</p>
+<p>Test your MCP, A2A, or ACP public hostname right now with our <a href="/?lang=en">free post-quantum TLS scanner</a>, or automate daily regression and certificate monitoring across up to 10 endpoints with a <a href="/monitoring?lang=en#trial-form">14-day free trial</a> (Starter 29 €/month, Business 99 €/month; no card required). For organization-wide subdomain inventories and compliance reports, see our <a href="/audit?lang=en">490 € TLS audit</a>.</p>
 """,
         },
         "ar": {
@@ -1663,7 +1663,7 @@ curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=tex
 <p>تتضمن ردود الأدلة إيصال <strong>Ed25519 JWS</strong> موقّعاً (<code>receipt_jws</code> بخوارزمية <code>EdDSA</code>) يمكن التحقق منه محلياً عبر المفتاح العام في <code>GET https://ather-quantum.com/.well-known/jwks.json</code>.</p>
 
 <h2>4. افحص وراقب نقاط نهاية وكلائك باستمرار</h2>
-<p>اختبر نطاق خادم MCP أو A2A أو ACP الآن عبر <a href="/?lang=ar">الفحص المجاني</a>، أو فعّل المراقبة اليومية التلقائية للتراجعات والشهادات حتى 10 نطاقات مع <a href="/monitoring?lang=ar#subscribe">اشتراك شهري في المراقبة</a> (الخطط تبدأ من 29 € شهرياً لـ Starter و99 € لـ Business). وللتدقيق المؤسسي الشامل راجع <a href="/audit?lang=ar">خدمة التدقيق (490 €)</a>.</p>
+<p>اختبر نطاق خادم MCP أو A2A أو ACP الآن عبر <a href="/?lang=ar">الفحص المجاني</a>، أو فعّل المراقبة اليومية التلقائية للتراجعات والشهادات حتى 10 نطاقات مع <a href="/monitoring?lang=ar#trial-form">تجربة مجانية لمدة 14 يوماً</a> بلا بطاقة (الخطط تبدأ من 29 € شهرياً لـ Starter و99 € لـ Business). وللتدقيق المؤسسي الشامل راجع <a href="/audit?lang=ar">خدمة التدقيق (490 €)</a>.</p>
 """,
         },
         "de": {
@@ -1687,7 +1687,7 @@ curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=tex
 <p>In produktiven Systemen prüft man externe Endpunkte wegen der Latenz nicht bei jedem Einzelaufruf, sondern beim <strong>Onboarding neuer MCP-/A2A-Anbieter, nach Konfigurationsänderungen und in periodischen Compliance-Audits</strong>. Quantum Aether unterstützt alle drei Protokolle: <strong>MCP</strong> (<code>/mcp</code>), <strong>A2A</strong> (<code>/.well-known/agent-card.json</code> &amp; <code>/a2a</code>) und <strong>ACP</strong> (<code>GET /acp/agents</code> &amp; <code>POST /acp/runs</code>). Evidenz-Antworten enthalten einen signierten <strong>Ed25519-JWS-Beleg</strong> (<code>receipt_jws</code>), verifizierbar über <code>GET /.well-known/jwks.json</code>.</p>
 
 <h2>4. Agenten-Endpunkte jetzt testen &amp; dauerhaft überwachen</h2>
-<p>Prüfen Sie Ihren Endpunkt direkt im <a href="/?lang=de">kostenlosen Post-Quanten-TLS-Check</a> oder starten Sie die <a href="/monitoring?lang=de#subscribe">14-tägige kostenlose Überwachung</a> für bis zu 10 Domains (Starter 29 €/Monat, Business 99 €/Monat, ohne Kreditkarte).</p>
+<p>Prüfen Sie Ihren Endpunkt direkt im <a href="/?lang=de">kostenlosen Post-Quanten-TLS-Check</a> oder starten Sie die <a href="/monitoring?lang=de#trial-form">14-tägige kostenlose Überwachung</a> für bis zu 10 Domains (Starter 29 €/Monat, Business 99 €/Monat, ohne Kreditkarte).</p>
 """,
         },
     },

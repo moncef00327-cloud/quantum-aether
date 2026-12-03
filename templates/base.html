@@ -40,32 +40,35 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/static/command/app.css?v=20261122-scanmobile1">
   <link rel="stylesheet" href="/static/command/pages.css?v=20261202-print1">
-  {% if simple_scan_home and lang == 'ar' %}<link rel="preload" href="/static/fonts/noto-arabic.woff2" as="font" type="font/woff2" crossorigin>{% endif %}
+  {% if request.endpoint == 'site.index' %}<link rel="stylesheet" href="/static/a2a-search.css?v=20261126-pill1">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261126-perf1') }}">
-  {% if not simple_scan_home %}<link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='6') }}">{% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='6') }}">
   {% if false %}{% block head %}{% endblock %}{% endif %}{% set head_html = self.head() %}{{ head_html }}
   {% if not seo_noindex and "application/ld+json" not in head_html %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebPage", "@id": metadata_url(lang) ~ "#webpage", "url": metadata_url(lang), "name": seo_title_text, "description": seo_description_text, "inLanguage": lang, "isPartOf": {"@type": "WebSite", "@id": abs_url('site.index') ~ "#website", "name": "Quantum Aether", "url": abs_url('site.index')}, "publisher": org_jsonld()} | tojson }}</script>{% endif %}
 </head>
 <body data-page="{{ request.endpoint }}" data-conversion-variant="{{ conversion_variant }}">
 {% set command_title = self.title()|striptags %}
 {% set command_section = 'prooflab' if request.endpoint in ['site.prooflab_page','site.prooflab_join'] else 'llm' if request.endpoint == 'site.agents_page' else 'business' if request.endpoint in ['site.business_page','site.pricing_page','site.agency_page'] else 'monitor' if request.endpoint in ['site.monitoring','site.monitor_dashboard'] else 'tracker' if request.endpoint in ['site.adoption_page','site.analytics_page','site.countries_page','site.country_page','site.study'] else 'guides' if request.endpoint in ['site.guides_index','site.guide','site.research'] else 'scanner' %}
-<div class="app{% if simple_scan_home %} scan-entry{% endif %} {{ 'en' if lang != 'ar' else '' }} command-service" dir="{{ t.dir }}">
+<div class="app {{ 'en' if lang != 'ar' else '' }} command-service" dir="{{ t.dir }}">
 <a class="command-skip" href="#main-content">{{ 'انتقل إلى المحتوى' if lang == 'ar' else 'Skip to content' }}</a>
 {% if lang == 'ar' %}{% include 'command/sidebar-ar.html' %}{% else %}{% include 'command/sidebar-en.html' %}{% endif %}
 <button class="scrim" hidden aria-label="{{ 'إغلاق القائمة' if lang == 'ar' else 'Close menu' }}"></button>
 <main id="workspace-content">
 {% if lang == 'ar' %}{% include 'command/header-ar.html' %}{% else %}{% include 'command/header-en.html' %}{% endif %}
 <div class="content">
+{% if request.endpoint == 'site.index' %}{% include '_a2a_search_bar.html' %}{% endif %}
 <div class="service-content" id="main-content" tabindex="-1">{% block content %}{% endblock %}</div>
 {% include '_site_footer.html' %}
 </div></main></div>
 <script src="/static/command/shell.js?v=20261115-sidebar-scroll2" defer></script>
 <script src="{{ url_for('static',filename='app.js',v='20261203-botwd1') }}" defer></script>
+<script src="/static/trial-form.js?v=20261201-funnel1" defer></script>
 <script src="{{ url_for('static',filename='scanner-ui.js') }}" defer></script>
+{% if request.endpoint == 'site.index' %}<script src="/static/a2a-search.js?v=20261126-homefocus1" defer></script>{% endif %}
 {% block scripts %}{% endblock %}
 {% include "_ref_bar.html" %}
 {% set private_roots = ('admin', 'report', 'monitor', 'alerts', 'pack', 'discovery', 'access') %}
-{% if not simple_scan_home and request.path.lstrip('/').split('/', 1)[0] not in private_roots %}
+{% if request.path.lstrip('/').split('/', 1)[0] not in private_roots %}
 <script>
 window.QAV_CUSTOMER = { service_catalog: {{ madar_catalog_data() | tojson }} };
 window.QAV_CONFIG = {

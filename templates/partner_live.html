@@ -128,8 +128,8 @@
     <h2>{{ 'روابط الشريك النشطة' if lang == 'ar' else 'Active referral links' }}</h2>
     <div class="muted">{{ 'الصفحة الرئيسية (الفحص المجاني):' if lang == 'ar' else 'Homepage (free scan):' }}</div>
     <div class="linkbox">{{ base }}/?ref={{ partner.code }}</div>
-    <div class="muted" style="margin-top:10px">{{ t.mon_seo_title }}</div>
-    <div class="linkbox">{{ base }}/monitoring?ref={{ partner.code }}#subscribe</div>
+    <div class="muted" style="margin-top:10px">{{ 'تجربة التأسيس المجانية لأوّل مشترك:' if lang == 'ar' else 'Founding free trial (first subscriber):' }}</div>
+    <div class="linkbox">{{ base }}/monitoring?ref={{ partner.code }}#trial-form</div>
     <div class="muted" style="margin-top:10px">{{ 'تغذية JSON الأسبوعية للوكلاء والأتمتة:' if lang == 'ar' else 'Weekly JSON brief feed (for AI agents & automation):' }}</div>
     <div class="linkbox">{{ brief.poll_url }}</div>
   </div>

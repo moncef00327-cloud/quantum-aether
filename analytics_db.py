@@ -9,8 +9,7 @@ CREATE TABLE IF NOT EXISTS pageviews (
     path      TEXT NOT NULL,
     referrer  TEXT NOT NULL,
     visitor   TEXT NOT NULL,
-    is_bot    INTEGER NOT NULL,
-    is_test   INTEGER NOT NULL DEFAULT 0
+    is_bot    INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS pageviews_day ON pageviews (day);
 """
@@ -97,10 +96,10 @@ def grouped_referrers(conn, where, args, limit=15):
     return rows[:limit]
 
 
-def record(conn, day, path, referrer, visitor, is_bot, is_test=False):
+def record(conn, day, path, referrer, visitor, is_bot):
     with conn:
-        conn.execute("INSERT INTO pageviews (day, path, referrer, visitor, is_bot, is_test) VALUES (?, ?, ?, ?, ?, ?)",
-                     (day, path, referrer, visitor, int(is_bot), int(is_test)))
+        conn.execute("INSERT INTO pageviews (day, path, referrer, visitor, is_bot) VALUES (?, ?, ?, ?, ?)",
+                     (day, path, referrer, visitor, int(is_bot)))
 
 
 def summary(conn, since_day):
@@ -118,43 +117,6 @@ def summary(conn, since_day):
             "monitoring_page": conn.execute(f"SELECT COUNT(DISTINCT visitor || day) FROM pageviews WHERE {humans} AND path = '/monitoring'", (since_day,)).fetchone()[0],
         },
     }
-
-
-def audit_funnel_by_source(conn, since_day):
-    """Count daily visitors by their first external or direct page view and audit milestones."""
-    rows = conn.execute("""
-        WITH first_view AS (
-            SELECT MIN(rowid) AS view_id FROM pageviews
-            WHERE day >= ? AND is_bot = 0 AND is_test = 0 AND referrer != '(internal)'
-            GROUP BY day, visitor
-        ), milestones AS (
-            SELECT day, visitor,
-                   MAX(name = 'scan_completed') AS scanned,
-                   MAX(name = 'audit_cta' AND page = '/scan/*') AS clicked,
-                   MAX(name = 'audit_checkout_start') AS started,
-                   MAX(name = 'audit_payment_complete') AS paid
-            FROM events
-            WHERE day >= ? AND is_bot = 0 AND is_test = 0
-              AND name IN ('scan_completed', 'audit_cta', 'audit_checkout_start', 'audit_payment_complete')
-            GROUP BY day, visitor
-        )
-        SELECT p.referrer, COUNT(*), SUM(COALESCE(m.scanned, 0)),
-               SUM(COALESCE(m.clicked, 0)), SUM(COALESCE(m.started, 0)), SUM(COALESCE(m.paid, 0))
-        FROM first_view f JOIN pageviews p ON p.rowid = f.view_id
-        LEFT JOIN milestones m ON p.day = m.day AND p.visitor = m.visitor
-        GROUP BY p.referrer
-    """, (since_day, since_day)).fetchall()
-    grouped = {}
-    columns = ("visitors", "scanned", "clicked", "started", "paid")
-    for source, *counts in rows:
-        key = source_group(source)
-        totals = grouped.setdefault(key, dict.fromkeys(columns, 0))
-        for column, count in zip(columns, counts):
-            totals[column] += count
-    return sorted(
-        (dict(source=source, **counts) for source, counts in grouped.items()),
-        key=lambda row: (-row["visitors"], row["source"]),
-    )[:15]
 
 
 def prune(conn, before_day):

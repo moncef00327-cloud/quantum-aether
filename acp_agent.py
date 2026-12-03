@@ -250,7 +250,7 @@ def register(bp, services, version: str):
                 "Paid data is bought per call with x402 (USDC on Base) over HTTP or MCP (unpaid calls return the price "
                 "challenge and never charge): Auditor-Ready PDF + CycloneDX CBOM attestation (5.00 USDC; free sample "
                 f"PDF at {offer['tls_attestation']['sample_pdf']}), full report, or weekly sector snapshot. Also "
-                f"available: paid daily monitoring (Starter 29 EUR/mo, Business 99 EUR/mo at "
+                f"available: 14-day free daily monitoring trial (Starter 29 EUR/mo, Business 99 EUR/mo at "
                 f"{offer['monitoring']['trial_url']}), MSP Partner Pilot (290 EUR at {offer['msp_pilot']['url']}), "
                 f"and organization compliance audit (490 EUR at {offer['organization_audit']['url']})."
             )
@@ -285,7 +285,7 @@ def register(bp, services, version: str):
                 text = (
                     f"{domain}: grade {data.get('grade')}, key exchange {data.get('key_exchange_group') or 'unknown'}"
                     f"{' (post-quantum)' if pq else ''}. Signed Ed25519 JWS receipt included (JWKS: {b}/.well-known/jwks.json). "
-                    f"Daily monitoring (from 29 EUR/mo): {offer['monitoring']['trial_url']}"
+                    f"Daily monitoring (14-day free trial, from 29 EUR/mo): {offer['monitoring']['trial_url']}"
                 )
                 _audit("tls-scan", domain, "ok")
             else:
@@ -302,7 +302,7 @@ def register(bp, services, version: str):
                     text = (
                         f"{domain}: {obs} (group {data.get('group') or 'unknown'}, grade {data.get('grade')}), "
                         f"checked {data.get('checked_at')}, evidence {data.get('state')}. Signed Ed25519 JWS receipt included. "
-                        f"Daily monitoring: {offer['monitoring']['trial_url']}"
+                        f"Daily monitoring (14-day free trial): {offer['monitoring']['trial_url']}"
                     )
                 _audit("tls-evidence", domain, "ok")
         except quantum_vuln_scanner.ScanError as exc:

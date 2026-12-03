@@ -370,8 +370,6 @@ def texts():
 def _inject():
     lang = current_lang()
     contact_email = contact_email_address()
-    sub_currency = subscription_currency()
-    sub_symbol = {"EUR": "€", "USD": "$"}.get(sub_currency, sub_currency)
     return {"t": i18n.TEXTS[lang], "lang": lang, "other_lang": "en" if lang == "ar" else "ar",
             # Legal pages in the visitor's language where a version exists (de, en); Arabic visitors get the binding
             # German text with an Arabic note (legal_page). No Arabic legal text exists, so none is invented.
@@ -381,11 +379,12 @@ def _inject():
             "report_price": current_app.config["PRICE"], "currency": current_app.config["CURRENCY"],
             "agency_price_dual": dual_price_label(current_app.config["PACK_PRICE"], current_app.config["PACK_CURRENCY"]),
             "pack_currency": current_app.config["PACK_CURRENCY"],
-            "sub_currency": sub_currency,
+            "sub_currency": subscription_currency() if subscriptions_enabled() else current_app.config["CURRENCY"],
             "agency_credits": current_app.config["PACK_CREDITS"],
             "starter_price": monitor.PLANS["starter"]["price"],
             "business_price": monitor.PLANS["business"]["price"],
-            "starter_monthly_label": f"{float(monitor.PLANS['starter']['price']):g} {sub_symbol}",
+            "free_trial_open": free_trial_open(),
+            "free_trial_remaining": free_trial_remaining(),
             "usd_per_eur": business_pages.USD_PER_EUR, "fx_rate_date": business_pages.FX_RATE_DATE,
             "page_langs": ["en", "ar", "de"] if german_allowed() else ["en", "ar"],
             "madar_owner_test": is_admin_visitor(), "madar_catalog_data": _madar_catalog_data,
@@ -757,18 +756,17 @@ def _jsonld_helpers():
 
 
 def home_jsonld():
-    base, t, lang = public_base(), texts(), current_lang()
-    organization = org_jsonld()
-    organization["alternateName"] = [alias for alias in organization["alternateName"] if lang == "ar" or alias.isascii()]
+    base, t = public_base(), texts()
     return [
-        dict({"@context": "https://schema.org"}, **organization),
+        dict({"@context": "https://schema.org"}, **org_jsonld()),
         {"@context": "https://schema.org", "@type": "WebSite", "@id": base + "/#website", "name": t["brand"],
-         "alternateName": organization["alternateName"], "url": base,
+         "alternateName": ["الأثير الكمومي", "كوانتوم أثير", "أثير كوانتوم", "Quantum Aether"], "url": base,
          "inLanguage": current_lang(), "publisher": {"@id": base + "/#organization"}, "sameAs": list(SAME_AS)},
         {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": t["brand"],
          "applicationCategory": "SecurityApplication", "operatingSystem": "Web",
          "description": t["hero_sub"], "url": base,
-         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR", "name": t["free_title"]}},
+         "offers": [{"@type": "Offer", "price": "0", "priceCurrency": "USD", "name": t["free_title"]},
+                    {"@type": "Offer", "price": current_app.config["PRICE"], "priceCurrency": "USD", "name": t["paid_title"]}]},
         {"@context": "https://schema.org", "@type": "FAQPage",
          "mainEntity": [{"@type": "Question", "name": q,
                          "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in t["faq"]]},
@@ -814,8 +812,10 @@ def adoption_summary_json():
 
 @bp.get("/")
 def index():
-    return render_template("index.html", error=None, domain=request.args.get("domain", "")[:253],
-                           jsonld=home_jsonld(), examples=home_examples())
+    return render_template("index.html" if current_lang() == "de" else "command_home.html", error=None,
+                           domain=request.args.get("domain", "")[:253], jsonld=home_jsonld(),
+                           examples=home_examples(), study_snapshot=study_data(),
+                           home_snapshot=home_adoption_metrics())
 
 
 def _chatgpt_referred():
@@ -843,7 +843,8 @@ def scan_form():
     except quantum_vuln_scanner.ScanError as exc:
         note_scan_error(exc, raw, request.form.get("src") or "home", "/scan")
         return render_template("index.html", error=texts()["errors"].get(exc.code, str(exc)), domain=raw,
-                               jsonld=home_jsonld(), examples=home_examples()), 400
+                               jsonld=home_jsonld(), examples=home_examples(), study_snapshot=study_data(),
+                               home_snapshot=home_adoption_metrics()), 400
     return redirect(url_for(".scan_page", scan_id=scan_id, lang=current_lang()), code=303)
 
 
@@ -887,8 +888,12 @@ def scan_page(scan_id):
                 )
     except Exception:
         log.debug("Could not attach v1 signed receipt on scan page", exc_info=True)
+    # Acquisition: a visitor arriving from ChatGPT (referrer or utm) gets a tailored conversion banner.
+    _ref = request.referrer or ""
+    from_chatgpt = ("chatgpt.com" in _ref) or (request.args.get("utm_source") == "chatgpt.com")
     return render_template(
         "scan.html", scan=scan, r=scan["result"], paid=sales_db.is_scan_paid(db(), scan["id"]), findings=findings,
+        from_chatgpt=from_chatgpt,
         audit_price=cfg["AUDIT_PRICE"], audit_currency=cfg["AUDIT_CURRENCY"],
         summary_mail_enabled=current_app.extensions["mailer"].enabled,
         payments_enabled=payments_enabled(), paypal_client_id=cfg["PAYPAL_CLIENT_ID"],
@@ -1472,7 +1477,9 @@ def _madar_catalog_data():
         free_scan={"amount": "0", "scope": "One public TLS endpoint", "url": "/"},
         founding_trial={
             "open_free_trial": False,
-            "note": "Monitoring is available through paid monthly plans. The instant scan is free.",
+            "note": ("There is NO open free trial. A single founding free trial may be available to the very first "
+                     "subscriber only, and is claimed on the website — never promise callers a free trial. Lead with "
+                     "the free instant scan and paid monthly monitoring (from 29 €/mo)."),
             "url": "/monitoring",
         },
         monthly={
@@ -3323,12 +3330,10 @@ def admin():
     if not (auth and auth.username == "admin" and check_password_hash(password_hash, auth.password or "")):
         return Response(status=401, headers={"WWW-Authenticate": 'Basic realm="Quantum Aether admin", charset="UTF-8"'})
     conn = db()
-    since_day = (dt.date.today() - dt.timedelta(days=13)).isoformat()
     response = current_app.make_response(render_template("admin.html", stats=sales_db.stats(conn),
                            orders=sales_db.recent_orders(conn), scans=sales_db.recent_scans(conn),
                            subs=monitor_db.stats(conn, monitor.PLANS), accounts=monitor_db.recent_accounts(conn),
-                           traffic=analytics_db.summary(conn, since_day),
-                           audit_sources=analytics_db.audit_funnel_by_source(conn, since_day),
+                           traffic=analytics_db.summary(conn, (dt.date.today() - dt.timedelta(days=13)).isoformat()),
                            scans_daily=sales_db.scans_per_day(conn, (dt.date.today() - dt.timedelta(days=13)).isoformat()),
                            card=scorecard.build(conn, current_app.config["OWNER_EMAIL"], monitor.PLANS),
                            events=analytics_db.event_funnel(conn, (dt.date.today() - dt.timedelta(days=13)).isoformat()),
@@ -3944,14 +3949,15 @@ def monitoring():
         except quantum_vuln_scanner.ScanError:
             domain = ""
     base = public_base()
-    currency = subscription_currency()
+    currency = subscription_currency() if subscriptions_enabled() else cfg["CURRENCY"]
     offer = lambda name, price, desc: {"@type": "Offer", "name": name, "price": price, "priceCurrency": currency,
                                        "description": desc, "url": f"{base}/monitoring?lang={current_lang()}"}
     mon_jsonld = {
         "@context": "https://schema.org", "@type": "Service", "name": "Quantum Aether post-quantum TLS monitoring",
         "serviceType": "Post-quantum TLS readiness monitoring", "provider": {"@type": "Organization", "name": "Quantum Aether", "url": base},
         "description": texts()["mon_seo_desc"], "areaServed": "Worldwide",
-        "offers": [offer(p["name"], p["price"], f"Monthly, up to {p['domains']} domains") for p in monitor.PLANS.values()],
+        "offers": [offer("Free trial", "0", f"{monitor.TRIAL_DAYS} days, up to {monitor.TRIAL_DOMAINS} domains, no card"),
+                   *[offer(p["name"], p["price"], f"Monthly, up to {p['domains']} domains") for p in monitor.PLANS.values()]],
     }
     return render_template("monitoring.html", plans=monitor.PLANS, plan_ids=plan_ids(), mon_jsonld=mon_jsonld,
                            enabled=subscriptions_enabled(), paypal_client_id=cfg["PAYPAL_CLIENT_ID"],
@@ -3961,11 +3967,161 @@ def monitoring():
                            sent=request.args.get("sent"), domain=domain)
 
 
+TRIALS_PER_CLIENT_PER_DAY = 3
+# Founding free-trial cap (2026-12-03): 0 = open trials (legacy default). 1 = a single founding free trial, for the
+# first NEW subscriber only; accounts created before QS_FREE_TRIAL_OFFER_START (e.g. the old cancelled one) don't count.
+# Reversible: raise QS_FREE_TRIAL_LIMIT to reopen trials.
+FREE_TRIAL_LIMIT = int(os.environ.get("QS_FREE_TRIAL_LIMIT", "0") or "0")
+FREE_TRIAL_OFFER_START = os.environ.get("QS_FREE_TRIAL_OFFER_START", "")
+
+
+def free_trial_open(conn=None):
+    """هل مقعد التجربة التأسيسية المجانية ما زال متاحاً؟ (LIMIT=0 ⇒ تجارب مفتوحة.)"""
+    if not FREE_TRIAL_LIMIT:
+        return True
+    return monitor_db.trials_since(conn or db(), FREE_TRIAL_OFFER_START) < FREE_TRIAL_LIMIT
+
+
+def free_trial_remaining(conn=None):
+    """عدد المقاعد المتبقّية في عرض التأسيس (None ⇒ تجارب مفتوحة بلا حدّ)."""
+    if not FREE_TRIAL_LIMIT:
+        return None
+    return max(0, FREE_TRIAL_LIMIT - monitor_db.trials_since(conn or db(), FREE_TRIAL_OFFER_START))
+
+
+FREEMAIL_DOMAINS = frozenset((
+    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.de", "live.com", "live.de", "msn.com",
+    "yahoo.com", "yahoo.de", "ymail.com", "icloud.com", "me.com", "mac.com", "aol.com", "gmx.at", "gmx.de", "gmx.net",
+    "gmx.ch", "web.de", "t-online.de", "freenet.de", "aon.at", "chello.at", "a1.net", "bluewin.ch", "proton.me",
+    "protonmail.com", "pm.me", "mail.com", "mail.ru", "yandex.com", "yandex.ru", "zoho.com", "tutanota.com", "tuta.io",
+    "posteo.de", "mailbox.org", "outlook.de", "qq.com", "163.com"))
+
+
+def send_dashboard_link(conn, account, *, on_saved=None):
+    """يرسل رابط لوحة جديداً بالبريد ثم يدوّر الرمز. الرابط لا يظهر في المتصفح أبداً."""
+    # The new token is stored only after the email went out: a failed send must not revoke the current link.
+    token = secrets.token_urlsafe(32)
+    url = dashboard_url(token, account["lang"])
+    if account["status"] in ("TRIAL", "TRIAL_ENDED"):
+        doms = monitor_db.list_domains(conn, account["id"])
+        subject, text = monitor.trial_welcome_email(account["lang"], doms[0]["domain"] if doms else account["email"].split("@")[-1], url)
+    else:
+        subject, text = monitor.welcome_email(account, url)
+    if not current_app.extensions["mailer"].send(account["email"], subject, text):
+        return False
+    monitor_db.set_token(conn, account["id"], token, on_saved=on_saved)
+    return True
+
+
+def _trial_scan_ref(conn, reference, domain):
+    if not reference or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", reference):
+        return None
+    scan = sales_db.get_scan(conn, reference)
+    if scan and not scan["is_test"] and discovery.base_domain(scan["domain"]) == discovery.base_domain(domain):
+        return scan
+    return None
+
+
 @bp.post("/monitoring/trial")
 def monitor_trial():
-    return redirect(url_for("site.monitoring", lang=current_lang(),
-                            domain=(request.form.get("domain") or "")[:253],
-                            _anchor="subscribe"), code=303)
+    """تجربة مجانية 14 يوماً بلا دفع: البريد + نطاق الشركة. رابط اللوحة يصل بالبريد فقط (إثبات ملكية البريد)."""
+    email = clean_email(request.form.get("email"))
+    raw = (request.form.get("domain") or "").strip()
+    src = analytics_db.clean_detail(request.form.get("src") or "")
+    variant = request.form.get("variant")
+    if variant not in ("control", "treatment"):
+        variant = conversion_variant()
+    domain, state, status = None, "sent", 200
+    if not raw and EMAIL_RE.match(email):
+        # Email-only start (home, pricing): a work address names the company domain; free-mail needs the field.
+        mail_domain = email.rsplit("@", 1)[-1]
+        if mail_domain not in FREEMAIL_DOMAINS:
+            raw = mail_domain
+    try:
+        domain = monitor.normalize(raw) if raw else None
+    except quantum_vuln_scanner.ScanError:
+        pass
+    mailer = current_app.extensions["mailer"]
+    conn = db()
+    if not request.form.get("consent"):
+        state, status = "consent_missing", 400
+    elif not email:
+        state, status = "empty_email", 400
+    elif not EMAIL_RE.match(email):
+        state, status = "bad_email", 400
+    elif not raw:
+        state, status = "need_domain", 400
+    elif not domain:
+        state, status = "bad_domain", 400
+    elif not mailer.enabled:
+        state, status = "unavailable", 503
+    elif monitor_db.has_account(conn, email):
+        # تجربة واحدة لكل بريد. الرد نفسه دائماً؛ صاحب الحساب يستلم رابط استرجاع (رابطه الحالي يبقى صالحاً).
+        send_recovery(conn, email, "monitor")
+    elif not free_trial_open(conn):
+        # عرض التأسيس: مقعد مجاني واحد لأوّل مشترك. بعد حجزه، يُوجَّه الباقون للاشتراك المباشر.
+        state, status = "trial_closed", 403
+    else:
+        day_ago = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if monitor_db.trials_by_client_since(conn, client_hash(), day_ago) >= TRIALS_PER_CLIENT_PER_DAY:
+            state, status = "rate_limited", 429
+        else:
+            plan = request.form.get("plan")
+            if plan not in monitor.PLANS:
+                plan = "starter"
+            ends = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=monitor.TRIAL_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            account_id, _ = monitor_db.create_trial(conn, email, current_lang(), now_iso(), client_hash(), ends,
+                                                    plan=plan, acquisition_variant=variant)
+            monitor_db.add_domain(conn, account_id, domain)
+            added_extras = []
+            raw_extras = (request.form.get("extra_domains") or "").strip()
+            if raw_extras:
+                seen_domains = {domain}
+                for tok in re.split(r"[\s,;]+", raw_extras):
+                    if len(seen_domains) >= monitor.TRIAL_DOMAINS:
+                        break
+                    tok = tok.strip()
+                    if not tok:
+                        continue
+                    try:
+                        extra = monitor.normalize(tok)
+                    except quantum_vuln_scanner.ScanError:
+                        continue
+                    if extra and extra not in seen_domains:
+                        seen_domains.add(extra)
+                        monitor_db.add_domain(conn, account_id, extra)
+                        added_extras.append(extra)
+            account = monitor_db.get_account(conn, account_id)
+            publish_trial = None
+            if not is_test_request():
+                scan = _trial_scan_ref(conn, request.form.get("scan_ref"), domain)
+
+                def publish_trial(connection):
+                    conversion_queue.enqueue(connection, "trial", account_id,
+                                             (scan["source"] or "unattributed") if scan else "web",
+                                             scan["id"] if scan else None)
+                    if request.form.get("follow_up") == "1":
+                        conversion_queue.schedule_trial_followup(connection, account_id)
+            if send_dashboard_link(conn, account, on_saved=publish_trial):
+                record_conversion_event("trial_created", detail=src)
+                record_conversion_event("signup_completed", "/monitoring", variant=variant)
+                record_conversion_event("monitoring_activated", "/monitoring", variant=variant)
+                # Owner/test requests (admin cookie or remembered owner client) must not email a "new customer" alert.
+                if not is_test_request():
+                    extra_note = f" (+{len(added_extras)} more)" if added_extras else ""
+                    monitor.notify_owner(mailer, current_app.config["OWNER_EMAIL"], "New free trial", account,
+                                         f"Domain: {domain}{extra_note} · lang: {current_lang()}")
+            else:
+                with conn:  # لم يصل الرابط: لا نترك حساباً لا يستطيع صاحبه دخوله
+                    conn.execute("DELETE FROM monitor_domains WHERE account_id = ?", (account_id,))
+                    conn.execute("DELETE FROM monitor_accounts WHERE id = ?", (account_id,))
+                state, status = "unavailable", 503
+    if status != 200:
+        # Visible failure reason (journalctl -u quantum_saas | grep "trial rejected"). Domain only, never the address.
+        log_domain = re.sub(r"[^a-z0-9.\-]", "", (domain or raw or email.rpartition("@")[2]).lower())[:80] or "-"
+        log.warning("trial rejected: reason=%s domain=%s lang=%s", state, log_domain, current_lang())
+        record_conversion_event("trial_failed", detail=analytics_db.trial_detail(src, state))
+    return render_template("trial.html", state=state, email=email, domain=domain or raw), status
 
 
 @bp.post("/api/monitor/upgrade")
@@ -5080,8 +5236,8 @@ def feed():
         entries.append((f"{base}/reports/{rid}", rep["published"], f"State of post-quantum TLS: {_month_name(rid, 'en')}",
                         (reports.findings(rep, "en") or [""])[0]))
     entries.append((f"{base}/monitoring?lang=en", "2026-11-13",
-                    "Daily monitoring with every-address checks and an audit-ready history",
-                    "Daily post-quantum TLS monitoring tests every public IPv4/IPv6 "
+                    "New: free 14-day monitoring trial, every-address checks and an audit-ready check history",
+                    "Daily post-quantum TLS monitoring now starts with a free 14-day trial (no card), tests every public IPv4/IPv6 "
                     "address of a domain and alerts when servers disagree, and keeps a dated log of every check with CSV export."))
     entries.append((f"{base}/deadlines", deadlines.UPDATED, deadlines.TEXT["en"]["title"], deadlines.TEXT["en"]["description"]))
     for b in _bank_summaries():
@@ -5321,10 +5477,9 @@ def track_pageview():
                   or analytics_db.referrer_host(str(data.get("ref", "")) or None, own_host))
         is_prefetch = "prefetch" in (request.headers.get("Sec-Purpose", "") + " " + request.headers.get("Purpose", "")).lower()
         bot = not ua or bool(analytics_db.BOT_RE.search(ua)) or bool(data.get("wd")) or is_prefetch
-        test_event = current_app.testing or is_test_request()
-        analytics_db.record(db(), day, path, source, visitor, bot, is_test=test_event)
+        analytics_db.record(db(), day, path, source, visitor, bot)
         analytics_db.record_event(db(), day, "page_view", path, current_lang(), visitor, bot,
-                                  is_test=test_event,
+                                  is_test=current_app.testing or is_test_request(),
                                   variant=data.get("variant") or conversion_variant())
     except Exception:  # الإحصاءات ثانوية
         log.exception("pageview tracking failed")
