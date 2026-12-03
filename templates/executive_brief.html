@@ -37,7 +37,7 @@
     </div>
   </div>
   <div class="brief-actions no-print">
-    <a class="button-link" href="#brief-trial" data-ev="trial_cta">{{ t.trial_button }}</a>
+    <a class="button-link" href="#brief-trial" data-ev="trial_cta">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
     <button type="button" class="secondary" onclick="window.print()">{{ t.print }}</button>
   </div>
 </section>
@@ -109,7 +109,7 @@
   {% set act_url = url_for('site.monitoring', domain=domain, lang=lang, _external=True) %}
   <p class="print-only"><strong>{{ L('للتفعيل:', 'Activate at:', 'Aktivieren unter:') }}</strong> <bdi dir="ltr">{{ act_url }}</bdi></p>
   <div class="brief-actions no-print">
-    <a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang) }}" data-ev="monitoring_cta">{{ t.mon_shield_cta.format(domain=domain) }}</a>
+    <a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.mon_shield_cta.format(domain=domain, price=starter_monthly_label) }}</a>
     <a class="button-link secondary" href="{{ url_for('site.compare', a=domain, lang=lang) }}">{{ t.site_compare_cta.format(domain=domain) }}</a>
   </div>
 </section>

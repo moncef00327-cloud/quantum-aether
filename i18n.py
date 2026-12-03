@@ -830,7 +830,7 @@ TEXTS["ar"].update({
         ["هل الدرجة A تعني أن موقعي آمن كموميّاً بالكامل؟",
          "لا. نحن نقيس تبادل المفاتيح في اتصال TLS العام فقط. الشهادات ما زالت تقليدية في كل المواقع (المتصفحات لا تقبل شهادات ML-DSA بعد)، ولا نفحص تطبيقك ولا الاتصال بين CDN وخادمك الأصلي."],
         ["كم يكلّف؟",
-         "الفحص والملخص مجانيان. التقرير الكامل بخطوات الإصلاح 49 دولارًا أمريكيًا (USD) لمرة واحدة. المراقبة اليومية لكل نطاقاتك من 29 € شهرياً."],
+         "الفحص وملخّصه مجانيان. أسعار تدقيق المؤسسة وخطط المراقبة متاحة في صفحاتها."],
     ],
 })
 TEXTS["en"].update({
@@ -845,7 +845,7 @@ TEXTS["en"].update({
         ["Does an A grade mean my site is fully quantum-safe?",
          "No. We measure the key exchange on the public TLS connection only. Certificates are still classical on every site (browsers do not accept ML-DSA certificates yet), and we do not test your application or the CDN-to-origin link."],
         ["How much does it cost?",
-         "The scan and summary are free. The full report with fix steps is a one-off USD 49. Daily monitoring of all your domains starts at €29/month."],
+         "The scan and summary are free. The audit and monitoring pages list their respective prices."],
     ],
 })
 
@@ -1039,7 +1039,7 @@ TEXTS["de"].update({
         ["Bedeutet Note A, dass meine Website vollständig quantensicher ist?",
          "Nein. Wir messen nur den Schlüsselaustausch der öffentlichen TLS-Verbindung. Zertifikate sind überall noch klassisch, und wir prüfen weder Ihre Anwendung noch die Verbindung CDN–Ursprungsserver."],
         ["Was kostet es?",
-         "Prüfung und Zusammenfassung sind kostenlos. Der vollständige Bericht mit Behebungsschritten kostet einmalig 49 USD. Tägliche Überwachung aller Domains ab 29 €/Monat."],
+         "Prüfung und Zusammenfassung sind kostenlos. Die Preise für Audit und Überwachung finden Sie auf den jeweiligen Angebotsseiten."],
     ],
 })
 
@@ -2310,21 +2310,21 @@ TEXTS["ar"].update({
     "trial_button_nocard": "ابدأ مراقبة 14 يوماً مجاناً، بلا بطاقة",
     "trial_fold_line": "14 يوماً مجاناً، بلا بطاقة.",
 })
-DE_ENDPOINTS |= {"site.scan_page"}
+DE_ENDPOINTS |= {"site.scan_page", "site.scan_summary_email"}
 # /site/ is only partially translated (nav/labels; titles and tables often stay English).
 # Do not advertise ?lang=de there; untranslated German URLs 301 to English.
 
 # Nginx guide next-step CTA (2026-11-14)
 TEXTS["en"].update({
     "guide_nginx_next_title": "After you confirm the fix",
-    "guide_nginx_next_sub": "Re-scan the domain with the box above. When it negotiates X25519MLKEM768, keep it that way: fail CI if it drops, and watch it daily for 14 days, free, no card.",
+    "guide_nginx_next_sub": "Re-scan the domain with the box above. When it negotiates X25519MLKEM768, keep it that way: fail CI if it drops, and subscribe to daily monitoring.",
     "guide_nginx_action": "Add the Post-Quantum TLS Check GitHub Action to your CI",
     "guide_nginx_trial_title": "Watch this domain for 14 days — free, no card",
     "guide_nginx_trial_sub": "Daily re-checks and an email if post-quantum key exchange drops. Ends automatically unless you subscribe.",
 })
 TEXTS["de"].update({
     "guide_nginx_next_title": "Wenn die Prüfung erfolgreich ist",
-    "guide_nginx_next_sub": "Prüfen Sie die Domain oben erneut. Wenn sie X25519MLKEM768 aushandelt, behalten Sie das bei: lassen Sie die CI fehlschlagen, sobald es wegfällt, und überwachen Sie sie 14 Tage kostenlos, ohne Karte.",
+    "guide_nginx_next_sub": "Prüfen Sie die Domain oben erneut. Wenn sie X25519MLKEM768 aushandelt, behalten Sie das bei: lassen Sie die CI fehlschlagen, sobald es wegfällt, und abonnieren Sie die tägliche Überwachung.",
     "guide_nginx_action": "Die GitHub Action „Post-Quantum TLS Check“ in Ihre CI einbinden",
     "guide_nginx_trial_title": "Diese Domain 14 Tage kostenlos überwachen, ohne Karte",
     "guide_nginx_trial_sub": "Tägliche Prüfung und eine E-Mail, wenn der Post-Quanten-Schlüsselaustausch wegfällt. Endet automatisch, sofern Sie nicht abonnieren.",
@@ -2683,3 +2683,16 @@ for _l in ("en", "ar", "de"):
     if "dash_notices" in TEXTS[_l]:
         TEXTS[_l]["dash_notices"] = dict(TEXTS[_l]["dash_notices"], **_MSP_OPS_NOTICES[_l])
 
+
+# Paid monitoring entry points share the currency of the subscription plans.
+for _lang, _title, _desc, _cta, _domain, _subscribe in (
+    ("ar", "مراقبة TLS لما بعد الكم", "فحص يومي للنطاقات وتنبيهات عند تغيّر إعدادات TLS وسجل CSV للتدقيق.",
+     "اشترك في المراقبة من {price} شهريًا", "راقب {domain} ونطاقاته الفرعية يوميًا من {price} شهريًا", "اختر باقة المراقبة"),
+    ("en", "Post-quantum TLS monitoring", "Daily TLS checks, email alerts on changes, and audit-ready CSV history.",
+     "Subscribe to monitoring from {price}/month", "Monitor {domain} and its subdomains daily from {price}/month", "Choose a monitoring plan"),
+    ("de", "Post-Quanten-TLS-Monitoring", "Tägliche TLS-Prüfungen, E-Mail-Warnungen bei Änderungen und prüfbarer CSV-Verlauf.",
+     "Monitoring ab {price} pro Monat abonnieren", "{domain} und seine Subdomains täglich ab {price} pro Monat überwachen", "Monitoring-Tarif auswählen"),
+):
+    TEXTS[_lang].update(mon_seo_title=_title, mon_seo_desc=_desc, monitor_paid_cta=_cta,
+                        mon_shield_cta=_domain, disc_monitor_cta=_domain.replace("{domain}", "{base}"),
+                        trial_or_subscribe=_subscribe)

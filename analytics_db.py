@@ -9,13 +9,21 @@ CREATE TABLE IF NOT EXISTS pageviews (
     path      TEXT NOT NULL,
     referrer  TEXT NOT NULL,
     visitor   TEXT NOT NULL,
-    is_bot    INTEGER NOT NULL
+    is_bot    INTEGER NOT NULL,
+    is_test   INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS pageviews_day ON pageviews (day);
 """
 
-BOT_RE = re.compile(r"bot|crawl|spider|slurp|curl|wget|python|httpclient|go-http|java/|headless|scan|censys|"
-                    r"preview|monitor|verification|facebookexternalhit|embedly|whatsapp|telegram", re.I)
+BOT_RE = re.compile(
+    r"bot|crawl|spider|slurp|curl|wget|python|httpclient|go-http|java/|headless|scan|censys|"
+    r"preview|monitor|verification|facebookexternalhit|embedly|whatsapp|telegram|"
+    r"playwright|puppeteer|selenium|phantomjs|lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|"
+    r"ahrefs|semrush|mj12|dotbot|bytespider|petalbot|claudebot|gptbot|chatgpt-user|oai-searchbot|"
+    r"perplexitybot|applebot|bingpreview|reflectionbot|meta-externalagent|amazonbot|anthropic-ai|"
+    r"ccbot|diffbot|scrapy|httpx|aiohttp",
+    re.I,
+)
 TRACKED_PREFIXES = ("/", "/monitoring", "/guides", "/study", "/research", "/scan/", "/deadlines", "/site/", "/adoption", "/compare",
                     "/pricing", "/business", "/agency", "/sample-report", "/audit", "/prooflab", "/banks", "/reports", "/analytics",
                     "/exposure", "/gravity", "/tools", "/agents", "/press", "/transparency", "/scanning", "/data-license",
@@ -89,10 +97,10 @@ def grouped_referrers(conn, where, args, limit=15):
     return rows[:limit]
 
 
-def record(conn, day, path, referrer, visitor, is_bot):
+def record(conn, day, path, referrer, visitor, is_bot, is_test=False):
     with conn:
-        conn.execute("INSERT INTO pageviews (day, path, referrer, visitor, is_bot) VALUES (?, ?, ?, ?, ?)",
-                     (day, path, referrer, visitor, int(is_bot)))
+        conn.execute("INSERT INTO pageviews (day, path, referrer, visitor, is_bot, is_test) VALUES (?, ?, ?, ?, ?, ?)",
+                     (day, path, referrer, visitor, int(is_bot), int(is_test)))
 
 
 def summary(conn, since_day):
@@ -110,6 +118,43 @@ def summary(conn, since_day):
             "monitoring_page": conn.execute(f"SELECT COUNT(DISTINCT visitor || day) FROM pageviews WHERE {humans} AND path = '/monitoring'", (since_day,)).fetchone()[0],
         },
     }
+
+
+def audit_funnel_by_source(conn, since_day):
+    """Count daily visitors by their first external or direct page view and audit milestones."""
+    rows = conn.execute("""
+        WITH first_view AS (
+            SELECT MIN(rowid) AS view_id FROM pageviews
+            WHERE day >= ? AND is_bot = 0 AND is_test = 0 AND referrer != '(internal)'
+            GROUP BY day, visitor
+        ), milestones AS (
+            SELECT day, visitor,
+                   MAX(name = 'scan_completed') AS scanned,
+                   MAX(name = 'audit_cta' AND page = '/scan/*') AS clicked,
+                   MAX(name = 'audit_checkout_start') AS started,
+                   MAX(name = 'audit_payment_complete') AS paid
+            FROM events
+            WHERE day >= ? AND is_bot = 0 AND is_test = 0
+              AND name IN ('scan_completed', 'audit_cta', 'audit_checkout_start', 'audit_payment_complete')
+            GROUP BY day, visitor
+        )
+        SELECT p.referrer, COUNT(*), SUM(COALESCE(m.scanned, 0)),
+               SUM(COALESCE(m.clicked, 0)), SUM(COALESCE(m.started, 0)), SUM(COALESCE(m.paid, 0))
+        FROM first_view f JOIN pageviews p ON p.rowid = f.view_id
+        LEFT JOIN milestones m ON p.day = m.day AND p.visitor = m.visitor
+        GROUP BY p.referrer
+    """, (since_day, since_day)).fetchall()
+    grouped = {}
+    columns = ("visitors", "scanned", "clicked", "started", "paid")
+    for source, *counts in rows:
+        key = source_group(source)
+        totals = grouped.setdefault(key, dict.fromkeys(columns, 0))
+        for column, count in zip(columns, counts):
+            totals[column] += count
+    return sorted(
+        (dict(source=source, **counts) for source, counts in grouped.items()),
+        key=lambda row: (-row["visitors"], row["source"]),
+    )[:15]
 
 
 def prune(conn, before_day):
@@ -136,7 +181,7 @@ EVENT_NAMES = ("focus", "type", "example", "submit", "result", "lang", "monitori
                "history_csv", "evidence_pdf", "fix_copy",  # تنزيل سجل الفحوص من لوحة المراقبة
                "seed_add",  # إضافة نطاق أساسي لجرد الأصول
                # 2026-11-14: names already sent by pages/server but dropped until now, and the trial-first CTA
-               "trial_cta", "audit_cta", "exec_brief", "audit_checkout_start",
+               "trial_cta", "audit_cta", "scan_summary_sent", "exec_brief", "audit_checkout_start",
                "audit_sample_open", "audit_payment_complete",
                # 2026-11-14: trial funnel detail: passed browser checks / blocked in the browser / rejected by the server
                "trial_submit", "trial_invalid", "trial_failed",

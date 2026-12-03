@@ -119,42 +119,27 @@ class HomeSpeedTests(Base):
         ar = self.client.get("/?lang=ar").get_data(as_text=True)
         self.assertNotIn('rel="preload" href="/static/fonts/noto-arabic.woff2"', en)
         self.assertIn('rel="preload" href="/static/fonts/noto-arabic.woff2"', ar)
-        for body in (en, ar):  # the app itself is unchanged and still loaded
-            self.assertIn('<script type="module" src="/static/command/app.js', body)
-            self.assertIn('id="command-root"', body)
+        for body in (en, ar):
+            self.assertIn('data-async-scan', body)
+            self.assertNotIn('id="command-root"', body)
+            self.assertNotIn('voice-widget-site.js', body)
 
 
 class EmptyEmailTests(Base):
-    def test_script_names_the_missing_email_in_three_languages(self):
-        with open(os.path.join(BASE, "static", "trial-form.js"), encoding="utf-8") as f:
-            js = f.read()
-        for text in ("Email required:", "E-Mail-Adresse fehlt:", "البريد مطلوب:"):
-            self.assertIn(text, js)
-        self.assertIn("row.parentNode.insertBefore(el, row.nextSibling)", js)
+    def test_retired_trial_script_is_not_loaded_on_public_pages(self):
         for path in ("/pricing?lang=en", "/?lang=en", "/monitoring?lang=ar"):
-            self.assertIn("/static/trial-form.js?v=", self.client.get(path).get_data(as_text=True), path)
+            body = self.client.get(path).get_data(as_text=True)
+            self.assertNotIn("/static/trial-form.js", body, path)
+            self.assertNotIn('id="trial-email"', body, path)
 
-    def test_pricing_email_field_is_required_with_visible_label(self):
-        body = self.client.get("/pricing?lang=en").get_data(as_text=True)
-        field = re.search(r'<input id="trial-email"[^>]*>', body).group(0)
-        for attr in ('type="email"', "required", 'aria-required="true"', 'name="email"'):
-            self.assertIn(attr, field)
-        self.assertIn('<label for="trial-email">', body)
-
-    def test_server_rejects_empty_email_with_clear_message(self):
-        for lang, text in (("en", "Email required:"), ("ar", "البريد مطلوب:"), ("de", "E-Mail-Adresse fehlt:")):
-            r = self.client.post(f"/monitoring/trial?lang={lang}", data={"email": "", "consent": "1", "src": "pricing"},
+    def test_retired_trial_endpoint_redirects_to_monitoring_subscribe(self):
+        for lang in ("en", "ar", "de"):
+            r = self.client.post(f"/monitoring/trial?lang={lang}", data={"email": "", "consent": "1", "domain": "example.org"},
                                  headers=BROWSER)
-            self.assertEqual(r.status_code, 400, lang)
-            body = r.get_data(as_text=True)
-            self.assertIn(text, body, lang)
-            self.assertIn("autofocus", body)
+            self.assertEqual(r.status_code, 303, lang)
+            self.assertIn(f"/monitoring?lang={lang}", r.location)
+            self.assertIn("#subscribe", r.location)
         self.assertEqual(self.conn().execute("SELECT COUNT(*) FROM monitor_accounts").fetchone()[0], 0)
-
-    def test_bad_email_keeps_its_own_message(self):
-        r = self.client.post("/monitoring/trial?lang=en", data={"email": "nope", "consent": "1"}, headers=BROWSER)
-        self.assertEqual(r.status_code, 400)
-        self.assertNotIn("Email required:", r.get_data(as_text=True))
 
 
 if __name__ == "__main__":

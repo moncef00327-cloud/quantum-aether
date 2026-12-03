@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_trial_cta.html" import trial_cta with context %}
 {% set kx = r.key_exchange %}{% set cert = r.certificate %}
 {% set dbase = r.domain[4:] if r.domain.startswith("www.") and r.domain.count(".") >= 2 else r.domain %}
 {% block title %}{{ r.domain }} · {{ t.result_title }}{% endblock %}
@@ -19,18 +18,39 @@
     <p class="muted small">{{ t.scanned_at }}: <span dir="ltr">{{ r.scanned_at }}</span></p>
   </div>
 </section>
-{% if not paid %}
-<div class="scan-conv-banner no-print" style="margin:.6rem 0 0;padding:12px 14px;border:1px solid rgba(103,232,249,.4);border-radius:12px;background:rgba(103,232,249,.07)">
-  {% if from_chatgpt %}<p style="margin:0 0 .35rem;font-weight:700;color:#67e8f9">{{ 'وصلت من ChatGPT 👋 — هذا فحص حيّ بإثبات موقَّع' if lang == 'ar' else ('Von ChatGPT hierher 👋 — eine Live-Prüfung mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — a live check with signed proof') }}</p>{% endif %}
-  <p style="margin:0" class="small">{{ 'الفاحصات المجانية تعطيك صورة فقط، وكثير من الأدوات الشائعة لا تُقيّم ما بعد الكمّي بعد. الأثير الكمومي يمنحك إيصالاً موقَّعاً مستقلاً لملفّ NIS2/DORA، مع مراقبة يومية من 29 €/شهر.' if lang == 'ar' else ('Kostenlose Checker liefern nur einen Screenshot, und viele gängige Scanner bewerten Post-Quantum noch nicht. Quantum Aether liefert eine unabhängig signierte Quittung für Ihre NIS2/DORA-Akte, plus tägliche Überwachung ab 29 €/Monat.' if lang == 'de' else 'Free checkers give you a screenshot, and many popular scanners don’t grade post-quantum yet. Quantum Aether gives you an independently-signed receipt for your NIS2/DORA file, plus daily monitoring from €29/mo.') }}</p>
-</div>
-<div class="scan-next-actions no-print">
-  <a class="button-link" href="#scan-trial" data-ev="trial_cta">{{ ('عرض التأسيس: تجربة مجانية لأوّل مشترك' if free_trial_open else 'ابدأ المراقبة من 29 €/شهر') if lang == 'ar' else (('Gründerangebot: Gratis-Test für den ersten Abonnenten' if free_trial_open else 'Überwachung ab 29 €/Monat starten') if lang == 'de' else ('Founding offer: free trial for our first subscriber' if free_trial_open else 'Start monitoring from €29/mo')) }}</a>
-  {% if payments_enabled or crypto_networks %}
-  <p class="muted small secondary-cta"><a href="#buy" data-ev="buy_cta_top">{{ 'أو اشترِ التقرير الكامل وملف CBOM الآن' if lang == 'ar' else ('oder vollständigen Bericht & CBOM jetzt kaufen' if lang == 'de' else 'or buy the full report & CBOM now') }}</a></p>
+{% set audit_url = url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') %}
+{% set mon_url = url_for('site.monitoring', domain=dbase, lang=lang, _anchor='subscribe') %}
+{% set is_grade_a = (observation == 'observed_pq' and r.grade == 'A') %}
+<section class="card highlight no-print" id="estate-audit-cta">
+  {% if is_grade_a %}
+  <h2>{{ 'الدرجة A ممتازة — كيف تحميها وتتحقّق من باقي نطاقاتك؟' if lang == 'ar' else ('Note A erreicht — wie schützen Sie diesen Stand und Ihre Subdomains?' if lang == 'de' else 'Grade A is live — protect against regressions & check your subdomains') }}</h2>
+  <p>{{ ('هذا الفحص يغطّي ' ~ r.domain ~ ' وحده اليوم. تجديدات الشهادات وتغييرات CDN قد تُعيد التشفير للوضع التقليدي بصمت، وغالباً تبقى نطاقات api وmail وvpn على الدرجة B أو C. احصل على جرد كامل لنقاط HTTPS العامة مع إيصالات Ed25519 موقّعة، أو راقب 10 نطاقات يومياً.') if lang == 'ar' else (('Dieser Test prüft heute nur ' ~ r.domain ~ '. Zertifikatserneuerungen oder CDN-Änderungen können PQ-TLS unbemerkt zurücksetzen, und Subdomains wie api, mail oder vpn bleiben oft auf B/C. Holen Sie sich ein vollständiges HTTPS-Inventar mit signierten Ed25519-Belegen oder tägliches Monitoring ab 29 €/Monat.') if lang == 'de' else ('This scan checks ' ~ r.domain ~ ' alone today. Cert renewals and CDN changes can silently regress PQ-TLS, and subdomains like api, mail, or vpn often stay at Grade B/C. Get a full public HTTPS inventory with signed Ed25519 receipts, or monitor 10 domains daily.')) }}</p>
+  {% else %}
+  <h2>{{ 'كيف تنقل ' ~ r.domain ~ ' من ' ~ ('؟' if observation == 'undetermined' else r.grade) ~ ' إلى A مع تغطية نطاقات المؤسسة؟' if lang == 'ar' else ('So bringen Sie ' ~ r.domain ~ ' von ' ~ ('?' if observation == 'undetermined' else r.grade) ~ ' auf A — inkl. aller Subdomains' if lang == 'de' else 'Move ' ~ r.domain ~ ' from ' ~ ('?' if observation == 'undetermined' else r.grade) ~ ' to A — and cover every subdomain') }}</h2>
+  <p>{{ 'احصل على جرد لنقاط HTTPS العامة ضمن نطاق التدقيق، مع نتائج مؤرّخة وإيصالات فحص موقّعة (Ed25519) وملف CycloneDX 1.6 CBOM وأولويات معالجة لفريق الأمن — أو فعّل المراقبة اليومية للتنبيه الفوري.' if lang == 'ar' else ('Erhalten Sie ein Inventar der öffentlichen HTTPS-Endpunkte im Prüfumfang, dokumentierte Ergebnisse, signierte Prüfbelege (Ed25519), CycloneDX-1.6-CBOM und priorisierte Maßnahmen — oder starten Sie das tägliche Monitoring.' if lang == 'de' else 'Get an inventory of public HTTPS endpoints in scope, dated results, signed Ed25519 receipts, CycloneDX 1.6 CBOM, and prioritized remediation — or start daily multi-domain monitoring.') }}</p>
   {% endif %}
-</div>
-{% endif %}
+  <p style="display:flex;flex-wrap:wrap;gap:.65rem;align-items:center">
+    <a class="button-link" href="{{ audit_url }}" data-ev="audit_cta">{{ 'اطّلع على تدقيق تشفير ما بعد الكم' if lang == 'ar' else ('Post-Quanten-Audit ansehen' if lang == 'de' else 'View the post-quantum audit') }} · <bdi dir="ltr">{{ audit_price }} {{ '€' if audit_currency == 'EUR' else audit_currency }}</bdi></a>
+    <a class="button-link secondary" href="{{ mon_url }}" data-ev="monitoring_cta">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
+  </p>
+  {% if summary_mail_enabled %}
+  <details id="scan-summary" open>
+    <summary>{{ 'أرسل ملخّص هذا الفحص + رابط الإيصال الموقّع إلى بريد العمل (مجاناً)' if lang == 'ar' else ('Prüfergebnis + signierten Beleglink kostenlos per E-Mail erhalten' if lang == 'de' else 'Email me this scan summary + signed receipt link (free)') }}</summary>
+    {% set status = request.args.get('summary') %}
+    {% if status == 'sent' %}
+    <p role="status">{{ 'أُرسل الملخّص إلى بريدك.' if lang == 'ar' else ('Das Prüfergebnis wurde an Ihre E-Mail gesendet.' if lang == 'de' else 'Summary sent to your inbox.') }}</p>
+    {% elif status in ('invalid', 'limited', 'unavailable') %}
+    <p role="alert">{{ 'تعذّر إرسال الملخّص. تحقّق من البريد أو حاول لاحقًا.' if lang == 'ar' else ('Versand fehlgeschlagen. Prüfen Sie die Adresse oder versuchen Sie es später erneut.' if lang == 'de' else 'Could not send the summary. Check the email address or try again later.') }}</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('site.scan_summary_email', scan_id=scan.id, lang=lang) }}">
+      <p><label>{{ 'بريد العمل' if lang == 'ar' else ('Geschäftliche E-Mail' if lang == 'de' else 'Work email') }}
+        <input type="email" name="email" required maxlength="254" autocomplete="email" dir="ltr" placeholder="you@{{ dbase }}">
+      </label> <button type="submit">{{ 'أرسل الملخّص' if lang == 'ar' else ('Ergebnis senden' if lang == 'de' else 'Send summary') }}</button>
+      · <a class="small" href="#alert">{{ 'أو اشترك في تنبيه التراجع المجاني' if lang == 'ar' else ('oder kostenlosen Drift-Alert aktivieren' if lang == 'de' else 'or get free drift alerts') }} ↓</a></p>
+    </form>
+  </details>
+  {% endif %}
+</section>
 <section class="card qes" id="exposure">{% include "_exposure.html" %}</section>
 {% set glang = lang if lang in ("en", "ar") else "en" %}
 {% if observation != 'observed_pq' and t.ins_reasons.get(pq_reason) %}
@@ -40,7 +60,6 @@
   {% set lock_tab = 'السطر الدقيق لخادمك — يُفتح مع التقرير' if lang == 'ar' else ('Genaue Konfigzeile — im Bericht' if lang == 'de' else 'Exact config line — in the report') %}
   {% set lock_msg = 'إصلاح مضيف واحد ليس خط النهاية: السطر الدقيق لخادمك، وإعادة الفحص التي تُثبت انتقالك من ' ~ r.grade ~ ' إلى A، وكل نطاقاتك الفرعية الأخرى — كلها في التقرير الموقّع.' if lang == 'ar' else ('Einen Host zu fixen ist nicht das Ziel: die genaue Zeile für Ihren Stack, der Re-Check (' ~ r.grade ~ '→A) und alle weiteren Subdomains gehören zum signierten Bericht.' if lang == 'de' else 'Fixing one host is not the finish line: the exact line for your stack, the re-check that proves ' ~ r.grade ~ '→A, and every other subdomain you own come with the signed report.') %}
   {% set unlock_buy = 'افتح التقرير الكامل وخطوات الإصلاح' if lang == 'ar' else ('Bericht & Fix-Schritte freischalten' if lang == 'de' else 'Unlock the full report & fix steps') %}
-  {% set unlock_trial = ('أو احجز تجربة التأسيس المجانية' if free_trial_open else 'أو ابدأ المراقبة من 29 €/شهر') if lang == 'ar' else (('oder Gründer-Gratistest sichern' if free_trial_open else 'oder Überwachung ab 29 €/Monat') if lang == 'de' else ('or claim the founding free trial' if free_trial_open else 'or start monitoring from €29/mo')) %}
   <h3>{{ t.ins_fix_title }}</h3>
   <p class="ins-detected" hidden data-msg="{{ t.ins_detected }}"></p>
   <p class="ins-pick muted small">{{ t.ins_pick }}</p>
@@ -68,7 +87,6 @@
     <p>{{ lock_msg }}</p>
     <p>
       {% if payments_enabled or crypto_networks %}<a class="button-link" href="#buy" data-ev="fix_unlock_buy">{{ unlock_buy }} · <bdi dir="ltr">{{ price }} {{ currency }}</bdi></a>{% endif %}
-      <a class="button-link" href="#scan-trial" data-ev="fix_unlock_trial">{{ unlock_trial }}</a>
     </p>
   </div>
   {% endif %}
@@ -85,18 +103,6 @@
 </section>
 
 {% set alert_card %}
-<section class="card highlight" id="estate-audit-cta">
-  <h2>{{ 'فحص النطاقات الفرعية وتقرير الامتثال (SAMA / DORA / NIS2)' if lang == 'ar' else ('Subdomain Inventory & Compliance Audit (DORA / NIS2 / SAMA)' if lang != 'de' else 'Subdomain-Inventar & Compliance-Audit (NISG 2026 / NIS2 / DORA)') }}</h2>
-  <p>{{ ('هذا الفحص يقيس مضيفاً واحداً فقط (' ~ r.domain ~ '). متطلبات تعميم البنك المركزي السعودي (ساما 482021280 — الموعد النهائي: 31 ديسمبر 2026) وDORA/NIS2 تشترط حصر جميع نقاط TLS العامة والنطاقات الفرعية للمؤسسة وتبعيات الأطراف الثالثة (CDN/WAF) في تقرير رسمي موثق.') if lang == 'ar' else (('Dieser Test prüft nur einen einzelnen Host (' ~ r.domain ~ '). NISG 2026, NIS2 und DORA verlangen ein vollständiges Inventar aller öffentlichen TLS-Endpunkte, Subdomains und CDN-/Drittanbieter-Abhängigkeiten — zahlbar direkt über PayPal (PayPal, SEPA-Lastschrift/IBAN, EPS oder Karte).') if lang == 'de' else ('This scan measures a single host (' ~ r.domain ~ '). SAMA circular 482021280 (deadline: 31 December 2026), EU DORA and NIS2 require a complete inventory of all public TLS endpoints, subdomains and third-party CDN/WAF dependencies — payable via PayPal (PayPal, SEPA Direct Debit/IBAN, EPS, or Card).')) }}</p>
-  <p>
-    <a class="button-link" href="{{ url_for('site.audit_page', domain=dbase, lang=lang) }}#buy-audit" data-ev="audit_cta">{{ audit_cta }} · 490 € (PayPal / SEPA) →</a>
-    {% if lang == 'de' %}
-    · <a href="{{ url_for('site.guide', slug='nis2-dora-post-quantum-cryptography', lang='de') }}">NIS2 &amp; DORA PQC-Leitfaden ↗</a>
-    {% else %}
-    · <a href="{{ url_for('site.guide', slug='gulf-banks-post-quantum-cryptography-requirements', lang=glang) }}">{{ 'دليل متطلبات ساما وبنوك الخليج' if lang == 'ar' else 'SAMA & Gulf banks PQC guide' }} ↗</a>
-    {% endif %}
-  </p>
-</section>
 <section class="card highlight" id="alert">
   <h2>{{ t.alert_card_title }}</h2>
   <p>{{ t.alert_card_sub.format(domain=r.domain) }}</p>
@@ -110,7 +116,7 @@
     </div>
     <p class="muted small">{{ t.alert_consent }} (<a href="{{ url_for('site.legal_page', slug='datenschutz', lang=legal_lang) }}" target="_blank">{{ t.legal_privacy }}</a>)</p>
   </form>
-  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=r.domain, lang=lang) }}" data-ev="monitoring_cta">{{ t.mon_shield_cta.format(domain=r.domain) }}</a></p>
+  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=r.domain, lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.mon_shield_cta.format(domain=r.domain, price=starter_monthly_label) }}</a></p>
 </section>
 {% endset %}
 
@@ -175,7 +181,7 @@
     </form>
   </div>
   <div class="disc-actions">
-    <a class="button-link cta-block" href="{{ url_for('site.monitoring', domain=dbase, lang=lang) }}" data-ev="monitoring_cta">{{ t.disc_monitor_cta.format(base=dbase)|replace(' ←', '')|replace(' →', '') }}</a>
+    <a class="button-link cta-block" href="{{ url_for('site.monitoring', domain=dbase, lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.disc_monitor_cta.format(base=dbase, price=starter_monthly_label) }}</a>
     <a class="disc-audit-link" href="{{ url_for('site.audit_page', domain=dbase, lang=lang) }}" data-ev="audit_cta">{{ audit_cta }} <span aria-hidden="true">{{ '←' if t.dir == 'rtl' else '→' }}</span></a>
   </div>
 </section>
@@ -303,19 +309,6 @@
 
 {{ badge_card }}
 {{ buy_card }}
-{% if not paid %}
-{% if conversion_variant == 'treatment' %}
-{% set offer_grade = 'unknown' if observation == 'undetermined' else r.grade|lower %}
-{% set offer_title = t['conversion_offer_title_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_title_c %}
-{% set offer_body = t['conversion_offer_body_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_body_c %}
-<p class="small">{{ t.conversion_offer_manage_domain }}</p>
-{{ trial_cta('scan-trial', title=offer_title, sub=offer_body ~ ' ' ~ t.conversion_offer_trial, prefill=dbase, editable_domain=true, source='scan_result', show_title=true, scan_ref=scan.id) }}
-<p class="small"><a href="{{ url_for('site.index', lang=lang) }}#scan" data-ev="scan_cta">{{ t.conversion_offer_scan }} →</a></p>
-{% else %}
-{{ trial_cta('scan-trial', title=t.trial_cta_title, prefill=dbase, editable_domain=true, source='scan_result', scan_ref=scan.id) }}
-{% endif %}
-{% endif %}
-
 <p><a class="button-link" href="{{ url_for('site.index', lang=lang) }}">{{ t.scan_again }}</a></p>
 {% endblock %}
 {% block scripts %}

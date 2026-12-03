@@ -1,8 +1,9 @@
 (function () {
   var variant = document.body && document.body.dataset.conversionVariant;
+  var wd = Boolean(navigator.webdriver);
   // إحصاء الزيارات: يُرسَل من المتصفح فقط، فالروبوتات التي لا تشغّل JavaScript لا تُحسب.
   try {
-    var pv = JSON.stringify({ path: location.pathname, search: location.search, ref: document.referrer, variant: variant });
+    var pv = JSON.stringify({ path: location.pathname, search: location.search, ref: document.referrer, variant: variant, wd: wd });
     if (navigator.sendBeacon) navigator.sendBeacon("/api/pv", pv);
     else fetch("/api/pv", { method: "POST", body: pv, keepalive: true });
   } catch (e) { /* الإحصاء ليس ضرورياً */ }
@@ -12,7 +13,7 @@
     if (sent[name]) return;
     sent[name] = true;
     try {
-      var body = JSON.stringify({ name: name, page: location.pathname, lang: document.documentElement.lang, variant: variant });
+      var body = JSON.stringify({ name: name, page: location.pathname, lang: document.documentElement.lang, variant: variant, wd: wd });
       if (navigator.sendBeacon) navigator.sendBeacon("/api/ev", body);
       else fetch("/api/ev", { method: "POST", body: body, keepalive: true });
     } catch (e) { /* ليس ضرورياً */ }

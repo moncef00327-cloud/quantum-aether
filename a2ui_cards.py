@@ -132,7 +132,7 @@ def tls_result_messages(
         f"{b}/scan/{scan_id}?lang={l}" if scan_id
         else str(data.get("verification_url") or f"{b}/verify/{domain}")
     )
-    monitoring_url = f"{b}/monitoring?domain={domain}#trial-form"
+    monitoring_url = f"{b}/monitoring?domain={domain}#subscribe"
     jwks_url = f"{b}/.well-known/jwks.json"
     msp_url = f"{b}/partners?lang={l}#msp-pilot"
 
@@ -158,7 +158,7 @@ def tls_result_messages(
             "receipt": "Signierte Quittung",
             "primary_btn": "Live-Scan starten" if state == "not_scanned" else "Nachweis & Quittung öffnen",
             "rescan_btn": "Neu prüfen",
-            "monitor_btn": "14 Tage kostenlos überwachen",
+            "monitor_btn": "Monitoring abonnieren",
             "msp_btn": "MSP Pilot (290 €)",
         },
         "en": {
@@ -170,7 +170,7 @@ def tls_result_messages(
             "receipt": "Signed Receipt",
             "primary_btn": "Run Live Scan" if state == "not_scanned" else "Open Report & Receipt",
             "rescan_btn": "Re-scan Now",
-            "monitor_btn": "14-Day Free Monitoring",
+            "monitor_btn": "Subscribe to Monitoring",
             "msp_btn": "MSP Pilot (290 €)",
         },
     }[l]

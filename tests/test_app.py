@@ -106,6 +106,62 @@ class AppTestCase(unittest.TestCase):
 
 
 class PageTests(AppTestCase):
+    def test_scan_audit_offer_and_optional_summary_email(self):
+        mailer = FakeMailer()
+        self.app.extensions["mailer"] = mailer
+        scan = self.scan("example.org")
+        result_path = scan["scan_url"].split("?")[0]
+        body = self.client.get(f"{result_path}?lang=ar").get_data(as_text=True)
+        self.assertIn("اطّلع على تدقيق تشفير ما بعد الكم", body)
+        self.assertIn("490 €", body)
+        self.assertIn("#buy-audit", body)
+        self.assertNotIn("scan-trial", body)
+        self.assertEqual(mailer.sent, [])
+
+        url = f"{result_path}/summary?lang=ar"
+        self.assertEqual(self.client.post(url, data={"email": "work@example.org"},
+                                          headers={"Sec-Fetch-Site": "cross-site"}).status_code, 403)
+        invalid = self.client.post(url, data={"email": "invalid"})
+        self.assertIn("summary=invalid", invalid.location)
+        sent = self.client.post(url, data={"email": "work@example.org"})
+        self.assertEqual(sent.status_code, 303)
+        self.assertIn("summary=sent", sent.location)
+        self.assertEqual(len(mailer.sent), 1)
+        to, subject, text = mailer.sent[0]
+        self.assertEqual(to, "work@example.org")
+        self.assertIn("example.org", subject)
+        self.assertIn("490 EUR", text)
+        self.assertIn("#buy-audit", text)
+        self.assertIn("/monitoring", text)
+        self.assertIn("TLS:", text)
+        self.assertIn('<details id="scan-summary" open>', body)
+
+    def test_headless_webdriver_and_crawler_pageviews_marked_as_bot(self):
+        import json as _json
+        import analytics_db
+        self.assertTrue(analytics_db.BOT_RE.search("Mozilla/5.0 (compatible; Reflectionbot/1.0)"))
+        self.assertTrue(analytics_db.BOT_RE.search("Mozilla/5.0 (compatible; SemrushBot/7~bl)"))
+        self.assertTrue(analytics_db.BOT_RE.search("Mozilla/5.0 Playwright/1.48"))
+        # WebDriver flag marks headless browser pageviews as bot even with a desktop Chrome UA
+        ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        res_wd = self.client.post(
+            "/api/pv",
+            data=_json.dumps({"path": "/monitoring", "search": "", "ref": "", "wd": True}),
+            headers={"User-Agent": ua, "Sec-Fetch-Site": "same-origin"},
+        )
+        self.assertEqual(res_wd.status_code, 204)
+        res_human = self.client.post(
+            "/api/pv",
+            data=_json.dumps({"path": "/monitoring", "search": "", "ref": "", "wd": False}),
+            headers={"User-Agent": ua, "Sec-Fetch-Site": "same-origin"},
+        )
+        self.assertEqual(res_human.status_code, 204)
+        with self.app.app_context():
+            rows = quantum_saas_app.db().execute(
+                "SELECT is_bot FROM pageviews WHERE path = '/monitoring' ORDER BY rowid ASC"
+            ).fetchall()
+        self.assertEqual([r[0] for r in rows[-2:]], [1, 0])
+
     def test_index_in_both_languages(self):
         ar = self.client.get("/?lang=ar").get_data(as_text=True)
         en = self.client.get("/?lang=en").get_data(as_text=True)

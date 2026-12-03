@@ -207,11 +207,10 @@ def catalog_items(base: str, cfg) -> list[dict]:
             "id": "qa-monitoring-starter",
             "category": "subscriptions",
             "title": "Daily PQ-TLS Monitoring — Starter (up to 10 domains)",
-            "description": "Automated daily multi-IP post-quantum TLS regression & certificate monitoring with email alerts and 400-day CSV history. Starts with a 14-day free trial (no card).",
+            "description": "Automated daily multi-IP post-quantum TLS regression & certificate monitoring with email alerts and 400-day CSV history.",
             "price": "29.00",
             "currency": "EUR",
             "billing": "monthly",
-            "free_trial_days": 14,
             "autonomous_agent_ready": False,
             "human_signup_required": True,
             "mcp_tool": None,
@@ -228,7 +227,6 @@ def catalog_items(base: str, cfg) -> list[dict]:
             "price": "99.00",
             "currency": "EUR",
             "billing": "monthly",
-            "free_trial_days": 14,
             "autonomous_agent_ready": False,
             "human_signup_required": True,
             "mcp_tool": None,
@@ -315,8 +313,6 @@ def ucp_products(base: str, cfg) -> list[dict]:
         }
         if raw.get("sample_url"):
             meta["sample_url"] = raw["sample_url"]
-        if raw.get("free_trial_days"):
-            meta["free_trial_days"] = raw["free_trial_days"]
 
         product = {
             "id": pid,

@@ -1,5 +1,4 @@
 {% set c_lang = cmp_lang if cmp_lang is defined else lang %}
-{% set trial_href = '#trial-home-' ~ c_lang if (cmp_inline_trial is defined and cmp_inline_trial) else '#trial' %}
 <section class="qa-compliance-section" data-qa-compliance-lang="{{ c_lang }}"{% if cmp_hidden is defined and cmp_hidden %} hidden{% endif %} aria-labelledby="qa-cmp-title-{{ c_lang }}">
   <div class="qa-compliance-head">
     {% if c_lang == 'ar' %}
@@ -92,7 +91,7 @@
         {% if c_lang == 'ar' %}
         <div class="qa-cmp-item">
           <strong>مراقبة يومية وتنبيهات فورية</strong>
-          <p>سجل يومي يثبت الاستمرارية وينبّهك عند أي تراجع أو قرب انتهاء شهادة — تجربة تأسيس مجانية لأوّل مشترك، ثم من <bdi dir="ltr">29 €</bdi> شهريًا.</p>
+          <p>{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</p>
         </div>
         <div class="qa-cmp-item">
           <strong>إيصالات موقّعة رقميًا (<bdi dir="ltr">Ed25519</bdi>)</strong>
@@ -105,7 +104,7 @@
         {% elif c_lang == 'de' %}
         <div class="qa-cmp-item">
           <strong>Tägliches Monitoring &amp; Alarme</strong>
-          <p>Laufende Historie mit Warnungen bei Rückfällen oder ablaufenden Zertifikaten — 14 Tage gratis, danach ab <bdi dir="ltr">29 €</bdi>/Monat.</p>
+          <p>{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</p>
         </div>
         <div class="qa-cmp-item">
           <strong>Signierte Prüfbelege (<bdi dir="ltr">Ed25519</bdi>)</strong>
@@ -118,7 +117,7 @@
         {% else %}
         <div class="qa-cmp-item">
           <strong>Daily monitoring &amp; instant alerts</strong>
-          <p>Continuous history alerting you to TLS regressions or expiring certificates — founding free trial for our first subscriber, then from <bdi dir="ltr">29 €</bdi>/month.</p>
+          <p>{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</p>
         </div>
         <div class="qa-cmp-item">
           <strong>Signed receipts (<bdi dir="ltr">Ed25519</bdi>)</strong>
@@ -132,15 +131,15 @@
       </div>
       <div class="qa-cmp-actions">
         {% if c_lang == 'ar' %}
-        <a class="qa-cmp-btn is-primary" href="{{ trial_href }}">احجز تجربة التأسيس المجانية</a>
+        <a class="qa-cmp-btn is-primary" href="{{ url_for('site.monitoring', lang=c_lang, _anchor='subscribe') }}">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
         <a class="qa-cmp-btn" href="/partners?lang=ar">بايلوت الشركاء · <bdi dir="ltr">290 €</bdi></a>
         <a class="qa-cmp-btn" href="/sample-report?lang=ar">نموذج التقرير</a>
         {% elif c_lang == 'de' %}
-        <a class="qa-cmp-btn is-primary" href="{{ trial_href }}">Gründer-Gratistest sichern</a>
+        <a class="qa-cmp-btn is-primary" href="{{ url_for('site.monitoring', lang=c_lang, _anchor='subscribe') }}">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
         <a class="qa-cmp-btn" href="/partners?lang=de">MSP-Pilot · <bdi dir="ltr">290 €</bdi></a>
         <a class="qa-cmp-btn" href="/sample-report?lang=en">Beispielbericht</a>
         {% else %}
-        <a class="qa-cmp-btn is-primary" href="{{ trial_href }}">Claim the founding free trial</a>
+        <a class="qa-cmp-btn is-primary" href="{{ url_for('site.monitoring', lang=c_lang, _anchor='subscribe') }}">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
         <a class="qa-cmp-btn" href="/partners?lang=en">MSP Pilot · <bdi dir="ltr">290 €</bdi></a>
         <a class="qa-cmp-btn" href="/sample-report?lang=en">Sample report</a>
         {% endif %}

@@ -319,7 +319,7 @@ def build_partner_brief(
     days_to_nisg = max(0, (dt.date(2026, 12, 31) - now_dt.date()).days)
     m = _load_live_mcp_metrics(data_dir)
     home_url = f"{b}/?ref={clean}"
-    trial_url = f"{b}/monitoring?ref={clean}#trial-form"
+    trial_url = f"{b}/monitoring?ref={clean}#subscribe"
     partners_url = f"{b}/partners?ref={clean}"
 
     mcp_stat_en = (
@@ -347,7 +347,7 @@ def build_partner_brief(
                 "title": "مراقبة مستمرة لمدة 14 يوماً مجاناً لفرق الأمن والامتثال",
                 "text": (
                     "تغيّر إعدادات CDN أو الشهادات قد يعطّل التشفير الهجين ML-KEM دون تنبيه. "
-                    f"فعّل تجربة المراقبة المجانية 14 يوماً من Quantum Aether لمتابعة نطاقاتك تلقائياً مع تقارير امتثال NIS2 و DORA: {trial_url}"
+                    f"اشترك في المراقبة اليومية من Quantum Aether لمتابعة نطاقاتك تلقائياً مع تقارير امتثال NIS2 و DORA: {trial_url}"
                 ),
                 "url": trial_url,
             },
@@ -378,10 +378,10 @@ def build_partner_brief(
             },
             {
                 "id": "monitoring_trial",
-                "title": "14-Day Free Post-Quantum TLS Monitoring Trial",
+                "title": "Daily Post-Quantum TLS Monitoring",
                 "text": (
                     "CDN and reverse-proxy updates silently drop hybrid X25519MLKEM768 key exchange more often than teams realize. "
-                    f"Start a 14-day free monitoring trial with signed compliance receipts for NIS2/DORA: {trial_url}"
+                    f"Start a paid daily monitoring trial with signed compliance receipts for NIS2/DORA: {trial_url}"
                 ),
                 "url": trial_url,
             },
@@ -426,7 +426,7 @@ def _affiliate_payload(code: str, payout_method: str, payout_destination: str, b
         "code": code,
         "referral_links": {
             "home": f"{b}/?ref={code}",
-            "monitoring_trial": f"{b}/monitoring?ref={code}#trial-form",
+            "monitoring_trial": f"{b}/monitoring?ref={code}#subscribe",
             "audit": f"{b}/audit?ref={code}",
             "partners": f"{b}/partners?ref={code}",
         },

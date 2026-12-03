@@ -74,9 +74,9 @@ def services_offer(base, domain=None, scan_id=None, price_usd="49", sector_price
     q = f"?domain={domain}" if domain else ""
     return {
         "monitoring": {
-            "summary": "Daily post-quantum TLS regression & certificate monitoring (14-day free trial, up to 10 domains, no card)",
+            "summary": "Daily post-quantum TLS regression & certificate monitoring",
             "plans": {"starter": "29 EUR/month (up to 10 domains)", "business": "99 EUR/month (up to 100 domains)"},
-            "trial_url": f"{base}/monitoring{q}#trial-form",
+            "trial_url": f"{base}/monitoring{q}#subscribe",
             "pricing_url": f"{base}/pricing",
         },
         "tls_attestation": {
@@ -162,7 +162,7 @@ def card(base, version):
                         "exchange (X25519MLKEM768)? Free stored evidence and free rate-limited scans with Ed25519 JWS "
                         "signed receipts (/.well-known/jwks.json); Auditor-Ready Signed PDF + CycloneDX 1.6 CBOM "
                         "Attestation (5.00 USDC on Base via x402; free read-only sample at /api/v1/attestation/sample.pdf); "
-                        "daily monitoring (14-day free trial, 29 EUR/mo Starter, 99 EUR/mo Business), MSP Partner Pilot "
+                        "daily monitoring (29 EUR/mo Starter, 99 EUR/mo Business), MSP Partner Pilot "
                         "(290 EUR, up to 50 hostnames), organization compliance audits (490 EUR), paid full reports / "
                         "weekly sector snapshots via x402, and a programmatic AI Agent Affiliate Programme (30% monitoring "
                         "12m / 20% one-time, monthly manual owner payout via POST /api/v1/agent/affiliate/register or MCP "
@@ -386,32 +386,32 @@ def _qa_answer(joined: str, base: str, lang: str, offer: dict, domain: str | Non
         pts = {
             "ar": [
                 "الفحص الفوري + الإيصال الموقّع Ed25519: مجاني (0 €).",
-                "المراقبة اليومية الآلية: تجربة مجانية 14 يوماً (حتى 10 نطاقات، بدون بطاقة)، ثم Starter بـ 29 €/شهر أو Business بـ 99 €/شهر (حتى 100 نطاق).",
+                "المراقبة اليومية الآلية: Starter بـ 29 €/شهر أو Business بـ 99 €/شهر (حتى 100 نطاق).",
                 "MSP Pilot لمزودي خدمات IT: حتى 50 نطاقاً مع تقرير PDF Ampel ألماني وإيصالات موقّعة بـ 290 € مرة واحدة.",
                 "التقرير الكامل: 49 $ · حزمة المدقّق (PDF + CycloneDX CBOM عبر x402): 5.00 USDC · تدقيق المؤسسة الكامل: 490 €.",
             ],
             "de": [
                 "Sofort-Check + signierte Ed25519-Quittung: kostenlos (0 €).",
-                "Tägliches Monitoring: 14 Tage kostenlos testen (bis 10 Domains, ohne Karte), danach Starter 29 €/Monat oder Business 99 €/Monat (bis 100 Domains).",
+                "Tägliches Monitoring: Starter 29 €/Monat oder Business 99 €/Monat (bis 100 Domains).",
                 "IT-Dienstleister / MSP Pilot: bis 50 Hostnamen, deutsches Ampel-PDF + signierte Quittungen + optionales Logo für 290 € einmalig.",
                 "Vollbericht: 49 $ · Auditor-PDF + CycloneDX CBOM (x402): 5,00 USDC · Organisations-Audit: 490 €.",
             ],
             "en": [
                 "Instant TLS check + Ed25519 signed receipt: free ($0).",
-                "Daily PQ-TLS monitoring: 14-day free trial (up to 10 domains, no card), then Starter 29 €/mo or Business 99 €/mo (up to 100 domains).",
+                "Daily PQ-TLS monitoring: Starter 29 €/mo or Business 99 €/mo (up to 100 domains).",
                 "IT-Dienstleister / MSP Pilot: up to 50 hostnames, German Ampel PDF + signed receipts + optional logo for 290 € one-time.",
                 "Full remediation report: $49 · Auditor PDF + CycloneDX CBOM (x402): 5.00 USDC · Organization audit: 490 €.",
             ],
         }[l]
         text = {
-            "ar": "ملخص الاشتراكات والأسعار المتوفرة حالياً في Quantum Aether (تبدأ بتجربة مجانية 14 يوماً بدون بطاقة):",
-            "de": "Übersicht der aktuellen Quantum-Aether-Tarife und Abos (Start mit 14 Tagen kostenloser Testphase):",
-            "en": "Here is the current Quantum Aether pricing and subscription overview (starts with a 14-day free trial, no card):",
+            "ar": "ملخص الاشتراكات والأسعار المتوفرة حالياً في Quantum Aether:",
+            "de": "Übersicht der aktuellen Quantum-Aether-Tarife und Abos:",
+            "en": "Here is the current Quantum Aether pricing and subscription overview:",
         }[l]
         return text, {
             "topic": "pricing", "lang": l, "points": pts,
             "actions": [
-                {"label": {"ar": "ابدأ تجربة الاشتراك 14 يوماً مجاناً ↗", "de": "14 Tage kostenlos testen ↗", "en": "Start 14-day free trial ↗"}[l], "url": f"{b}/monitoring{lq}#trial-form"},
+                {"label": {"ar": "اشترك في المراقبة اليومية ↗", "de": "Monitoring abonnieren ↗", "en": "Subscribe to monitoring ↗"}[l], "url": f"{b}/monitoring{lq}#subscribe"},
                 {"label": {"ar": "عرض MSP Pilot (290 €) ↗", "de": "MSP Pilot (290 €) ↗", "en": "MSP Pilot (290 €) ↗"}[l], "url": f"{b}/partners{lq}#msp-pilot"},
                 {"label": {"ar": "صفحة الأسعار الكاملة ↗", "de": "Alle Preise ansehen ↗", "en": "Full pricing page ↗"}[l], "url": f"{b}/pricing{lq}"},
             ],
@@ -879,7 +879,7 @@ def register(bp, services, version):
                 "Paid data is bought per call with x402 (USDC on Base) over HTTP or MCP (unpaid calls return the price "
                 "challenge and never charge): Auditor-Ready PDF + CycloneDX CBOM attestation (5.00 USDC; free sample "
                 f"PDF at {offer['tls_attestation']['sample_pdf']}), full report, or weekly sector snapshot. Also "
-                f"available: 14-day free daily monitoring trial (Starter 29 EUR/mo, Business 99 EUR/mo at "
+                f"available: paid daily monitoring (Starter 29 EUR/mo, Business 99 EUR/mo at "
                 f"{offer['monitoring']['trial_url']}), MSP Partner Pilot (290 EUR at {offer['msp_pilot']['url']}), and "
                 f"organization compliance audit (490 EUR at {offer['organization_audit']['url']}).", data)
         if skill == "qa-assistant" or not domain:
@@ -895,7 +895,7 @@ def register(bp, services, version):
                 data = dict(services["summary"](scan_id, raw), services=offer, actions=[
                     {"label": {"ar": "فتح صفحة نتيجة الفحص والإيصال ↗", "de": "Prüfergebnis & Quittung öffnen ↗", "en": "Open scan report & receipt ↗"}[lang],
                      "url": f"{b}/scan/{scan_id}?lang={lang}"},
-                    {"label": {"ar": "مراقبة يومية مجانية 14 يوماً ↗", "de": "14 Tage kostenlos überwachen ↗", "en": "14-day free monitoring ↗"}[lang],
+                    {"label": {"ar": "اشترك في المراقبة اليومية ↗", "de": "Monitoring abonnieren ↗", "en": "paid daily monitoring ↗"}[lang],
                      "url": offer["monitoring"]["trial_url"]},
                 ])
                 _attach_receipt(data, "tls-scan")
@@ -911,7 +911,7 @@ def register(bp, services, version):
                 else:
                     text = (f"{domain}: grade {data.get('grade')}, key exchange {data.get('key_exchange_group') or 'unknown'}"
                             f"{' (post-quantum)' if pq else ''}. Full report via x402: use scan_id {scan_id}. "
-                            f"Daily monitoring (14-day free trial, from 29 EUR/mo): {offer['monitoring']['trial_url']}")
+                            f"Daily monitoring (from 29 EUR/mo): {offer['monitoring']['trial_url']}")
                 _audit("tls-scan", domain, "ok")
             else:
                 offer = services_offer(b, domain=domain, price_usd=price_usd, sector_price_usd=sector_price_usd)
@@ -931,7 +931,7 @@ def register(bp, services, version):
                     data["actions"] = [
                         {"label": {"ar": f"فحص جديد لـ {domain}", "de": f"{domain} neu prüfen", "en": f"Re-scan {domain} now"}[lang], "scan_domain": domain},
                         {"label": {"ar": "صفحة التحقق والأدلة ↗", "de": "Verifizierungsseite ↗", "en": "Verification page ↗"}[lang], "url": b + "/verify/" + domain},
-                        {"label": {"ar": "تجربة مراقبة 14 يوماً ↗", "de": "14 Tage kostenlos überwachen ↗", "en": "14-day free monitoring ↗"}[lang], "url": offer["monitoring"]["trial_url"]},
+                        {"label": {"ar": "اشترك في المراقبة اليومية ↗", "de": "Monitoring abonnieren ↗", "en": "paid daily monitoring ↗"}[lang], "url": offer["monitoring"]["trial_url"]},
                     ]
                     if lang == "ar":
                         obs = {"observed_pq": "يدعم تبادل المفاتيح لما بعد الكم ✓", "observed_classical": "تبادل مفاتيح تقليدي فقط",
@@ -946,7 +946,7 @@ def register(bp, services, version):
                                "undetermined": "undetermined"}.get(data.get("observation_status"), "see data")
                         text = (f"{domain}: {obs} (group {data.get('group') or 'unknown'}, grade {data.get('grade')}), "
                                 f"checked {data.get('checked_at')}, evidence {data.get('state')}. Ask to 'scan' for a fresh measurement. "
-                                f"Daily monitoring (14-day free trial): {offer['monitoring']['trial_url']}")
+                                f"Daily monitoring: {offer['monitoring']['trial_url']}")
                 _audit("tls-evidence", domain, "ok")
         except quantum_vuln_scanner.ScanError as exc:
             _audit(skill, domain, f"error:{exc.code}")

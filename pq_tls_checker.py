@@ -27,7 +27,7 @@ COPY = {
 <p>A public port-443 handshake is evidence of <em>that endpoint's posture at that moment</em>. It does not test other ports, the CDN-to-origin hop, certificates, or an organisation-wide rollout. For a named host, start here; for an estate, use monitoring or a full audit.</p>
 """,
         "cta_h": "Keep watching, or collect formal evidence",
-        "cta_mon": "Continuous monitoring of public HTTPS endpoints, with email alerts if hybrid key exchange disappears: <strong>Starter 29 €</strong> per month (10 domains) or <strong>Business 99 €</strong> per month (100 domains). A 14-day trial is available.",
+        "cta_mon": "Continuous monitoring of public HTTPS endpoints, with email alerts if hybrid key exchange disappears: <strong>Starter 29 €</strong> per month (10 domains) or <strong>Business 99 €</strong> per month (100 domains).",
         "cta_mon_btn": "Start monitoring (29 € / 99 €)",
         "cta_audit": "Need a dated evidence pack across an organisation's public hostnames? The <strong>PQC Audit is 490 €</strong>. It is a structured inventory and handshake record — not a BSI or government certification.",
         "cta_audit_btn": "PQC Audit (490 €)",
@@ -61,7 +61,7 @@ COPY = {
 <p>مصافحة المنفذ 443 دليل على <em>وضع نقطة النهاية تلك في تلك اللحظة</em> فقط. لا تفحص منافذ أخرى ولا المسار بين CDN والأصل ولا الشهادات ولا انتشار المؤسسة بالكامل.</p>
 """,
         "cta_h": "واصل المراقبة، أو اجمع دليلاً رسمياً",
-        "cta_mon": "مراقبة مستمرة لنقاط HTTPS العامة، مع تنبيه بالبريد إذا اختفى التبادل الهجين: <strong>Starter بـ 29 €</strong> شهرياً (10 نطاقات) أو <strong>Business بـ 99 €</strong> شهرياً (100 نطاق). تتوفر تجربة 14 يوماً.",
+        "cta_mon": "مراقبة مستمرة لنقاط HTTPS العامة، مع تنبيه بالبريد إذا اختفى التبادل الهجين: <strong>Starter بـ 29 €</strong> شهرياً (10 نطاقات) أو <strong>Business بـ 99 €</strong> شهرياً (100 نطاق).",
         "cta_mon_btn": "ابدأ المراقبة (29 € / 99 €)",
         "cta_audit": "تحتاج حزمة أدلة مؤرخة لكل الأسماء العامة؟ <strong>تدقيق PQC بسعر 490 €</strong>. هذا جرد منظم وسجل مصافحات، وليس شهادة BSI أو اعتماداً حكومياً.",
         "cta_audit_btn": "تدقيق PQC (490 €)",
@@ -95,7 +95,7 @@ COPY = {
 <p>Ein öffentlicher Handshake auf Port 443 belegt die <em>Haltung genau dieses Endpunkts zu diesem Zeitpunkt</em>. Andere Ports, der Weg vom CDN zum Origin, Zertifikate und eine organisationsweite Einführung werden nicht geprüft.</p>
 """,
         "cta_h": "Weiter beobachten oder formelle Nachweise sammeln",
-        "cta_mon": "Kontinuierliche Überwachung öffentlicher HTTPS-Endpunkte mit E-Mail-Alarm, wenn der hybride Schlüsselaustausch verschwindet: <strong>Starter 29 €</strong> pro Monat (10 Domains) oder <strong>Business 99 €</strong> pro Monat (100 Domains). Eine 14-tägige Testphase ist möglich.",
+        "cta_mon": "Kontinuierliche Überwachung öffentlicher HTTPS-Endpunkte mit E-Mail-Alarm, wenn der hybride Schlüsselaustausch verschwindet: <strong>Starter 29 €</strong> pro Monat (10 Domains) oder <strong>Business 99 €</strong> pro Monat (100 Domains).",
         "cta_mon_btn": "Monitoring starten (29 € / 99 €)",
         "cta_audit": "Sie brauchen ein datiertes Evidence Pack über die öffentlichen Hostnamen einer Organisation? Das <strong>PQC-Audit kostet 490 €</strong>. Es ist ein strukturiertes Inventar und Handshake-Protokoll — keine BSI- oder behördliche Zertifizierung.",
         "cta_audit_btn": "PQC-Audit (490 €)",

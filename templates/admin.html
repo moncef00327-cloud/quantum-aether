@@ -250,6 +250,16 @@
 
     {# ==================== TAB 3: CONVERSION FUNNEL ==================== #}
     <div class="adm-panel" data-panel="funnel">
+      <section class="adm-card" id="audit-sources">
+        <h2>مسار التدقيق حسب مصدر الزيارة (آخر 14 يومًا)</h2>
+        <p class="adm-note">تُنسب الأحداث إلى أول مصدر مسجّل للزائر في اليوم نفسه.</p>
+        <div class="adm-scroll"><table class="adm-table">
+          <thead><tr><th>المصدر</th><th>زوار يوميون</th><th>نتائج فحص</th><th>نقرات من النتيجة</th><th>بدء الدفع</th><th>دفع مكتمل</th></tr></thead>
+          <tbody>{% for row in audit_sources %}
+            <tr><td>{{ row.source }}</td><td>{{ row.visitors }}</td><td>{{ row.scanned }}</td><td>{{ row.clicked }}</td><td>{{ row.started }}</td><td>{{ row.paid }}</td></tr>
+          {% else %}<tr><td colspan="6">لا توجد بيانات منسوبة في هذه الفترة.</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </section>
       <section class="adm-card">
         <h2>🎯 قمع التحويل داخل الموقع (آخر 14 يوماً)</h2>
         <div class="adm-funnel-grid">
@@ -267,6 +277,8 @@
           <div class="adm-mini"><div class="adm-mini-k">مرفوض بالمتصفح</div><div class="adm-mini-v">{{ events.trial_invalid }}</div></div>
           <div class="adm-mini"><div class="adm-mini-k">بدء دفع التقرير</div><div class="adm-mini-v">{{ events.checkout_start }}</div></div>
           <div class="adm-mini"><div class="adm-mini-k">دفع مكتمل</div><div class="adm-mini-v">{{ events.purchase_complete }}</div></div>
+          <div class="adm-mini"><div class="adm-mini-k">ملخّص فحص أُرسل</div><div class="adm-mini-v">{{ events.scan_summary_sent }}</div></div>
+          <div class="adm-mini"><div class="adm-mini-k">نقرات عرض التدقيق</div><div class="adm-mini-v">{{ events.audit_cta }}</div></div>
           <div class="adm-mini"><div class="adm-mini-k">فتح نموذج التدقيق</div><div class="adm-mini-v">{{ events.audit_sample_open }}</div></div>
           <div class="adm-mini"><div class="adm-mini-k">بدء دفع التدقيق</div><div class="adm-mini-v">{{ events.audit_checkout_start }}</div></div>
           <div class="adm-mini"><div class="adm-mini-k">دفع التدقيق المكتمل</div><div class="adm-mini-v">{{ events.audit_payment_complete }}</div></div>
