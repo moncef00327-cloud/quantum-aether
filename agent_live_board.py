@@ -31,7 +31,8 @@ TIMER_META = {
     "quantum_x_mentions.timer": ("X Mentions + رادار X (كل ساعة)", "التسويق", "x_autopost.paused"),
     "quantum_x_nisg2026_at.timer": ("منشور X — NISG 2026 النمسا", "التسويق", "x_autopost.paused"),
     "quantum_agent_platforms.timer": ("Moltbook + Agentboard (كل 2س)", "التسويق", "agent_platforms.paused"),
-    "quantum_a2a_outreach.timer": ("A2A Outreach", "التسويق", "a2a_outreach.paused"),
+    "quantum_a2a_outreach.timer": ("A2A Outreach + تقارير PDF تلقائية", "التسويق", "a2a_outreach.paused"),
+    "quantum_msp_send.timer": ("إرسال B2B اليومي (Impressum)", "المبيعات B2B", "msp_outreach.paused"),
     "quantum_partner_digest.timer": ("نشرة الشركاء الأسبوعية", "التسويق", "partner_digest.paused"),
     "quantum_msp_radar.timer": ("رادار MSP الألماني", "المبيعات B2B", ""),
     "quantum_msp_wave5.timer": ("دفعة MSP Wave-5 (DE/CH)", "المبيعات B2B", "msp_outreach.paused"),
@@ -164,6 +165,9 @@ def _build_protocol_agents(
     psa_accounts: int = 0,
     tagged_customers: int = 0,
     cbom_calls_24h: int = 0,
+    a2a_pdf_sent_total: int = 0,
+    a2a_pdf_paused: bool = False,
+    a2a_classical_total: int = 0,
 ) -> list[dict]:
     st = "active" if app_active else "paused"
     return [
@@ -287,7 +291,114 @@ def _build_protocol_agents(
             "secondary_url": "/partners",
             "secondary_label": "باقة MSP Pilot",
         },
+        {
+            "id": "a2a_pdf",
+            "name": "خط تقارير A2A → B2B PDF التلقائي",
+            "badge": "A2A→PDF",
+            "version": "auto",
+            "state": "paused" if a2a_pdf_paused else st,
+            "role": "يستخرج البريد التجاري للنطاقات الكلاسيكية (غير A)، يولّد تقرير PDF موقّعاً ويرسله تلقائياً عبر Resend",
+            "detail": f"كلاسيكية مكتشفة: {a2a_classical_total} · تقارير PDF مُرسلة: {a2a_pdf_sent_total} · حد يومي 5/يوم · يعمل 10:30 يومياً",
+            "calls_24h": int(a2a_pdf_sent_total),
+            "endpoint": "/.well-known/agent-card.json",
+            "secondary_url": "/admin",
+            "secondary_label": "سجل الإرسال",
+        },
     ]
+
+
+def _build_a2a_activity_series(conn: sqlite3.Connection, data_dir: str, now_utc: dt.datetime, days: int = 14) -> dict:
+    """Build 14-day daily time-series of agent receive/send/scan/PDF/reply activity for the live SVG chart."""
+    day_list = [(now_utc.date() - dt.timedelta(days=offset)).isoformat() for offset in range(days - 1, -1, -1)]
+    since_day = day_list[0]
+
+    def _day_map(sql: str, params: tuple = ()) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for r in _safe_fetchall(conn, sql, params):
+            if r[0]:
+                out[str(r[0])[:10]] = int(r[1] or 0)
+        return out
+
+    inbound_calls = _day_map(
+        "SELECT substr(ts, 1, 10) AS d, COUNT(*) FROM agent_calls WHERE protocol = 'a2a' AND substr(ts, 1, 10) >= ? GROUP BY d",
+        (since_day,),
+    )
+    inbound_tasks = _day_map(
+        "SELECT substr(created_at, 1, 10) AS d, COUNT(*) FROM a2a_tasks WHERE substr(created_at, 1, 10) >= ? GROUP BY d",
+        (since_day,),
+    )
+    outbound_a2a = _day_map(
+        "SELECT substr(sent_at, 1, 10) AS d, COUNT(*) FROM a2a_outreach_sent WHERE substr(sent_at, 1, 10) >= ? GROUP BY d",
+        (since_day,),
+    )
+    pdf_reports = _day_map(
+        "SELECT substr(sent_at, 1, 10) AS d, COUNT(*) FROM outreach_sent "
+        "WHERE substr(sent_at, 1, 10) >= ? AND subject LIKE '%Post-Quantum TLS report%' GROUP BY d",
+        (since_day,),
+    )
+    inbound_mail = _day_map(
+        "SELECT substr(created_at, 1, 10) AS d, COUNT(*) FROM inbound_mail WHERE is_test = 0 AND substr(created_at, 1, 10) >= ? GROUP BY d",
+        (since_day,),
+    )
+    scans_daily = _day_map(
+        "SELECT substr(created_at, 1, 10) AS d, COUNT(*) FROM scans WHERE is_test = 0 AND substr(created_at, 1, 10) >= ? GROUP BY d",
+        (since_day,),
+    )
+
+    series = []
+    totals = {"inbound_a2a": 0, "outbound_a2a": 0, "pdf_reports": 0, "inbound_mail": 0, "scans": 0}
+    for d in day_list:
+        in_a2a = max(inbound_calls.get(d, 0), inbound_tasks.get(d, 0))
+        out_a2a = outbound_a2a.get(d, 0)
+        pdfs = pdf_reports.get(d, 0)
+        mail_in = inbound_mail.get(d, 0)
+        sc = scans_daily.get(d, 0)
+        row = {
+            "day": d,
+            "label": d[5:],
+            "inbound_a2a": in_a2a,
+            "outbound_a2a": out_a2a,
+            "pdf_reports": pdfs,
+            "inbound_mail": mail_in,
+            "scans": sc,
+        }
+        series.append(row)
+        for key in totals:
+            totals[key] += row[key]
+
+    classical_discovered = int(_safe_scalar(
+        conn, "SELECT COUNT(DISTINCT host) FROM a2a_outreach_sent WHERE kex_class = 'classical'", (), 0
+    ))
+    pdf_sent_total = int(_safe_scalar(
+        conn, "SELECT COUNT(*) FROM outreach_sent WHERE subject LIKE '%Post-Quantum TLS report%'", (), 0
+    ))
+    recent_pdfs = [
+        {
+            "domain": r[0] or "",
+            "email": r[1] or "",
+            "org": r[2] or "",
+            "sent_at": (r[3] or "")[:19].replace("T", " "),
+            "status": r[4] or "sent",
+        }
+        for r in _safe_fetchall(
+            conn,
+            "SELECT domain, email, org, sent_at, last_event FROM outreach_sent "
+            "WHERE subject LIKE '%Post-Quantum TLS report%' ORDER BY sent_at DESC LIMIT 8",
+        )
+    ]
+    pdf_paused = (
+        os.path.exists(os.path.join(data_dir, "a2a_b2b_reports.paused"))
+        or os.path.exists(os.path.join(data_dir, "msp_outreach.paused"))
+    )
+    return {
+        "days": series,
+        "totals_14d": totals,
+        "today": series[-1] if series else dict(totals),
+        "classical_discovered": classical_discovered,
+        "pdf_sent_total": pdf_sent_total,
+        "pipeline_state": "paused" if pdf_paused else "active",
+        "recent_pdf_sends": recent_pdfs,
+    }
 
 
 def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str = "", cfg=None) -> dict:
@@ -667,6 +778,7 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
     app_active = _service_active()
     timers = _query_systemd_timers(data_dir)
     active_timers = sum(1 for t in timers if t["state"] == "active")
+    a2a_activity = _build_a2a_activity_series(conn, data_dir, now_utc)
 
     protocols = _build_protocol_agents(
         app_active=app_active,
@@ -683,6 +795,9 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         psa_accounts=int(psa_accounts),
         tagged_customers=int(tagged_customers),
         cbom_calls_24h=int(cbom_calls_24h),
+        a2a_pdf_sent_total=int(a2a_activity["pdf_sent_total"]),
+        a2a_pdf_paused=(a2a_activity["pipeline_state"] == "paused"),
+        a2a_classical_total=int(a2a_activity["classical_discovered"]),
     )
     live_protocol_count = sum(1 for p in protocols if p["state"] == "active")
 
@@ -736,6 +851,7 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         "timers": timers,
         "events": final_events,
         "conversion": conversion_queue.snapshot(conn),
+        "a2a_activity": a2a_activity,
     }
 
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>غرفة عمليات الوكلاء الحية · Quantum Aether</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='agents-live.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='agents-live.css') }}?v=6">
 </head>
 <body>
 {% set k = snap.kpis %}
@@ -40,6 +40,64 @@
     <div class="kpi"><div class="kpi-label">نشاط X · Moltbook · AB</div><div class="kpi-val">{{ x_posts + x_replies + mb_act + ab_act }}</div><div class="kpi-sub">X: {{ x_posts }}/{{ x_replies }} · MB: {{ mb_act }} · AB: {{ ab_act }}</div></div>
     <div class="kpi"><div class="kpi-label">فحوصات · إيصالات · Webhooks</div><div class="kpi-val">{{ k.scans_24h }}</div><div class="kpi-sub">إيصالات 24س: {{ k.receipts_24h }} · Webhooks: {{ k.webhook_ok_24h }}/{{ k.webhook_deliveries_24h }} · CBOM: {{ k.cbom_calls_24h }} · معاينات: {{ k.cbom_previews_24h }}</div></div>
     <div class="kpi"><div class="kpi-label">الإيرادات والشركاء والتجارب</div><div class="kpi-val">{{ k.paid_orders }} + {{ k.x402_paid }}</div><div class="kpi-sub">شركاء: {{ k.active_partners }} (+{{ k.new_partners_24h }} 24س) · تجارب: {{ k.active_trials }} · MSP: {{ k.msp_sent_14d }}</div></div>
+  </section>
+
+  {% set act = snap.a2a_activity or {} %}
+  {% set tot = act.get('totals_14d', {}) %}
+  <section class="panel deck-panel" id="a2a-activity-panel" aria-labelledby="a2a-chart-heading">
+    <div class="deck-head">
+      <div>
+        <h2 id="a2a-chart-heading">📈 الخط البياني لنشاط الوكلاء وخط تقارير A2A → PDF (آخر 14 يوماً)</h2>
+        <p class="item-meta">متابعة يومية حية لكل ما يستقبله الوكيل، يرسله، يفحصه، وتقارير الـ PDF المُرسلة تلقائياً للشركات ذات التشفير الكلاسيكي (غير Grade A).</p>
+      </div>
+      <span id="a2a-pipeline-badge" class="{{ 'st-pause' if act.get('pipeline_state') == 'paused' else 'st-ok' }}">
+        {{ '⏸ خط التقارير متوقف مؤقتاً' if act.get('pipeline_state') == 'paused' else '● خط التقارير التلقائي نشط (10:30 يومياً)' }}
+      </span>
+    </div>
+
+    <div class="a2a-pipeline-steps" id="a2a-pipeline-steps">
+      <div class="pipe-step"><span class="pipe-num">1</span><div><div class="pipe-title">يستقبل A2A (14 يوم)</div><div class="pipe-val" id="pipe-in">{{ tot.get('inbound_a2a', 0) }}</div></div></div>
+      <span class="pipe-arrow" aria-hidden="true">←</span>
+      <div class="pipe-step"><span class="pipe-num">2</span><div><div class="pipe-title">يرسل A2A (14 يوم)</div><div class="pipe-val" id="pipe-out">{{ tot.get('outbound_a2a', 0) }}</div></div></div>
+      <span class="pipe-arrow" aria-hidden="true">←</span>
+      <div class="pipe-step"><span class="pipe-num">3</span><div><div class="pipe-title">نطاقات كلاسيكية مكتشفة</div><div class="pipe-val" id="pipe-cls">{{ act.get('classical_discovered', 0) }}</div></div></div>
+      <span class="pipe-arrow" aria-hidden="true">←</span>
+      <div class="pipe-step"><span class="pipe-num">4</span><div><div class="pipe-title">تقارير PDF أُرسلت للبشر</div><div class="pipe-val" id="pipe-pdf">{{ act.get('pdf_sent_total', 0) }}</div></div></div>
+      <span class="pipe-arrow" aria-hidden="true">←</span>
+      <div class="pipe-step"><span class="pipe-num">5</span><div><div class="pipe-title">ردود بريد واردة (14 يوم)</div><div class="pipe-val" id="pipe-mail">{{ tot.get('inbound_mail', 0) }}</div></div></div>
+    </div>
+
+    <div class="pills series-legend" id="a2a-series-pills">
+      <button type="button" class="pill series-pill active" data-series="inbound_a2a"><span class="swatch sw-in"></span>يستقبل A2A (<b id="leg-in">{{ tot.get('inbound_a2a', 0) }}</b>)</button>
+      <button type="button" class="pill series-pill active" data-series="outbound_a2a"><span class="swatch sw-out"></span>يرسل A2A (<b id="leg-out">{{ tot.get('outbound_a2a', 0) }}</b>)</button>
+      <button type="button" class="pill series-pill active" data-series="pdf_reports"><span class="swatch sw-pdf"></span>تقارير PDF للبشر (<b id="leg-pdf">{{ tot.get('pdf_reports', 0) }}</b>)</button>
+      <button type="button" class="pill series-pill active" data-series="inbound_mail"><span class="swatch sw-mail"></span>ردود بريد واردة (<b id="leg-mail">{{ tot.get('inbound_mail', 0) }}</b>)</button>
+      <button type="button" class="pill series-pill active" data-series="scans"><span class="swatch sw-scan"></span>فحوصات TLS (<b id="leg-scan">{{ tot.get('scans', 0) }}</b>)</button>
+    </div>
+
+    <div class="chart-wrap">
+      <svg id="a2a-chart-svg" class="chart-svg" viewBox="0 0 860 250" role="img" aria-label="الخط البياني لنشاط الوكلاء خلال 14 يوماً"></svg>
+    </div>
+
+    <div class="table-wrap a2a-pdf-table">
+      <table class="data-table">
+        <thead><tr><th>النطاق</th><th>الشركة</th><th>البريد المستلم</th><th>تاريخ الإرسال (UTC)</th><th>الحالة</th></tr></thead>
+        <tbody id="a2a-pdf-recent">
+        {% for row in act.get('recent_pdf_sends', []) %}
+          <tr>
+            <td dir="ltr" class="mono"><a href="/verify/{{ row.domain }}" target="_blank" rel="noopener">{{ row.domain }} ↗</a></td>
+            <td>{{ row.org or '—' }}</td>
+            <td dir="ltr" class="mono">{{ row.email }}</td>
+            <td dir="ltr" class="mono">{{ row.sent_at }}</td>
+            <td><span class="tag a2a">{{ row.status }}</span></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5">لم تُرسل تقارير PDF تلقائية من A2A بعد.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <script id="a2a-initial-data" type="application/json">{{ act | tojson }}</script>
   </section>
 
   <section class="panel deck-panel" aria-labelledby="conversion-heading">
@@ -313,6 +371,6 @@
     </section>
   </main>
 </div>
-<script src="{{ url_for('static', filename='agents-live.js') }}?v=9" defer></script>
+<script src="{{ url_for('static', filename='agents-live.js') }}?v=10" defer></script>
 </body>
 </html>

@@ -30,6 +30,92 @@
   var timerGrpPills = document.getElementById("timer-group-pills");
   var btnRefresh = document.getElementById("btn-refresh");
   var btnToggle = document.getElementById("btn-toggle");
+  var chartSvg = document.getElementById("a2a-chart-svg");
+  var seriesPills = document.getElementById("a2a-series-pills");
+  var pdfRecentBody = document.getElementById("a2a-pdf-recent");
+  var pipeBadge = document.getElementById("a2a-pipeline-badge");
+  var lastActivity = null;
+  var activeSeries = { inbound_a2a: true, outbound_a2a: true, pdf_reports: true, inbound_mail: true, scans: true };
+  var SERIES_META = [
+    { key: "inbound_a2a", label: "يستقبل A2A", color: "#38bdf8" },
+    { key: "outbound_a2a", label: "يرسل A2A", color: "#a78bfa" },
+    { key: "pdf_reports", label: "تقارير PDF للبشر", color: "#34d399" },
+    { key: "inbound_mail", label: "ردود بريد واردة", color: "#fbbf24" },
+    { key: "scans", label: "فحوصات TLS", color: "#fb7185" }
+  ];
+
+  function renderActivityChart(act) {
+    if (!act || !chartSvg) return;
+    lastActivity = act;
+    var days = act.days || [];
+    var tot = act.totals_14d || {};
+    var setTxt = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt("pipe-in", tot.inbound_a2a || 0);
+    setTxt("pipe-out", tot.outbound_a2a || 0);
+    setTxt("pipe-cls", act.classical_discovered || 0);
+    setTxt("pipe-pdf", act.pdf_sent_total || 0);
+    setTxt("pipe-mail", tot.inbound_mail || 0);
+    setTxt("leg-in", tot.inbound_a2a || 0);
+    setTxt("leg-out", tot.outbound_a2a || 0);
+    setTxt("leg-pdf", tot.pdf_reports || 0);
+    setTxt("leg-mail", tot.inbound_mail || 0);
+    setTxt("leg-scan", tot.scans || 0);
+    if (pipeBadge) {
+      var paused = act.pipeline_state === "paused";
+      pipeBadge.className = paused ? "st-pause" : "st-ok";
+      pipeBadge.textContent = paused ? "⏸ خط التقارير متوقف مؤقتاً" : "● خط التقارير التلقائي نشط (10:30 يومياً)";
+    }
+    if (pdfRecentBody && Array.isArray(act.recent_pdf_sends)) {
+      pdfRecentBody.innerHTML = act.recent_pdf_sends.length ? act.recent_pdf_sends.map(function (row) {
+        return '<tr><td dir="ltr" class="mono"><a href="/verify/' + esc(row.domain) + '" target="_blank" rel="noopener">' + esc(row.domain) + ' ↗</a></td>' +
+          '<td>' + esc(row.org || "—") + '</td>' +
+          '<td dir="ltr" class="mono">' + esc(row.email) + '</td>' +
+          '<td dir="ltr" class="mono">' + esc(row.sent_at) + '</td>' +
+          '<td><span class="tag a2a">' + esc(row.status || "sent") + '</span></td></tr>';
+      }).join("") : '<tr><td colspan="5">لم تُرسل تقارير PDF تلقائية من A2A بعد.</td></tr>';
+    }
+    var W = 860, H = 250, padL = 44, padR = 18, padT = 18, padB = 34;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var enabled = SERIES_META.filter(function (s) { return activeSeries[s.key]; });
+    var maxVal = 4;
+    days.forEach(function (d) {
+      enabled.forEach(function (s) {
+        var v = Number(d[s.key] || 0);
+        if (v > maxVal) maxVal = v;
+      });
+    });
+    var stepY = Math.max(1, Math.ceil(maxVal / 4));
+    var topY = stepY * 4;
+    var out = [];
+    for (var g = 0; g <= 4; g++) {
+      var val = g * stepY;
+      var y = padT + plotH - (val / topY) * plotH;
+      out.push('<line class="chart-grid" x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '"/>');
+      out.push('<text class="chart-axis-text" x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end">' + val + '</text>');
+    }
+    var n = Math.max(1, days.length);
+    var xFor = function (i) { return padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW); };
+    var yFor = function (v) { return padT + plotH - (Math.max(0, Number(v || 0)) / topY) * plotH; };
+    days.forEach(function (d, i) {
+      if (i % 2 === 0 || i === n - 1) {
+        out.push('<text class="chart-axis-text" x="' + xFor(i).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(d.label || d.day) + '</text>');
+      }
+    });
+    enabled.forEach(function (s) {
+      var pts = days.map(function (d, i) { return xFor(i).toFixed(1) + "," + yFor(d[s.key]).toFixed(1); });
+      if (pts.length > 1) {
+        var areaPts = xFor(0).toFixed(1) + "," + (padT + plotH) + " " + pts.join(" ") + " " + xFor(days.length - 1).toFixed(1) + "," + (padT + plotH);
+        out.push('<polygon points="' + areaPts + '" fill="' + s.color + '" fill-opacity="0.08"/>');
+        out.push('<polyline class="chart-line" stroke="' + s.color + '" points="' + pts.join(" ") + '"/>');
+      }
+      days.forEach(function (d, i) {
+        var v = Number(d[s.key] || 0);
+        var cx = xFor(i).toFixed(1), cy = yFor(v).toFixed(1);
+        out.push('<circle class="chart-point" cx="' + cx + '" cy="' + cy + '" r="' + (v > 0 ? 4 : 2.5) + '" fill="' + s.color + '"><title>' + esc(d.day) + ' · ' + esc(s.label) + ': ' + v + '</title></circle>');
+      });
+    });
+    chartSvg.innerHTML = out.join("");
+  }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -39,6 +125,7 @@
 
   function render() {
     if (!data) return;
+    if (data.a2a_activity) renderActivityChart(data.a2a_activity);
     var k = data.kpis || {};
     if (conversionBody && data.conversion) {
       conversionPending.textContent = data.conversion.pending;
@@ -254,6 +341,22 @@
       if (dotEl) dotEl.classList.toggle("is-paused", !autoOn);
     });
   }
+
+  if (seriesPills) {
+    seriesPills.addEventListener("click", function (e) {
+      var b = e.target.closest(".series-pill");
+      if (!b) return;
+      var key = b.getAttribute("data-series");
+      if (!key) return;
+      activeSeries[key] = !activeSeries[key];
+      b.classList.toggle("active", activeSeries[key]);
+      if (lastActivity) renderActivityChart(lastActivity);
+    });
+  }
+  try {
+    var initEl = document.getElementById("a2a-initial-data");
+    if (initEl && initEl.textContent) renderActivityChart(JSON.parse(initEl.textContent));
+  } catch (e) { /* will render on first refresh */ }
 
   refresh();
   setInterval(function () {

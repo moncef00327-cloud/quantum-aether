@@ -301,6 +301,64 @@ class A2AOutreachTests(unittest.TestCase):
             self.assertTrue(data["tls_report"]["hndl_exposed"])
             self.assertIn("/api/v1/attestation/sample.pdf", data["tls_report"]["sample_pdf_url"])
 
+    def test_a2a_to_b2b_send_reports_pipeline_skips_grade_a_and_sends_with_pdf(self):
+        from tools import a2a_to_b2b_leads as b2b
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = os.path.join(tmp, "test.db")
+            pdf_dir = Path(tmp) / "pdfs"
+            conn = sqlite3.connect(db_path)
+            a2a_outreach.init(conn)
+            conn.execute(
+                "CREATE TABLE outreach_sent (email TEXT, domain TEXT, org TEXT, lang TEXT, kex_group TEXT, "
+                "kex_class TEXT, subject TEXT, resend_id TEXT, sent_at TEXT, last_event TEXT, checked_at TEXT)"
+            )
+            conn.execute("CREATE TABLE adoption_optout (domain TEXT PRIMARY KEY)")
+            conn.commit()
+            conn.close()
+
+            fake_leads = [
+                {
+                    "company": "GradeA Co", "domain": "gradea.example.org", "apex_domain": "gradea.example.org",
+                    "email": "hello@gradea.example.org", "email_source": "https://gradea.example.org/",
+                    "tls_version": "TLSv1.3", "kex_group": "X25519", "kex_class": "classical",
+                },
+                {
+                    "company": "GradeB Co", "domain": "gradeb.example.org", "apex_domain": "gradeb.example.org",
+                    "email": "contact@gradeb.example.org", "email_source": "https://gradeb.example.org/contact",
+                    "tls_version": "TLSv1.3", "kex_group": "X25519", "kex_class": "classical",
+                },
+            ]
+            sent_payloads = []
+
+            def fake_scan(dom, _db):
+                if "gradea" in dom:
+                    return None
+                return {
+                    "scan_id": "scan123", "jti": "qa_rcpt_test123", "grade": "B",
+                    "scanned_at": "2026-12-03T16:00:00Z", "fail_reasons": ["NO_HYBRID_PQ_GROUP"],
+                    "result": {"ip": "1.2.3.4", "key_exchange": {"version": "TLSv1.3", "group": "x25519", "cipher": "TLS_AES_128_GCM_SHA256"},
+                               "certificate": {"issuer": "Let's Encrypt", "key_algorithm": "ECDSA", "key_bits": 256, "verified": True}, "endpoints": [{"ip": "1.2.3.4"}]},
+                }
+
+            def fake_pdf(html_p, pdf_p):
+                pdf_p.write_bytes(b"%PDF-1.4 fake")
+                return 1
+
+            with mock.patch.object(b2b, "is_paused", return_value=None), \
+                 mock.patch.object(b2b, "collect_classical_a2a_leads", return_value=fake_leads):
+                res = b2b.run_send_reports(
+                    db_path=db_path, limit=5, daily_cap=5, pause_s=0, pdf_dir=pdf_dir,
+                    scan_fn=fake_scan, pdf_fn=fake_pdf,
+                    sender_fn=lambda p: (sent_payloads.append(p) or "re_test_01"),
+                )
+            self.assertEqual(res["sent"], 1)
+            self.assertEqual(res["skipped"], 1)
+            self.assertEqual(len(sent_payloads), 1)
+            self.assertEqual(sent_payloads[0]["to"], ["contact@gradeb.example.org"])
+            self.assertIn("List-Unsubscribe", sent_payloads[0]["headers"])
+            self.assertEqual(len(sent_payloads[0]["attachments"]), 1)
+            self.assertTrue(sent_payloads[0]["attachments"][0]["filename"].endswith(".pdf"))
+
 
 if __name__ == "__main__":
     unittest.main()
