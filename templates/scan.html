@@ -41,9 +41,11 @@
     <summary><strong>{{ 'أرسل ملخّص هذا الفحص + رابط الإيصال الموقّع (Ed25519) إلى بريد العمل — مجاناً' if lang == 'ar' else ('Prüfergebnis + signierten Ed25519-Beleglink kostenlos per E-Mail erhalten' if lang == 'de' else 'Email me this scan summary + signed Ed25519 receipt link — free') }}</strong></summary>
     {% set status = request.args.get('summary') %}
     {% if status == 'sent' %}
-    <p role="status">{{ 'أُرسل الملخّص إلى بريدك.' if lang == 'ar' else ('Das Prüfergebnis wurde an Ihre E-Mail gesendet.' if lang == 'de' else 'Summary sent to your inbox.') }}</p>
-    {% elif status in ('invalid', 'limited', 'unavailable') %}
-    <p role="alert">{{ 'تعذّر إرسال الملخّص. تحقّق من البريد أو حاول لاحقًا.' if lang == 'ar' else ('Versand fehlgeschlagen. Prüfen Sie die Adresse oder versuchen Sie es später erneut.' if lang == 'de' else 'Could not send the summary. Check the email address or try again later.') }}</p>
+    <p role="status" style="margin:.5rem 0;padding:9px 12px;border-radius:8px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);color:#a7f3d0;font-weight:700">{{ '✓ تم إرسال الملخّص بنجاح من contact@mail.ather-quantum.com — إذا لم يظهر في الوارد خلال دقيقة، تحقّق من مجلد البريد غير المرغوب فيه (Junk / Spam).' if lang == 'ar' else ('✓ Prüfergebnis erfolgreich von contact@mail.ather-quantum.com gesendet — falls es nach 1 Minute nicht im Posteingang erscheint, prüfen Sie bitte Spam/Junk.' if lang == 'de' else '✓ Summary sent from contact@mail.ather-quantum.com — if it does not appear in your inbox within a minute, please check Junk/Spam.') }}</p>
+    {% elif status == 'limited' %}
+    <p role="alert" style="margin:.5rem 0;padding:9px 12px;border-radius:8px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);color:#fde68a">{{ 'وصلت للحد المسموح مؤقتاً لهذا البريد (رسالتان/ساعة). انتظر قليلاً ثم أعد المحاولة.' if lang == 'ar' else ('Temporäres Versandlimit erreicht (2 E-Mails/Stunde). Bitte versuchen Sie es später erneut.' if lang == 'de' else 'Temporary rate limit reached for this email (2 emails/hour). Please try again shortly.') }}</p>
+    {% elif status in ('invalid', 'unavailable') %}
+    <p role="alert" style="margin:.5rem 0;padding:9px 12px;border-radius:8px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);color:#fecaca">{{ 'تعذّر إرسال الملخّص. تحقّق من صيغة البريد الإلكتروني أو حاول لاحقًا.' if lang == 'ar' else ('Versand fehlgeschlagen. Prüfen Sie die E-Mail-Adresse oder versuchen Sie es später erneut.' if lang == 'de' else 'Could not send the summary. Check the email address or try again later.') }}</p>
     {% endif %}
     <form method="post" action="{{ url_for('site.scan_summary_email', scan_id=scan.id, lang=lang) }}">
       <p><label>{{ 'بريد العمل' if lang == 'ar' else ('Geschäftliche E-Mail' if lang == 'de' else 'Work email') }}

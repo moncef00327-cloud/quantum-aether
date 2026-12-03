@@ -942,11 +942,13 @@ def scan_summary_email(scan_id):
                 kx_group = kx.get("group") or "—"
                 receipt_line = ""
                 try:
-                    rcpt_row = receipts.latest_receipt_for_domain(db(), domain)
+                    sub = receipts.normalize_target(domain, 443)
+                    rcpt_row = receipts.get_latest_receipt_for_sub(db(), sub)
                     if rcpt_row and rcpt_row.get("receipt", {}).get("jti"):
                         jti = rcpt_row["receipt"]["jti"]
+                        rcpt_url = public_base() + f"/api/v1/receipts/{jti}"
                         jwks_url = public_base() + "/.well-known/jwks.json"
-                        receipt_line = f"\nEd25519 Receipt (jti): {jti}\nJWKS: {jwks_url}\n"
+                        receipt_line = f"\nEd25519 Receipt ({jti}): {rcpt_url}\nJWKS: {jwks_url}\n"
                 except Exception:
                     receipt_line = ""
                 is_grade_a = (obs == "observed_pq" and grade == "A")
