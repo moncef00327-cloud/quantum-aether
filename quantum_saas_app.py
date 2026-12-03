@@ -383,6 +383,7 @@ def _inject():
             "starter_price": monitor.PLANS["starter"]["price"],
             "business_price": monitor.PLANS["business"]["price"],
             "free_trial_open": free_trial_open(),
+            "free_trial_remaining": free_trial_remaining(),
             "usd_per_eur": business_pages.USD_PER_EUR, "fx_rate_date": business_pages.FX_RATE_DATE,
             "page_langs": ["en", "ar", "de"] if german_allowed() else ["en", "ar"],
             "madar_owner_test": is_admin_visitor(), "madar_catalog_data": _madar_catalog_data,
@@ -759,9 +760,7 @@ def home_jsonld():
         dict({"@context": "https://schema.org"}, **org_jsonld()),
         {"@context": "https://schema.org", "@type": "WebSite", "@id": base + "/#website", "name": t["brand"],
          "alternateName": ["الأثير الكمومي", "كوانتوم أثير", "أثير كوانتوم", "Quantum Aether"], "url": base,
-         "inLanguage": current_lang(), "publisher": {"@id": base + "/#organization"}, "sameAs": list(SAME_AS),
-         "potentialAction": {"@type": "SearchAction", "target": base + "/site/{search_term_string}",
-                             "query-input": "required name=search_term_string"}},
+         "inLanguage": current_lang(), "publisher": {"@id": base + "/#organization"}, "sameAs": list(SAME_AS)},
         {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": t["brand"],
          "applicationCategory": "SecurityApplication", "operatingSystem": "Web",
          "description": t["hero_sub"], "url": base,
@@ -3048,6 +3047,8 @@ def site_pages_known(domains):
 @bp.get("/site/<domain>")
 def site_page(domain):
     """صفحة عامة قابلة للفهرسة لكل نطاق: تعرض ما نعرفه عنه وتدعو لفحص حيّ. لا تُجري فحصاً."""
+    if domain in ("{search_term_string", "{search_term_string}"):
+        return redirect(url_for(".index", lang=current_lang()))
     try:
         domain = quantum_vuln_scanner.normalize_domain(domain)
     except quantum_vuln_scanner.ScanError:
@@ -3887,6 +3888,13 @@ def free_trial_open(conn=None):
     if not FREE_TRIAL_LIMIT:
         return True
     return monitor_db.trials_since(conn or db(), FREE_TRIAL_OFFER_START) < FREE_TRIAL_LIMIT
+
+
+def free_trial_remaining(conn=None):
+    """عدد المقاعد المتبقّية في عرض التأسيس (None ⇒ تجارب مفتوحة بلا حدّ)."""
+    if not FREE_TRIAL_LIMIT:
+        return None
+    return max(0, FREE_TRIAL_LIMIT - monitor_db.trials_since(conn or db(), FREE_TRIAL_OFFER_START))
 
 
 FREEMAIL_DOMAINS = frozenset((

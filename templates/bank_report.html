@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set tl = lang if lang in ("ar", "en") else "en" %}
-{% block title %}{{ c.title }} {{ r.measured_on[:4] }} · {{ t.brand }}{% endblock %}
+{% block title %}{{ c.get('seo_title', c.title) }} {{ r.measured_on[:4] }} · {{ t.brand }}{% endblock %}
 {% block og_image %}{{ abs_url('site.og_bank_report', report_id=r.id) }}{% endblock %}
 {% block description %}{{ c.meta.format(**tot) }}{% endblock %}
 {% block head %}
@@ -9,7 +9,7 @@
 {% block content %}
 <article class="card prose">
   <p class="muted small">{{ c.kicker }} · <time datetime="{{ r.measured_on }}">{{ date }}</time></p>
-  <h1>{{ c.title }} {{ r.measured_on[:4] }}</h1>
+  <h1>{{ c.get('h1', c.title) }} {{ r.measured_on[:4] }}</h1>
   <p class="lead">{{ c.lead.format(banks=tot.banks, date=date) }}</p>
   {% if tl == 'ar' %}
   <p><a class="button-link" href="{{ url_for('site.audit_page', lang=tl) }}#buy-audit" data-ev="bank_report_cta">اطلب تدقيق نطاق مؤسستك</a> · <a href="{{ url_for('site.pq_tls_checker_page', lang=tl) }}" data-ev="bank_report_scan">افحص نطاقًا عبر TLS</a></p>
@@ -54,7 +54,7 @@
 <section class="card buy">
   <h2>{{ c.cta_title }}</h2>
   <p>{{ c.cta }}</p>
-  <p><a class="button-link" href="{{ url_for('site.audit_page', lang=tl) }}#buy-audit" data-ev="bank_report_cta">{{ c.cta_button }} · 490 €</a> · <a href="{{ url_for('site.guide', slug='gulf-banks-post-quantum-cryptography-requirements', lang=tl) }}">{{ 'دليل متطلبات تعميم ساما 482021280 وبنوك الخليج' if tl == 'ar' else 'SAMA circular 482021280 & Gulf banks PQC guide' }} ↗</a></p>
+  <p><a class="button-link" href="{{ url_for('site.audit_page', lang=tl) }}#buy-audit" data-ev="bank_report_cta">{{ c.cta_button }} · 490 €</a> · <a href="{{ url_for('site.guide', slug='gulf-banks-post-quantum-cryptography-requirements', lang=tl) }}">{{ 'دليل تعميم ساما (SAMA) ومعايير التشفير السعودية (NCA) لبنوك الخليج' if tl == 'ar' else 'SAMA circular 482021280 & Gulf banks PQC guide' }} ↗</a></p>
 </section>
 
 <section class="card">

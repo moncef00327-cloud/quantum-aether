@@ -18,9 +18,9 @@
 </section>{% endif %}
 <section class="card" id="anchors"><h2>{{ x.anchors_title }}</h2>
   <ul>{% for a in anchors %}<li dir="ltr"><strong>{{ a.week }}</strong> · {{ a.rows }} {{ x.rows }} · sha256 <span style="font-family:monospace;font-size:.8em;word-break:break-all">{{ a.manifest_sha256 }}</span><br>
-    <span class="small">{{ x.anchor_complete.format(block=a.bitcoin_block) if a.status == 'complete' else x.anchor_pending }} ·
-    <a href="{{ url_for('site.exposure_anchor_file', name=a.week ~ '.manifest.txt') }}" rel="nofollow">manifest</a> ·
-    <a href="{{ url_for('site.exposure_anchor_file', name=a.week ~ '.manifest.txt.ots') }}" rel="nofollow">.ots</a> ·
+    <span class="small">{{ (x.anchor_complete.format(block=a.bitcoin_block) if a.status == 'complete' else x.anchor_pending) if a.downloads.proof else x.anchor_none }} ·
+    {% if a.downloads.manifest %}<a href="{{ url_for('site.exposure_anchor_file', name=a.downloads.manifest) }}" rel="nofollow">manifest</a> ·{% endif %}
+    {% if a.downloads.proof %}<a href="{{ url_for('site.exposure_anchor_file', name=a.downloads.proof) }}" rel="nofollow">.ots</a> ·{% endif %}
     <a href="{{ url_for('site.exposure_anchor_file', name=a.week ~ '.json') }}" rel="nofollow">JSON</a></span></li>{% endfor %}</ul>
 </section>
 {% endblock %}

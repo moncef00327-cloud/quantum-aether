@@ -70,6 +70,29 @@ class ExposureWebTests(unittest.TestCase):
         self.assertIn("/exposure/top.example", sm)
         self.assertNotIn("tail.example", sm)
 
+    def test_missing_proof_is_not_linked(self):
+        manifest = "/exposure/anchors/2026-W46.manifest.txt"
+        proof = manifest + ".ots"
+        for page in ("/exposure", "/exposure/bank.example"):
+            self.assertIn(f'href="{proof}"', self.client.get(page).get_data(as_text=True))
+
+        os.unlink(os.path.join(self.tmp, "anchors", "2026-W46.manifest.txt.ots"))
+        for page in ("/exposure", "/exposure/bank.example"):
+            body = self.client.get(page).get_data(as_text=True)
+            self.assertIn(f'href="{manifest}"', body)
+            self.assertNotIn(f'href="{proof}"', body)
+
+        timeline = self.client.get("/api/v1/exposure/bank.example").get_json()["timeline"]
+        anchor = next(row["anchor"] for row in timeline if row["week"] == "2026-W46")
+        self.assertTrue(anchor["manifest_url"].endswith(manifest))
+        self.assertIsNone(anchor["proof_url"])
+
+    def test_old_search_template_url_redirects_to_home(self):
+        for suffix in ("", "%7D"):
+            response = self.client.get("/site/%7Bsearch_term_string" + suffix + "?lang=ar")
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.headers["Location"], "/?lang=ar")
+
     def test_claim_flow(self):
         with mock.patch.object(exposure, "verify_claim", return_value={"verified": True}):
             r = self.client.post("/exposure/bank.example/claim", data={"lang": "en"})

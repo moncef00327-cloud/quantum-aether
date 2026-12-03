@@ -65,8 +65,9 @@ AUTO_SENDER_RE = re.compile(
 AUTO_SUBJECT_RE = re.compile(
     r"(\b(out of office|abwesenheitsnotiz|abwesend|automatische antwort|auto[- ]?reply|automatic reply|"
     r"undeliverable|delivery status|mail delivery|returned mail|failure notice|in bearbeitung|"
-    r"auto-response|vacation|ooo:|auto:|ticket\s*(created|received|opened|erstellt|eingegangen)|"
-    r"eingangsbestätigung|empfangsbestätigung)\b|\[[^\]]*#\d{3,}[^\]]*\])",
+    r"auto-response|vacation|ooo:|auto:|info\s+ticket|case[- ]?nr\.?|e-mail-id:\s*\d+|"
+    r"ticket\s*(created|received|opened|erstellt|eingegangen)|"
+    r"eingangsbestätigung|empfangsbestätigung)\b|\[[^\]]*(?:#|nr\.?:?\s*)\d{3,}[^\]]*\])",
     re.I,
 )
 _ARABIC_RE = re.compile(r"[\u0600-\u06FF]")

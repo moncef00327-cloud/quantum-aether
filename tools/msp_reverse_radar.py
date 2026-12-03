@@ -55,7 +55,12 @@ REPLY_TO = "reply@mail.ather-quantum.com"
 BLOCKED_DOMAINS = frozenset({"nessus.at", "bde.es"})
 USER_AGENT = "Mozilla/5.0 (compatible; QuantumAetherMSPRadar/1.0; +https://ather-quantum.com/partners)"
 
-# Strictly allow B2B business/sales/general Impressum mailboxes; NEVER security/CSIRT/privacy/support!
+# Strictly allow generic B2B Impressum role mailboxes (NEVER personal employee names or security/CSIRT/privacy/HR).
+ALLOWED_B2B_PREFIXES = (
+    "vertrieb", "sales", "business", "partner", "kontakt", "contact", "office",
+    "info", "mail", "hallo", "hello", "anfrage", "marketing", "team", "service",
+    "beratung", "msp", "it",
+)
 PREFERRED_PREFIXES = ("vertrieb", "sales", "business", "partner", "kontakt", "contact", "office", "info", "mail", "hallo", "hello", "anfrage")
 FORBIDDEN_PREFIXES = (
     "security", "csirt", "cert", "soc", "infosec", "abuse", "noc", "postmaster", "hostmaster", "webmaster",
@@ -261,6 +266,9 @@ def is_valid_b2b_email(email: str, domain: str) -> bool:
         return False
     if local in ("example", "test", "name", "vorname.nachname", "mustermann"):
         return False
+    # Enforce generic B2B Impressum role mailboxes only (blocks personal employee addresses like vorname.nachname@ or mario@).
+    if not any(local == p or local.startswith((p + "-", p + "_")) for p in ALLOWED_B2B_PREFIXES):
+        return False
     return True
 
 
@@ -428,20 +436,23 @@ def render_msp_email(lead: dict, secret: str) -> dict:
     """
     email = lead["email"]
     unsub_url = osup.unsubscribe_url(SITE, email, secret)
+    sample_pdf_url = f"{SITE}/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf"
     subject = "Kostenloser White-Label-Bericht zur öffentlichen TLS-Messung (eine Kundendomain)"
     text = (
         "Guten Tag,\n\n"
-        "wir bieten IT-Dienstleistern einen kostenlosen White-Label-Bericht für eine öffentliche Domain eines Kunden: "
-        "ein deutsches Ampel-PDF mit Ihrem Firmennamen und Logo sowie von Quantum Aether signierte Ed25519-TLS-Quittungen, "
-        "offline prüfbar.\n\n"
+        "wir bieten IT-Dienstleistern einmalig einen kostenlosen White-Label-Bericht für genau eine öffentliche Domain "
+        "eines Kunden: ein deutsches Ampel-PDF mit Ihrem Firmennamen und Logo sowie von Quantum Aether signierte "
+        "Ed25519-TLS-Quittungen (offline prüfbar, inkl. unabhängiger Zertifikatsketten-Prüfung und RFC-3161-Zeitstempel).\n\n"
+        f"Öffentliches Referenzbeispiel (bmf.gv.at, kein Kunde): {sample_pdf_url}\n\n"
         "Ein Logo-Upload auf der Website gibt es nicht; Name und Logo setzen wir manuell ein, wenn Sie uns die Datei schicken. "
         "Die Quittungen werden mit den Schlüsseln von Quantum Aether ausgestellt, nicht im Namen Ihrer Firma.\n\n"
         "Die Messung erfasst einen öffentlichen TLS-Handshake auf Port 443 (ausgehandelte Version und Schlüsselaustauschgruppe). "
         "Sie ist technische Evidenz zur Unterstützung Ihrer NIS2-Akte — keine Konformitätsbescheinigung und keine vollständige "
         "Sicherheitsprüfung. Ein CDN-Rand kann vom Ursprung abweichen; nicht alle unterstützten Gruppen werden inventarisiert.\n\n"
-        "Wenn der Einstieg passt: Pilot 290 € (bis 50 Hostnamen), danach 290 €/Monat für bis zu 50 Domains. "
-        "Die monatliche Zahlung ist auf der Website noch nicht freigeschaltet; bei Interesse antworten Sie einfach, oder nutzen Sie "
-        "das Formular unter https://ather-quantum.com/partners/msp-offer?lang=de#pilot-apply\n\n"
+        "Wenn der Einstieg passt: einmaliger Pilot 290 € für die übrigen 49 Hostnamen (bis zu 50 gesamt, Lieferung binnen 5 Werktagen "
+        "nach schriftlicher Bestätigung), danach 290 €/Monat für bis zu 50 Domains inkl. laufender Überwachung (Zertifikatsablauf & "
+        "stille TLS-Rückfälle). Bei Interesse antworten Sie einfach mit Ihrer Wunsch-Domain oder nutzen Sie das Formular unter "
+        "https://ather-quantum.com/partners/msp-offer?lang=de#pilot-apply\n\n"
         "Mit freundlichen Grüßen\n"
         "Quantum Aether Team\n"
         "Quantum Aether, Sparkaßen 11/12, 5280 Braunau am Inn, Austria · https://ather-quantum.com/impressum\n\n"
@@ -454,6 +465,14 @@ def render_msp_email(lead: dict, secret: str) -> dict:
     }
 
 
+def is_grade_a(grade: str, *, pq: bool = False, pq_supported_not_preferred: bool = False) -> bool:
+    """True when the endpoint already achieves Grade A/A+ without a silent PQ preference downgrade."""
+    if pq_supported_not_preferred:
+        return False
+    g = (grade or "").strip().upper()
+    return g in ("A", "A+") or bool(pq)
+
+
 def discover_leads(
     conn: sqlite3.Connection,
     *,
@@ -461,6 +480,7 @@ def discover_leads(
     use_search: bool = False,
     country_filter: str = "",
     limit: int = 25,
+    exclude_grade_a: bool = True,
     queue_csv: str = QUEUE_CSV,
     state_json: str = STATE_JSON,
 ) -> list[dict]:
@@ -501,6 +521,12 @@ def discover_leads(
         except Exception:
             continue
         if tls.get("error") or not tls.get("tls_version"):
+            continue
+        if exclude_grade_a and is_grade_a(
+            tls.get("grade", ""),
+            pq=bool(tls.get("pq")),
+            pq_supported_not_preferred=bool(tls.get("pq_supported_not_preferred")),
+        ):
             continue
         leads.append({
             "priority": priority_of(tls),
@@ -612,6 +638,12 @@ def main(argv=None) -> int:
                 break
             email = osup.normalize(lead["email"])
             domain = lead["domain"].strip().lower()
+            if is_grade_a(
+                lead.get("grade", ""),
+                pq=bool(lead.get("pq")),
+                pq_supported_not_preferred=bool(lead.get("pq_supported_not_preferred")),
+            ):
+                continue
             if not is_valid_b2b_email(email, domain) or already_contacted(conn, email, domain):
                 continue
             mail = render_msp_email(lead, secret)

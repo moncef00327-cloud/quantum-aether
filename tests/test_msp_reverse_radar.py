@@ -16,6 +16,8 @@ class MspReverseRadarTests(unittest.TestCase):
             "jobs@example.at",
             "support@example.at",
             "office@other.at",
+            "henok.zerai@example.at",
+            "mario@example.at",
         ):
             self.assertFalse(msp.is_valid_b2b_email(bad, "example.at"), bad)
 
@@ -45,6 +47,9 @@ class MspReverseRadarTests(unittest.TestCase):
             )
             self.assertIn("White-Label-Bericht", mail["text"])
             self.assertIn("290 €", mail["text"])
+            self.assertIn("49 Hostnamen", mail["text"])
+            self.assertIn("5 Werktagen", mail["text"])
+            self.assertIn("reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf", mail["text"])
             self.assertIn("290 €/Monat", mail["text"])
             self.assertIn("technische Evidenz zur Unterstützung Ihrer NIS2-Akte", mail["text"])
             self.assertNotIn("NIS2 compliance", mail["text"])
@@ -55,6 +60,14 @@ class MspReverseRadarTests(unittest.TestCase):
             self.assertIn("Quantum Aether Team", mail["text"])
             self.assertIn("List-Unsubscribe", mail["headers"])
             self.assertEqual(mail["headers"]["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
+
+    def test_is_grade_a_always_excluded_unless_pq_downgrade(self):
+        self.assertTrue(msp.is_grade_a("A"))
+        self.assertTrue(msp.is_grade_a("A+"))
+        self.assertTrue(msp.is_grade_a("B", pq=True))
+        self.assertFalse(msp.is_grade_a("B", pq=False))
+        self.assertFalse(msp.is_grade_a("C", pq=False))
+        self.assertFalse(msp.is_grade_a("B", pq=False, pq_supported_not_preferred=True))
 
     def test_blocked_domains_are_already_contacted(self):
         import sqlite3

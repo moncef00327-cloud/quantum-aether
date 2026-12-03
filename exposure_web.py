@@ -138,6 +138,11 @@ T = {
 
 
 def register(bp, deps):
+    def anchor_downloads(week):
+        folder = os.path.join(deps["data_dir"](), "anchors")
+        files = {"manifest": f"{week}.manifest.txt", "proof": f"{week}.manifest.txt.ots"}
+        return {kind: name for kind, name in files.items() if os.path.isfile(os.path.join(folder, name))}
+
     """deps: db, lang, base, data_dir (callable), de_pages, de_endpoints, salt (callable)."""
     for e in ENDPOINTS:
         deps["de_pages"].add(e)
@@ -275,6 +280,8 @@ def register(bp, deps):
         conn = deps["db"]()
         data_dir = deps["data_dir"]()
         all_anchors = exposure.anchors(data_dir)
+        for anchor in all_anchors:
+            anchor["downloads"] = anchor_downloads(anchor["week"])
         weeks = adoption.weeks(conn)
         examples, banks = [], []
         if weeks:
@@ -298,6 +305,9 @@ def register(bp, deps):
                                                  site_known=False), 404)
             resp.headers["X-Robots-Tag"] = "noindex, follow"
             return resp
+        for row in data["timeline"]:
+            if row["anchor"]:
+                row["anchor"]["downloads"] = anchor_downloads(row["week"])
         claimed = exposure.claim_of(conn, data["domain"])
         status_line = x["st_" + data["status"]]
         meta = x["meta"].format(domain=data["domain"], first=data["first_observed"], status_line=status_line)
@@ -374,9 +384,12 @@ def register(bp, deps):
         data["page_url"] = f"{base}/exposure/{data['domain']}"
         for row in data["timeline"]:
             if row["anchor"]:
-                row["anchor"].update({"manifest_url": f"{base}/exposure/anchors/{row['week']}.manifest.txt",
-                                      "proof_url": f"{base}/exposure/anchors/{row['week']}.manifest.txt.ots",
-                                      "domain_key": exposure.domain_key(data["domain"])})
+                downloads = anchor_downloads(row["week"])
+                row["anchor"].update({
+                    f"{kind}_url": f"{base}/exposure/anchors/{downloads[kind]}" if kind in downloads else None
+                    for kind in ("manifest", "proof")
+                })
+                row["anchor"]["domain_key"] = exposure.domain_key(data["domain"])
         data["monitoring_trial_url"] = f"{base}/monitoring?domain={data['domain']}"
         data["terms_url"] = f"{base}/data-license"
         data["license"] = ("Quote individual entries with attribution (Source: Quantum Aether Exposure Registry + link). "

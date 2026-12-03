@@ -56,8 +56,10 @@
       <td class="st-{{ r.state }}">{{ x.states[r.state] }}</td>
       <td>{{ r.grade or '—' }}</td>
       <td dir="ltr">{{ r.group or '—' }}{% if r.tls %} <span class="muted small">{{ r.tls }}</span>{% endif %}</td>
-      <td>{% if r.anchor %}<a href="{{ url_for('site.exposure_anchor_file', name=r.week ~ '.manifest.txt') }}" rel="nofollow">manifest</a> · <a href="{{ url_for('site.exposure_anchor_file', name=r.week ~ '.manifest.txt.ots') }}" rel="nofollow">.ots</a><br>
-        <span class="muted small">{{ x.anchor_complete.format(block=r.anchor.bitcoin_block) if r.anchor.status == 'complete' else x.anchor_pending }}</span>
+      <td>{% if r.anchor %}
+        {% if r.anchor.downloads.manifest %}<a href="{{ url_for('site.exposure_anchor_file', name=r.anchor.downloads.manifest) }}" rel="nofollow">manifest</a><br>{% endif %}
+        {% if r.anchor.downloads.proof %}<a href="{{ url_for('site.exposure_anchor_file', name=r.anchor.downloads.proof) }}" rel="nofollow">.ots</a><br>{% endif %}
+        <span class="muted small">{{ (x.anchor_complete.format(block=r.anchor.bitcoin_block) if r.anchor.status == 'complete' else x.anchor_pending) if r.anchor.downloads.proof else x.anchor_none }}</span>
         {% else %}<span class="muted small">{{ x.anchor_none }}</span>{% endif %}
         {% if r.leaf_hash %}<div class="exp-hash" dir="ltr" title="row fingerprint">{{ r.leaf_hash }}</div>{% endif %}</td>
     </tr>{% endfor %}

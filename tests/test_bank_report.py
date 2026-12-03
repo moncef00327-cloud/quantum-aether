@@ -55,7 +55,9 @@ class BankReportTests(unittest.TestCase):
 
     def test_pages(self):
         ar = self.client.get("/banks/arab-banks-2026-11?lang=ar").get_data(as_text=True)
-        self.assertIn("البنوك العربية والتشفير ما بعد الكمومي 2026", ar)
+        self.assertIn("<title>البنوك العربية | تقرير Post-Quantum TLS 2026", ar)
+        self.assertIn("<h1>نتائج فحص تشفير ما بعد الكم لدى البنوك العربية 2026</h1>", ar)
+        self.assertRegex(ar, r'<meta name="description" content="[^"]*23 من 60[^"]*SAMA / NCA')
         self.assertIn("مصرف الإنماء", ar)
         self.assertIn("12 نوفمبر 2026", ar)
         self.assertIn("/audit", ar)

@@ -108,6 +108,7 @@ class InboundAutoReplyTests(unittest.TestCase):
             ("noreply@example.org", "Hello", "", "sales@mail.ather-quantum.com", None),
             ("mailer-daemon@example.org", "Delivery failure", "", "sales@mail.ather-quantum.com", None),
             ("info@kapper.net", "[kapper.net #351968] In Bearbeitung: Bericht", "", "reply@mail.ather-quantum.com", None),
+            ("sales@hostpoint.ch", "[Case-Nr.: 34092222] Hostpoint Info Ticket - NIS2", "", "reply@mail.ather-quantum.com", None),
             ("bob@example.org", "Automatische Antwort: Abwesend", "", "contact@mail.ather-quantum.com", None),
             ("carol@example.org", "Re: Hello", "Please unsubscribe me", "contact@mail.ather-quantum.com", None),
             ("dave@example.org", "Re: Hi", "Normal text", "contact@mail.ather-quantum.com", {"Auto-Submitted": "auto-replied"}),
