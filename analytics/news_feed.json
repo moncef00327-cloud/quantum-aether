@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T01:00:22Z",
+  "updated_at": "2026-12-03T06:06:13Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,15 +31,29 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 286
+      "entries": 167
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 147
+      "entries": 55
     }
   ],
   "items": [
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.03088",
+      "title": "PQCImplement-Bench: Evaluating LLMs on Implementing NIST Post-Quantum Standards in Production Cryptographic Libraries",
+      "published_at": "2026-12-03T05:00:00Z",
+      "category": "standards",
+      "importance": "high",
+      "takeaway": {
+        "en": "Editorial takeaway: compare your cryptographic inventory and migration plan with the linked guidance; scope and deadlines depend on the organization.",
+        "ar": "قراءة تحريرية: قارن جرد التشفير وخطة الانتقال لديك بالإرشادات المرتبطة؛ يختلف النطاق والجدول حسب المؤسسة.",
+        "de": "Redaktionelle Einordnung: Gleichen Sie Kryptoinventar und Migrationsplan mit den verlinkten Leitlinien ab; Umfang und Fristen hängen von der Organisation ab."
+      },
+      "id": "20b28366e2e90cca"
+    },
     {
       "source": "IBM Research",
       "url": "https://research.ibm.com/blog/anthropic-pqc-security?utm_medium=rss&utm_source=rss",
@@ -53,62 +67,6 @@
         "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
       },
       "id": "eb0aa5930c7cb13b"
-    },
-    {
-      "source": "arXiv quant-ph",
-      "url": "https://arxiv.org/abs/2611.41427",
-      "title": "Lisbon university deployed fiber Quantum Key Distribution with Post-Quantum bootstrapping",
-      "published_at": "2026-12-01T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "e50c448e6950e31a"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2611.38056",
-      "title": "Implementation of a Hybrid Scheme Combining Post-Quantum Cryptography and Quantum Key Distribution: A Case Study of ETSI Specifications",
-      "published_at": "2026-12-01T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "17dab4e7af7b7e84"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2611.41023",
-      "title": "Post-Quantum Cryptography in Data Centres: Fat-tree and Jellyfish Case Studies",
-      "published_at": "2026-12-01T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "c29521aac6ecaa41"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2611.39984",
-      "title": "Correlated Failures in Hybrid Post-Quantum and Quantum Key Distribution: A Formal Security Model",
-      "published_at": "2026-12-01T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "23de250d492a1975"
     },
     {
       "source": "Cloudflare Blog",
