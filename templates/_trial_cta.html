@@ -48,8 +48,13 @@
     <p class="consent"><label><input type="checkbox" name="follow_up" value="1">
       {{ 'أوافق على تلقي رسالة مساعدة واحدة بعد 48 ساعة من بدء التجربة (اختياري).' if lang == 'ar' else ('Ich möchte nach 48 Stunden einmalig eine E-Mail mit Hilfe zum Test erhalten (freiwillig).' if lang == 'de' else 'Email me one message with help getting started 48 hours after my trial begins (optional).') }}
     </label></p>
-    <div class="scan-row trial-submit"><button type="submit" data-ev="trial_cta_clicked" style="width:100%">{{ t.trial_button_nocard }}</button></div>
+    {% set submit_label = (('احجز المقعد المجاني الوحيد (أول حساب فقط)' if lang == 'ar' else ('Einzigen Gratisplatz sichern (nur 1. Konto)' if lang == 'de' else 'Claim the 1 founding free seat (first account only)')) if free_trial_remaining is not none else t.trial_button_nocard) %}
+    <div class="scan-row trial-submit"><button type="submit" data-ev="trial_cta_clicked" style="width:100%">{{ submit_label }}</button></div>
+    {% if free_trial_remaining is not none %}
+    <p class="muted small">{{ ('حساب مجاني واحد فقط (14 يوماً، بلا بطاقة) لأول مشترك جديد، ثم يُغلق العرض تلقائياً.' if lang == 'ar' else ('Nur 1 kostenloses Konto (14 Tage, ohne Karte) für den ersten neuen Abonnenten — danach schließt das Angebot automatisch.' if lang == 'de' else 'Strictly 1 free founding account (14 days, no card) for our first new subscriber — then the offer closes automatically.')) }} {{ t.trial_after }} <bdi dir="ltr" data-trial-price>{{ price_label }}</bdi> {{ t.mon_per_month }} · {{ 'الدفع لاحقاً عبر PayPal أو SEPA.' if lang == 'ar' else ('Danach Zahlung per PayPal oder SEPA.' if lang == 'de' else 'Pay later via PayPal or SEPA.') }}</p>
+    {% else %}
     <p class="muted small">{{ t.trial_cta_fine }} {{ t.trial_after }} <bdi dir="ltr" data-trial-price>{{ price_label }}</bdi> {{ t.mon_per_month }} · {{ 'الدفع لاحقاً عبر PayPal أو SEPA.' if lang == 'ar' else ('Danach Zahlung per PayPal oder SEPA.' if lang == 'de' else 'Pay later via PayPal or SEPA.') }}</p>
+    {% endif %}
     {% if source != 'scan_result' %}
     <p class="muted small" style="margin-top:6px;">
       {{ 'تريد المعاينة أولاً بدون بريد؟' if lang == 'ar' else ('Erst ansehen ohne E-Mail?' if lang == 'de' else 'Want to preview first without email?') }}
