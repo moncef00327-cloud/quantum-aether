@@ -54,10 +54,16 @@ def keep_owner(path: str) -> None:
         pass
 
 
-def _get_json(url: str, timeout: float = 15.0) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read(2_000_000).decode("utf-8", "replace"))
+def _get_json(url: str, timeout: float = 20.0) -> dict:
+    last_exc = None
+    for _ in range(2):
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read(2_000_000).decode("utf-8", "replace"))
+        except Exception as exc:  # noqa: BLE001
+            last_exc = exc
+    raise last_exc  # type: ignore[misc]
 
 
 def _clean_host(url: str) -> str | None:
@@ -276,13 +282,20 @@ def build_index(
         "results": rows,
     }
     out = Path(out_path)
+    if payload["summary"]["measured"] == 0 and out.exists():
+        try:
+            prev = json.loads(out.read_text(encoding="utf-8"))
+            if (prev.get("summary") or {}).get("measured", 0) > 0:
+                return prev
+        except Exception:  # noqa: BLE001
+            pass
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, out)
     keep_owner(str(out))
 
-    if a2a_cards_out:
+    if a2a_cards_out and payload["summary"]["measured"] > 0:
         aout = Path(a2a_cards_out)
         aout.parent.mkdir(parents=True, exist_ok=True)
         atmp = aout.with_suffix(".json.tmp")

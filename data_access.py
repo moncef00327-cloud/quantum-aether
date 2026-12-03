@@ -24,12 +24,12 @@ import urllib.request
 # ---------------------------------------------------------------- الحدود (طلبات لكل IP؛ IPv6 لكل ‎/64)
 LIMITS = {
     # bucket: {tier: ((window_seconds, max_requests), ...)}
-    "pages": {"anon": ((60, 60), (3600, 900)), "declared_bot": ((60, 120), (3600, 2400)), "key": ((60, 600), (3600, 20000))},
+    "pages": {"anon": ((60, 60), (3600, 900)), "declared_bot": ((60, 300), (3600, 6000)), "key": ((60, 600), (3600, 20000))},
     "data": {"anon": ((60, 10), (3600, 60)), "declared_bot": ((60, 10), (3600, 60)), "key": ((60, 120), (3600, 2000))},
     "api": {"anon": ((60, 60), (3600, 1200)), "declared_bot": ((60, 60), (3600, 1200)), "key": ((60, 600), (3600, 20000))},
 }
 # حد إضافي لكل شبكة IPv4 ‎/24 (أو IPv6 ‎/48) ضد من يدوّر عناوين متجاورة؛ أعلى بكثير من حد العنوان الواحد.
-NET_LIMITS = {"pages": ((60, 240), (3600, 4000)), "data": ((60, 30), (3600, 240)), "api": ((60, 240), (3600, 5000))}
+NET_LIMITS = {"pages": ((60, 600), (3600, 10000)), "data": ((60, 30), (3600, 240)), "api": ((60, 240), (3600, 5000))}
 EXEMPT_PREFIXES = ("/static/", "/mcp", "/sitemap", "/robots.txt", "/og/", "/favicon")
 
 
@@ -55,6 +55,8 @@ BOTS = [
     ("openai", ("gptbot", "oai-searchbot", "chatgpt-user"), (), ("openai",)),
     ("perplexity", ("perplexitybot", "perplexity-user"), (), ("perplexity",)),
     ("anthropic", ("claudebot", "claude-user", "claude-searchbot", "anthropic-ai"), (), ()),
+    ("meta", ("meta-externalagent", "meta-externalfetcher", "facebookbot"), (), ()),
+    ("xai", ("grok", "xai"), (), ()),
     ("mistral", ("mistralai-user",), (), ()),
 ]
 RANGE_SOURCES = {

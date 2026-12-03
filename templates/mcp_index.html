@@ -2,6 +2,20 @@
 {% block title %}{{ d.title }}{% endblock %}
 {% block description %}{{ d.meta.format(measured=summary.measured, pq_pct=summary.pq_pct) }}{% endblock %}
 {% block head %}
+<script type="application/ld+json">{{ {
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "name": d.title,
+  "description": d.meta.format(measured=summary.measured, pq_pct=summary.pq_pct),
+  "dateModified": (updated or "")[:10] or "2026-12-03",
+  "inLanguage": lang_code,
+  "variableMeasured": "Hybrid Post-Quantum TLS (X25519MLKEM768 / NIST FIPS 203 ML-KEM-768) support across public Remote MCP and A2A AI agent servers",
+  "keywords": ["MCP", "Model Context Protocol", "A2A", "Post-Quantum TLS", "X25519MLKEM768", "ML-KEM-768", "AI Agent Security", "Quantum Aether"],
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "isAccessibleForFree": true,
+  "creator": {"@type": "Organization", "name": "Quantum Aether", "url": abs_url('site.index')},
+  "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": abs_url('site.mcp_index_json')}]
+} | tojson }}</script>
 <style>
 .mcp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .mcp-kpi{padding:14px;border-radius:14px;background:rgba(15,34,64,.55);border:1px solid rgba(186,214,255,.22)}
@@ -52,6 +66,15 @@ table.mcp-table th{font-size:.82rem;letter-spacing:.02em;color:#b7c8dc;white-spa
   <p class="eyebrow">{{ d.kicker }}</p>
   <h1>{{ d.h1 }}</h1>
   <p class="lead">{{ d.lead }}</p>
+  <p class="small" style="padding:10px 12px;border-radius:10px;background:rgba(103,232,249,.08);border:1px solid rgba(103,232,249,.28)">
+    {% if lang_code == 'ar' %}
+    <strong>الخلاصة الحية:</strong> فحص مرصد Quantum Aether عدد <strong>{{ summary.measured }}</strong> خادم MCP عام: يدعم <strong>{{ summary.pq_hybrid }} ({{ summary.pq_pct }}%)</strong> التبادل الهجين المقاوم للكم <code>X25519MLKEM768</code>، بينما ما زال <strong>{{ (summary.classical or 0) + (summary.tls12 or 0) }}</strong> خادماً يعتمد التشفير التقليدي فقط.
+    {% elif lang_code == 'de' %}
+    <strong>Aktueller Stand:</strong> Quantum Aether hat <strong>{{ summary.measured }}</strong> öffentliche Remote-MCP-Server gemessen: <strong>{{ summary.pq_hybrid }} ({{ summary.pq_pct }}%)</strong> handeln hybrides <code>X25519MLKEM768</code> aus, während <strong>{{ (summary.classical or 0) + (summary.tls12 or 0) }}</strong> Server noch klassisches TLS nutzen.
+    {% else %}
+    <strong>Live summary:</strong> Quantum Aether measured <strong>{{ summary.measured }}</strong> public remote MCP servers: <strong>{{ summary.pq_hybrid }} ({{ summary.pq_pct }}%)</strong> negotiate hybrid post-quantum <code>X25519MLKEM768</code>, while <strong>{{ (summary.classical or 0) + (summary.tls12 or 0) }}</strong> still negotiate classical TLS only.
+    {% endif %}
+  </p>
   <div class="commercial-actions">
     <a class="button-link" href="#mcp-index-scan">{{ d.cta_scan }}</a>
     <a href="{{ url_for('site.mcp_index_json') }}">{{ d.json_link }} ↗</a>

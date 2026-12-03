@@ -65,6 +65,8 @@ class BankReportTests(unittest.TestCase):
         en = self.client.get("/banks/arab-banks-2026-11?lang=en").get_data(as_text=True)
         self.assertIn("Alinma Bank", en)
         self.assertLess(en.index("QNB"), en.index("Alinma Bank"))
+        self.assertIn('"@type": "Dataset"', ar)
+        self.assertIn('"@type": "Dataset"', en)
         self.assertEqual(self.client.get("/banks/nope").status_code, 404)
         data = self.client.get("/banks/arab-banks-2026-11.json").get_json()
         self.assertEqual(data["license"], "CC BY 4.0")

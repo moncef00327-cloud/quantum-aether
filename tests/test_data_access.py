@@ -57,15 +57,16 @@ class DataAccessTests(unittest.TestCase):
 
     def test_rotating_addresses_in_one_subnet_are_capped(self):
         real_hit = data_access.hit
+        cap = data_access.NET_LIMITS["pages"][0][1]
 
         def fixed_window_hit(data_dir, key, bucket, limits):
             return real_hit(data_dir, key, bucket, limits, now=1_800_000_000)
 
         with mock.patch.object(data_access, "hit", side_effect=fixed_window_hit):
             codes = [self.client.get("/exposure/bank.example", environ_base={"REMOTE_ADDR": f"203.0.113.{i % 50 + 1}"}).status_code
-                     for i in range(245)]
-        self.assertEqual(codes[:240].count(429), 0)
-        self.assertIn(429, codes[240:])
+                     for i in range(cap + 5)]
+        self.assertEqual(codes[:cap].count(429), 0)
+        self.assertIn(429, codes[cap:])
 
     def test_api_429_is_json(self):
         for _ in range(60):
@@ -76,12 +77,20 @@ class DataAccessTests(unittest.TestCase):
 
     def test_verified_googlebot_not_limited_but_spoofed_ua_is(self):
         ua = {"User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"}
+        bot_cap = data_access.LIMITS["pages"]["declared_bot"][0][1]
         with mock.patch.object(data_access, "_rdns_verified", side_effect=lambda ip, suf, timeout=2.0: ip == "66.249.66.1"):
             codes = self.burst("/exposure/bank.example", 200, headers=ua, environ_base={"REMOTE_ADDR": "66.249.66.1"})
             self.assertNotIn(429, codes)
-            spoof = self.burst("/exposure/bank.example", 130, headers=ua, environ_base={"REMOTE_ADDR": "192.0.2.50"})
+            spoof = self.burst("/exposure/bank.example", bot_cap + 10, headers=ua, environ_base={"REMOTE_ADDR": "192.0.2.50"})
             self.assertIn(429, spoof)  # claimed bot from a non-Google IP: elevated but bounded
-            self.assertEqual(spoof[:120].count(429), 0)
+            self.assertEqual(spoof[:bot_cap].count(429), 0)
+
+    def test_ai_crawler_families_recognized(self):
+        self.assertEqual(data_access.bot_family("meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)"), "meta")
+        self.assertEqual(data_access.bot_family("ClaudeBot/1.0; +claudebot@anthropic.com"), "anthropic")
+        self.assertEqual(data_access.bot_family("PerplexityBot/1.0"), "perplexity")
+        self.assertEqual(data_access.bot_family("xAI-Grok/1.0"), "xai")
+        self.assertEqual(data_access.bot_family("OAI-SearchBot/1.0"), "openai")
 
     def test_published_ranges_verify_ai_crawler(self):
         os.makedirs(self.tmp, exist_ok=True)
