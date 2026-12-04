@@ -22,9 +22,10 @@ import time
 import urllib.error
 import urllib.request
 
-from flask import request
+from flask import current_app, request
 
 import outreach_suppress
+import owner_telegram
 
 log = logging.getLogger("quantum_saas.inbound")
 
@@ -351,6 +352,42 @@ def store(conn, webhook_id, data):
     return row
 
 
+def should_notify_telegram(row, body_text="", headers_obj=None):
+    """True only for genuine human replies (skip test, own, DMARC, stop, OOO, ticketing, bots)."""
+    if row.get("is_test"):
+        return False
+    sender = _extract_email(row.get("from_addr", ""))
+    if "@" not in sender or is_own_mail(sender):
+        return False
+    local = sender.partition("@")[0]
+    if AUTO_SENDER_RE.match(local):
+        return False
+    to_local = _extract_email(row.get("to_addr", "")).partition("@")[0]
+    if to_local in ("dmarc", "postmaster", "abuse", "bounces", "rua", "ruf"):
+        return False
+    if AUTO_SUBJECT_RE.search(row.get("subject", "") or ""):
+        return False
+    if _is_auto_headers(headers_obj):
+        return False
+    if is_stop_reply(row.get("subject", ""), body_text):
+        return False
+    return True
+
+
+def telegram_notice(row, body_text=""):
+    """Concise Telegram alert for real human inbound email replies."""
+    preview = unquoted_reply_text(body_text)[:600].strip()
+    lines = [
+        "📩 ردّ بريد بشري جديد!",
+        f"من: {row.get('from_addr', '')}",
+        f"إلى: {row.get('to_addr', '')}",
+        f"الموضوع: {row.get('subject', '') or '(بدون موضوع)'}",
+    ]
+    if preview:
+        lines.extend(["", preview])
+    return "\n".join(lines)
+
+
 def owner_notice(row, auto_replied=False, auto_reply_reason=""):
     subject = f"New reply: {row['subject'][:120] or '(no subject)'}"
     if auto_replied:
@@ -449,4 +486,10 @@ def register(bp, deps):
             if deps["mailer"]().send(owner, subject, text):
                 with conn:
                     conn.execute("UPDATE inbound_mail SET notified = 1 WHERE id = ?", (row["id"],))
+        if should_notify_telegram(row, body_text, headers_obj=data.get("headers")):
+            try:
+                is_testing = bool(current_app.config.get("TESTING"))
+            except RuntimeError:
+                is_testing = False
+            owner_telegram.notify_async(telegram_notice(row, body_text), is_test=is_testing)
         return {"ok": True, "auto_replied": auto_replied}

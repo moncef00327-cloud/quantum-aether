@@ -44,6 +44,28 @@ class OwnerTelegramTests(unittest.TestCase):
         with patch.dict(os.environ, {"TG_BOT_TOKEN": "tok", "TG_CHAT_ID": "123"}):
             self.assertFalse(owner_telegram.notify_async("test", is_test=True))
 
+    def test_inbound_telegram_filter_and_notice(self):
+        import inbound_mail
+
+        human_row = {
+            "is_test": 0,
+            "from_addr": "Brigitte Rumpold <office@authenta.at>",
+            "to_addr": "sales@ather-quantum.com",
+            "subject": "Re: Ihre Domain authenta.at, P-256-Befund",
+        }
+        self.assertTrue(inbound_mail.should_notify_telegram(human_row, "Ja, bitte schicken Sie den Einseiter."))
+        msg = inbound_mail.telegram_notice(human_row, "Ja, bitte schicken Sie den Einseiter.\n> old quote")
+        self.assertIn("office@authenta.at", msg)
+        self.assertIn("Ja, bitte schicken Sie den Einseiter.", msg)
+        self.assertNotIn("old quote", msg)
+
+        # Noise must be skipped
+        self.assertFalse(inbound_mail.should_notify_telegram({**human_row, "is_test": 1}, "hi"))
+        self.assertFalse(inbound_mail.should_notify_telegram({**human_row, "to_addr": "dmarc@mail.ather-quantum.com"}, "xml"))
+        self.assertFalse(inbound_mail.should_notify_telegram({**human_row, "from_addr": "noreply@example.at"}, "hi"))
+        self.assertFalse(inbound_mail.should_notify_telegram({**human_row, "subject": "Out of Office: Re: test"}, "away"))
+        self.assertFalse(inbound_mail.should_notify_telegram(human_row, "Bitte abmelden"))
+
 
 if __name__ == "__main__":
     unittest.main()
