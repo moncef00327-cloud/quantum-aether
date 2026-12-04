@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.moncef00327-cloud/quantum-aether",
   "title": "Quantum Aether",
-  "description": "Post-quantum TLS (X25519MLKEM768), 18 MCP tools, CycloneDX 1.6 CBOM, Ed25519 receipts & Base x402",
-  "version": "1.8.0",
+  "description": "Chrome 2027 P-256 CA checker, post-quantum TLS (X25519MLKEM768), 20 MCP tools & Base x402",
+  "version": "1.8.1",
   "websiteUrl": "https://ather-quantum.com/agents",
   "icons": [
     {
@@ -26,7 +26,7 @@
     {
       "registryType": "pypi",
       "identifier": "quantum-aether-mcp",
-      "version": "1.4.3",
+      "version": "1.4.4",
       "transport": {
         "type": "stdio"
       }
