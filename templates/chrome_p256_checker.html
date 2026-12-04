@@ -29,6 +29,13 @@
   <p class="small muted">
     {{ 'مثال حيّ الآن: نطاق ather-quantum.com انتقل بالكامل إلى سلسلة P-384 النقية (YE2 → Root YE → ISRG Root X2) وهو خالٍ من P-256 CA، بينما ما زالت نطاقات كبرى تعتمد وسطاء P-256 مثل WE1.' if lang == 'ar' else ('Live-Beispiel: ather-quantum.com läuft vollständig auf einer reinen P-384-Kette (YE2 → Root YE → ISRG Root X2) ohne P-256-CA, während viele große Websites aktuell noch P-256-Intermediates wie WE1 ausliefern.' if lang == 'de' else 'Live example: ather-quantum.com runs a pure P-384 chain (YE2 → Root YE → ISRG Root X2) with zero P-256 CA keys, while many major sites still serve P-256 intermediates such as WE1 today.') }}
   </p>
+  {% if tracker_stats and tracker_stats.total %}
+  <p>
+    <a class="button-link" href="{{ url_for('site.chrome_p256_tracker_page', lang=lang) }}">
+      {{ 'استعرض مجتمع التبنّي الحيّ (' ~ tracker_stats.total ~ ' نطاقاً · ' ~ tracker_stats.at_risk ~ ' معرّض للحظر) + شارة الجاهزية ←' if lang == 'ar' else ('Live Chrome 2027 Readiness Tracker (' ~ tracker_stats.total ~ ' Domains · ' ~ tracker_stats.at_risk ~ ' gefährdet) + Badge →' if lang == 'de' else 'Open Live Chrome 2027 Readiness Tracker (' ~ tracker_stats.total ~ ' domains · ' ~ tracker_stats.at_risk ~ ' at risk) + SVG Badge →') }}
+    </a>
+  </p>
+  {% endif %}
 </section>
 
 <section class="card prose">

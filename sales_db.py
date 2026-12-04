@@ -233,6 +233,12 @@ def create_scan(conn, scan_id, report_token, result, client_hash, is_test=False,
             (scan_id, report_token, result["domain"], result["grade"], json.dumps(result, ensure_ascii=False), client_hash,
              int(is_test), source),
         )
+        if not is_test:
+            try:
+                import chrome_p256_tracker
+                chrome_p256_tracker.record_scan_result(conn, result, source=source or "community")
+            except Exception:
+                pass
 
 
 def get_scan_evidence(conn, scan_id):

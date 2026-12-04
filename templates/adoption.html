@@ -19,7 +19,7 @@
 <section class="card">
   <h1>{{ t.adoption_title }}</h1>
   <p>{{ lead }}</p>
-  <p><a href="{{ url_for('site.reports_latest', lang=lang) }}">{{ t.rep_link }} →</a> · <a href="{{ url_for('site.press_page', lang=lang) }}">{{ t.press_title }}</a> · <a href="{{ url_for('site.mcp_index_page', lang=lang) }}">{{ 'مؤشر خوادم MCP' if lang == 'ar' else ('MCP-Server-Index' if lang == 'de' else 'MCP Server Index') }}</a> · <a href="{{ url_for('site.vs_censys_page', lang=lang) }}">vs Censys</a> · <a href="{{ url_for('site.vs_securitytrails_page', lang=lang) }}">vs SecurityTrails</a></p>
+  <p><a href="{{ url_for('site.chrome_p256_tracker_page', lang=lang) }}"><strong>{{ 'مجتمع ومتتبّع جاهزية Chrome 2027 (P-256 CA) ←' if lang == 'ar' else ('Chrome 2027 P-256 Readiness-Tracker →' if lang == 'de' else 'Live Chrome 2027 P-256 Readiness Tracker →') }}</strong></a> · <a href="{{ url_for('site.reports_latest', lang=lang) }}">{{ t.rep_link }} →</a> · <a href="{{ url_for('site.press_page', lang=lang) }}">{{ t.press_title }}</a> · <a href="{{ url_for('site.mcp_index_page', lang=lang) }}">{{ 'مؤشر خوادم MCP' if lang == 'ar' else ('MCP-Server-Index' if lang == 'de' else 'MCP Server Index') }}</a> · <a href="{{ url_for('site.vs_censys_page', lang=lang) }}">vs Censys</a> · <a href="{{ url_for('site.vs_securitytrails_page', lang=lang) }}">vs SecurityTrails</a></p>
 </section>
 
 <section class="stats">

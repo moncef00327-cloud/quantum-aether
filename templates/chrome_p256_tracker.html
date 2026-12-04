@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ c.description }}{% endblock %}
+{% block head %}
+{% for obj in jsonld %}
+<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}
+<style>
+.c27-hero-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.c27-chrome-ico{width:28px;height:28px;flex:0 0 auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,.4))}
+.c27-countdown{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:10px;border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.14);color:#fecaca;font-size:12.5px;font-weight:700}
+.c27-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.c27-stat{padding:16px;border-radius:16px;border:1px solid rgba(186,214,255,.26);background:linear-gradient(150deg,rgba(255,255,255,.07),rgba(11,25,48,.58));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.c27-stat h3{margin:0 0 6px;font-size:12px;color:#b7c8dc;font-weight:600}
+.c27-stat .val{margin:0;font-size:28px;font-weight:800;line-height:1.15}
+.c27-stat .sub{margin:4px 0 0;font-size:11.5px;color:#9fb4cc}
+.c27-ok{color:#4ade80}.c27-risk{color:#f87171}.c27-pq{color:#55e5f4}
+.c27-pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.c27-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(186,214,255,.32);background:rgba(15,23,42,.55);color:#dbeafe;font-size:12.5px;font-weight:600;text-decoration:none}
+.c27-pill:hover{border-color:#55e5f4;color:#fff;text-decoration:none}
+.c27-pill.is-active{background:rgba(85,229,244,.18);border-color:#55e5f4;color:#fff}
+.c27-chip{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.c27-chip-ok{background:rgba(34,197,94,.16);border:1px solid rgba(74,222,128,.4);color:#86efac}
+.c27-chip-risk{background:rgba(239,68,68,.16);border:1px solid rgba(248,113,113,.45);color:#fca5a5}
+.c27-chip-pq{background:rgba(85,229,244,.14);border:1px solid rgba(85,229,244,.4);color:#67e8f9}
+.c27-badge-box{display:grid;gap:12px}
+.c27-badge-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.c27-badge-row input{flex:1 1 220px;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid rgba(186,214,255,.35);background:rgba(11,25,48,.75);color:#fff;font-size:14px;direction:ltr}
+.c27-badge-preview{display:inline-flex;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(15,23,42,.7);border:1px solid rgba(186,214,255,.25)}
+.c27-bar-risk span{background:linear-gradient(90deg,#f87171,#fb923c)!important}
+.c27-bar-ok span{background:linear-gradient(90deg,#22c55e,#55e5f4)!important}
+</style>
+{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="c27-hero-head">
+    <svg class="c27-chrome-ico" viewBox="0 0 48 48" width="28" height="28" aria-hidden="true">
+      <circle cx="24" cy="24" r="22" fill="#fff"/>
+      <path fill="#EA4335" d="M5.24,12.51 A22,22 0 0 1 43.33,13.50 L24,13.50 A10.5,10.5 0 0 0 14.91,29.25 Z"/>
+      <path fill="#FBBC05" d="M43.33,13.50 A22,22 0 0 1 23.43,45.99 L33.09,29.25 A10.5,10.5 0 0 0 24,13.50 Z"/>
+      <path fill="#34A853" d="M23.43,45.99 A22,22 0 0 1 5.24,12.51 L14.91,29.25 A10.5,10.5 0 0 0 33.09,29.25 Z"/>
+      <circle cx="24" cy="24" r="10.2" fill="#fff"/>
+      <circle cx="24" cy="24" r="8" fill="#4285F4"/>
+    </svg>
+    <span class="c27-countdown" dir="ltr">CHROME 164 · {{ stats.deadline }} · {{ stats.days_left }} {{ 'يوم' if lang == 'ar' else ('Tage' if lang == 'de' else 'days left') }}</span>
+  </div>
+  <p class="eyebrow">{{ c.eyebrow }}</p>
+  <h1>{{ c.h1 }}</h1>
+  <p>{{ c.lead }}</p>
+  <p class="small muted">
+    <a href="{{ url_for('site.chrome_p256_checker_page', lang=lang) }}">{{ 'دليل إصلاح P-256 CA ←' if lang == 'ar' else ('P-256 CA-Reparaturanleitung →' if lang == 'de' else 'P-256 CA remediation guide →') }}</a>
+    · <a href="{{ url_for('site.adoption_page', lang=lang) }}">{{ 'متتبّع التبنّي الكمّي العام' if lang == 'ar' else ('PQ-TLS-Adoptions-Tracker' if lang == 'de' else 'Overall PQ-TLS Adoption Tracker') }}</a>
+    · <a href="{{ url_for('site.chrome_p256_tracker_json') }}" dir="ltr">JSON</a>
+    · <a href="{{ url_for('site.chrome_p256_tracker_csv') }}" dir="ltr">CSV</a>
+  </p>
+
+  <div class="c27-stats">
+    <div class="c27-stat">
+      <h3>{{ c.days_label }}</h3>
+      <p class="val c27-risk" dir="ltr">{{ stats.days_left }}</p>
+      <p class="sub" dir="ltr">{{ stats.deadline }}</p>
+    </div>
+    <div class="c27-stat">
+      <h3>{{ c.measured_label }}</h3>
+      <p class="val" dir="ltr">{{ stats.total }}</p>
+      <p class="sub" dir="ltr">{{ stats.last_checked[:16].replace('T',' ') }} UTC</p>
+    </div>
+    <div class="c27-stat">
+      <h3>{{ c.ready_label }}</h3>
+      <p class="val c27-ok" dir="ltr">{{ stats.ready_pct }}%</p>
+      <p class="sub" dir="ltr">{{ stats.ready }} / {{ stats.total }}</p>
+    </div>
+    <div class="c27-stat">
+      <h3>{{ c.risk_label }}</h3>
+      <p class="val c27-risk" dir="ltr">{{ stats.risk_pct }}%</p>
+      <p class="sub" dir="ltr">{{ stats.at_risk }} / {{ stats.total }}</p>
+    </div>
+    <div class="c27-stat">
+      <h3>{{ c.dual_label }}</h3>
+      <p class="val c27-pq" dir="ltr">{{ stats.dual_pct }}%</p>
+      <p class="sub" dir="ltr">{{ stats.dual_ready }} / {{ stats.total }}</p>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="join-registry">
+  <h2>{{ c.scan_h }}</h2>
+  <p class="muted">{{ c.scan_sub }}</p>
+  {% with box_id='domain-box-c27-tracker', box_src='chrome_p256_tracker' %}{% include "_scan_box.html" %}{% endwith %}
+</section>
+
+{% if stats.affected_cas %}
+<section class="card">
+  <h2>{{ c.cas_h }}</h2>
+  <div class="bars" dir="ltr">
+    {% for item in stats.affected_cas %}
+    <div class="bar-row">
+      <span class="small"><code>{{ item.ca }}</code></span>
+      <div class="bar c27-bar-risk"><span style="width: {{ item.pct_of_risk }}%"></span></div>
+      <span class="bar-value">{{ item.count }} ({{ item.pct_of_risk }}%)</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if stats.sectors %}
+<section class="card">
+  <h2>{{ c.sectors_h }}</h2>
+  <div class="c27-pills">
+    <a class="c27-pill {{ 'is-active' if not stats.sector_filter else '' }}" href="{{ url_for('site.chrome_p256_tracker_page', lang=lang) }}">{{ c.all_sectors }} ({{ stats.total }})</a>
+    {% for s in stats.sectors %}
+    <a class="c27-pill {{ 'is-active' if stats.sector_filter == s.key else '' }}" href="{{ url_for('site.chrome_p256_tracker_page', lang=lang, sector=s.key) }}">{{ s.label }} ({{ s.ready }}/{{ s.total }})</a>
+    {% endfor %}
+  </div>
+  <div class="bars" dir="ltr">
+    {% for s in stats.sectors %}
+    <div class="bar-row">
+      <span class="small">{{ s.label }}</span>
+      <div class="bar c27-bar-ok"><span style="width: {{ s.ready_pct }}%"></span></div>
+      <span class="bar-value">{{ s.ready_pct }}%</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card" id="risk-registry">
+  <h2>{{ c.risk_h }} ({{ stats.risk_domains|length }})</h2>
+  {% if stats.risk_domains %}
+  <table class="data" dir="ltr">
+    <tr>
+      <th>{{ c.col_domain }}</th>
+      <th>{{ c.col_issuer }}</th>
+      <th>{{ c.col_kex }}</th>
+      <th>{{ c.col_grade }}</th>
+      <th>{{ c.col_action }}</th>
+    </tr>
+    {% for r in stats.risk_domains %}
+    <tr>
+      <td><strong>{{ r.domain }}</strong></td>
+      <td><span class="c27-chip c27-chip-risk">{{ (r.p256_ca_subjects|join(', ')) or r.issuer or 'P-256 CA' }}</span></td>
+      <td>{% if r.pq_ready %}<span class="c27-chip c27-chip-pq">{{ r.kex_group or 'ML-KEM' }}</span>{% else %}<span class="muted small">{{ r.kex_group or 'Classical' }}</span>{% endif %}</td>
+      <td><span class="grade-chip grade-{{ r.grade }}">{{ r.grade or '–' }}</span></td>
+      <td><a href="{{ url_for('site.chrome_p256_checker_page', lang=lang) }}?domain={{ r.domain }}" class="small">{{ 'إعادة الفحص' if lang == 'ar' else ('Neu prüfen' if lang == 'de' else 'Re-check') }} →</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">{{ 'لا توجد نطاقات متأثرة في هذا القسم.' if lang == 'ar' else 'No affected domains in this filter.' }}</p>
+  {% endif %}
+</section>
+
+<section class="card" id="ready-registry">
+  <h2>{{ c.ready_h }} ({{ stats.ready_domains|length }})</h2>
+  {% if stats.ready_domains %}
+  <table class="data" dir="ltr">
+    <tr>
+      <th>{{ c.col_domain }}</th>
+      <th>{{ c.col_issuer }}</th>
+      <th>{{ c.col_kex }}</th>
+      <th>{{ c.col_grade }}</th>
+      <th>{{ c.col_action }}</th>
+    </tr>
+    {% for r in stats.ready_domains %}
+    <tr>
+      <td><strong>{{ r.domain }}</strong></td>
+      <td><span class="c27-chip c27-chip-ok">✓ {{ r.issuer or 'No P-256 CA' }}</span></td>
+      <td>{% if r.pq_ready %}<span class="c27-chip c27-chip-pq">{{ r.kex_group or 'ML-KEM' }}</span>{% else %}<span class="muted small">{{ r.kex_group or 'Classical' }}</span>{% endif %}</td>
+      <td><span class="grade-chip grade-{{ r.grade }}">{{ r.grade or '–' }}</span></td>
+      <td><a href="{{ url_for('site.badge_verify', domain=r.domain, lang=lang) }}" class="small">{{ 'التحقق والشارة' if lang == 'ar' else ('Nachweis & Badge' if lang == 'de' else 'Verify & Badge') }} ↗</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</section>
+
+<section class="card" id="embed-badge">
+  <h2>{{ c.badge_h }}</h2>
+  <p class="muted">{{ c.badge_sub }}</p>
+  <div class="c27-badge-box">
+    <div class="c27-badge-row">
+      <input id="c27-badge-domain" type="text" value="ather-quantum.com" placeholder="yourdomain.com" aria-label="Domain for badge">
+      <span class="c27-badge-preview">
+        <img id="c27-badge-img" src="{{ url_for('site.chrome_p256_badge', domain='ather-quantum.com') }}" alt="Chrome 2027 CA Readiness Badge" height="22">
+      </span>
+    </div>
+    <pre dir="ltr"><code id="c27-badge-md">[![Chrome 2027 CA Ready]({{ base_url }}/badge/chrome-2027/ather-quantum.com.svg)]({{ base_url }}/verify/ather-quantum.com)</code></pre>
+    <pre dir="ltr"><code id="c27-badge-html">&lt;a href="{{ base_url }}/verify/ather-quantum.com"&gt;&lt;img src="{{ base_url }}/badge/chrome-2027/ather-quantum.com.svg" alt="Chrome 2027 CA Readiness"&gt;&lt;/a&gt;</code></pre>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{ c.open_data_h }}</h2>
+  <p class="small" dir="ltr">
+    <a href="{{ url_for('site.chrome_p256_tracker_json') }}">{{ base_url }}/adoption/chrome-2027.json</a>
+    · <a href="{{ url_for('site.chrome_p256_tracker_csv') }}">{{ base_url }}/adoption/chrome-2027.csv</a>
+    · <a href="{{ url_for('site.chrome_p256_badge', domain='ather-quantum.com') }}">{{ base_url }}/badge/chrome-2027/&lt;domain&gt;.svg</a>
+  </p>
+</section>
+
+<section class="card highlight">
+  <h2>{{ c.cta_h }}</h2>
+  <div class="grid-2">
+    <div class="price-box">
+      <p>{{ c.cta_mon | safe }}</p>
+      <p><a class="button-link" href="{{ url_for('site.monitoring', lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta">{{ c.cta_mon_btn }}</a></p>
+    </div>
+    <div class="price-box highlight">
+      <p>{{ c.cta_audit | safe }}</p>
+      <p><a class="button-link" href="{{ url_for('site.audit_page', lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ c.cta_audit_btn }}</a></p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  var inp = document.getElementById("c27-badge-domain");
+  var img = document.getElementById("c27-badge-img");
+  var md = document.getElementById("c27-badge-md");
+  var htm = document.getElementById("c27-badge-html");
+  var base = {{ base_url | tojson }};
+  if (!inp || !img || !md || !htm) return;
+  function update(){
+    var d = (inp.value || "").trim().toLowerCase().replace(/^https?:\/\//,"").split("/")[0].split(":")[0];
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return;
+    var svgUrl = base + "/badge/chrome-2027/" + encodeURIComponent(d) + ".svg";
+    var verUrl = base + "/verify/" + encodeURIComponent(d);
+    img.src = "/badge/chrome-2027/" + encodeURIComponent(d) + ".svg";
+    md.textContent = "[![Chrome 2027 CA Readiness](" + svgUrl + ")](" + verUrl + ")";
+    htm.textContent = '<a href="' + verUrl + '"><img src="' + svgUrl + '" alt="Chrome 2027 CA Readiness"></a>';
+  }
+  inp.addEventListener("input", update);
+})();
+</script>
+{% endblock %}

@@ -49,6 +49,7 @@ import guide_faq
 import guide_pages_seo_gap
 import pq_tls_checker
 import chrome_p256_checker
+import chrome_p256_tracker
 import bot_page
 import legal
 import monitor
@@ -565,7 +566,7 @@ def is_api_request():
     return request.path.startswith("/api/")
 
 
-SCAN_SOURCES = {"pq-tls-checker", "chrome_p256", "home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt"}
+SCAN_SOURCES = {"pq-tls-checker", "chrome_p256", "chrome_p256_tracker", "home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt"}
 
 
 def _recent_scan(conn, raw_domain, seconds):
@@ -1401,9 +1402,70 @@ def pq_tls_checker_page():
 def chrome_p256_checker_page():
     lang = current_lang()
     page = chrome_p256_checker.page(lang)
+    stats = chrome_p256_tracker.summary(db(), lang=lang)
     return render_template(
         "chrome_p256_checker.html", page=page, updated=chrome_p256_checker.UPDATED,
+        tracker_stats=stats,
         jsonld=chrome_p256_checker.jsonld(lang, public_base(), org_jsonld()))
+
+
+@bp.get("/adoption/chrome-2027")
+def chrome_p256_tracker_page():
+    lang = current_lang()
+    sector = (request.args.get("sector") or "").strip().lower()
+    if sector not in chrome_p256_tracker.SECTOR_LABELS:
+        sector = ""
+    stats = chrome_p256_tracker.summary(db(), lang=lang, sector_filter=sector or None)
+    base = public_base()
+    return render_template(
+        "chrome_p256_tracker.html",
+        c=chrome_p256_tracker.copy_for(lang),
+        stats=stats,
+        base_url=base,
+        jsonld=chrome_p256_tracker.jsonld(lang, base, stats, org_jsonld()),
+    )
+
+
+@bp.get("/adoption/chrome-2027.json")
+def chrome_p256_tracker_json():
+    stats = chrome_p256_tracker.summary(db(), lang="en")
+    payload = {
+        "name": "Quantum Aether Chrome March 15, 2027 P-256 CA Readiness Tracker",
+        "license": "CC-BY-4.0",
+        "source_url": public_base() + chrome_p256_tracker.PATH,
+        "deadline": stats["deadline"],
+        "days_left": stats["days_left"],
+        "last_checked": stats["last_checked"],
+        "totals": {
+            "measured": stats["total"],
+            "ready": stats["ready"],
+            "ready_pct": stats["ready_pct"],
+            "at_risk": stats["at_risk"],
+            "risk_pct": stats["risk_pct"],
+            "dual_pq_ready": stats["dual_ready"],
+            "dual_pq_pct": stats["dual_pct"],
+        },
+        "affected_cas": stats["affected_cas"],
+        "sectors": stats["sectors"],
+        "domains": stats["all_domains"],
+    }
+    resp = jsonify(payload)
+    resp.headers["Cache-Control"] = "public, max-age=300"
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp
+
+
+@bp.get("/adoption/chrome-2027.csv")
+def chrome_p256_tracker_csv():
+    stats = chrome_p256_tracker.summary(db(), lang="en")
+    resp = Response(
+        chrome_p256_tracker.to_csv(stats["all_domains"]),
+        mimetype="text/csv; charset=utf-8",
+    )
+    resp.headers["Content-Disposition"] = 'inline; filename="chrome-2027-p256-readiness.csv"'
+    resp.headers["Cache-Control"] = "public, max-age=300"
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp
 
 
 @bp.get("/guides")
@@ -4499,6 +4561,22 @@ def badge_svg(grade, checked_at=None):
 <text x="{lw / 2}" y="14">{label}</text><text x="{lw + vw / 2}" y="14">{value}</text></g></svg>"""
 
 
+@bp.get("/badge/chrome-2027/<domain>.svg")
+def chrome_p256_badge(domain):
+    """Live shields-style SVG badge reporting Chrome March 15, 2027 P-256 CA readiness."""
+    try:
+        clean = quantum_vuln_scanner.normalize_domain(domain)
+    except quantum_vuln_scanner.ScanError:
+        abort(404)
+    if search_indexing.is_excluded(clean):
+        abort(404)
+    st = chrome_p256_tracker.get_domain_status(db(), clean)
+    response = Response(chrome_p256_tracker.badge_svg(st), mimetype="image/svg+xml")
+    response.headers["Cache-Control"] = "public, max-age=1800"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
+    return response
+
+
 @bp.get("/badge/<domain>.svg")
 def badge(domain):
     """شارة تعرض درجة آخر فحص للنطاق (خلال 30 يوماً). لا تُجري فحصاً جديداً حتى لا تُستغل لإغراق الخادم."""
@@ -4824,6 +4902,7 @@ def _sitemap_pages():
              ("/tools/pq-tls-config", _template_day("pq_config.html"), de_langs),
              ("/tools/post-quantum-tls-checker", pq_tls_checker.UPDATED, de_langs),
              ("/chrome-p256-checker", chrome_p256_checker.UPDATED, de_langs),
+             ("/adoption/chrome-2027", chrome_p256_tracker.UPDATED, de_langs),
              ("/press", _template_day("press.html"), de_langs),
              ("/study/top-1000-post-quantum-tls",
               max(study_data()["scanned_on"], (adoption_snapshot() or {}).get("scanned_at", "")[:10]), de_langs)]
@@ -5609,6 +5688,8 @@ i18n.DE_ENDPOINTS.add("site.pq_tls_checker_page")
 DE_PAGES.add("site.pq_tls_checker_page")
 i18n.DE_ENDPOINTS.add("site.chrome_p256_checker_page")
 DE_PAGES.add("site.chrome_p256_checker_page")
+i18n.DE_ENDPOINTS.add("site.chrome_p256_tracker_page")
+DE_PAGES.add("site.chrome_p256_tracker_page")
 i18n.DE_ENDPOINTS.add("site.adoption_sector_page")
 DE_PAGES.add("site.adoption_sector_page")
 i18n.DE_ENDPOINTS.add("site.compliance_page")
