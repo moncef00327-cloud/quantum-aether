@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.moncef00327-cloud/quantum-aether",
   "title": "Quantum Aether",
-  "description": "Post-quantum TLS readiness, Ed25519 signed receipts, PQ-TLS config generator, and x402 CBOM",
-  "version": "1.7.0",
+  "description": "Post-quantum TLS (X25519MLKEM768), 18 MCP tools, CycloneDX 1.6 CBOM, Ed25519 receipts & Base x402",
+  "version": "1.8.0",
   "websiteUrl": "https://ather-quantum.com/agents",
   "icons": [
     {
@@ -26,7 +26,7 @@
     {
       "registryType": "pypi",
       "identifier": "quantum-aether-mcp",
-      "version": "1.4.2",
+      "version": "1.4.3",
       "transport": {
         "type": "stdio"
       }
