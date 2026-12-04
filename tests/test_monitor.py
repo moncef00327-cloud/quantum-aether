@@ -35,14 +35,15 @@ def result_for(domain, grade="A", pq=True, days=60, group="X25519MLKEM768"):
 
 
 
-def view(client, url, headers=None):
+def view(client, url, headers=None, remote_addr="198.51.100.10"):
     """يحاكي متصفحاً: يطلب الصفحة ثم يرسل app.js إشارة الزيارة."""
     headers = dict(headers or {})
-    client.get(url, headers=headers)
+    env = {"REMOTE_ADDR": remote_addr}
+    client.get(url, headers=headers, environ_base=env)
     path, _, search = url.partition("?")
     return client.post("/api/pv", data=json.dumps({"path": path, "search": "?" + search if search else "",
                                                     "ref": headers.pop("Referer", "")}),
-                       headers=headers, content_type="text/plain")
+                       headers=headers, content_type="text/plain", environ_base=env)
 
 class FakeScanner:
     def __init__(self):
@@ -408,6 +409,7 @@ class AnalyticsTest(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     def test_tracks_humans_sources_and_skips_private_pages(self):
+        self.app.testing = False
         browser = {"User-Agent": "Mozilla/5.0 Firefox/140"}
         view(self.client, "/", dict(browser, Referer="https://news.ycombinator.com/item?id=1"))
         view(self.client, "/guides", dict(browser, Referer="https://ather-quantum.com/"))
@@ -665,6 +667,7 @@ class OrdersUtmScanBoxGermanTest(unittest.TestCase):
 
     # البند 4
     def test_utm_source_is_recorded_as_source(self):
+        self.app.testing = False
         client = self.app.test_client()
         view(client, "/study/top-1000-post-quantum-tls?lang=en&utm_source=LinkedIn",
              {"User-Agent": "Mozilla/5.0 Firefox/140", "Referer": "https://www.linkedin.com/feed/"})
@@ -677,6 +680,7 @@ class OrdersUtmScanBoxGermanTest(unittest.TestCase):
         self.assertNotIn("utm:linkedin", body)
 
     def test_linkedin_sources_merged_without_double_counting(self):
+        self.app.testing = False
         ff = {"User-Agent": "Mozilla/5.0 Firefox/140"}
         client = self.app.test_client()
         view(client, "/?lang=en&utm_source=linkedin", ff)

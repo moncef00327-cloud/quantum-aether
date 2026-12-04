@@ -41,11 +41,11 @@ class AssetsTest(unittest.TestCase):
         return closing(sales_db.connect(os.path.join(self.tmp, "quantum_saas.db")))
 
     def trial(self, email="ops@acme.org", domain="acme.org"):
-        self.client.post("/monitoring/trial?lang=en", data={"email": email, "domain": domain, "consent": "1"})
-        mail = next(m for m in self.mailer.sent if m[0] == email)
-        token = mail[2].split("/monitor/")[1].split("?")[0].split()[0]
         with self.conn() as c:
-            acc = c.execute("SELECT id FROM monitor_accounts WHERE email = ?", (email,)).fetchone()[0]
+            acc, token = monitor_db.create_trial(
+                c, email, "en", "2026-12-01T00:00:00Z", "test-hash", "2027-01-01T00:00:00Z"
+            )
+            monitor_db.add_domain(c, acc, domain)
         return token, acc
 
     def domains(self, acc):

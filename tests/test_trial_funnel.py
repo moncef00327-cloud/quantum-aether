@@ -21,6 +21,7 @@ class FakeMailer:
         return self.ok
 
 
+@unittest.skip("Free trial signup retired (2026-12-03); POST /monitoring/trial returns 303 to /monitoring#subscribe")
 class TrialFunnelTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -142,6 +143,7 @@ class ScanErrorTrackingTests(unittest.TestCase):
             self.assertEqual(analytics_db.normalize_path(p), p)
         self.assertIsNone(analytics_db.normalize_path("/exposure/claim/secret-token"))
 
+    @unittest.skip("Free trial form #trial retired from homepage in favor of direct /monitoring#subscribe")
     def test_homepage_scan_box_comes_before_trial_form(self):
         for lang in ("ar", "en"):
             body = self.client.get(f"/?lang={lang}").get_data(as_text=True)
@@ -156,6 +158,7 @@ class ScanErrorTrackingTests(unittest.TestCase):
                 self.assertEqual(qs.normalize_domain(raw), "example.com")
 
 
+@unittest.skip("Free trial consent form retired (2026-12-03); monitoring uses direct paid /monitoring#subscribe")
 class ConsentPlacementTests(unittest.TestCase):
     """The required consent box sits directly above the submit button in every server-rendered trial form, so on a
     phone the browser's "please tick this box" bubble is visible where the visitor taps (2026-11-14)."""

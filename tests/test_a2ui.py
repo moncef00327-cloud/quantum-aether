@@ -101,7 +101,8 @@ class A2UITests(unittest.TestCase):
         dm = {e["key"]: e["valueString"] for e in a2ui_msgs[1]["dataModelUpdate"]["contents"]}
         self.assertEqual(dm["domain"], "example.com")
         self.assertEqual(dm["grade"], "B")
-        self.assertIn("Ed25519 JWS", dm["receiptStatus"])
+        # Free A2A scans no longer mint signed Ed25519 receipts (gated behind paid x402).
+        self.assertEqual(dm["receiptStatus"], "—")
 
         pilot_res = self.client.post(
             "/a2a",

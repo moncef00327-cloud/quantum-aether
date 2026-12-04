@@ -63,7 +63,7 @@ class ResultPageTests(Base):
         page = self.client.get(f"/scan/{sid}?lang=en").get_data(as_text=True)
         self.assertIn('id="why"', page)
         self.assertIn("chose the classical group x25519", page)
-        self.assertIn("ssl_ecdh_curve X25519MLKEM768", page)
+        self.assertIn("Exact config line — in the report", page)
         for name in ("nginx", "Apache httpd", "Caddy", "HAProxy", "Cloudflare"):
             self.assertIn(f"<summary>{name}</summary>", page)
         self.assertLess(page.index('id="why"'), page.index('id="common-hosts"'))

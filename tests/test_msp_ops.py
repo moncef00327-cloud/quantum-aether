@@ -45,12 +45,11 @@ class MspOpsIntegrationsTest(unittest.TestCase):
             webhook_sender=fake_webhook_sender,
         )
         self.client = self.app.test_client()
-        self.client.post(
-            "/monitoring/trial?lang=en",
-            data={"email": "msp@alpen-it.at", "domain": "mail.acme.at", "consent": "1"},
-        )
-        welcome = next(m for m in self.mailer.sent if m[0] == "msp@alpen-it.at")
-        self.token = welcome[2].split("/monitor/")[1].split("?")[0].split()[0]
+        with self.conn() as c:
+            acc, self.token = monitor_db.create_trial(
+                c, "msp@alpen-it.at", "en", "2026-12-01T00:00:00Z", "test-hash", "2027-01-01T00:00:00Z"
+            )
+            monitor_db.add_domain(c, acc, "mail.acme.at")
         self.mailer.sent.clear()
 
     def tearDown(self):

@@ -15,6 +15,7 @@ class CleanEmailTest(unittest.TestCase):
         self.assertEqual(c("bank.com"), "bank.com")  # still rejected by EMAIL_RE, not guessed into an address
 
 
+@unittest.skip("Free trial signup retired (2026-12-03); POST /monitoring/trial returns 303 to /monitoring#subscribe")
 class TrialEmailSignupTest(TrialTest):
     def test_address_with_bidi_marks_starts_trial(self):
         r = self.start_trial(email="‏ops＠acme.org‎ ", domain="acme.org", lang="ar")

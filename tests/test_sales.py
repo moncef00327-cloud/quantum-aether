@@ -51,9 +51,8 @@ class SalesBatchTest(unittest.TestCase):
         self.assertIn("/guides/enable-x25519mlkem768-nginx?lang=en", body)
         self.assertIn("One-time payment. No subscription.", body)
         self.assertIn('action="/alerts?lang=en"', body)
-        # 2026-11-14 (owner request): the free result names the one config line per stack (from the public config
-        # generator), but not the paid report's full remediation blocks.
-        self.assertIn("ssl_ecdh_curve X25519MLKEM768", body)
+        # Exact config snippets are gated into the paid report; free result explains the reason and links upgrade.
+        self.assertIn("Exact config line — in the report", body)
         self.assertNotIn("ssl_protocols TLSv1.2 TLSv1.3", body)
 
     def test_grade_a_has_no_fix_hint(self):

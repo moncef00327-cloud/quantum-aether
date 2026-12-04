@@ -161,4 +161,25 @@ def test_empty_chain_is_safe():
     _reset_cache()
     res = qs.verify_chain_pin([], HOST)
     assert res == {"chain_sha256": [], "root_sha256": None, "root_label": None,
-                   "chain_pinned": False, "chain_der": []}
+                   "chain_pinned": False, "chain_der": [], "ca_keys": [],
+                   "p256_ca_in_chain": None, "p256_ca_subjects": []}
+
+
+import unittest
+
+
+class ChainPinTests(unittest.TestCase):
+    def test_pins_to_trusted_root_and_records_fingerprint(self):
+        test_pins_to_trusted_root_and_records_fingerprint()
+
+    def test_untrusted_root_is_not_pinned_even_if_peer_sends_it(self):
+        test_untrusted_root_is_not_pinned_even_if_peer_sends_it()
+
+    def test_missing_intermediate_cannot_pin(self):
+        test_missing_intermediate_cannot_pin()
+
+    def test_ip_host_skips_pinning_but_records_chain(self):
+        test_ip_host_skips_pinning_but_records_chain()
+
+    def test_empty_chain_is_safe(self):
+        test_empty_chain_is_safe()

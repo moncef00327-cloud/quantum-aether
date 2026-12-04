@@ -46,7 +46,7 @@ class ExposureWebTests(unittest.TestCase):
             self.assertIn("2026-W46", body)
             self.assertIn("2026-11-09", body)  # PQ since Monday of W46
             self.assertIn("_ather-claim.bank.example", body)
-            self.assertIn("/monitoring/trial", body)
+            self.assertIn("/monitoring", body)
             self.assertNotIn("noindex", r.headers.get("X-Robots-Tag", ""))  # 4 measured weeks
         tail = self.client.get("/exposure/tail.example")
         self.assertEqual(tail.status_code, 200)

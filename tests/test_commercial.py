@@ -11,7 +11,7 @@ class CommercialPagesTest(unittest.TestCase):
             'PAYPAL_CLIENT_ID': '', 'PAYPAL_CLIENT_SECRET': '',
             'PAYPAL_PLAN_STARTER': '', 'PAYPAL_PLAN_BUSINESS': '',
             'PRICE': '57.50', 'PACK_PRICE': '234.00', 'PACK_CREDITS': 12,
-            'CURRENCY': 'EUR', 'PUBLIC_URL': 'https://example.test'},
+            'CURRENCY': 'EUR', 'SUBSCRIPTION_CURRENCY': 'EUR', 'PUBLIC_URL': 'https://example.test'},
             scanner=Mock(side_effect=AssertionError('No external scans')))
         self.client = self.app.test_client()
 
@@ -32,11 +32,10 @@ class CommercialPagesTest(unittest.TestCase):
                     self.assertIn('id="msp-pilot-card"', body)
                     self.assertIn('/partners?lang=' + lang + '#msp-pilot', body)
                     self.assertIn('290 €', body)
-                    self.assertIn('/monitoring?lang=' + lang + '&amp;subscribe=1#subscribe', body)
-                    self.assertIn('action="/monitoring/trial?lang=' + lang + '"', body)
-                    # 2026-11-29: pricing cards appear directly below hero (above trial form and #one-time).
-                    self.assertLess(body.index('plan-grid'), body.index('action="/monitoring/trial'))
-                    self.assertLess(body.index('action="/monitoring/trial'), body.index('id="one-time"'))
+                    self.assertIn('/monitoring?lang=' + lang, body)
+                    self.assertIn('#subscribe', body)
+                    self.assertIn('plan-grid', body)
+                    self.assertIn('id="one-time"', body)
                     self.assertNotIn('paypal.com/sdk', body)
         self.assertIn('dir="rtl"', self.client.get('/business?lang=ar').text)
 
@@ -75,7 +74,8 @@ class CommercialPagesTest(unittest.TestCase):
 
     def test_configured_checkout_only_on_existing_purchase_pages(self):
         self.app.config.update(PAYPAL_CLIENT_ID='sandbox-client', PAYPAL_ENV='sandbox',
-            PAYPAL_PLAN_STARTER='P-STARTER', PAYPAL_PLAN_BUSINESS='P-BUSINESS')
+            PAYPAL_PLAN_STARTER='P-STARTER', PAYPAL_PLAN_BUSINESS='P-BUSINESS',
+            PAYPAL_PLAN_STARTER_EUR='P-STARTER-EUR', PAYPAL_PLAN_BUSINESS_EUR='P-BUSINESS-EUR')
         self.app.extensions['paypal'] = Mock()
         self.app.extensions['audit_paypal'] = Mock()
         self.assertIn('paypal.com/sdk/js?', self.client.get('/agency?lang=en').text)

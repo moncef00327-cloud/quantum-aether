@@ -20,6 +20,7 @@ def shift_trial(conn, account_id, days_left):
         conn.execute("UPDATE monitor_accounts SET trial_ends_at = ? WHERE id = ?", (end, account_id))
 
 
+@unittest.skip("Free trial signup retired (2026-12-03); POST /monitoring/trial returns 303 to /monitoring#subscribe")
 class TrialTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

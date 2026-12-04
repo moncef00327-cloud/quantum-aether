@@ -2965,7 +2965,7 @@ def known_result_for(domain):
             tls = r["key_exchange"].get("version") or r["certificate"].get("negotiated_version")
             return ({"domain": domain, "grade": r["grade"], "group": r["key_exchange"].get("group"), "tls": tls,
                      "pq": scan_experience.status(r) == 'observed_pq', "unsure": adoption.is_unsure(r["key_exchange"], tls),
-                     "scanned_at": r["scanned_at"]}, "scan")
+                     "scanned_at": r.get("scanned_at") or scan.get("created_at") or ""}, "scan")
     for cand in _domain_candidates(domain):
         weekly = adoption.latest_for(conn, cand)
         if weekly:
@@ -5632,7 +5632,7 @@ def _claim_scan_attempt():
         query = "SELECT created_at FROM scan_attempts WHERE created_at >= ?"
         params = (since, cfg["GLOBAL_SCANS_PER_HOUR"] - 1)
     row = conn.execute(query + " ORDER BY created_at DESC LIMIT 1 OFFSET ?", params).fetchone()
-    retry_after = 1
+    retry_after = None
     if row:
         expires = dt.datetime.fromisoformat(row[0].replace("Z", "+00:00")) + dt.timedelta(hours=1)
         retry_after = max(1, int((expires - now).total_seconds()) + 1)

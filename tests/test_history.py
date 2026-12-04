@@ -23,9 +23,11 @@ class HistoryTest(unittest.TestCase):
              "PAYPAL_CLIENT_ID": "cid", "OWNER_EMAIL": "owner@example.com", **PLAN_IDS},
             scanner=self.scanner, paypal=self.paypal, mailer=self.mailer)
         self.client = self.app.test_client()
-        self.client.post("/monitoring/trial?lang=en", data={"email": "ops@acme.org", "domain": "acme.org", "consent": "1"})
-        mail = next(m for m in self.mailer.sent if m[0] == "ops@acme.org")
-        self.token = mail[2].split("/monitor/")[1].split("?")[0].split()[0]
+        with closing(sales_db.connect(os.path.join(self.tmp, "quantum_saas.db"))) as c:
+            acc, self.token = monitor_db.create_trial(
+                c, "ops@acme.org", "en", "2026-12-01T00:00:00Z", "test-hash", "2027-01-01T00:00:00Z"
+            )
+            monitor_db.add_domain(c, acc, "acme.org")
 
     def tearDown(self):
         shutil.rmtree(self.tmp)

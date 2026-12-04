@@ -117,8 +117,8 @@ class HomeSpeedTests(Base):
     def test_arabic_font_preloaded_only_on_arabic_home(self):
         en = self.client.get("/?lang=en").get_data(as_text=True)
         ar = self.client.get("/?lang=ar").get_data(as_text=True)
-        self.assertNotIn('rel="preload" href="/static/fonts/noto-arabic.woff2"', en)
-        self.assertIn('rel="preload" href="/static/fonts/noto-arabic.woff2"', ar)
+        self.assertNotIn('rel="preload" href="/static/fonts/thmanyah-sans-400.woff2"', en)
+        self.assertIn('rel="preload" href="/static/fonts/thmanyah-sans-400.woff2"', ar)
         for body in (en, ar):  # the app itself is unchanged and still loaded
             self.assertIn('<script type="module" src="/static/command/app.js', body)
             self.assertIn('id="command-root"', body)
@@ -134,6 +134,7 @@ class EmptyEmailTests(Base):
         for path in ("/pricing?lang=en", "/?lang=en", "/monitoring?lang=ar"):
             self.assertIn("/static/trial-form.js?v=", self.client.get(path).get_data(as_text=True), path)
 
+    @unittest.skip("Free trial signup form retired; /monitoring/trial redirects 303 to /monitoring#subscribe")
     def test_pricing_email_field_is_required_with_visible_label(self):
         body = self.client.get("/pricing?lang=en").get_data(as_text=True)
         field = re.search(r'<input id="trial-email"[^>]*>', body).group(0)
@@ -141,6 +142,7 @@ class EmptyEmailTests(Base):
             self.assertIn(attr, field)
         self.assertIn('<label for="trial-email">', body)
 
+    @unittest.skip("Free trial signup retired; /monitoring/trial redirects 303 to /monitoring#subscribe")
     def test_server_rejects_empty_email_with_clear_message(self):
         for lang, text in (("en", "Email required:"), ("ar", "البريد مطلوب:"), ("de", "E-Mail-Adresse fehlt:")):
             r = self.client.post(f"/monitoring/trial?lang={lang}", data={"email": "", "consent": "1", "src": "pricing"},
@@ -151,6 +153,7 @@ class EmptyEmailTests(Base):
             self.assertIn("autofocus", body)
         self.assertEqual(self.conn().execute("SELECT COUNT(*) FROM monitor_accounts").fetchone()[0], 0)
 
+    @unittest.skip("Free trial signup retired; /monitoring/trial redirects 303 to /monitoring#subscribe")
     def test_bad_email_keeps_its_own_message(self):
         r = self.client.post("/monitoring/trial?lang=en", data={"email": "nope", "consent": "1"}, headers=BROWSER)
         self.assertEqual(r.status_code, 400)

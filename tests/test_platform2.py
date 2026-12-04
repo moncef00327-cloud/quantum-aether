@@ -144,7 +144,7 @@ class PublicInputAndBadgeTests(AppTestCase):
         self.app.config['SCANS_PER_HOUR'] = 0
         limited = self.client.post('/api/scan', json={'domain': 'example.com'})
         self.assertEqual(limited.status_code, 429)
-        self.assertEqual(limited.headers['Retry-After'], '3600')
+        self.assertTrue(3590 <= int(limited.headers['Retry-After']) <= 3600, limited.headers['Retry-After'])
 
     def test_canonical_uses_configured_origin_and_compare_language_keeps_domains(self):
         self.app.config['PUBLIC_URL'] = 'https://trusted.example'

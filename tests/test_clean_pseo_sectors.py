@@ -59,7 +59,7 @@ class CleanProgrammaticSeoTests(unittest.TestCase):
             body = r.get_data(as_text=True)
             self.assertIn("stripe.com", body)
             self.assertIn("/site/stripe.com", body)
-            self.assertIn("/monitoring/trial", body)
+            self.assertIn("/monitoring", body)
             types = {json.loads(b).get("@type") for b in JSONLD_RE.findall(body)}
             self.assertTrue({"Dataset", "FAQPage", "BreadcrumbList"}.issubset(types), (lang, types))
         sm = self.client.get("/sitemap-pages.xml").get_data(as_text=True)

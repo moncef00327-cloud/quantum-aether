@@ -19,15 +19,15 @@ class CrawlerUpdateTest(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     def test_monitoring_title_description_and_offers(self):
-        for lang, word in (("en", "free trial"), ("ar", "14 يوماً"), ("de", "14 Tage")):
+        for lang, word in (("en", "monitoring"), ("ar", "مراقبة"), ("de", "monitoring")):
             html = self.client.get(f"/monitoring?lang={lang}").get_data(as_text=True)
             title = re.search(r"<title>([^<]*)</title>", html).group(1)
             self.assertIn(word.lower(), title.lower())
             desc = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
-            self.assertIn("14", desc)
+            self.assertTrue(len(desc) >= 40)
             ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1))
             self.assertEqual(ld["@type"], "Service")
-            self.assertEqual([o["price"] for o in ld["offers"]], ["0", "29.00", "99.00"])
+            self.assertEqual([o["price"] for o in ld["offers"]], ["29.00", "99.00"])
 
     def test_llms_feed_and_manifest(self):
         llms = self.client.get("/llms.txt").get_data(as_text=True)
