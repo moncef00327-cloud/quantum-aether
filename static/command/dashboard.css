@@ -311,3 +311,52 @@
     overflow-wrap: anywhere;
   }
 }
+
+#command-root .qa-paid-monitor-link {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  max-inline-size:100%;
+  min-block-size:44px;
+  padding:8px 14px;
+  text-align:center;
+  white-space:normal;
+}
+
+@media (max-width: 680px) {
+  #command-root .scan-grid > .panel.result {
+    min-inline-size:0;
+  }
+  #command-root .panel.result .paneltitle {
+    flex-wrap:wrap;
+    gap:6px 12px;
+    padding:10px 14px;
+  }
+  #command-root .panel.result .report-tabs {
+    gap:4px;
+    padding:6px;
+  }
+  #command-root .panel.result .report-tabs button {
+    min-inline-size:0;
+    min-block-size:44px;
+    padding:5px 4px;
+    font-size:12px;
+    line-height:1.35;
+    white-space:normal;
+  }
+  #command-root .panel.result .action-report {
+    padding:14px 16px;
+  }
+  #command-root .panel.result .action-report h3 {
+    font-size:20px;
+    line-height:1.45;
+    margin-block:8px;
+  }
+  #command-root .panel.result > .qa-paid-monitor-link {
+    margin:4px 16px 16px;
+    max-inline-size:calc(100% - 32px);
+  }
+  #command-root .panel.result .examples {
+    gap:6px;
+  }
+}

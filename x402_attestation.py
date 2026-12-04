@@ -399,9 +399,11 @@ def register(bp, deps):
         x402_pay.init(conn)
         init(conn)
 
+        deferred_writes = []
+
         def deliver():
             scan_id, result = perform_scan(domain, "pack")  # always a fresh scan
-            _, _, _, signed_receipt = issue_receipt(result, scan_id)
+            _, _, _, signed_receipt = issue_receipt(result, scan_id, deferred_writes)
             base = public_base()
             issued_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             att_id = "qa_att_" + uuid.uuid4().hex[:24]
@@ -504,6 +506,7 @@ def register(bp, deps):
         )
         return x402_pay.paywall(
             conn, PRICE_USD, description, deliver, mime="application/json",
+            deferred_writes=deferred_writes,
             resource_extra={
                 "serviceName": "Quantum Aether — Auditor PQ-TLS Attestation",
                 "tags": ["tls", "post-quantum", "compliance", "nis2", "dora", "attestation", "pdf", "cbom", "signed-receipt"],

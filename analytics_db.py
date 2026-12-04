@@ -1,6 +1,7 @@
 # analytics_db.py
 # إحصاءات زيارات بسيطة تحترم الخصوصية: لا عناوين IP ولا ملفات تعريف (كوكيز).
 # الزائر الفريد يُحسب ببصمة يومية (IP + المتصفح + ملح + التاريخ) لا يمكن ربطها بين الأيام.
+import ipaddress
 import re
 
 SCHEMA = """
@@ -9,7 +10,8 @@ CREATE TABLE IF NOT EXISTS pageviews (
     path      TEXT NOT NULL,
     referrer  TEXT NOT NULL,
     visitor   TEXT NOT NULL,
-    is_bot    INTEGER NOT NULL
+    is_bot    INTEGER NOT NULL,
+    is_test   INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS pageviews_day ON pageviews (day);
 """
@@ -23,6 +25,32 @@ BOT_RE = re.compile(
     r"ccbot|diffbot|scrapy|httpx|aiohttp",
     re.I,
 )
+# Known stealth headless-browser crawler CIDRs (Meta/AS32934 crawlers that execute JS
+# and post /api/pv with plain desktop Chrome User-Agents and no bot marker).
+STEALTH_BOT_NETS = (
+    ipaddress.ip_network("57.141.0.0/16"),
+    ipaddress.ip_network("69.63.176.0/20"),
+    ipaddress.ip_network("69.171.224.0/19"),
+    ipaddress.ip_network("173.252.64.0/18"),
+)
+
+
+def is_bot_ip(ip):
+    """True when the client IP falls inside a known stealth headless crawler CIDR."""
+    raw = (ip or "").strip()
+    if not raw:
+        return False
+    try:
+        addr = ipaddress.ip_address(raw)
+        if getattr(addr, "ipv4_mapped", None) is not None:
+            addr = addr.ipv4_mapped
+    except ValueError:
+        return False
+    return any(addr in net for net in STEALTH_BOT_NETS)
+
+
+def is_bot_request(ua, ip="", wd=False, is_prefetch=False):
+    return (not ua) or bool(BOT_RE.search(ua)) or bool(wd) or bool(is_prefetch) or is_bot_ip(ip)
 TRACKED_PREFIXES = ("/", "/monitoring", "/guides", "/study", "/research", "/scan/", "/deadlines", "/site/", "/adoption", "/compare",
                     "/pricing", "/business", "/agency", "/sample-report", "/audit", "/prooflab", "/banks", "/reports", "/analytics",
                     "/exposure", "/gravity", "/tools", "/agents", "/press", "/transparency", "/scanning", "/data-license",
@@ -96,10 +124,10 @@ def grouped_referrers(conn, where, args, limit=15):
     return rows[:limit]
 
 
-def record(conn, day, path, referrer, visitor, is_bot):
+def record(conn, day, path, referrer, visitor, is_bot, is_test=False):
     with conn:
-        conn.execute("INSERT INTO pageviews (day, path, referrer, visitor, is_bot) VALUES (?, ?, ?, ?, ?)",
-                     (day, path, referrer, visitor, int(is_bot)))
+        conn.execute("INSERT INTO pageviews (day, path, referrer, visitor, is_bot, is_test) VALUES (?, ?, ?, ?, ?, ?)",
+                     (day, path, referrer, visitor, int(is_bot), int(is_test)))
 
 
 def summary(conn, since_day):
@@ -135,7 +163,7 @@ EVENT_NAMES = ("focus", "type", "example", "submit", "result", "lang", "monitori
                "disc_start", "disc_email", "cfg_copy",
                "trial_start", "page_view", "scan_started", "scan_completed", "offer_impression",
                "trial_cta_clicked", "signup_completed", "monitoring_activated", "checkout_started",
-               "subscription_completed",  # مسار التحويل وقياس تجربة العرض
+               "subscription_completed", "monitor_plans_click", "monitor_billing_ready",  # مسار التحويل وقياس تجربة العرض
                "trial_created", "subscription_start", "subscription_active",
                "checkout_start", "purchase_complete",  # أحداث الخادم بعد إنشاء الطلب أو تأكيد الدفع
                "qes_buy", "buy_cta_top", "cbom_download", "cbom_sample",  # درجة التعرّض وعرض التقرير (2026-11-21)
@@ -278,3 +306,58 @@ def conversion_funnel_by_variant(conn, since_day, until_day="9999-12-31"):
         if arm in out and name in out[arm]:
             out[arm][name] = count
     return out
+
+
+_X_POST_KEY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-slot[0-2]")
+
+
+def x_post_detail(query):
+    if (query.get("utm_source") or [""])[0] != "x" or (query.get("utm_campaign") or [""])[0] != "x_daily":
+        return ""
+    post = (query.get("utm_content") or [""])[0]
+    return "xpost:" + post if _X_POST_KEY.fullmatch(post) else ""
+
+
+def monitoring_funnel(conn, since_day):
+    rows = conn.execute(
+        "SELECT name, COUNT(DISTINCT visitor || day) FROM events "
+        "WHERE is_bot = 0 AND is_test = 0 AND day >= ? AND page = '/monitoring' GROUP BY name",
+        (since_day,),
+    )
+    return dict(rows)
+
+
+def x_post_funnel(conn, since_day, limit=30):
+    """Count tagged landings and later actions from the same anonymous visitor-day."""
+    rows = conn.execute("""
+        WITH events_in_window AS (
+            SELECT rowid AS seq, day, visitor, name, page, detail
+            FROM events
+            WHERE day >= ? AND is_bot = 0 AND is_test = 0
+        ), touches AS (
+            SELECT seq, day, visitor, detail AS post
+            FROM events_in_window
+            WHERE name = 'page_view' AND detail LIKE 'xpost:%'
+        ), actions AS (
+            SELECT e.day, e.visitor, e.name, e.page,
+                   (SELECT t.post FROM touches t WHERE t.day = e.day AND t.visitor = e.visitor
+                     AND t.seq <= e.seq ORDER BY t.seq DESC LIMIT 1) AS post
+            FROM events_in_window e
+            WHERE (e.name = 'page_view' AND e.page = '/monitoring')
+               OR (e.name = 'scan_completed' AND e.page = '/scan/*')
+               OR (e.name IN ('subscription_start', 'subscription_active') AND e.page = '/monitoring')
+        ), attributed AS (
+            SELECT day, visitor, post, 'landing' AS stage FROM touches
+            UNION ALL
+            SELECT day, visitor, post, name AS stage FROM actions WHERE post IS NOT NULL
+        )
+        SELECT substr(post, 7) AS post,
+               COUNT(DISTINCT CASE WHEN stage = 'landing' THEN visitor || day END) AS landings,
+               COUNT(DISTINCT CASE WHEN stage = 'scan_completed' THEN visitor || day END) AS scans,
+               COUNT(DISTINCT CASE WHEN stage = 'page_view' THEN visitor || day END) AS monitoring,
+               COUNT(DISTINCT CASE WHEN stage = 'subscription_start' THEN visitor || day END) AS started,
+               COUNT(DISTINCT CASE WHEN stage = 'subscription_active' THEN visitor || day END) AS activated
+        FROM attributed GROUP BY post ORDER BY post DESC LIMIT ?
+    """, (since_day, limit))
+    return [dict(zip(("post", "landings", "scans", "monitoring", "started", "activated"), row))
+            for row in rows]

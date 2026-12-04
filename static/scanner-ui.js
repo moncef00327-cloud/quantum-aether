@@ -42,7 +42,7 @@
     });
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (form.dataset.state === 'submitted') return;
+      if (['submitted', 'complete'].includes(form.dataset.state)) return;
       error.hidden = true;
       input.removeAttribute('aria-invalid');
       let domain;
@@ -72,7 +72,20 @@
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
           if (data.error === 'invalid_domain') input.setAttribute('aria-invalid', 'true');
-          throw new Error(response.status === 429 ? form.dataset.rate : messages[data.error] || form.dataset.failed);
+          if (response.status === 429) {
+            const seconds = Number(response.headers.get('Retry-After'));
+            const lang = document.documentElement.lang || 'en';
+            const wait = new Intl.NumberFormat(lang, {style: 'unit', unit: 'minute', unitDisplay: 'long'})
+              .format(Math.ceil(seconds / 60));
+            const retry = {
+              ar: `حاول مجدداً بعد ${wait}.`,
+              de: `Bitte in ${wait} erneut versuchen.`,
+              en: `Please try again in ${wait}.`
+            };
+            const message = data.error === 'busy_global' ? form.dataset.failed : form.dataset.rate;
+            throw new Error(seconds > 0 ? `${message} ${retry[lang] || retry.en}` : message);
+          }
+          throw new Error(messages[data.error] || form.dataset.failed);
         }
         if (!data.scan_url) throw new Error(form.dataset.failed);
         const destination = new URL(data.scan_url, location.origin);

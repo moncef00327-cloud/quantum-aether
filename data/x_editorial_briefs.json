@@ -1,0 +1,9 @@
+[
+  {
+    "id": "pqc-research-december-2026",
+    "expires": "2026-12-07",
+    "signals": [["anthropic", "كلود", "أنثروبيك"], ["ml-kem", "ما بعد الكم", "post-quantum"]],
+    "post": "هل كُسر التشفير ما بعد الكم؟ تقييم NCSC: أبحاث Anthropic نظرية ولا تهدد ML-KEM المنشور حاليًا. في قياسنا يوم 30 نوفمبر رصدنا TLS هجينًا في 50 من 117 مضيفًا مصرفيًا بنتائج محسومة. معيار الجاهزية يبدأ بقياس المصافحة. #التشفير_ما_بعد_الكم",
+    "reply": "المصادر وبيانات القياس: https://ather-quantum.com/adoption?lang=ar#pqc-research-december-2026"
+  }
+]

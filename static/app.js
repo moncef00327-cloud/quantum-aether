@@ -3,7 +3,7 @@
   var wd = Boolean(navigator.webdriver);
   // إحصاء الزيارات: يُرسَل من المتصفح فقط، فالروبوتات التي لا تشغّل JavaScript لا تُحسب.
   try {
-    var pv = JSON.stringify({ path: location.pathname, search: location.search, ref: document.referrer, variant: variant, wd: wd });
+    var pv = JSON.stringify({ path: location.pathname, search: location.search, ref: document.referrer, lang: document.documentElement.lang, variant: variant, wd: wd });
     if (navigator.sendBeacon) navigator.sendBeacon("/api/pv", pv);
     else fetch("/api/pv", { method: "POST", body: pv, keepalive: true });
   } catch (e) { /* الإحصاء ليس ضرورياً */ }

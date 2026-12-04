@@ -370,6 +370,8 @@ def texts():
 def _inject():
     lang = current_lang()
     contact_email = contact_email_address()
+    sub_currency = subscription_currency()
+    sub_symbol = {"EUR": "€", "USD": "$"}.get(sub_currency, sub_currency)
     return {"t": i18n.TEXTS[lang], "lang": lang, "other_lang": "en" if lang == "ar" else "ar",
             # Legal pages in the visitor's language where a version exists (de, en); Arabic visitors get the binding
             # German text with an Arabic note (legal_page). No Arabic legal text exists, so none is invented.
@@ -379,12 +381,11 @@ def _inject():
             "report_price": current_app.config["PRICE"], "currency": current_app.config["CURRENCY"],
             "agency_price_dual": dual_price_label(current_app.config["PACK_PRICE"], current_app.config["PACK_CURRENCY"]),
             "pack_currency": current_app.config["PACK_CURRENCY"],
-            "sub_currency": subscription_currency() if subscriptions_enabled() else current_app.config["CURRENCY"],
+            "sub_currency": sub_currency,
             "agency_credits": current_app.config["PACK_CREDITS"],
             "starter_price": monitor.PLANS["starter"]["price"],
             "business_price": monitor.PLANS["business"]["price"],
-            "free_trial_open": free_trial_open(),
-            "free_trial_remaining": free_trial_remaining(),
+            "starter_monthly_label": f"{float(monitor.PLANS['starter']['price']):g} {sub_symbol}",
             "usd_per_eur": business_pages.USD_PER_EUR, "fx_rate_date": business_pages.FX_RATE_DATE,
             "page_langs": ["en", "ar", "de"] if german_allowed() else ["en", "ar"],
             "madar_owner_test": is_admin_visitor(), "madar_catalog_data": _madar_catalog_data,
@@ -487,6 +488,14 @@ MONITOR_UA_MARKERS = ("sealkeeperbot",)
 INTERNAL_IPS = frozenset(ip.strip() for ip in os.environ.get("QS_INTERNAL_IPS", "").split(",") if ip.strip())
 
 
+def _is_owner_ip():
+    raw = os.environ.get("QA_OWNER_IPS", "")
+    if not raw:
+        return False
+    remote = (request.remote_addr or "").strip()
+    return bool(remote and remote in {ip.strip() for ip in raw.split(",") if ip.strip()})
+
+
 def is_internal_request():
     """طلب من السيرفر نفسه (curl/سكربتاتنا) أو بهوية الفحص الداخلي — ليس زائراً حقيقياً."""
     ua = (request.headers.get("User-Agent") or "").lower()
@@ -495,9 +504,9 @@ def is_internal_request():
 
 
 def is_test_request():
-    """طلب من المالك: كوكي المدير، أو اتصال استعمل الكوكي خلال آخر 24 ساعة (أدوات بلا متصفح)،
+    """طلب من المالك: كوكي المدير، أو عنوان IP للمالك (QA_OWNER_IPS)، أو اتصال استعمل الكوكي خلال آخر 24 ساعة (أدوات بلا متصفح)،
     أو طلب داخلي من السيرفر نفسه."""
-    if is_admin_visitor() or is_internal_request():
+    if is_admin_visitor() or is_internal_request() or _is_owner_ip():
         return True
     try:
         return sales_db.is_owner_client(db(), client_hash(), OWNER_CLIENT_HOURS)
@@ -555,7 +564,7 @@ def is_api_request():
     return request.path.startswith("/api/")
 
 
-SCAN_SOURCES = {"home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt"}
+SCAN_SOURCES = {"pq-tls-checker", "home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt"}
 
 
 def _recent_scan(conn, raw_domain, seconds):
@@ -577,12 +586,7 @@ def perform_scan(raw_domain, source=None):
         recent = _recent_scan(conn, raw_domain, cfg["SCAN_REUSE_SECONDS"])
         if recent:
             return recent["id"], recent["result"]
-    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    # Check and count in one transaction so parallel requests cannot all slip under the limit.
-    if not sales_db.claim_scan_attempt(conn, chash, since, cfg["SCANS_PER_HOUR"], cfg["GLOBAL_SCANS_PER_HOUR"]):
-        if sales_db.count_attempts_since(conn, since, chash) >= cfg["SCANS_PER_HOUR"]:
-            abort(429)
-        abort(429, description="busy")  # ضغط عام، لا ذنب للزائر
+    _claim_scan_attempt()
     raw_domain = quantum_vuln_scanner.normalize_domain(raw_domain)
     result = current_app.extensions["scanner"](raw_domain)
     scan_id = secrets.token_urlsafe(9)
@@ -593,7 +597,6 @@ def perform_scan(raw_domain, source=None):
     scan_is_test = origin[1] if origin else is_test_request()
     sales_db.create_scan(conn, scan_id, secrets.token_urlsafe(32), result, chash, is_test=scan_is_test,
                          source=tracking_source if isinstance(tracking_source, str) and tracking_source in SCAN_SOURCES else None)
-    _scan_evidence_record(scan_id, result)
     return scan_id, result
 
 
@@ -602,18 +605,7 @@ def _scan_evidence_record(scan_id, result):
     domain = result["domain"]
     if search_indexing.is_sensitive(domain) or adoption.opted_out(domain, adoption.load_optout(conn=conn)):
         return None
-    existing = sales_db.get_scan_evidence(conn, scan_id)
-    if existing is not None:
-        return existing
-    if conn.execute("SELECT 1 FROM scans WHERE id = ?", (scan_id,)).fetchone() is None:
-        return None
-    try:
-        cbom, digest, signature = scan_evidence.build(scan_id, result, _sign_legacy_evidence)
-        return sales_db.save_scan_evidence(conn, scan_id, scan_evidence.encode(cbom).decode(), digest, signature)
-    except Exception:
-        log.warning("Could not generate scan preview (%s)", scan_id, exc_info=True)
-        return None
-
+    return sales_db.get_scan_evidence(conn, scan_id)
 
 def scan_evidence_links(scan_id, result):
     row = _scan_evidence_record(scan_id, result)
@@ -643,7 +635,6 @@ def scan_cbom_preview(scan_id):
 
 def scan_summary(scan_id, result):
     kx, cert = result["key_exchange"], result["certificate"]
-    preview = scan_evidence_links(scan_id, result)
     return {
         "scan_id": scan_id,
         "domain": result["domain"],
@@ -661,9 +652,8 @@ def scan_summary(scan_id, result):
         "findings_in_full_report": len(result["findings"]),
         "scan_url": public_base() + url_for("site.scan_page", scan_id=scan_id),
         "full_report_price": {"amount": current_app.config["PRICE"], "currency": current_app.config["CURRENCY"]},
-        "evidence_preview": preview,
         "recommended_next_steps": agent_discovery._next_steps_for_mcp(
-            public_base(), result["domain"], scan_id=scan_id if preview else None),
+            public_base(), result["domain"], scan_id=scan_id),
         "next_action": agent_discovery.evidence_next_action(public_base(), result["domain"]),
     }
 
@@ -880,12 +870,6 @@ def scan_page(scan_id):
             now_ts = int(dt.datetime.now(dt.timezone.utc).timestamp())
             if row and row["exp"] > now_ts and (row["receipt"].get("scan") or {}).get("scan_id") == scan["id"]:
                 _, signed_receipt = receipts.format_dual_response(row["receipt"], row["jws"], issuer=public_base())
-            else:
-                _, _, _, signed_receipt = receipts.issue_and_store_receipt(
-                    {"base": public_base, "db": db, "data_dir": lambda: cfg["DATA_DIR"]},
-                    scan["result"],
-                    scan_id=scan["id"],
-                )
     except Exception:
         log.debug("Could not attach v1 signed receipt on scan page", exc_info=True)
     # Acquisition: a visitor arriving from ChatGPT (referrer or utm) gets a tailored conversion banner.
@@ -3332,7 +3316,10 @@ def admin():
     if not (auth and auth.username == "admin" and check_password_hash(password_hash, auth.password or "")):
         return Response(status=401, headers={"WWW-Authenticate": 'Basic realm="Quantum Aether admin", charset="UTF-8"'})
     conn = db()
+    since_day = (dt.date.today() - dt.timedelta(days=13)).isoformat()
     response = current_app.make_response(render_template("admin.html", stats=sales_db.stats(conn),
+                           monitoring_funnel=analytics_db.monitoring_funnel(conn, since_day),
+                           x_post_funnel=analytics_db.x_post_funnel(conn, since_day),
                            orders=sales_db.recent_orders(conn), scans=sales_db.recent_scans(conn),
                            subs=monitor_db.stats(conn, monitor.PLANS), accounts=monitor_db.recent_accounts(conn),
                            traffic=analytics_db.summary(conn, (dt.date.today() - dt.timedelta(days=13)).isoformat()),
@@ -3969,15 +3956,14 @@ def monitoring():
         except quantum_vuln_scanner.ScanError:
             domain = ""
     base = public_base()
-    currency = subscription_currency() if subscriptions_enabled() else cfg["CURRENCY"]
+    currency = subscription_currency()
     offer = lambda name, price, desc: {"@type": "Offer", "name": name, "price": price, "priceCurrency": currency,
                                        "description": desc, "url": f"{base}/monitoring?lang={current_lang()}"}
     mon_jsonld = {
         "@context": "https://schema.org", "@type": "Service", "name": "Quantum Aether post-quantum TLS monitoring",
         "serviceType": "Post-quantum TLS readiness monitoring", "provider": {"@type": "Organization", "name": "Quantum Aether", "url": base},
         "description": texts()["mon_seo_desc"], "areaServed": "Worldwide",
-        "offers": [offer("Free trial", "0", f"{monitor.TRIAL_DAYS} days, up to {monitor.TRIAL_DOMAINS} domains, no card"),
-                   *[offer(p["name"], p["price"], f"Monthly, up to {p['domains']} domains") for p in monitor.PLANS.values()]],
+        "offers": [offer(p["name"], p["price"], f"Monthly, up to {p['domains']} domains") for p in monitor.PLANS.values()],
     }
     return render_template("monitoring.html", plans=monitor.PLANS, plan_ids=plan_ids(), mon_jsonld=mon_jsonld,
                            enabled=subscriptions_enabled(), paypal_client_id=cfg["PAYPAL_CLIENT_ID"],
@@ -3987,161 +3973,11 @@ def monitoring():
                            sent=request.args.get("sent"), domain=domain)
 
 
-TRIALS_PER_CLIENT_PER_DAY = 3
-# Founding free-trial cap (2026-12-03): 0 = open trials (legacy default). 1 = a single founding free trial, for the
-# first NEW subscriber only; accounts created before QS_FREE_TRIAL_OFFER_START (e.g. the old cancelled one) don't count.
-# Reversible: raise QS_FREE_TRIAL_LIMIT to reopen trials.
-FREE_TRIAL_LIMIT = int(os.environ.get("QS_FREE_TRIAL_LIMIT", "0") or "0")
-FREE_TRIAL_OFFER_START = os.environ.get("QS_FREE_TRIAL_OFFER_START", "")
-
-
-def free_trial_open(conn=None):
-    """هل مقعد التجربة التأسيسية المجانية ما زال متاحاً؟ (LIMIT=0 ⇒ تجارب مفتوحة.)"""
-    if not FREE_TRIAL_LIMIT:
-        return True
-    return monitor_db.trials_since(conn or db(), FREE_TRIAL_OFFER_START) < FREE_TRIAL_LIMIT
-
-
-def free_trial_remaining(conn=None):
-    """عدد المقاعد المتبقّية في عرض التأسيس (None ⇒ تجارب مفتوحة بلا حدّ)."""
-    if not FREE_TRIAL_LIMIT:
-        return None
-    return max(0, FREE_TRIAL_LIMIT - monitor_db.trials_since(conn or db(), FREE_TRIAL_OFFER_START))
-
-
-FREEMAIL_DOMAINS = frozenset((
-    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.de", "live.com", "live.de", "msn.com",
-    "yahoo.com", "yahoo.de", "ymail.com", "icloud.com", "me.com", "mac.com", "aol.com", "gmx.at", "gmx.de", "gmx.net",
-    "gmx.ch", "web.de", "t-online.de", "freenet.de", "aon.at", "chello.at", "a1.net", "bluewin.ch", "proton.me",
-    "protonmail.com", "pm.me", "mail.com", "mail.ru", "yandex.com", "yandex.ru", "zoho.com", "tutanota.com", "tuta.io",
-    "posteo.de", "mailbox.org", "outlook.de", "qq.com", "163.com"))
-
-
-def send_dashboard_link(conn, account, *, on_saved=None):
-    """يرسل رابط لوحة جديداً بالبريد ثم يدوّر الرمز. الرابط لا يظهر في المتصفح أبداً."""
-    # The new token is stored only after the email went out: a failed send must not revoke the current link.
-    token = secrets.token_urlsafe(32)
-    url = dashboard_url(token, account["lang"])
-    if account["status"] in ("TRIAL", "TRIAL_ENDED"):
-        doms = monitor_db.list_domains(conn, account["id"])
-        subject, text = monitor.trial_welcome_email(account["lang"], doms[0]["domain"] if doms else account["email"].split("@")[-1], url)
-    else:
-        subject, text = monitor.welcome_email(account, url)
-    if not current_app.extensions["mailer"].send(account["email"], subject, text):
-        return False
-    monitor_db.set_token(conn, account["id"], token, on_saved=on_saved)
-    return True
-
-
-def _trial_scan_ref(conn, reference, domain):
-    if not reference or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", reference):
-        return None
-    scan = sales_db.get_scan(conn, reference)
-    if scan and not scan["is_test"] and discovery.base_domain(scan["domain"]) == discovery.base_domain(domain):
-        return scan
-    return None
-
-
 @bp.post("/monitoring/trial")
 def monitor_trial():
-    """تجربة مجانية 14 يوماً بلا دفع: البريد + نطاق الشركة. رابط اللوحة يصل بالبريد فقط (إثبات ملكية البريد)."""
-    email = clean_email(request.form.get("email"))
-    raw = (request.form.get("domain") or "").strip()
-    src = analytics_db.clean_detail(request.form.get("src") or "")
-    variant = request.form.get("variant")
-    if variant not in ("control", "treatment"):
-        variant = conversion_variant()
-    domain, state, status = None, "sent", 200
-    if not raw and EMAIL_RE.match(email):
-        # Email-only start (home, pricing): a work address names the company domain; free-mail needs the field.
-        mail_domain = email.rsplit("@", 1)[-1]
-        if mail_domain not in FREEMAIL_DOMAINS:
-            raw = mail_domain
-    try:
-        domain = monitor.normalize(raw) if raw else None
-    except quantum_vuln_scanner.ScanError:
-        pass
-    mailer = current_app.extensions["mailer"]
-    conn = db()
-    if not request.form.get("consent"):
-        state, status = "consent_missing", 400
-    elif not email:
-        state, status = "empty_email", 400
-    elif not EMAIL_RE.match(email):
-        state, status = "bad_email", 400
-    elif not raw:
-        state, status = "need_domain", 400
-    elif not domain:
-        state, status = "bad_domain", 400
-    elif not mailer.enabled:
-        state, status = "unavailable", 503
-    elif monitor_db.has_account(conn, email):
-        # تجربة واحدة لكل بريد. الرد نفسه دائماً؛ صاحب الحساب يستلم رابط استرجاع (رابطه الحالي يبقى صالحاً).
-        send_recovery(conn, email, "monitor")
-    elif not free_trial_open(conn):
-        # عرض التأسيس: مقعد مجاني واحد لأوّل مشترك. بعد حجزه، يُوجَّه الباقون للاشتراك المباشر.
-        state, status = "trial_closed", 403
-    else:
-        day_ago = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        if monitor_db.trials_by_client_since(conn, client_hash(), day_ago) >= TRIALS_PER_CLIENT_PER_DAY:
-            state, status = "rate_limited", 429
-        else:
-            plan = request.form.get("plan")
-            if plan not in monitor.PLANS:
-                plan = "starter"
-            ends = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=monitor.TRIAL_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
-            account_id, _ = monitor_db.create_trial(conn, email, current_lang(), now_iso(), client_hash(), ends,
-                                                    plan=plan, acquisition_variant=variant)
-            monitor_db.add_domain(conn, account_id, domain)
-            added_extras = []
-            raw_extras = (request.form.get("extra_domains") or "").strip()
-            if raw_extras:
-                seen_domains = {domain}
-                for tok in re.split(r"[\s,;]+", raw_extras):
-                    if len(seen_domains) >= monitor.TRIAL_DOMAINS:
-                        break
-                    tok = tok.strip()
-                    if not tok:
-                        continue
-                    try:
-                        extra = monitor.normalize(tok)
-                    except quantum_vuln_scanner.ScanError:
-                        continue
-                    if extra and extra not in seen_domains:
-                        seen_domains.add(extra)
-                        monitor_db.add_domain(conn, account_id, extra)
-                        added_extras.append(extra)
-            account = monitor_db.get_account(conn, account_id)
-            publish_trial = None
-            if not is_test_request():
-                scan = _trial_scan_ref(conn, request.form.get("scan_ref"), domain)
-
-                def publish_trial(connection):
-                    conversion_queue.enqueue(connection, "trial", account_id,
-                                             (scan["source"] or "unattributed") if scan else "web",
-                                             scan["id"] if scan else None)
-                    if request.form.get("follow_up") == "1":
-                        conversion_queue.schedule_trial_followup(connection, account_id)
-            if send_dashboard_link(conn, account, on_saved=publish_trial):
-                record_conversion_event("trial_created", detail=src)
-                record_conversion_event("signup_completed", "/monitoring", variant=variant)
-                record_conversion_event("monitoring_activated", "/monitoring", variant=variant)
-                # Owner/test requests (admin cookie or remembered owner client) must not email a "new customer" alert.
-                if not is_test_request():
-                    extra_note = f" (+{len(added_extras)} more)" if added_extras else ""
-                    monitor.notify_owner(mailer, current_app.config["OWNER_EMAIL"], "New free trial", account,
-                                         f"Domain: {domain}{extra_note} · lang: {current_lang()}")
-            else:
-                with conn:  # لم يصل الرابط: لا نترك حساباً لا يستطيع صاحبه دخوله
-                    conn.execute("DELETE FROM monitor_domains WHERE account_id = ?", (account_id,))
-                    conn.execute("DELETE FROM monitor_accounts WHERE id = ?", (account_id,))
-                state, status = "unavailable", 503
-    if status != 200:
-        # Visible failure reason (journalctl -u quantum_saas | grep "trial rejected"). Domain only, never the address.
-        log_domain = re.sub(r"[^a-z0-9.\-]", "", (domain or raw or email.rpartition("@")[2]).lower())[:80] or "-"
-        log.warning("trial rejected: reason=%s domain=%s lang=%s", state, log_domain, current_lang())
-        record_conversion_event("trial_failed", detail=analytics_db.trial_detail(src, state))
-    return render_template("trial.html", state=state, email=email, domain=domain or raw), status
+    return redirect(url_for("site.monitoring", lang=current_lang(),
+                            domain=(request.form.get("domain") or "")[:253],
+                            _anchor="subscribe"), code=303)
 
 
 @bp.post("/api/monitor/upgrade")
@@ -4162,7 +3998,7 @@ def monitor_upgrade():
         return jsonify(error=error), 400
     monitor_db.set_plan(conn, account["id"], plan, now_iso())
     _store_subscription_billing(conn, account["id"], plan, fields)
-    record_conversion_event("subscription_start", "/monitoring")
+    record_conversion_event("subscription_start", "/monitoring", is_test=current_app.testing or _main_paypal_is_test())
     return jsonify(account_id=account["id"], plan_id=plan_ids()[plan])
 
 
@@ -4186,7 +4022,7 @@ def monitor_signup():
     account_id, _token = monitor_db.create_account(conn, email, plan, current_lang(), consent_at=now_iso(),
                                                    acquisition_variant=variant)
     _store_subscription_billing(conn, account_id, plan, fields)
-    record_conversion_event("subscription_start", "/monitoring")
+    record_conversion_event("subscription_start", "/monitoring", is_test=current_app.testing or _main_paypal_is_test())
     raw_domain = str(data.get("domain", "")).strip()
     if raw_domain:
         try:
@@ -4236,11 +4072,12 @@ def monitor_activate():
     was_pending = account["status"] == "PENDING"
     variant = account.get("acquisition_variant")
     monitor_db.set_status(conn, account["id"], "ACTIVE", subscription_id)
+    test_subscription = current_app.testing or _main_paypal_is_test() or bool(record and record.get("is_test"))
     if was_pending:
-        record_conversion_event("signup_completed", "/monitoring", variant=variant)
-    record_conversion_event("monitoring_activated", "/monitoring", variant=variant)
-    record_conversion_event("subscription_completed", "/monitoring", variant=variant)
-    record_conversion_event("subscription_active")
+        record_conversion_event("signup_completed", "/monitoring", variant=variant, is_test=test_subscription)
+    record_conversion_event("monitoring_activated", "/monitoring", variant=variant, is_test=test_subscription)
+    record_conversion_event("subscription_completed", "/monitoring", variant=variant, is_test=test_subscription)
+    record_conversion_event("subscription_active", "/monitoring", is_test=test_subscription)
     token = monitor_db.rotate_token(conn, account["id"])  # الرمز يُكشف مرة واحدة فقط، هنا
     url = dashboard_url(token, account["lang"])
     subject, text = monitor.welcome_email(account, url)
@@ -4802,7 +4639,6 @@ def mcp_rest_scan():
     return jsonify({
         "domain": domain,
         "scan_id": scan_id,
-        "evidence_preview": scan_evidence_links(scan_id, result),
         "recommended_next_steps": agent_discovery._next_steps_for_mcp(base, domain, scan_id=scan_id),
         "next_action": agent_discovery.evidence_next_action(base, domain),
         "tls_version": tls,
@@ -5496,10 +5332,14 @@ def track_pageview():
         source = (analytics_db.utm_source((query.get("utm_source") or [None])[0])
                   or analytics_db.referrer_host(str(data.get("ref", "")) or None, own_host))
         is_prefetch = "prefetch" in (request.headers.get("Sec-Purpose", "") + " " + request.headers.get("Purpose", "")).lower()
-        bot = not ua or bool(analytics_db.BOT_RE.search(ua)) or bool(data.get("wd")) or is_prefetch
-        analytics_db.record(db(), day, path, source, visitor, bot)
-        analytics_db.record_event(db(), day, "page_view", path, current_lang(), visitor, bot,
-                                  is_test=current_app.testing or is_test_request(),
+        bot = analytics_db.is_bot_request(ua, request.remote_addr or "", wd=bool(data.get("wd")), is_prefetch=is_prefetch)
+        is_test = current_app.testing or is_test_request()
+        analytics_db.record(db(), day, path, source, visitor, bot, is_test=is_test)
+        lang = data.get("lang") or (query.get("lang") or [None])[0]
+        if lang not in ("ar", "en", "de"):
+            lang = current_lang()
+        analytics_db.record_event(db(), day, "page_view", path, lang, visitor, bot,
+                                  is_test=is_test, detail=analytics_db.x_post_detail(query),
                                   variant=data.get("variant") or conversion_variant())
     except Exception:  # الإحصاءات ثانوية
         log.exception("pageview tracking failed")
@@ -5523,7 +5363,7 @@ def track_event():
         visitor = analytics_visitor_key(day, ua)
         detail = analytics_db.clean_detail(data.get("detail", ""))
         is_prefetch = "prefetch" in (request.headers.get("Sec-Purpose", "") + " " + request.headers.get("Purpose", "")).lower()
-        bot = not ua or bool(analytics_db.BOT_RE.search(ua)) or bool(data.get("wd")) or is_prefetch
+        bot = analytics_db.is_bot_request(ua, request.remote_addr or "", wd=bool(data.get("wd")), is_prefetch=is_prefetch)
         analytics_db.record_event(db(), day, str(data.get("name", ""))[:32], page, lang, visitor,
                                   bot,
                                   current_app.testing or is_test_request(), detail,
@@ -5618,7 +5458,11 @@ def _not_found(_e):
     # Links pasted into Reddit/HN/Markdown often carry a trailing backtick, bracket or full stop
     # (seen: /study/top-1000-post-quantum-tls%60 from reddit.com). Send those visitors to the real page.
     if request.method in ("GET", "HEAD"):
-        cleaned = request.path.rstrip(TRAILING_LINK_JUNK)
+        short_links = {
+            "/banks/arab-ban": "/banks/arab-banks-2026-11",
+            "/tools/post-qua": "/tools/post-quantum-tls-checker",
+        }
+        cleaned = short_links.get(request.path, request.path.rstrip(TRAILING_LINK_JUNK))
         if cleaned and cleaned != request.path:
             try:
                 current_app.url_map.bind("").match(cleaned, method="GET")
@@ -5642,7 +5486,7 @@ def _gone(_e):
 def _rate_limited(e):
     busy = getattr(e, "description", "") == "busy"
     response = make_response(_error(429, "busy_global" if busy else "rate_limited"))
-    response.headers['Retry-After'] = '300' if busy else '3600'
+    response.headers['Retry-After'] = str(getattr(e, 'retry_after', None) or (300 if busy else 3600))
     return response
 
 
@@ -5671,14 +5515,27 @@ import receipts
 import signed_receipts
 
 
-def _claim_scan_attempt_for_receipt():
+def _claim_scan_attempt():
     conn, chash = db(), client_hash()
     cfg = current_app.config
-    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    if not sales_db.claim_scan_attempt(conn, chash, since, cfg["SCANS_PER_HOUR"], cfg["GLOBAL_SCANS_PER_HOUR"]):
-        if sales_db.count_attempts_since(conn, since, chash) >= cfg["SCANS_PER_HOUR"]:
-            abort(429)
-        abort(429, description="busy")
+    now = dt.datetime.now(dt.timezone.utc)
+    since = (now - dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if sales_db.claim_scan_attempt(conn, chash, since, cfg["SCANS_PER_HOUR"], cfg["GLOBAL_SCANS_PER_HOUR"]):
+        return
+    limit = cfg["SCANS_PER_HOUR"]
+    mine = sales_db.count_attempts_since(conn, since, chash) >= limit
+    if mine:
+        query = "SELECT created_at FROM scan_attempts WHERE created_at >= ? AND client_hash = ?"
+        params = (since, chash, limit - 1)
+    else:
+        query = "SELECT created_at FROM scan_attempts WHERE created_at >= ?"
+        params = (since, cfg["GLOBAL_SCANS_PER_HOUR"] - 1)
+    row = conn.execute(query + " ORDER BY created_at DESC LIMIT 1 OFFSET ?", params).fetchone()
+    retry_after = 1
+    if row:
+        expires = dt.datetime.fromisoformat(row[0].replace("Z", "+00:00")) + dt.timedelta(hours=1)
+        retry_after = max(1, int((expires - now).total_seconds()) + 1)
+    abort(429, description=None if mine else "busy", retry_after=retry_after)
 
 
 def _sign_legacy_evidence(claims):
@@ -5690,12 +5547,10 @@ def _sign_legacy_evidence(claims):
 
 agent_discovery.register(bp, {
     'base': public_base, 'db': db, 'scan': perform_scan, 'summary': scan_summary, 'sample': sample_result,
-    'evidence_preview': scan_evidence_links,
-    'claim_attempt': _claim_scan_attempt_for_receipt, 'client_hash': client_hash,
+    'claim_attempt': _claim_scan_attempt, 'client_hash': client_hash,
     'crypto_create_order': crypto_create_order, 'crypto_verify': crypto_verify,
     'x402_report': x402_agent_report,
     'data_dir': lambda: current_app.config['DATA_DIR'],
-    'sign': _sign_legacy_evidence,
     'audit': lambda proto, action, client='', dom='', status='ok': agent_audit.record(db(), proto, action, client, dom, status),
 })
 
@@ -5709,16 +5564,16 @@ x402_attestation.register(bp, {
     "data_dir": lambda: current_app.config["DATA_DIR"],
     "sign": _sign_legacy_evidence,
     "sample": sample_result,
-    "issue_receipt": lambda result, scan_id: receipts.issue_and_store_receipt(
-        {"base": public_base, "db": db, "data_dir": lambda: current_app.config["DATA_DIR"]}, result, scan_id=scan_id),
+    "issue_receipt": lambda result, scan_id, deferred_writes: receipts.issue_and_store_receipt(
+        {"base": public_base, "db": db, "data_dir": lambda: current_app.config["DATA_DIR"]}, result, scan_id=scan_id, deferred_writes=deferred_writes),
 })
 
 import x402_micro  # noqa: E402  autonomous-agent micro-x402 SKUs ($0.10 batch-scan, $0.25 live CBOM JSON; 2026-11-27)
 x402_micro.register(bp, {
     "db": db, "base": public_base, "perform_scan": perform_scan, "scan_summary": scan_summary,
     "normalize_domain": quantum_vuln_scanner.normalize_domain, "scan_error": quantum_vuln_scanner.ScanError,
-    "issue_receipt": lambda result, scan_id: receipts.issue_and_store_receipt(
-        {"base": public_base, "db": db, "data_dir": lambda: current_app.config["DATA_DIR"]}, result, scan_id=scan_id),
+    "issue_receipt": lambda result, scan_id, deferred_writes: receipts.issue_and_store_receipt(
+        {"base": public_base, "db": db, "data_dir": lambda: current_app.config["DATA_DIR"]}, result, scan_id=scan_id, deferred_writes=deferred_writes),
 })
 
 import dach_hosting  # noqa: E402  DACH hosting study page (self-contained module)

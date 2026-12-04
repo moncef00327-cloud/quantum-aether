@@ -112,7 +112,7 @@ class AgentDiscoveryTests(unittest.TestCase):
   self.assertEqual(data['domain'],'example.com');self.assertEqual(data['observation_status'],'observed_classical')
   api_summary=self.client.get('/api/scan/'+data['scan_id']).json
   for k,v in api_summary.items():self.assertEqual(data[k],v)
-  self.assertIn('signed_receipt_jws',data);self.assertIn('receipt',data);self.assertIn('verify',data)
+  self.assertNotIn('signed_receipt_jws',data);self.assertNotIn('receipt',data)
   with self.app.app_context():
    source=quantum_saas_app.db().execute('SELECT source FROM scans WHERE id=?',(data['scan_id'],)).fetchone()['source']
   self.assertEqual(source,'mcp')
@@ -277,7 +277,7 @@ class AgentDiscoveryTests(unittest.TestCase):
   self.assertIn('/api/v1/attestation/sample.pdf',steps['sample_auditor_pdf']['url'])
   self.assertIn('/scan/',steps['full_report_checkout']['url'])
   self.assertEqual(steps['x402_attestation']['mcp_tool'],'get_tls_attestation')
-  self.assertIn('Next steps:',res['content'][0]['text'])
+  self.assertIn('recommended_next_steps',json.loads(res['content'][0]['text']))
 
   # /mcp/free keeps human links but omits x402 payment tools
   res_free=self.client.post('/mcp/free',json={'jsonrpc':'2.0','id':11,'method':'tools/call','params':{'name':'get_tls_evidence','arguments':{'domain':'example.com'}}}).json['result']
@@ -349,6 +349,18 @@ class AgentDiscoveryTests(unittest.TestCase):
   self.assertEqual(mcp_meta['icons'][0]['src'],'https://ather-quantum.com/apple-touch-icon.png')
   self.assertEqual(mcp_meta['icons'][0]['mimeType'],'image/png')
   self.scanner.assert_not_called()
+
+ def test_mcp_verify_full_report_payment_passes_order_id_cleanly(self):
+  res=self.client.post('/mcp',json={
+   'jsonrpc':'2.0','id':99,'method':'tools/call',
+   'params':{'name':'verify_full_report_payment','arguments':{'order_id':'ord_missing','tx_hash':'0x'+'a'*64}}
+  })
+  self.assertEqual(res.status_code,200)
+  body=res.get_json()
+  self.assertIn('result',body)
+  self.assertTrue(body['result']['isError'])
+  self.assertEqual(body['result']['structuredContent']['http_status'],404)
+  self.assertEqual(body['result']['structuredContent']['error'],'order_not_found')
 
 
 

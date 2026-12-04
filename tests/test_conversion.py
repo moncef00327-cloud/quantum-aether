@@ -74,6 +74,43 @@ class ConversionTests(unittest.TestCase):
         row = conn.execute("SELECT name, variant FROM events WHERE name = 'subscription_completed'").fetchone()
         self.assertEqual(tuple(row), ("subscription_completed", "treatment"))
 
+    def test_tagged_pageview_records_campaign_language_and_test_flag(self):
+        response = self.client.post("/api/pv", json={
+            "path": "/monitoring", "lang": "ar",
+            "search": "?utm_source=x&utm_campaign=x_daily&utm_content=2026-12-03-slot2",
+        }, headers={"User-Agent": "Mozilla/5.0"})
+        self.assertEqual(response.status_code, 204)
+        conn = self.conn()
+        event = conn.execute("SELECT page, lang, detail, is_test FROM events").fetchone()
+        self.assertEqual(tuple(event), ("/monitoring", "ar", "xpost:2026-12-03-slot2", 1))
+        pageview = conn.execute("SELECT referrer, is_test FROM pageviews").fetchone()
+        self.assertEqual(tuple(pageview), ("utm:x", 1))
+
+    def test_x_post_funnel_attributes_only_later_actions_in_the_same_visitor_day(self):
+        day = "2026-12-03"
+        conn = self.conn()
+
+        def event(name, page, detail="", visitor="human", date=day, test=False):
+            analytics_db.record_event(conn, date, name, page, "ar", visitor, False,
+                                      is_test=test, detail=detail)
+
+        event("scan_completed", "/scan/*", visitor="before")
+        event("page_view", "/", "xpost:2026-12-03-slot0", visitor="before")
+        event("page_view", "/", "xpost:2026-12-03-slot0")
+        event("page_view", "/monitoring")
+        event("page_view", "/adoption", "xpost:2026-12-03-slot1")
+        event("scan_completed", "/scan/*")
+        event("subscription_start", "/monitoring")
+        event("subscription_active", "/monitoring", test=True)
+        event("subscription_active", "/monitoring", date="2026-12-04")
+        self.assertEqual(analytics_db.monitoring_funnel(conn, day)["subscription_start"], 1)
+        self.assertEqual(analytics_db.x_post_funnel(conn, day), [
+            {"post": "2026-12-03-slot1", "landings": 1, "scans": 1,
+             "monitoring": 0, "started": 1, "activated": 0},
+            {"post": "2026-12-03-slot0", "landings": 2, "scans": 0,
+             "monitoring": 1, "started": 0, "activated": 0},
+        ])
+
     def test_variant_assignment_is_stable_for_a_day_and_balanced(self):
         variants = []
         for octet in range(1, 101):
@@ -98,22 +135,22 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM events WHERE day < '2026-05-19'").fetchone()[0], 0)
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM events WHERE day = '2026-11-15'").fetchone()[0], 1)
 
-    def test_result_offer_is_grade_contextual_and_excluded_pages_stay_out(self):
+    def test_domain_profile_offers_paid_monitoring_and_excluded_pages_stay_out(self):
         from unittest.mock import patch
         with patch("quantum_saas_app.conversion_variant", return_value="treatment"):
             response = self.client.get("/site/alpha.test?lang=en")
             body = response.get_data(as_text=True)
             self.assertIn("private", response.headers.get("Cache-Control", ""))
             self.assertIn("no-store", response.headers.get("Cache-Control", ""))
-            self.assertIn('class="card highlight conversion-offer', body)
-            self.assertIn("Are you responsible for alpha.test?", body)
-            self.assertIn("monitor its public TLS handshakes daily", body)
+            self.assertIn("Subscribe to monitoring from", body)
+            self.assertIn("domain=alpha.test", body)
+            self.assertNotIn('action="/monitoring/trial', body)
             self.assertIn("Scan your own domain", body)
             excluded = self.client.get("/site/pornhub.com?lang=en")
             self.assertEqual(excluded.status_code, 410)
             self.assertNotIn("conversion-offer", excluded.get_data(as_text=True))
 
-    def test_scanned_result_offer_is_editable_and_neutral(self):
+    def test_scanned_result_offers_paid_monitoring(self):
         import copy
         result = copy.deepcopy(RESULT)
         sales_db.create_scan(self.conn(), "conversion-scan", "conversion-report", result,
@@ -121,10 +158,9 @@ class ConversionTests(unittest.TestCase):
         from unittest.mock import patch
         with patch("quantum_saas_app.conversion_variant", return_value="treatment"):
             body = self.client.get("/scan/conversion-scan?lang=en").get_data(as_text=True)
-        self.assertIn("Track your TLS transition over time.", body)
-        self.assertIn('id="scan-trial-domain" name="domain"', body)
-        self.assertIn("Enter a domain you manage", body)
-        self.assertIn("trial_cta_clicked", body)
+        self.assertIn("Subscribe to monitoring from", body)
+        self.assertIn("#subscribe", body)
+        self.assertNotIn('action="/monitoring/trial', body)
 
     def test_admin_visitor_events_ignored(self):
         with self.app.test_request_context():
@@ -230,6 +266,46 @@ class ConversionTests(unittest.TestCase):
         xml.dom.minidom.parseString(feed)
         self.assertIn("/deadlines", feed)
         self.assertIn("/deadlines", self.client.get("/llms.txt").get_data(as_text=True))
+
+    def test_stealth_meta_crawler_and_owner_ip_analytics_filtering(self):
+        import os
+        import analytics_db
+
+        for bot_ip in ("57.141.0.33", "69.63.184.15", "69.171.249.6", "173.252.87.47"):
+            self.assertTrue(analytics_db.is_bot_ip(bot_ip), f"expected stealth bot IP: {bot_ip}")
+        for human_ip in ("8.8.8.8", "185.12.34.56", ""):
+            self.assertFalse(analytics_db.is_bot_ip(human_ip), f"unexpected bot IP: {human_ip}")
+
+        ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+        res = self.client.post(
+            "/api/pv",
+            json={"path": "/monitoring", "search": "", "ref": "", "lang": "en"},
+            headers={"User-Agent": ua, "Sec-Fetch-Site": "same-origin"},
+            environ_base={"REMOTE_ADDR": "69.63.184.15"},
+        )
+        self.assertEqual(res.status_code, 204)
+        row = self.conn().execute("SELECT is_bot, is_test FROM pageviews WHERE path='/monitoring' ORDER BY rowid DESC LIMIT 1").fetchone()
+        self.assertEqual(row[0], 1)
+
+        old_owner_ips = os.environ.get("QA_OWNER_IPS")
+        os.environ["QA_OWNER_IPS"] = "213.225.12.247"
+        try:
+            self.app.testing = False
+            res2 = self.client.post(
+                "/api/pv",
+                json={"path": "/pricing", "search": "", "ref": "", "lang": "en"},
+                headers={"User-Agent": ua, "Sec-Fetch-Site": "same-origin"},
+                environ_base={"REMOTE_ADDR": "213.225.12.247"},
+            )
+            self.assertEqual(res2.status_code, 204)
+            row2 = self.conn().execute("SELECT is_bot, is_test FROM pageviews WHERE path='/pricing' ORDER BY rowid DESC LIMIT 1").fetchone()
+            self.assertEqual(tuple(row2), (0, 1))
+        finally:
+            self.app.testing = True
+            if old_owner_ips is None:
+                os.environ.pop("QA_OWNER_IPS", None)
+            else:
+                os.environ["QA_OWNER_IPS"] = old_owner_ips
 
 
 if __name__ == "__main__":

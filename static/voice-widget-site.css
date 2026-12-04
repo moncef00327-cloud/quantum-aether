@@ -144,3 +144,9 @@ body {
     padding-bottom: calc(108px + env(safe-area-inset-bottom));
   }
 }
+
+/* Avoid overlaying the mobile drawer, including its close control. */
+body:has(aside.open) :is(#qav-fab, #qav-card) {
+  visibility:hidden;
+  pointer-events:none;
+}

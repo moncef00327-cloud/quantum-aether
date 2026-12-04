@@ -66,8 +66,8 @@ def domain_urls():
   result.update(e.text for e in ET.fromstring(data).findall('s:url/s:loc',NS))
  return result
 
-def restart():
- subprocess.run(['systemctl','restart','quantum_saas'],check=True)
+def reload_service():
+ subprocess.run(['systemctl','reload','quantum_saas'],check=True)
  subprocess.run(['systemctl','is-active','--quiet','quantum_saas'],check=True)
 
 for name in FILES:
@@ -109,7 +109,7 @@ with tempfile.TemporaryDirectory() as tmp:
 print('Candidate production integration checks passed')
 '''
  subprocess.run([str(TARGET/'.venv/bin/python'),'-c',check],cwd=TARGET,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'),check=True)
- restart()
+ reload_service()
  for host in sorted(HOSTS|{'github.com'}):
   for lang in ['en','ar']:
    path='/site/'+host+'?lang='+lang;headers,data=fetch(path)
@@ -145,5 +145,5 @@ except BaseException:
  for name in FILES:
   if name in existing:shutil.copy2(BACKUP/name,TARGET/name)
   else:(TARGET/name).unlink(missing_ok=True)
- restart()
+ reload_service()
  raise

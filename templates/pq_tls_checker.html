@@ -22,6 +22,7 @@
     {% with box_id='domain-box-checker', box_src='pq-tls-checker' %}{% include "_scan_box.html" %}{% endwith %}
     <div class="scanner-footnote"><span aria-hidden="true">◇</span> {{ 'الفحص مصافحة TLS على المنفذ 443 فقط.' if lang == 'ar' else ('Die Prüfung ist ein TLS-Handshake ausschließlich auf Port 443.' if lang == 'de' else 'The check is a TLS handshake on port 443 only.') }}</div>
   </div>
+  {% if lang == 'ar' %}<p class="small"><a href="{{ url_for('site.pq_index_page', lang=lang) }}">اطّلع على نتائج المؤسسات حسب الدولة والقطاع</a></p>{% endif %}
   <div class="hero-secondary">
     <div class="protocol-rail" dir="ltr"><span>TLS 1.3</span><span>X25519MLKEM768</span><span>ML-KEM-768</span><span>ML-KEM-1024</span><span>PORT 443</span></div>
   </div>
@@ -52,7 +53,7 @@
   <ul>
     <li><a href="{{ url_for('site.guide', slug='openssl-3-5-x25519mlkem768', lang=lang) }}">{{ 'اختبار X25519MLKEM768 باستخدام OpenSSL 3.5' if lang == 'ar' else ('X25519MLKEM768 mit OpenSSL 3.5 prüfen' if lang == 'de' else 'Test X25519MLKEM768 with OpenSSL 3.5') }}</a></li>
     <li><a href="{{ url_for('site.guide', slug='bsi-tr-02102-2-post-quantum-tls', lang=lang) }}">{{ 'BSI TR-02102-2: TLS المقاوم للكم' if lang == 'ar' else ('BSI TR-02102-2: Post-Quanten-TLS' if lang == 'de' else 'BSI TR-02102-2: Post-Quantum TLS') }}</a></li>
-    <li><a href="{{ url_for('site.pq_index_page', lang=lang) }}">PQ-TLS Index</a></li>
+    <li><a href="{{ url_for('site.pq_index_page', lang=lang) }}">{{ 'مؤشر التشفير ما بعد الكم في المؤسسات العربية' if lang == 'ar' else 'PQ-TLS Index' }}</a></li>
     <li><a href="{{ url_for('site.guide', slug='ssl-labs-post-quantum-tls-check', lang=lang) }}">{{ 'SSL Labs وفحص TLS المقاوم للكم' if lang == 'ar' else ('SSL Labs und Post-Quanten-TLS' if lang == 'de' else 'SSL Labs and post-quantum TLS') }}</a></li>
     <li><a href="{{ url_for('site.guides_index', lang=lang) }}">{{ t.nav_guides }}</a></li>
   </ul>

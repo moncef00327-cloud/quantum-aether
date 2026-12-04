@@ -104,12 +104,9 @@ class AcpJwsAuditTests(unittest.TestCase):
         self.assertEqual(body["agent_name"], "quantum-aether")
         data = body["output"][0]["parts"][1]["data"]
         self.assertEqual(data["state"], "not_scanned")
-        self.assertEqual(data["jwks_url"], "https://ather-quantum.com/.well-known/jwks.json")
-        _, claims = signed_receipts.verify_receipt(self.tmp.name, data["receipt_jws"])
-        self.assertEqual(claims["domain"], "example.com")
-        self.assertEqual(claims["kind"], "tls-evidence")
+        self.assertNotIn("receipt_jws", data)
 
-        # 2) Live tls-scan via application/json part scans once and returns signed receipt
+        # 2) Live tls-scan returns the unsigned measurement.
         r_scan = self.client.post("/acp/runs", json={
             "agent_name": "quantum-aether",
             "input": [{"role": "user", "parts": [{"content_type": "application/json", "content": json.dumps({"skill": "tls-scan", "domain": "example.com"})}]}],
@@ -118,12 +115,11 @@ class AcpJwsAuditTests(unittest.TestCase):
         self.assertEqual(self.scanner.call_count, 1)
         scan_data = r_scan.json["output"][0]["parts"][1]["data"]
         self.assertEqual(scan_data["domain"], "example.com")
-        self.assertTrue(scan_data["receipt_jws"])
-        _, scan_claims = signed_receipts.verify_receipt(self.tmp.name, scan_data["receipt_jws"])
-        self.assertEqual(scan_claims["kind"], "tls-scan")
-        self.assertEqual(scan_claims["scan_id"], scan_data["scan_id"])
+        self.assertIn("grade", scan_data)
+        self.assertNotIn("receipt_jws", scan_data)
+        self.assertNotIn("signed_receipt_jws", scan_data)
 
-        # 3) Second scan hits rate limit cleanly and returns signed stored_evidence
+        # 3) Rate limiting still returns the stored observation.
         r_limit = self.client.post("/acp/runs", json={
             "agent_name": "quantum-aether",
             "input": [{"role": "user", "parts": [{"content_type": "text/plain", "content": "scan example.com"}]}],
@@ -132,8 +128,8 @@ class AcpJwsAuditTests(unittest.TestCase):
         self.assertEqual(self.scanner.call_count, 1)
         lim_data = r_limit.json["output"][0]["parts"][1]["data"]
         self.assertEqual(lim_data["error"], "rate_limited")
-        _, lim_claims = signed_receipts.verify_receipt(self.tmp.name, lim_data["stored_evidence"]["receipt_jws"])
-        self.assertEqual(lim_claims["domain"], "example.com")
+        self.assertEqual(lim_data["stored_evidence"]["domain"], "example.com")
+        self.assertNotIn("receipt_jws", lim_data["stored_evidence"])
 
         # 4) paid-data returns 29 EUR / 99 EUR / 490 EUR + x402
         r_paid = self.client.post("/acp/runs", json={
@@ -191,8 +187,8 @@ class AcpJwsAuditTests(unittest.TestCase):
         })
         self.assertEqual(a2a_res.status_code, 200)
         a2a_data = a2a_res.json["result"]["parts"][1]["data"]
-        _, a2a_claims = signed_receipts.verify_receipt(self.tmp.name, a2a_data["receipt_jws"])
-        self.assertEqual(a2a_claims["domain"], "example.com")
+        self.assertEqual(a2a_data["domain"], "example.com")
+        self.assertNotIn("receipt_jws", a2a_data)
 
         # Call MCP initialize (must be tracked separately from real tool calls, using clientInfo.name)
         init_res = self.client.post("/mcp", headers={"User-Agent": "python-httpx/0.27"}, json={
@@ -208,8 +204,8 @@ class AcpJwsAuditTests(unittest.TestCase):
         })
         self.assertEqual(mcp_res.status_code, 200)
         mcp_data = mcp_res.json["result"]["structuredContent"]
-        _, mcp_claims = signed_receipts.verify_receipt(self.tmp.name, mcp_data["receipt_jws"])
-        self.assertEqual(mcp_claims["domain"], "example.com")
+        self.assertEqual(mcp_data["domain"], "example.com")
+        self.assertNotIn("receipt_jws", mcp_data)
 
         # Call ACP tls-evidence
         self.client.post("/acp/runs", headers={"User-Agent": "BeeAI-ACP/0.2"}, json={

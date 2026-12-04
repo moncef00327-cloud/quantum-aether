@@ -39,7 +39,7 @@ print('Production-backend template checks passed: 18 pages')
 '''
     subprocess.run([str(target / '.venv/bin/python'), '-c', check], cwd=target,
                    env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'), check=True)
-    subprocess.run(['systemctl', 'restart', 'quantum_saas'], check=True)
+    subprocess.run(['systemctl', 'reload', 'quantum_saas'], check=True)
     for path, marker in [
         ('/?lang=ar', b'aether.css'), ('/?lang=en', b'scanner-panel'),
         ('/gravity?lang=ar', b'gravity-metrics'), ('/adoption?lang=en', b'aether.css'),
@@ -63,5 +63,5 @@ except BaseException:
             (target / name).unlink(missing_ok=True)
         else:
             shutil.copy2(backup / name, target / name)
-    subprocess.run(['systemctl', 'restart', 'quantum_saas'], check=False)
+    subprocess.run(['systemctl', 'reload', 'quantum_saas'], check=False)
     raise

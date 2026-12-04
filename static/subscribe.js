@@ -61,7 +61,10 @@
   }
 
   company = window.CompanyForm(form, function (ok) {
-    if (ok) mount();
+    if (ok) {
+      if (!token && window.qaTrackEvent) window.qaTrackEvent("monitor_billing_ready");
+      mount();
+    }
     document.querySelectorAll(".paypal-sub").forEach(function (box) { box.hidden = !ok; });
   });
 })();

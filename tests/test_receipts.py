@@ -441,6 +441,51 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def _stored_receipt(self, host, scan_id=None, **options):
+        with self.app.test_request_context():
+            services = {"base": quantum_saas_app.public_base, "db": quantum_saas_app.db}
+            _, _, _, dual = receipts.issue_and_store_receipt(
+                services, _pq_scan_result(host=host, **options), scan_id=scan_id
+            )
+            return dual
+
+    def test_cbom_publishes_only_after_settlement_and_audits_each_call(self):
+        self.app.config["USDC_BASE_ADDR"] = "0x" + "44" * 20
+
+        def call(payment=None):
+            params = {"name": "get_live_cbom", "arguments": {"domain": "mcp.example.com"}}
+            if payment is not None:
+                params["_meta"] = {"x402/payment": payment}
+            return self.client.post("/mcp", json={
+                "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params,
+            }).get_json()["result"]
+
+        challenge = call()
+        self.assertTrue(challenge["isError"])
+        self.scanner.assert_not_called()
+        value = challenge["structuredContent"]
+        self.assertEqual(value["accepts"][0]["amount"], "250000")
+        payment = {"x402Version": 2, "resource": value["resource"], "accepted": value["accepts"][0]}
+        with mock.patch("x402_pay._post", side_effect=[{"isValid": True}, {"success": False}]):
+            self.assertTrue(call(payment)["isError"])
+        with self.app.app_context():
+            self.assertIsNone(receipts.get_latest_receipt_for_sub(quantum_saas_app.db(), "mcp.example.com:443"))
+
+        settled = {"success": True, "transaction": "0x" + "aa" * 32, "network": "eip155:8453"}
+        with mock.patch("x402_pay._post", side_effect=[{"isValid": True}, settled]):
+            paid = call(payment)
+        self.assertFalse(paid["isError"])
+        self.assertEqual(paid["structuredContent"]["cbom"]["bomFormat"], "CycloneDX")
+        signed = paid["structuredContent"]["signed_receipt"]
+        jti = signed["receipt"]["jti"]
+        fetched = self.client.get(f"/api/v1/receipts/{jti}").get_json()
+        self.assertEqual(fetched["signed_receipt_jws"], signed["signed_receipt_jws"])
+        with self.app.app_context():
+            statuses = quantum_saas_app.db().execute(
+                "SELECT status FROM agent_calls WHERE protocol='mcp' AND action='get_live_cbom' ORDER BY id"
+            ).fetchall()
+        self.assertEqual([row["status"] for row in statuses], ["http_402", "http_402", "http_200_settled"])
+
     def test_jwks_discovery_and_policy_routes(self):
         r_jwks = self.client.get("/.well-known/jwks.json")
         self.assertEqual(r_jwks.status_code, 200)
@@ -477,7 +522,12 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
     def test_http_ci_scan_get_receipt_expired_and_blocked(self):
         r = self.client.post("/api/v1/scan", json={"host": "MCP.Example.com.", "port": 443, "endpoint_type": "mcp_remote"})
         self.assertEqual(r.status_code, 200)
-        body = r.get_json()
+        free = r.get_json()
+        self.assertEqual(free["grade"], "A")
+        self.assertEqual(free["key_exchange_group"], "X25519MLKEM768")
+        self.assertNotIn("signed_receipt_jws", free)
+        self.assertEqual(self.client.get(f'/api/v1/scans/{free["scan_id"]}/cbom-preview').status_code, 404)
+        body = self._stored_receipt("mcp.example.com", scan_id=free["scan_id"])
         self.assertEqual(body["receipt"]["sub"], "mcp.example.com:443")
         self.assertEqual(body["verify"]["authoritative"], "signed_receipt_jws")
         jwks_doc = self.client.get("/.well-known/jwks.json").get_json()
@@ -509,23 +559,16 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
         self.assertEqual(r_blk.status_code, 403)
         self.assertEqual(r_blk.get_json()["error"], "domain_blocked")
 
-        # Handshake failure still issues a signed FAIL receipt
         self.scanner.side_effect = quantum_vuln_scanner.ScanError("tls_failure", "handshake failed")
-        r_fail = self.client.post("/api/v1/scan", json={"host": "broken.example.com", "port": 443})
-        self.assertEqual(r_fail.status_code, 200)
-        fail_body = r_fail.get_json()
-        self.assertEqual(fail_body["receipt"]["policy_verdict"]["result"], "fail")
-        self.assertEqual(fail_body["receipt"]["policy_verdict"]["fail_reasons"], ["HANDSHAKE_FAILED"])
-        # Signature itself is valid (require_pass=False), policy check rejects it (require_pass=True)
-        verified_fail = receipts.verify_receipt(
-            fail_body["signed_receipt_jws"], "broken.example.com:443", jwks_doc=jwks_doc, require_pass=False
-        )
-        self.assertEqual(verified_fail, fail_body["receipt"])
+        failed = self.client.post("/api/v1/scan", json={"host": "broken.example.com", "port": 443})
+        self.assertEqual(failed.status_code, 200)
+        self.assertEqual(failed.json["observation_status"], "undetermined")
+        self.assertNotIn("signed_receipt_jws", failed.json)
 
     def test_mcp_dual_format_output_schema_and_expired_evidence(self):
         tools = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).get_json()["result"]["tools"]
         by_name = {t["name"]: t for t in tools}
-        self.assertIn("outputSchema", by_name["scan_tls"])
+        self.assertNotIn("outputSchema", by_name["scan_tls"])
         self.assertIn("outputSchema", by_name["get_tls_evidence"])
 
         res = self.client.post("/mcp", json={
@@ -533,8 +576,11 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
             "params": {"name": "scan_tls", "arguments": {"host": "mcp.example.com", "port": 443, "endpoint_type": "mcp_remote"}},
         }).get_json()["result"]
         self.assertFalse(res["isError"])
-        self.assertIn("PASS (A)", res["content"][0]["text"])  # qa-grade-2: A is the ceiling (hybrid KX + classical cert)
-        sc = res["structuredContent"]
+        free = res["structuredContent"]
+        self.assertEqual(free["grade"], "A")
+        self.assertTrue(free["post_quantum_key_exchange"])
+        self.assertNotIn("signed_receipt_jws", free)
+        sc = self._stored_receipt("mcp.example.com", scan_id=free["scan_id"])
         jti = sc["receipt"]["jti"]
 
         # Retrieve via get_tls_evidence by jti and by host:port
@@ -565,8 +611,7 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
         self.assertEqual(ev_exp["structuredContent"]["error"], "RECEIPT_EXPIRED")
 
     def test_qa_verify_cli_exit_codes_and_ignores_fake_receipt_json(self):
-        r = self.client.post("/api/v1/scan", json={"host": "mcp.example.com", "port": 443})
-        body = r.get_json()
+        body = self._stored_receipt("mcp.example.com")
         jwks_file = Path(self.tmp.name) / "jwks.json"
         jwks_file.write_text(json.dumps(self.client.get("/.well-known/jwks.json").get_json()), encoding="utf-8")
 
@@ -584,10 +629,9 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
         self.assertEqual(rc_wrong_host, 1)
 
         # Failed policy receipt -> exit 1 and prints fail_reasons
-        self.scanner.side_effect = lambda host: _pq_scan_result(host=host, group="x25519", pq=False)
-        r_b = self.client.post("/api/v1/scan", json={"host": "classical.example.com", "port": 443})
+        classical = self._stored_receipt("classical.example.com", group="x25519", pq=False)
         fail_file = Path(self.tmp.name) / "fail_resp.json"
-        fail_file.write_text(json.dumps(r_b.get_json()), encoding="utf-8")
+        fail_file.write_text(json.dumps(classical), encoding="utf-8")
         proc = subprocess.run(
             [sys.executable, str(Path(__file__).resolve().parents[1] / "tools" / "qa_verify.py"),
              "--host", "classical.example.com", "--file", str(fail_file), "--jwks-file", str(jwks_file)],
@@ -598,6 +642,8 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
 
     def test_scan_page_shows_signed_receipt_and_partners_shows_msp_pilot(self):
         scan_id = self.client.post("/api/scan", json={"domain": "mcp.example.com"}).get_json()["scan_id"]
+        self.assertNotIn("signed-receipt-jws", self.client.get(f"/scan/{scan_id}").text)
+        self._stored_receipt("mcp.example.com", scan_id=scan_id)
         for lang, marker, differentiator in (
             ("de", "Signierter Prüfbeleg", "ohne uns zu vertrauen"),
             ("en", "Signed TLS Receipt", "without trusting us"),

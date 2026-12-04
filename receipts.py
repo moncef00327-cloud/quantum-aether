@@ -1344,6 +1344,7 @@ def issue_and_store_receipt(
     scan_id: str | None = None,
     endpoint_type: str | None = None,
     discovered_manifest: str | None = None,
+    deferred_writes: list | None = None,
 ) -> tuple[dict, str, str, dict]:
     """Build claims, sign, persist into SQLite `receipts`, and return `(claims, jws, summary_text, dual_body)`."""
     issuer = services["base"]().rstrip("/")
@@ -1359,7 +1360,13 @@ def issue_and_store_receipt(
     )
     signed_claims, token = sign_receipt(claims, issuer=issuer, **kcfg)
     _, active_kid, _, _ = load_signing_bundle(**kcfg)
-    save_receipt(services["db"](), signed_claims, token, active_kid)
+    def persist():
+        save_receipt(services["db"](), signed_claims, token, active_kid)
+
+    if deferred_writes is None:
+        persist()
+    else:
+        deferred_writes.append(persist)
     summary_text, dual = format_dual_response(signed_claims, token, issuer=issuer)
     return signed_claims, token, summary_text, dual
 
@@ -1392,6 +1399,25 @@ def issue_and_store_failed_receipt(
     save_receipt(services["db"](), signed_claims, token, active_kid)
     summary_text, dual = format_dual_response(signed_claims, token, issuer=issuer)
     return signed_claims, token, summary_text, dual
+
+
+def unsigned_scan_summary(result: dict, scan_id: str | None = None) -> dict:
+    """Return the public observation without creating an artifact."""
+    import scan_experience
+
+    kx = result["key_exchange"]
+    status = scan_experience.status(result)
+    return {
+        "scan_id": scan_id,
+        "domain": result["domain"],
+        "port": result.get("port", 443),
+        "grade": result["grade"],
+        "scanned_at": result.get("scanned_at"),
+        "tls_version": kx.get("version") or result["certificate"].get("negotiated_version"),
+        "key_exchange_group": kx.get("group"),
+        "post_quantum_key_exchange": status == "observed_pq",
+        "observation_status": status,
+    }
 
 
 def register_routes(bp, services: dict) -> None:
@@ -1469,9 +1495,9 @@ def register_routes(bp, services: dict) -> None:
         except ValueError:
             is_ip = False
         if not is_ip and (search_indexing.is_excluded(clean_host) or adoption.opted_out(clean_host, adoption.load_optout(conn=conn))):
-            return jsonify(error="domain_blocked", message="Receipts are not issued for blocked or opted-out domains"), 403
+            return jsonify(error="domain_blocked", message="Blocked or opted-out domains are excluded from scanning"), 403
 
-        # Per-target hourly cap (Section 9)
+        # Maintain the per-target limit for stored receipts during the transition.
         per_target_cap = int(current_app.config.get("RECEIPTS_PER_TARGET_PER_HOUR", 20))
         init(conn)
         hour_ago = int(time.time()) - 3600
@@ -1501,30 +1527,14 @@ def register_routes(bp, services: dict) -> None:
             if exc.code in ("private_address", "invalid_domain", "invalid_port"):
                 return jsonify(error=exc.code, message=str(exc)), 400
             if exc.code in ("tls_failure", "connect_failure"):
-                # Section 3 & 7: issue a signed receipt even on handshake failure (HANDSHAKE_FAILED)
-                _, _, _, dual = issue_and_store_failed_receipt(
-                    services,
-                    clean_host,
-                    clean_port,
-                    endpoint_type=endpoint_type,
-                    discovered_manifest=discovered_manifest,
-                )
-                return jsonify(dual), 200
+                return jsonify(domain=clean_host, port=clean_port, grade="F",
+                               post_quantum_key_exchange=False,
+                               observation_status="undetermined", error=exc.code), 200
             return jsonify(error=exc.code, message=str(exc)), 400
 
-        _, _, _, dual = issue_and_store_receipt(
-            services,
-            raw,
-            scan_id=scan_id,
-            endpoint_type=endpoint_type,
-            discovered_manifest=discovered_manifest,
-        )
         if not is_ip and clean_port == 443 and services.get("summary"):
-            summary = services["summary"](scan_id, raw)
-            for name in ("evidence_preview", "recommended_next_steps", "next_action"):
-                if name in summary:
-                    dual[name] = summary[name]
-        return jsonify(dual), 200
+            return jsonify(services["summary"](scan_id, raw)), 200
+        return jsonify(unsigned_scan_summary(raw, scan_id)), 200
 
     @bp.get("/api/v1/receipts/<jti>")
     def api_v1_get_receipt(jti):
@@ -1535,7 +1545,7 @@ def register_routes(bp, services: dict) -> None:
         if row["exp"] <= now_ts:
             return jsonify(
                 error="RECEIPT_EXPIRED",
-                message="Receipt is past fresh_until. Request a new scan via POST /api/v1/scan or scan_tls.",
+                message="Receipt is past fresh_until. Use get_live_cbom or /api/v1/x402/cbom to purchase a fresh signed receipt.",
                 jti=row["jti"],
                 sub=row["sub"],
                 expired_at=_rfc3339_utc(row["exp"]),

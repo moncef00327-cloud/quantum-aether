@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% set o = v.overall %}
+{% set featured = v.arab if lang == "ar" else o %}
 {% block title %}{{ d.title }} · {{ t.brand }}{% endblock %}
-{% block description %}{{ d.meta.format(pq=o.pq, n=o.n, pct=o.pct, edition=m.edition) }}{% endblock %}
+{% block description %}{{ d.meta.format(pq=featured.pq, n=featured.n, pct=featured.pct, edition=m.edition) }}{% endblock %}
 {% block head %}<style>
 .pqi-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem;margin:1rem 0}
 .pqi-kpi{border:1px solid rgba(127,127,127,.3);border-radius:.75rem;padding:.8rem}.pqi-kpi b{display:block;font-size:1.7rem;line-height:1.2}
@@ -15,7 +16,7 @@
 pre.pqi-cite{white-space:pre-wrap;padding:.6rem;border-radius:.5rem;background:rgba(127,127,127,.12)}
 </style>
 <link rel="alternate" type="text/csv" href="{{ url_for('site.pq_index_csv') }}"><link rel="alternate" type="application/json" href="{{ url_for('site.pq_index_json') }}">
-<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "Dataset", "name": "Quantum Aether PQ-TLS Index " ~ m.edition, "description": d.meta.format(pq=o.pq, n=o.n, pct=o.pct, edition=m.edition), "url": page_url, "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "creator": {"@type": "Organization", "name": "Quantum Aether"}, "temporalCoverage": m.scan_started_utc ~ "/" ~ m.scan_finished_utc, "spatialCoverage": "SA, AE, QA, KW, BH, OM, EG, MA, TN, DZ, DE, AT, CH", "measurementTechnique": "TLS 1.3 handshake on port 443 offering X25519MLKEM768", "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": page_url ~ ".csv"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": page_url ~ ".json"}]} | tojson }}</script>{% endblock %}
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "Dataset", "name": "Quantum Aether PQ-TLS Index " ~ m.edition, "description": d.meta.format(pq=featured.pq, n=featured.n, pct=featured.pct, edition=m.edition), "url": page_url, "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "creator": {"@type": "Organization", "name": "Quantum Aether"}, "temporalCoverage": m.scan_started_utc ~ "/" ~ m.scan_finished_utc, "spatialCoverage": "SA, AE, QA, KW, BH, OM, EG, MA, TN, DZ, DE, AT, CH", "measurementTechnique": "TLS 1.3 handshake on port 443 offering X25519MLKEM768", "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": abs_url('site.pq_index_csv')}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": abs_url('site.pq_index_json')}]} | tojson }}</script>{% endblock %}
 {% macro share(c) %}{% if c.n %}<bdi dir="ltr">{{ d.pct_fmt.format(pq=c.pq, n=c.n, pct=c.pct) }}</bdi>{% else %}<span class="muted">—</span>{% endif %}{% endmacro %}
 {% macro bar(c) %}<span class="pqi-bar" aria-hidden="true"><i style="width:{{ c.pct or 0 }}%"></i></span>{% endmacro %}
 {% block content %}
@@ -25,13 +26,16 @@ pre.pqi-cite{white-space:pre-wrap;padding:.6rem;border-radius:.5rem;background:r
   <p class="lead">{{ d.lead.format(total=v.core_total) }}</p>
   <p class="muted small"><bdi>{{ d.scanned.format(start=m.scan_started_utc[:16].replace('T', ' '), end=m.scan_finished_utc[11:16], version=m.scanner_version, vantage=m.vantage) }}</bdi></p>
   <div class="pqi-kpis">
-    <div class="pqi-kpi"><b><bdi dir="ltr">{{ o.pct }}%</bdi></b>{{ d.k_overall.format(pq=o.pq, n=o.n) }}</div>
+    {% if lang == 'ar' and featured.n %}
+    <div class="pqi-kpi"><b><bdi dir="ltr">{{ featured.pct }}%</bdi></b>{{ d.k_arab.format(pq=featured.pq, n=featured.n) }}</div>
+    {% endif %}
+    <div class="pqi-kpi"><b><bdi dir="ltr">{{ o.pct }}%</bdi></b>{{ d.k_overall.format(pq=o.pq, n=o.n) }}{% if lang == "ar" %} · {{ d.k_core_scope }}{% endif %}</div>
     <div class="pqi-kpi"><b><bdi dir="ltr">{{ v.regions[3][1].pct }}%</bdi></b>{{ d.k_regions.format(gcc=v.regions[0][1].pct) }}</div>
     <div class="pqi-kpi"><b><bdi dir="ltr">{{ v.cdn_pct }}%</bdi></b>{{ d.k_cdn }}</div>
     <div class="pqi-kpi"><b>{{ v.tls12 }}</b>{{ d.k_tls12 }}</div>
     <div class="pqi-kpi"><b>{{ o.not_measured }}</b>{{ d.k_nm }}</div>
   </div>
-  <p><a href="{{ url_for('site.index', lang=lang) }}#scan">{{ d.cta }}</a> · <a href="#data">CSV / JSON</a> · <a href="#correction">{{ d.correction_title }}</a></p>
+  <p><a href="{{ url_for('site.pq_tls_checker_page', lang=lang, _anchor='scanner') }}">{{ d.cta }}</a> · <a href="#data">CSV / JSON</a> · <a href="#correction">{{ d.correction_title }}</a>{% if lang == 'ar' %} · <a href="{{ url_for('site.weekly_banks_latest', lang=lang) }}">متتبع البنوك الأسبوعي</a>{% endif %}</p>
 </section>
 
 <section class="card pqi-note" id="cdn">
@@ -70,11 +74,13 @@ pre.pqi-cite{white-space:pre-wrap;padding:.6rem;border-radius:.5rem;background:r
   <h2>{{ d.rows_title }}</h2>
   <p class="muted small">{{ d.rows_intro }}</p>
   <div class="pqi-scroll"><table class="data pqi-table">
-    <tr><th>{{ d.col_inst }}</th><th>{{ d.col_country }}</th><th>{{ d.col_sector }}</th><th>{{ d.col_host }}</th><th>{{ d.col_result }}</th><th>{{ d.col_tls }}</th><th>{{ d.col_network }}</th></tr>
+    <tr><th>{{ d.col_inst }}</th><th>{{ d.col_country }}</th><th>{{ d.col_sector }}</th><th>{{ d.col_host }}</th><th>{{ d.col_result }}</th><th>{{ d.col_tls }}</th><th>{{ d.col_network }}</th>{% if lang == "ar" %}<th>{{ d.col_measured }}</th>{% endif %}</tr>
     {% for r in v.rows %}<tr><td><bdi>{{ r.name }}</bdi></td><td>{{ country[r.country_code][ci] }}</td><td>{{ d.sector[r.sector] }}</td>
       <td><bdi dir="ltr">{% if r.host in linked %}<a href="{{ url_for('site.site_page', domain=r.host, lang=lang) }}">{{ r.host }}</a>{% else %}{{ r.host }}{% endif %}</bdi></td>
       <td class="{{ 'pqi-pq' if r.status == 'pq_hybrid' else ('pqi-cl' if r.status == 'classical' else 'pqi-nm') }}">{{ d.status[r.status] }}</td>
-      <td><bdi dir="ltr">{{ (r.tls_version or '').replace('TLSv', '') }}</bdi></td><td class="small"><bdi>{{ r.network or '' }}</bdi></td></tr>{% endfor %}
+      <td><bdi dir="ltr">{{ (r.tls_version or '').replace('TLSv', '') }}</bdi></td><td class="small"><bdi>{{ r.network or '' }}</bdi></td>
+      {% if lang == 'ar' %}<td class="small">{% if r.scanned_at_utc %}<time datetime="{{ r.scanned_at_utc }}" dir="ltr">{{ r.scanned_at_utc[:16].replace('T', ' ') }}</time>{% else %}—{% endif %}</td>{% endif %}
+    </tr>{% endfor %}
   </table></div>
 </section>
 

@@ -59,7 +59,8 @@ AUTO_SENDER_RE = re.compile(
     r"^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounces?|return|notifications?|"
     r"alerts?|automated|auto[-_.]?reply|autoreply|daemon|newsletter|digest|marketing|noreply-.*|"
     r"tickets?|support[-_.]?bot|jira|zendesk|freshdesk|intercom|mailgun|sendgrid|resend|dmarc|rua|ruf|"
-    r"calendar|invites?|webmaster|hostmaster|abuse)$",
+    r"calendar|invites?|webmaster|hostmaster|abuse|concierge|care|customer[-_.]?care|helpdesk|"
+    r"service[-_.]?desk|kundenservice|servicecenter|supportdesk|cases?)$",
     re.I,
 )
 AUTO_SUBJECT_RE = re.compile(
@@ -67,7 +68,10 @@ AUTO_SUBJECT_RE = re.compile(
     r"undeliverable|delivery status|mail delivery|returned mail|failure notice|in bearbeitung|"
     r"auto-response|vacation|ooo:|auto:|info\s+ticket|case[- ]?nr\.?|e-mail-id:\s*\d+|"
     r"ticket\s*(created|received|opened|erstellt|eingegangen)|"
-    r"eingangsbestätigung|empfangsbestätigung)\b|\[[^\]]*(?:#|nr\.?:?\s*)\d{3,}[^\]]*\])",
+    r"thank you for contacting|we have received your|your request has been received|"
+    r"vielen dank für ihre nachricht|ihre anfrage ist eingegangen|"
+    r"eingangsbestätigung|empfangsbestätigung)\b|تم استلام طلبك|شكراً لتواصلك|شكرا لتواصلك|"
+    r"\[[^\]]*(?:#|nr\.?:?\s*)\d{3,}[^\]]*\]|\[[A-Z]{2,8}-[A-Z0-9-]*\d{3,}[A-Z0-9-]*\])",
     re.I,
 )
 _ARABIC_RE = re.compile(r"[\u0600-\u06FF]")

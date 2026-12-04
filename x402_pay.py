@@ -58,7 +58,7 @@ def _post(path, body, timeout):
     return r.json()
 
 
-def paywall(conn, price_usd, description, deliver, mime="application/json", discovery=None, resource_extra=None):
+def paywall(conn, price_usd, description, deliver, mime="application/json", discovery=None, resource_extra=None, *, deferred_writes=()):
     """Return a Flask response: 402 challenge, an error, or deliver() once the payment settled.
 
     discovery: optional x402 v2 "bazaar" extension (specs/extensions/bazaar.md) so facilitators such as PayAI list the
@@ -154,6 +154,8 @@ def paywall(conn, price_usd, description, deliver, mime="application/json", disc
     except sqlite3.Error:
         # Settled on chain but not recorded: still deliver what was paid for, and leave a loud trace to reconcile.
         log.exception("x402 payment %s settled but not recorded", tx)
+    for persist in deferred_writes:
+        persist()
     resp = jsonify(data)
     resp.headers["PAYMENT-RESPONSE"] = base64.b64encode(json.dumps(settlement, separators=(",", ":")).encode()).decode()
     resp.headers["Cache-Control"] = "no-store"

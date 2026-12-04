@@ -39,6 +39,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+if not __package__:  # systemd runs this file directly from tools/
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 DATA_DIR = os.environ.get("QS_DATA_DIR", "/var/lib/quantum_saas")
 DB_PATH = os.path.join(DATA_DIR, "quantum_saas.db")
 MCP_INDEX_PATH = os.path.join(DATA_DIR, "mcp_index.json")
@@ -217,14 +220,14 @@ def build_daily_tweet(summary: dict, day: dt.date | None = None, slot: int = 0, 
             f"Before/after in our weekly PQ-TLS tracker ({upgrade.get('week', day_str)}):\n"
             f"{upgrade['domain']} upgraded Grade {upgrade['old_grade']} ({upgrade['old_grp']}) "
             f"→ Grade {upgrade['new_grade']} ({upgrade['new_grp']}).\n\n"
-            f"Check your own domain + free Ed25519 receipt:\n"
+            f"Check your own domain live (free):\n"
             f"https://ather-quantum.com/adoption #PQC #TLS #AIAgents"
         )
     else:
         case_tweet = (
             f"Before/after in our weekly PQ-TLS tracker ({day_str}):\n"
             f"Every week we log real public domains upgrading from classical TLS to Grade A X25519MLKEM768.\n\n"
-            f"Check your domain + free Ed25519 receipt:\n"
+            f"Check your domain live (free):\n"
             f"https://ather-quantum.com/adoption #PQC #TLS #AIAgents"
         )
 
@@ -240,7 +243,7 @@ def build_daily_tweet(summary: dict, day: dt.date | None = None, slot: int = 0, 
         (
             f"TLS 1.3 trap most teams miss: servers pass SSL Labs PQC checks yet rank X25519 first—silently "
             f"downgrading Chrome, Firefox & Safari.\n\n"
-            f"Verify live + get an Ed25519 signed receipt:\n"
+            f"Check your domain live (free):\n"
             f"https://ather-quantum.com #PQC #TLS #InfoSec #AIAgents"
         ),
         (
@@ -258,7 +261,7 @@ def build_daily_tweet(summary: dict, day: dt.date | None = None, slot: int = 0, 
         ),
         (
             f"Why trust a static README security badge?\n"
-            f"Every Quantum Aether scan issues an Ed25519 signed JWS receipt (iat/exp, negotiated group, cert SPKI hash) "
+            f"Our x402 endpoints issue Ed25519 signed JWS receipts (iat/exp, negotiated group, cert SPKI hash) "
             f"agents verify offline via JWKS:\n\n"
             f"https://ather-quantum.com/.well-known/jwks.json #AIAgents #PQC #MCP"
         ),
@@ -319,7 +322,7 @@ def build_daily_post_pair_pool(
                 f"Are your AI agents sending enterprise prompts over classical TLS? #MCP #PQC"
             ),
             (
-                "Live leaderboard + free instant scan with an offline-verifiable Ed25519 signed receipt "
+                "Live leaderboard + free instant PQ-TLS scan ($0.25 x402 for Ed25519 receipt + CBOM, "
                 "(zero signup, zero API key):\n\nhttps://ather-quantum.com/mcp-index"
             ),
             "mcp",
@@ -374,7 +377,7 @@ def build_daily_post_pair_pool(
             "weekly_adoption_case",
             case_main,
             (
-                "Explore the live weekly PQ-TLS adoption tracker + run a free check with an Ed25519 receipt:\n\n"
+                "Explore the live weekly PQ-TLS adoption tracker + run a free live check (signed receipt via x402):\n\n"
                 "https://ather-quantum.com/adoption"
             ),
             "pqc",
@@ -402,7 +405,7 @@ def build_daily_post_pair_pool(
                 "Are DACH MSPs ready with verifiable TLS evidence? #NISG2026 #NIS2"
             ),
             (
-                "Free live TLS 1.3 + ML-KEM check (signed Ed25519 receipt) & 50-host German Ampel PDF MSP Pilot:\n\n"
+                "Free live TLS 1.3 + ML-KEM check & 50-host German Ampel PDF MSP Pilot (with Ed25519 receipts):\n\n"
                 "https://ather-quantum.com/partners?lang=de"
             ),
             "pqc",
@@ -428,7 +431,7 @@ def build_daily_post_pair_pool(
             (
                 "Agents shouldn't dump raw JSON walls when reporting a TLS failure to humans.\n\n"
                 "We wired A2UI v0.8 declarative evidence cards directly into our A2A endpoint so any compliant client "
-                "renders grade, ML-KEM status & Ed25519 receipt natively.\n\n"
+                "renders grade, TLS version & ML-KEM status natively.\n\n"
                 "Using A2UI yet? #AIAgents #A2A"
             ),
             (
@@ -547,7 +550,7 @@ def build_dynamic_sector_post_pairs(conn: sqlite3.Connection | None) -> list[tup
             f"Where does your domain land today? {tags}"
         )
         reply_txt = (
-            f"Full {label} breakdown + free 5-second live TLS 1.3 / ML-KEM check (Ed25519-signed receipt, "
+            f"Full {label} breakdown + free 5-second live TLS 1.3 / ML-KEM check (no signup, "
             f"14-day free monitoring trial):\n\n"
             f"https://ather-quantum.com/adoption/sector/{slug}"
         )
@@ -585,7 +588,7 @@ def build_dynamic_a2a_post_pairs(conn: sqlite3.Connection | None, day: dt.date |
         f"Is your AI agent endpoint quantum-safe on the wire? #AIAgents #PQC"
     )
     reply_txt = (
-        "Check any AI agent, MCP server, or domain in 5 seconds with an offline-verifiable Ed25519 signed receipt "
+        "Check any AI agent, MCP server, or domain in 5 seconds for live X25519MLKEM768 negotiation "
         "(zero signup, zero API key):\n\nhttps://ather-quantum.com/mcp-index"
     )
     if len(main_txt) <= 280 and len(reply_txt) <= 280:
@@ -711,6 +714,23 @@ def extract_urls(text: str) -> list[str]:
     return [m.group(0).rstrip(".,;:!?)") for m in URL_RE.finditer(text or "")]
 
 
+def tag_daily_post_links(text: str, post_key: str) -> str:
+    """Tag website links without changing external links, fragments or other query parameters."""
+    def tagged(match):
+        full = match.group(0)
+        url = full.rstrip(".,;:!?")
+        parts = urllib.parse.urlsplit(url)
+        if parts.hostname != "ather-quantum.com":
+            return full
+        query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+        tracking = {"utm_source": "x", "utm_medium": "social", "utm_campaign": "x_daily",
+                    "utm_content": post_key}
+        query = [(key, value) for key, value in query if key not in tracking] + list(tracking.items())
+        return parts._replace(query=urllib.parse.urlencode(query)).geturl() + full[len(url):]
+
+    return URL_RE.sub(tagged, text)
+
+
 def verify_urls_ok(text: str, timeout: float = 8.0) -> tuple[bool, list[str]]:
     """Pre-publish health gate: every URL in a tweet/reply must return HTTP 200 on browser GET."""
     failures: list[str] = []
@@ -826,7 +846,7 @@ def build_mention_reply(username: str, text: str) -> str | None:
         return None
     if any(w in low for w in ("receipt", "jwks", "signed", "verify", "stale", "badge", "timestamp")):
         reply = (
-            "Every scan issues an Ed25519 signed JWS receipt (iat/exp, negotiated group, cert SPKI hash) "
+            "Our x402 endpoints ($0.10 batch / $0.25 CBOM) issue Ed25519 JWS receipts (iat/exp, group, SPKI hash) "
             "verifiable offline via JWKS:\n\n"
             "https://ather-quantum.com/.well-known/jwks.json\n"
             "https://ather-quantum.com/agents #AIAgents #MCP #PQC"
@@ -855,7 +875,7 @@ def build_mention_reply(username: str, text: str) -> str | None:
         )
     else:
         reply = (
-            "You can test any domain live for real X25519MLKEM768 negotiation + Ed25519 signed receipt "
+            "You can test any domain live for real X25519MLKEM768 negotiation "
             "(free, zero API key):\n\n"
             "https://ather-quantum.com/mcp-index #PQC #AIAgents #MCP"
         )
@@ -1179,6 +1199,35 @@ def _viral_radar_needs_refresh(path: str = VIRAL_RADAR_PATH) -> bool:
         return True
 
 
+
+def trend_post(conn, creds, day, slot):
+    """Refresh at most twice daily, then prefer one matching reviewed post."""
+    from tools import x_trend_topics
+
+    key = "x_trend_signals"
+    if slot in (0, 1):
+        attempt = f"x_trend_attempt:{day}:{slot}"
+        if not kv_get(conn, attempt):
+            kv_set(conn, attempt, "1")
+            try:
+                signals = x_trend_topics.fetch(_oauth_get, creds)
+            except (OSError, ValueError):
+                signals = {}
+            if signals:
+                kv_set(conn, key, json.dumps({"day": day, "signals": signals}, ensure_ascii=False))
+                print(f"x_trend_keywords {day}: {json.dumps(x_trend_topics.public_summary(signals), ensure_ascii=False)}")
+            else:
+                print(f"x_trend_search_unavailable {day} slot={slot}; using the scheduled post pool")
+    try:
+        cached = json.loads(kv_get(conn, key) or "{}")
+    except ValueError:
+        return None
+    if cached.get("day") != day:
+        return None
+    used = {row[0] for row in conn.execute(
+        "SELECT ref_key FROM agent_platform_activity WHERE platform = 'x' AND kind = 'trend_post'")}
+    return x_trend_topics.pick(cached["signals"], day, used)
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = ap.add_mutually_exclusive_group(required=True)
@@ -1305,12 +1354,21 @@ def main(argv=None) -> int:
         elif already_posted_slot(conn, day_key, slot):
             print(f"already posted slot {slot} today ({day_key})")
         else:
-            st, res, used_cid = _post_with_fallback(tweet, cid=target_cid)
+            trend = trend_post(conn, creds, day_key, slot)
+            if trend:
+                tweet, followup, pair_id = trend["post"], trend["reply"], trend["id"]
+                target_cid = ""
+            ref = f"{day_key}-slot{slot}"
+            published_tweet = tag_daily_post_links(tweet, ref)
+            if followup:
+                followup = tag_daily_post_links(followup, ref)
+            st, res, used_cid = _post_with_fallback(published_tweet, cid=target_cid)
             if st in (200, 201):
                 tid = (res.get("data") or {}).get("id") if isinstance(res, dict) else ""
-                ref = f"{day_key}-slot{slot}"
                 c_note = f"community={used_cid} " if used_cid else ""
                 record_post(conn, "daily_post", ref, f"{c_note}pair={pair_id} hash={_text_hash(tweet)} tweet_id={tid}")
+                if trend:
+                    record_post(conn, "trend_post", pair_id, f"tweet_id={tid}")
                 print(f"posted X tweet id={tid} slot={slot} community={used_cid or 'timeline'} (HTTP {st})")
                 if followup and tid:
                     rst, rres = post_tweet(followup, creds, reply_to=tid)

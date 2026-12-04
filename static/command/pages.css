@@ -256,3 +256,32 @@ article.card.is-plan-selected,.price-box.is-plan-selected{border-color:#67e8f9!i
 }
 
 .scan-next-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-block:0 1rem}
+
+/* Shared spacing for related actions, including when labels wrap. */
+.service-content .page-actions,
+.service-content p:has(> .button-link + .button-link) {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px;
+}
+.service-content p > .button-link {
+  max-inline-size:100%;
+  white-space:normal;
+  text-align:center;
+}
+@media (max-width:600px) {
+  .service-content .page-actions {
+    align-items:stretch;
+    flex-direction:column;
+  }
+}
+#workspace-content .ref-bar {
+  position:static !important;
+  margin-block-end:16px;
+  max-inline-size:100%;
+}
+#workspace-content .ref-bar button {
+  min-block-size:44px;
+  margin-block-end:4px;
+}

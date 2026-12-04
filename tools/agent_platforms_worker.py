@@ -485,7 +485,7 @@ def run_agentboard(conn: sqlite3.Connection, http=_http_json, *, dry_run: bool =
                     continue
                 reply_text = (
                     f"@{author} Thanks for jumping in! Out of curiosity, what endpoints or MCP servers does your stack rely on daily? "
-                    f"Drop any public hostname here if you want a live port-443 X25519MLKEM768 + Ed25519 signed receipt check "
+                    f"Drop any public hostname here if you want a free live port-443 X25519MLKEM768 handshake check "
                     f"(or connect our free 18-tool MCP hub at {SITE}/agents)."
                 )
                 if not dry_run:

@@ -50,12 +50,9 @@ T = {
             "We test the main public site of {total} institutions in the GCC, Egypt, the Maghreb and Germany, Austria and Switzerland.",
     "scanned": "Scanned {start}–{end} UTC · scanner version {version} · vantage point {vantage}",
     "k_overall": "post-quantum ({pq} of {n} measured)", "k_regions": "DACH · {gcc}% GCC", "k_tls12": "sites answer with TLS 1.2 only",
-    "k_cdn": "of post-quantum results come from CDN / cloud defaults", "k_nm": "not measured from our vantage point",
+    "k_cdn": "of hybrid results were observed on CDN or cloud networks", "k_nm": "not measured from our vantage point",
     "cdn_title": "Read this first: the CDN effect",
-    "cdn": "{cdn_pct}% of the post-quantum results ({cdn} of {pq}) come from CDN and cloud edges (Cloudflare, AWS, Akamai, "
-           "Imperva and others) that enable hybrid key exchange by default. A post-quantum result therefore often reflects "
-           "the provider's default, not the institution's own migration, and the connection from the CDN to the "
-           "institution's servers is not visible from outside. The network column below shows this for every row.",
+    "cdn": "{cdn_pct}% of hybrid results ({cdn} of {pq}, including the EU reference group) were observed on recognised CDN or cloud networks. The network column reports where the connection was observed. The measurement does not establish who enabled hybrid key exchange or how the origin connection is configured.",
     "regions": "By region", "sectors": "By sector", "countries": "By country", "reference": "EU reference group (not in the headline figure)",
     "col_group": "Group", "col_pq": "Post-quantum", "col_classical": "Classical", "col_nm": "Not measured",
     "col_inst": "Institution", "col_country": "Country", "col_sector": "Sector", "col_host": "Host tested",
@@ -95,20 +92,20 @@ T = {
     "cta": "Check your own domain for free",
 },
 "ar": {
-    "title": "مؤشر PQ-TLS: التشفير المقاوم للحوسبة الكمومية في البنوك والاتصالات والجهات الحكومية",
-    "meta": "مؤشر شهري مفتوح: {pq} من {n} بنكاً وشركة اتصالات وجهة حكومية أمكن قياسها في الخليج ومصر والمغرب العربي وDACH "
-            "({pct}%) تعتمد تبادل مفاتيح مقاوماً للكم (X25519MLKEM768). الإصدار {edition}، رخصة CC BY 4.0.",
+    "title": "مؤشر التشفير ما بعد الكم في المؤسسات العربية",
+    "meta": "رُصد تبادل TLS الهجين على {pq} من {n} مضيفًا مقاسًا في الخليج ومصر والمغرب العربي ({pct}%). نتائج البنوك والاتصالات والجهات الحكومية في إصدار {edition}.",
+    "k_arab": "من {n} مضيفًا مقاسًا في الخليج ومصر والمغرب العربي رُصد الهجين على {pq}",
+    "k_core_scope": "العينة الأساسية تشمل أيضًا دول DACH",
+    "col_measured": "وقت القياس (UTC)",
     "kicker": "مؤشر شهري · الإصدار {edition}",
     "lead": "أيّ البنوك والبنوك المركزية والجهات الرقابية وشركات الاتصالات والبوابات الحكومية تحمي موقعها العام اليوم بتبادل المفاتيح الهجين "
             "المقاوم للحوسبة الكمومية X25519MLKEM768 الذي تعرضه متصفحات Chrome وFirefox وSafari وEdge افتراضياً؟ "
             "نفحص الموقع الرئيسي لـ{total} مؤسسة في الخليج ومصر والمغرب العربي وألمانيا والنمسا وسويسرا.",
     "scanned": "تاريخ الفحص {start}–{end} بتوقيت UTC · إصدار الماسح {version} · نقطة القياس {vantage}",
     "k_overall": "مقاوم للكم ({pq} من {n} أمكن قياسها)", "k_regions": "DACH · ‏{gcc}% الخليج", "k_tls12": "موقعاً يجيب بـTLS 1.2 فقط",
-    "k_cdn": "من النتائج المقاومة للكم مصدرها إعدادات CDN أو السحابة الافتراضية", "k_nm": "لم يُقَس من نقطة القياس",
+    "k_cdn": "من النتائج الهجينة رُصدت على شبكات CDN أو السحابة", "k_nm": "لم يُقَس من نقطة القياس",
     "cdn_title": "اقرأ هذا أولاً: أثر شبكات توصيل المحتوى (CDN)",
-    "cdn": "{cdn_pct}% من النتائج المقاومة للكم ({cdn} من {pq}) مصدرها شبكات CDN والسحابة (Cloudflare وAWS وAkamai وImperva وغيرها) "
-           "التي تفعّل التبادل الهجين افتراضياً. لذلك تعكس النتيجة المقاومة للكم غالباً إعداد المزوّد الافتراضي لا ترحيل المؤسسة نفسها، "
-           "ولا يمكن من الخارج رؤية الاتصال بين الـCDN وخوادم المؤسسة. عمود الشبكة أدناه يوضح ذلك لكل صف.",
+    "cdn": "رُصد {cdn_pct}% من النتائج الهجينة ({cdn} من {pq}، بما فيها عيّنة الاتحاد الأوروبي المرجعية) على شبكات CDN أو السحابة المعروفة. يوضح عمود الشبكة مكان رصد الاتصال. لا يحدد القياس مَن فعّل التبادل الهجين أو إعداد الاتصال بالخادم الأصلي.",
     "regions": "حسب المنطقة", "sectors": "حسب القطاع", "countries": "حسب الدولة", "reference": "المجموعة المرجعية للاتحاد الأوروبي (خارج الرقم الرئيسي)",
     "col_group": "المجموعة", "col_pq": "مقاوم للكم", "col_classical": "تقليدي", "col_nm": "لم يُقَس",
     "col_inst": "المؤسسة", "col_country": "الدولة", "col_sector": "القطاع", "col_host": "المضيف المفحوص",
@@ -156,12 +153,9 @@ T = {
             "Wir testen die Hauptwebsite von {total} Institutionen am Golf, in Ägypten, im Maghreb sowie in Deutschland, Österreich und der Schweiz.",
     "scanned": "Gemessen {start}–{end} UTC · Scanner-Version {version} · Messpunkt {vantage}",
     "k_overall": "Post-Quanten ({pq} von {n} gemessen)", "k_regions": "DACH · {gcc} % Golfstaaten", "k_tls12": "Websites nur mit TLS 1.2",
-    "k_cdn": "der Post-Quanten-Ergebnisse stammen aus CDN-/Cloud-Voreinstellungen", "k_nm": "von unserem Messpunkt nicht messbar",
+    "k_cdn": "der hybriden Ergebnisse wurden in CDN- oder Cloud-Netzen gemessen", "k_nm": "von unserem Messpunkt nicht messbar",
     "cdn_title": "Bitte zuerst lesen: der CDN-Effekt",
-    "cdn": "{cdn_pct} % der Post-Quanten-Ergebnisse ({cdn} von {pq}) stammen von CDN- und Cloud-Edges (Cloudflare, AWS, Akamai, Imperva u. a.), "
-           "die hybriden Schlüsselaustausch standardmäßig aktivieren. Ein Post-Quanten-Ergebnis spiegelt daher oft die Voreinstellung des "
-           "Anbieters wider, nicht die eigene Migration der Institution; die Verbindung vom CDN zu den Servern der Institution ist von außen "
-           "nicht sichtbar. Die Spalte Netzwerk zeigt das für jede Zeile.",
+    "cdn": "{cdn_pct} % der hybriden Ergebnisse ({cdn} von {pq}, einschließlich der EU-Referenzgruppe) wurden in bekannten CDN- oder Cloud-Netzen gemessen. Die Netzspalte zeigt den Messort der Verbindung. Die Messung belegt weder, wer den hybriden Austausch aktiviert hat, noch die Konfiguration der Origin-Verbindung.",
     "regions": "Nach Region", "sectors": "Nach Sektor", "countries": "Nach Land", "reference": "EU-Referenzgruppe (nicht in der Hauptzahl)",
     "col_group": "Gruppe", "col_pq": "Post-Quanten", "col_classical": "Klassisch", "col_nm": "Nicht gemessen",
     "col_inst": "Institution", "col_country": "Land", "col_sector": "Sektor", "col_host": "Getesteter Host",
@@ -261,7 +255,8 @@ def view(data):
             countries[code] = _count([r for r in rows if r["country_code"] == code])
     order = {g: i for i, g in enumerate(REGIONS + (REFERENCE,))}
     return {
-        "overall": _count(core), "total": len(rows), "core_total": len(core),
+        "overall": _count(core), "arab": _count([r for r in core if r["region"] in REGIONS[:3]]),
+        "total": len(rows), "core_total": len(core),
         "regions": [(g, _count([r for r in core if r["region"] == g])) for g in REGIONS],
         "reference": _count([r for r in rows if r["region"] == REFERENCE]),
         "sectors": [(s, _count([r for r in core if r["sector"] == s])) for s in SECTORS],
@@ -354,7 +349,7 @@ def register(bp, deps):
         data, rows = marked_rows("pq_index.json")
         v = view(data)
         body = {"meta": dict(data["meta"], source=deps["base"]() + url_for(ENDPOINT), panel_csv=deps["base"]() + url_for("site.pq_index_panel")),
-                "summary": {"overall_core": v["overall"], "regions": dict(v["regions"]), "sectors": dict(v["sectors"]),
+                "summary": {"overall_core": v["overall"], "arab_sample": v["arab"], "regions": dict(v["regions"]), "sectors": dict(v["sectors"]),
                             "eu_reference": v["reference"], "pq_via_cdn": {"cdn": v["cdn"], "pq": v["pq_all"], "pct": v["cdn_pct"]}},
                 "results": rows}
         resp = Response(json.dumps(body, ensure_ascii=False), mimetype="application/json")

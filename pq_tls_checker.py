@@ -7,7 +7,7 @@ import re
 
 from flask import url_for
 
-UPDATED = "2026-11-24"
+UPDATED = "2026-12-03"
 
 # Titles stay within the 60-character SERP limit once " · Quantum Aether" is appended.
 COPY = {
@@ -27,7 +27,7 @@ COPY = {
 <p>A public port-443 handshake is evidence of <em>that endpoint's posture at that moment</em>. It does not test other ports, the CDN-to-origin hop, certificates, or an organisation-wide rollout. For a named host, start here; for an estate, use monitoring or a full audit.</p>
 """,
         "cta_h": "Keep watching, or collect formal evidence",
-        "cta_mon": "Continuous monitoring of public HTTPS endpoints, with email alerts if hybrid key exchange disappears: <strong>Starter 29 €</strong> per month (10 domains) or <strong>Business 99 €</strong> per month (100 domains). A 14-day trial is available.",
+        "cta_mon": "Continuous monitoring of public HTTPS endpoints, with email alerts if hybrid key exchange disappears: <strong>Starter 29 €</strong> per month (10 domains) or <strong>Business 99 €</strong> per month (100 domains).",
         "cta_mon_btn": "Start monitoring (29 € / 99 €)",
         "cta_audit": "Need a dated evidence pack across an organisation's public hostnames? The <strong>PQC Audit is 490 €</strong>. It is a structured inventory and handshake record — not a BSI or government certification.",
         "cta_audit_btn": "PQC Audit (490 €)",
@@ -46,22 +46,22 @@ COPY = {
         ],
     },
     "ar": {
-        "title": "فحص تشفير ما بعد الكم | Post-Quantum TLS",
-        "description": "افحص مجانًا دعم Post-Quantum TLS في موقعك. تحقّق من تبادل المفاتيح X25519MLKEM768 أو ML-KEM عبر TLS 1.3 على المنفذ 443.",
-        "h1": "فحص تشفير ما بعد الكم في مواقع HTTPS",
-        "lead": "نفّذ مصافحة TLS 1.3 مباشرة على المنفذ 443 لترى إن كان الخادم يتفاوض على تبادل مفاتيح مقاوم للكم. مجاني ودون حساب. الفحص هو نفسه المستخدم في الصفحة الرئيسية، ولا يُفحص أي شيء خارج هذه المصافحة.",
-        "what_h": "ماذا يفحص هذا الأداة؟",
+        "title": "فحص TLS ما بعد الكم مجانًا",
+        "description": "افحص نطاقك مجانًا لمعرفة هل يتفاوض على TLS 1.3 مع X25519MLKEM768 أو ML-KEM. تحقّق من النتيجة بإيصال موقّع دون إنشاء حساب.",
+        "h1": "فحص TLS ما بعد الكم لموقعك",
+        "lead": "أدخل نطاق موقعك للتحقق من تبادل المفاتيح المقاوم للكم عبر HTTPS. يعرض الفحص المجموعة التي تفاوض عليها الخادم، ويمكنك التحقق من النتيجة بإيصال موقّع عند اكتمال القياس. الفحص مجاني ودون حساب.",
+        "what_h": "ماذا تفحص الأداة؟",
         "what_body": """
 <p>تُفتح <strong>مصافحة TLS 1.3 على المنفذ 443</strong> للاسم الذي تدخله. تُعرض المجموعات الهجينة وML-KEM كما تفعل المتصفحات الحالية، ويُجاب على HelloRetryRequest مرة واحدة، ثم تُسجَّل المجموعة التي يختارها الخادم.</p>
 <ul>
 <li><strong>التبادل الهجين:</strong> <code>X25519MLKEM768</code> (المجموعة التي يعرضها Chrome وFirefox أولاً)، إضافة إلى مجموعات RFC 10024 ذات منحنيات NIST إن فضّلها الخادم.</li>
 <li><strong>ML-KEM الصرف:</strong> <code>ML-KEM-768</code> و<code>ML-KEM-1024</code> إذا كان الخادم يقبلها.</li>
-<li><strong>التراجع التقليدي:</strong> إذا عرض الخادم X25519 أو منحنى NIST فقط فالنتيجة كلاسيكية — TLS 1.3 وحده ليس مقاوماً للكم.</li>
+<li><strong>التراجع التقليدي:</strong> إذا تفاوض الخادم على X25519 أو منحنى NIST تقليدي فالنتيجة كلاسيكية — TLS 1.3 وحده ليس مقاوماً للكم.</li>
 </ul>
-<p>مصافحة المنفذ 443 دليل على <em>وضع نقطة النهاية تلك في تلك اللحظة</em> فقط. لا تفحص منافذ أخرى ولا المسار بين CDN والأصل ولا الشهادات ولا انتشار المؤسسة بالكامل.</p>
+<p>مصافحة المنفذ 443 دليل على <em>وضع نقطة النهاية تلك في تلك اللحظة</em> فقط. لا تفحص منافذ أخرى ولا المسار بين CDN والأصل ولا يقيّم جاهزية المؤسسة بالكامل.</p>
 """,
         "cta_h": "واصل المراقبة، أو اجمع دليلاً رسمياً",
-        "cta_mon": "مراقبة مستمرة لنقاط HTTPS العامة، مع تنبيه بالبريد إذا اختفى التبادل الهجين: <strong>Starter بـ 29 €</strong> شهرياً (10 نطاقات) أو <strong>Business بـ 99 €</strong> شهرياً (100 نطاق). تتوفر تجربة 14 يوماً.",
+        "cta_mon": "مراقبة مستمرة لنقاط HTTPS العامة، مع تنبيه بالبريد إذا اختفى التبادل الهجين: <strong>Starter بـ 29 €</strong> شهرياً (10 نطاقات) أو <strong>Business بـ 99 €</strong> شهرياً (100 نطاق).",
         "cta_mon_btn": "ابدأ المراقبة (29 € / 99 €)",
         "cta_audit": "تحتاج حزمة أدلة مؤرخة لكل الأسماء العامة؟ <strong>تدقيق PQC بسعر 490 €</strong>. هذا جرد منظم وسجل مصافحات، وليس شهادة BSI أو اعتماداً حكومياً.",
         "cta_audit_btn": "تدقيق PQC (490 €)",
@@ -69,6 +69,8 @@ COPY = {
         "guides_intro": "استخدم هذه الأدلة بعد الفحص المباشر، أو إذا أردت إعادة المصافحة بنفسك من سطر الأوامر.",
         "faq_h": "أسئلة شائعة",
         "faq": [
+            ("ما الفرق بين فحص شهادة SSL وفحص TLS ما بعد الكم؟",
+             "<p>يعرض فحص الشهادة صلاحيتها ومطابقة اسم المضيف. يختبر فحص TLS ما بعد الكم مجموعة تبادل المفاتيح التي تفاوض عليها الاتصال. قد تكون شهادة الموقع صالحة بينما يظل تبادل المفاتيح تقليديًا.</p>"),
             ("هل TLS 1.3 مقاوم للكم؟",
              "<p>ليس افتراضياً. يمكن لـ TLS 1.3 أن يكتمل بتبادل تقليدي X25519 أو P-256. يصبح التبادل مقاوماً للكم فقط عند التفاوض على مجموعة هجينة أو ML-KEM مثل <code>X25519MLKEM768</code>.</p>"),
             ("هل أحتاج شهادة مقاومة للكم؟",
@@ -95,7 +97,7 @@ COPY = {
 <p>Ein öffentlicher Handshake auf Port 443 belegt die <em>Haltung genau dieses Endpunkts zu diesem Zeitpunkt</em>. Andere Ports, der Weg vom CDN zum Origin, Zertifikate und eine organisationsweite Einführung werden nicht geprüft.</p>
 """,
         "cta_h": "Weiter beobachten oder formelle Nachweise sammeln",
-        "cta_mon": "Kontinuierliche Überwachung öffentlicher HTTPS-Endpunkte mit E-Mail-Alarm, wenn der hybride Schlüsselaustausch verschwindet: <strong>Starter 29 €</strong> pro Monat (10 Domains) oder <strong>Business 99 €</strong> pro Monat (100 Domains). Eine 14-tägige Testphase ist möglich.",
+        "cta_mon": "Kontinuierliche Überwachung öffentlicher HTTPS-Endpunkte mit E-Mail-Alarm, wenn der hybride Schlüsselaustausch verschwindet: <strong>Starter 29 €</strong> pro Monat (10 Domains) oder <strong>Business 99 €</strong> pro Monat (100 Domains).",
         "cta_mon_btn": "Monitoring starten (29 € / 99 €)",
         "cta_audit": "Sie brauchen ein datiertes Evidence Pack über die öffentlichen Hostnamen einer Organisation? Das <strong>PQC-Audit kostet 490 €</strong>. Es ist ein strukturiertes Inventar und Handshake-Protokoll — keine BSI- oder behördliche Zertifizierung.",
         "cta_audit_btn": "PQC-Audit (490 €)",

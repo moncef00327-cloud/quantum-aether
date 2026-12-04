@@ -251,6 +251,23 @@
     {# ==================== TAB 3: CONVERSION FUNNEL ==================== #}
     <div class="adm-panel" data-panel="funnel">
       <section class="adm-card">
+        <h2>المراقبة ومنشورات X خلال آخر 14 يومًا</h2>
+        <div class="adm-scroll"><table class="adm-table">
+          <thead><tr><th>زيارة المراقبة</th><th>نقرة الباقات</th><th>بيانات فوترة مكتملة</th><th>نقرة PayPal</th><th>بدء الاشتراك</th><th>اشتراك مفعّل</th></tr></thead>
+          <tbody><tr>{% for step in ('page_view', 'monitor_plans_click', 'monitor_billing_ready', 'checkout_started', 'subscription_start', 'subscription_active') %}<td class="num">{{ monitoring_funnel.get(step, 0) }}</td>{% endfor %}</tr></tbody>
+        </table></div>
+        <h3>نتائج روابط X الموسومة لكل منشور مجدول</h3>
+        {% if x_post_funnel %}
+        <div class="adm-scroll"><table class="adm-table">
+          <thead><tr><th>وسم المنشور</th><th>زيارة من الرابط</th><th>رأى نتيجة فحص</th><th>زار المراقبة</th><th>بدأ الاشتراك</th><th>فعّل الاشتراك</th></tr></thead>
+          <tbody>{% for row in x_post_funnel %}
+            <tr><td dir="ltr">{{ row.post }}</td><td class="num">{{ row.landings }}</td><td class="num">{{ row.scans }}</td><td class="num">{{ row.monitoring }}</td><td class="num">{{ row.started }}</td><td class="num">{{ row.activated }}</td></tr>
+          {% endfor %}</tbody>
+        </table></div>
+        {% else %}<p class="adm-note">لم تسجّل روابط المنشورات الموسومة زيارات بعد.</p>{% endif %}
+        <p class="adm-note">كل عمود يحسب أيام زوار فريدة. يُنسب الإجراء إلى آخر رابط موسوم سبقه للزائر نفسه في اليوم نفسه. مراحل الجدول تُحسب من الأحداث المسجّلة، وقد لا تتسلسل لكل زائر.</p>
+      </section>
+      <section class="adm-card">
         <h2>🎯 قمع التحويل داخل الموقع (آخر 14 يوماً)</h2>
         <div class="adm-funnel-grid">
           <div class="adm-mini"><div class="adm-mini-k">ركّز على خانة الفحص</div><div class="adm-mini-v">{{ events.focus }}</div></div>

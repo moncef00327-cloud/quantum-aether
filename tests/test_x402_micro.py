@@ -109,7 +109,7 @@ class X402MicroTests(unittest.TestCase):
         self.assertIn("bazaar", ch["extensions"])
 
         # 3) Paid -> 200 with CycloneDX 1.6 CBOM + signed_receipt
-        with mock.patch("quantum_vuln_scanner.scan_full", return_value=FAKE_SCAN):
+        with mock.patch.dict(self.app.extensions, {"scanner": mock.Mock(return_value=FAKE_SCAN)}):
             r200 = self.client.get(
                 "/api/v1/x402/cbom?domain=cloudflare.com",
                 headers={"PAYMENT-SIGNATURE": _make_payment_sig(ch)},

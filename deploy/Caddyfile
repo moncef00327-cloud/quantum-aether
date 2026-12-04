@@ -1,6 +1,9 @@
 ather-quantum.com {
     encode zstd gzip
-    reverse_proxy 127.0.0.1:8000
+    reverse_proxy 127.0.0.1:8000 {
+        lb_try_duration 3s
+        lb_try_interval 250ms
+    }
 }
 
 www.ather-quantum.com {

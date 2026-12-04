@@ -1,0 +1,26 @@
+[Unit]
+Description=Quantum Aether internal conversion follow-up
+After=quantum_saas.service
+
+[Service]
+Type=simple
+User=quantum
+Group=quantum
+WorkingDirectory=/var/www/quantum_saas
+Environment=QS_DATA_DIR=/var/lib/quantum_saas
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/quantum_saas.env
+ExecStart=/var/www/quantum_saas/.venv/bin/python /var/www/quantum_saas/conversion_job.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/quantum_saas
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

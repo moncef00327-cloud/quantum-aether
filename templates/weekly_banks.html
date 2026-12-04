@@ -22,8 +22,12 @@
   {% endif %}
   <h2>{{ c.why_title }}</h2>
   <p>{{ c.why }}</p>
-  <p><a class="button-link" href="/?lang={{ tl }}">{{ c.cta_scan }}</a> <a class="button-link" href="/audit?lang={{ tl }}">{{ c.cta_audit }}</a></p>
+  <p class="page-actions"><a class="button-link" href="/?lang={{ tl }}">{{ c.cta_scan }}</a> <a class="button-link" href="/audit?lang={{ tl }}">{{ c.cta_audit }}</a></p>
 </article>
+
+{% if rep.week == "2026-W49" or request.endpoint == "site.weekly_banks_latest" %}
+{% include "_arab_banks_december_brief.html" %}
+{% endif %}
 
 {% for r in rep.regions %}
 <section class="card" id="{{ r.key }}">

@@ -1,0 +1,12 @@
+<section class="card" id="arab-banks-december-2026">
+  <h2>{{ 'حالة TLS لما بعد الكم في مواقع البنوك العربية · ديسمبر 2026' if lang == 'ar' else ('Post-Quanten-TLS auf arabischen Bankwebsites · Dezember 2026' if lang == 'de' else 'Post-quantum TLS on Arab banking websites · December 2026') }}</h2>
+  <p>{{ 'رُصد تبادل هجين على 50 من أصل 134 مضيفًا في قياسي 23 و30 نوفمبر. انخفضت النسبة بين النتائج المحسومة من 43.1٪ إلى 42.7٪ بعدما استجاب مضيف إضافي بتبادل تقليدي. بقي عدد المضيفين الذين تفاوضوا على التبادل الهجين ثابتًا.' if lang == 'ar' else ('Am 23. und 30. November wurde bei jeweils 50 von 134 Hosts ein hybrider Schlüsselaustausch beobachtet. Der Anteil unter den eindeutigen Ergebnissen sank von 43,1 auf 42,7 Prozent, weil ein weiterer Host mit klassischem Schlüsselaustausch antwortete.' if lang == 'de' else 'Hybrid key exchange was observed on 50 of 134 hosts on both 23 and 30 November. The share among conclusive results fell from 43.1% to 42.7% after one additional host responded with classical key exchange.') }}</p>
+  <p class="muted small">{{ 'يقيس الموجز مصافحة HTTPS على الواجهة العامة لكل مضيف من نقطة قياس واحدة. قد تعكس النتيجة إعداد شبكة توزيع المحتوى.' if lang == 'ar' else ('Der Bericht erfasst den öffentlichen HTTPS-Handshake je Host von einem Messpunkt aus. Das Ergebnis kann die Konfiguration eines CDN widerspiegeln.' if lang == 'de' else 'The brief covers each host’s public HTTPS handshake from one measurement location. Results may reflect CDN configuration.') }}</p>
+  <p>
+    <a class="button-link" href="{{ url_for('static', filename='reports/arab-banks-2026-12/report-ar.pdf') }}" hreflang="ar">{{ 'التقرير بالعربية (PDF)' if lang == 'ar' else ('Bericht auf Arabisch (PDF)' if lang == 'de' else 'Arabic brief (PDF)') }}</a>
+    · <a href="{{ url_for('static', filename='reports/arab-banks-2026-12/measurements-w48-w49.csv') }}">{{ 'القياسات (CSV)' if lang == 'ar' else ('Messdaten (CSV)' if lang == 'de' else 'Measurements (CSV)') }}</a>
+    · <a href="{{ url_for('site.weekly_banks_json', week='2026-W48') }}" dir="ltr">W48 JSON</a>
+    · <a href="{{ url_for('site.weekly_banks_json', week='2026-W49') }}" dir="ltr">W49 JSON</a>
+    · <a href="mailto:{{ contact_email }}?subject=Arab%20banks%20PQ-TLS%20brief%20%E2%80%94%20December%202026">{{ 'طلب تصحيح أو حق الرد' if lang == 'ar' else ('Korrektur oder Stellungnahme' if lang == 'de' else 'Request a correction or reply') }}</a>
+  </p>
+</section>

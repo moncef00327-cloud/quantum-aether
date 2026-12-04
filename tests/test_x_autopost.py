@@ -50,6 +50,14 @@ class XAutopostTests(unittest.TestCase):
         urls = xa.extract_urls("Check https://ather-quantum.com/mcp-index and https://ather-quantum.com/agents.")
         self.assertEqual(urls, ["https://ather-quantum.com/mcp-index", "https://ather-quantum.com/agents"])
 
+    def test_tag_daily_post_links_preserves_language_fragment_and_external_links(self):
+        original = "Read https://ather-quantum.com/adoption?lang=ar#brief. https://x.com/source"
+        self.assertEqual(
+            xa.tag_daily_post_links(original, "2026-12-03-slot2"),
+            "Read https://ather-quantum.com/adoption?lang=ar&utm_source=x&utm_medium=social"
+            "&utm_campaign=x_daily&utm_content=2026-12-03-slot2#brief. https://x.com/source",
+        )
+
     def test_mention_reply_variants_and_skip(self):
         r1 = xa.build_mention_reply("AxiomBot", "A signed scan receipt with timestamp would help")
         self.assertIsNotNone(r1)

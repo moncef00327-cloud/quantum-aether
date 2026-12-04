@@ -10,8 +10,14 @@
 <section class="card notice no-print">
   <h2>{{ t.sample_title }}</h2>
   <p>{{ t.sample_banner.format(date=r.scanned_at[:10]) }}</p>
-  <p><strong>{{ t.sample_excerpt_title }}.</strong> {{ t.sample_excerpt_body }}</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin:.85rem 0">
+  <p><strong>{{ 'المعاينة المقترحة: GitHub' if lang == 'ar' else ('Empfohlene Vorschau: GitHub' if lang == 'de' else 'Recommended preview: GitHub') }}</strong></p>
+  <div class="page-actions">
+    <a class="button-link" href="{{ url_for('static', filename='samples/github/github-tls-sample-' ~ ('ar' if lang == 'ar' else 'en') ~ '.pdf') }}" target="_blank" rel="noopener">{{ 'عرض تقرير GitHub بصيغة PDF' if lang == 'ar' else ('GitHub-Bericht als PDF öffnen' if lang == 'de' else 'View the GitHub report PDF') }}</a>
+    <a href="#report-findings">{{ t.findings_title }}</a>
+    <a href="#report-details">{{ t.details_title }}</a>
+    <a href="{{ url_for('site.sample_cbom') }}">{{ t.qes_cbom_download }}</a>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:.75rem;margin:.85rem 0">
     <div style="border:1px solid rgba(127,127,127,.35);border-radius:10px;padding:.75rem .9rem">
       <p class="small muted" style="margin:0 0 .25rem">{{ '1 · مثال بنتائج وإصلاحات (هذه الصفحة)' if lang == 'ar' else ('1 · Beispiel mit Befunden (diese Seite)' if lang == 'de' else '1 · Example with findings (this page)') }}</p>
       <p style="margin:0 0 .35rem"><strong dir="ltr">github.com</strong> · <span class="pill" dir="ltr">Grade {{ r.grade }} · {{ r.grade_version or grade_rule }}</span></p>
@@ -76,15 +82,14 @@
 </section>
 {% endif %}
 
-<section class="card">
+<section class="card" id="report-findings">
   <h2>{{ t.findings_title }}</h2>
   {% for f in findings %}
   <article class="finding status-{{ f.status }}">
     <h3><span class="badge">{{ t.status_names[f.status] }}</span> {{ f.text[0] }}</h3>
-    {% if not sample or loop.index <= 2 %}<p>{{ f.text[1] }}</p>{% endif %}
+    <p>{{ f.text[1] }}</p>
   </article>
   {% endfor %}
-  {% if sample and findings|length > 2 %}<p class="notice no-print">{{ t.sample_excerpt_title }} · {{ t.sample_excerpt_body }}</p>{% endif %}
 </section>
 
 {% if observation == 'observed_classical' %}
@@ -92,20 +97,14 @@
   <h2>{{ t.remediation_title }}</h2>
   <p>{{ t.remediation_intro }}</p>
   {% for name, snippet in remediation %}
-  {% if not sample or loop.first %}
   <h3 dir="ltr">{{ name }}</h3>
   <pre dir="ltr"><code>{{ snippet }}</code></pre>
-  {% else %}
-  <h3 dir="ltr" class="muted">{{ name }} · 🔒</h3>
-  {% endif %}
   {% endfor %}
   <p>{{ t.verify_after }}</p>
   {% if sample %}<p class="no-print"><a class="button-link" href="{{ url_for('site.index', lang=lang) }}">{{ t.sample_buy }}</a></p>{% endif %}
 </section>
 {% endif %}
-{% if not sample %}
-
-<section class="card">
+<section class="card" id="report-details">
   <h2>{{ t.details_title }}</h2>
   <table class="kv" dir="ltr">
     <tr><th>TLS (probe)</th><td>{{ kx.version or "—" }}</td></tr>
@@ -131,7 +130,6 @@
   <ul>{% for item in t.context_items %}<li>{{ item }}</li>{% endfor %}</ul>
 </section>
 
-{% endif %}
 <section class="card">
   <h2>{{ t.limits_title }}</h2>
   <ul>{% for item in t.limits_items %}<li>{{ item }}</li>{% endfor %}</ul>

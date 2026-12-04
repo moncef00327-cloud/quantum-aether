@@ -37,7 +37,6 @@ import deadlines
 import quantum_vuln_scanner
 import receipts
 import sector_snapshot
-import signed_receipts
 
 AR_PREFIX = r"(?:^|[\s،؟?!.,:;/()-])(?:[وفبلك]?ال|[وفبلك])?"
 AR_DIACRITICS_RE = re.compile(r"[\u064B-\u065F\u0670]")
@@ -211,7 +210,7 @@ def card(base, version):
              "examples": ["Is example.com post-quantum ready?", '{"skill":"tls-evidence","domain":"example.com"}']},
             {"id": "tls-scan", "name": "Measure a website now",
              "description": "New rate-limited TLS 1.3 measurement of a public hostname on port 443. Stores a publicly "
-                            "accessible result and issues a v1 Ed25519 JWS signed receipt. Free.",
+                            "accessible unsigned result with the grade and observed key exchange. Free.",
              "tags": ["post-quantum", "tls", "scan", "signed-receipt", "ed25519"],
              "examples": ["scan example.com", '{"skill":"tls-scan","domain":"example.com"}']},
             {"id": "tls-attestation", "name": "Auditor-ready signed PDF + CycloneDX CBOM attestation (5.00 USDC)",
@@ -397,7 +396,7 @@ def _qa_answer(joined: str, base: str, lang: str, offer: dict, domain: str | Non
                 "Vollbericht: 49 $ · Auditor-PDF + CycloneDX CBOM (x402): 5,00 USDC · Organisations-Audit: 490 €.",
             ],
             "en": [
-                "Instant TLS check + Ed25519 signed receipt: free ($0).",
+                "Instant TLS check: free. Fresh CBOM and signed receipt: $0.25 USDC via x402.",
                 "Daily PQ-TLS monitoring: 14-day free trial (up to 10 domains, no card), then Starter 29 €/mo or Business 99 €/mo (up to 100 domains).",
                 "IT-Dienstleister / MSP Pilot: up to 50 hostnames, German Ampel PDF + signed receipts + optional logo for 290 € one-time.",
                 "Full remediation report: $49 · Auditor PDF + CycloneDX CBOM (x402): 5.00 USDC · Organization audit: 490 €.",
@@ -684,10 +683,6 @@ def register(bp, services, version):
             lang = "en"
         b = base()
         ev = dict(badge_evidence.for_domain(services["db"](), dom), verification_url=f"{b}/verify/{dom}")
-        sign = services.get("sign")
-        if sign:
-            ev["receipt_jws"] = sign(signed_receipts.build_evidence_claims(ev, kind="tls-evidence"))
-            ev["jwks_url"] = f"{b}/.well-known/jwks.json"
         messages = a2ui_cards.tls_result_messages(dom, ev, base=b, lang=lang)
         audit_fn = services.get("audit")
         if audit_fn:
@@ -803,12 +798,6 @@ def register(bp, services, version):
             if fn:
                 fn("a2a", action, agent_audit.client_label(request.headers), dom or "", status)
 
-        def _attach_receipt(payload, kind):
-            sign = services.get("sign")
-            if sign:
-                payload["receipt_jws"] = sign(signed_receipts.build_evidence_claims(payload, kind=kind))
-                payload["jwks_url"] = b + "/.well-known/jwks.json"
-
         if skill == "msp-pilot":
             offer = services_offer(b, domain=domain, price_usd=price_usd, sector_price_usd=sector_price_usd)
             actions = [
@@ -893,7 +882,7 @@ def register(bp, services, version):
                 scan_id, raw = services["scan"](domain, "a2a")
                 offer = services_offer(b, domain=domain, scan_id=scan_id, price_usd=price_usd, sector_price_usd=sector_price_usd)
                 data = dict(services["summary"](scan_id, raw), services=offer, actions=[
-                    {"label": {"ar": "فتح صفحة نتيجة الفحص والإيصال ↗", "de": "Prüfergebnis & Quittung öffnen ↗", "en": "Open scan report & receipt ↗"}[lang],
+                    {"label": {"ar": "فتح صفحة نتيجة الفحص ↗", "de": "Prüfergebnis öffnen ↗", "en": "Open scan report ↗"}[lang],
                      "url": f"{b}/scan/{scan_id}?lang={lang}"},
                     {"label": {"ar": "عينة تقرير PDF للمدقق ↗", "de": "Kostenlose Auditor-PDF-Probe ↗", "en": "Free sample Auditor PDF ↗"}[lang],
                      "url": offer["tls_attestation"]["sample_pdf"]},
@@ -902,20 +891,17 @@ def register(bp, services, version):
                     {"label": {"ar": "مراقبة يومية مجانية 14 يوماً ↗", "de": "14 Tage kostenlos überwachen ↗", "en": "14-day free monitoring ↗"}[lang],
                      "url": offer["monitoring"]["trial_url"]},
                 ])
-                _attach_receipt(data, "tls-scan")
-                _, _, _, dual = receipts.issue_and_store_receipt(services, raw, scan_id=scan_id, endpoint_type="a2a")
-                data.update(dual)
                 pq = data.get("post_quantum_key_exchange")
                 scan_page_url = f"{b}/scan/{scan_id}?lang={lang}"
                 sample_pdf_url = offer["tls_attestation"]["sample_pdf"]
                 audit_page_url = f"{b}/audit?domain={domain}&lang={lang}#buy-audit"
                 if lang == "ar":
                     text = (f"نتيجة فحص {domain}: الدرجة {data.get('grade')}، تبادل المفاتيح {data.get('key_exchange_group') or 'غير محدد'}"
-                            f"{' (مقاوم للكم ✓)' if pq else ' (تقليدي فقط)'}. تم إصدار إيصال Ed25519 موقّع v1.\n"
+                            f"{' (مقاوم للكم ✓)' if pq else ' (تقليدي فقط)'}.\n"
                             f"التقرير الحي: {scan_page_url} | عينة PDF: {sample_pdf_url} | تدقيق المؤسسة (490 €): {audit_page_url}")
                 elif lang == "de":
                     text = (f"Scan-Ergebnis für {domain}: Note {data.get('grade')}, Schlüsselaustausch {data.get('key_exchange_group') or 'unbekannt'}"
-                            f"{' (Post-Quantum ✓)' if pq else ' (nur klassisch)'}. Signierte Ed25519-Quittung v1 erstellt.\n"
+                            f"{' (Post-Quantum ✓)' if pq else ' (nur klassisch)'}.\n"
                             f"Live-Bericht: {scan_page_url} | Sample-PDF: {sample_pdf_url} | Audit (490 €): {audit_page_url}")
                 else:
                     text = (f"{domain}: grade {data.get('grade')}, key exchange {data.get('key_exchange_group') or 'unknown'}"
@@ -928,7 +914,6 @@ def register(bp, services, version):
                 offer = services_offer(b, domain=domain, price_usd=price_usd, sector_price_usd=sector_price_usd)
                 data = dict(badge_evidence.for_domain(services["db"](), domain),
                             verification_url=b + "/verify/" + domain, services=offer)
-                _attach_receipt(data, "tls-evidence")
                 if data.get("state") == "not_scanned":
                     data["actions"] = [
                         {"label": {"ar": f"افحص {domain} مباشرة الآن", "de": f"{domain} jetzt live prüfen", "en": f"Run live scan on {domain}"}[lang], "scan_domain": domain},
@@ -973,7 +958,6 @@ def register(bp, services, version):
         except HTTPException as exc:
             if exc.code == 429:
                 stored = dict(badge_evidence.for_domain(services["db"](), domain), verification_url=b + "/verify/" + domain)
-                _attach_receipt(stored, "tls-evidence")
                 _audit(skill, domain, "rate_limited")
                 return _reply(
                     "Scan rate limit reached; returning the latest stored evidence instead (no new probe was made).",

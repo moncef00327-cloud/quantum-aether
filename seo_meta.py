@@ -16,7 +16,7 @@ TITLE_OVERRIDES = {
     ("/deadlines", "ar"): "مواعيد التشفير ما بعد الكمومي: NIST وCNSA 2.0 وأوروبا",
     ("/deadlines", "de"): "Post-Quanten-Fristen: NIST, CNSA 2.0, EU und UK",
     ("/index", "en"): "PQ-TLS Index: banks, telecoms and governments",
-    ("/index", "ar"): "مؤشر PQ-TLS: البنوك والاتصالات والجهات الحكومية",
+    ("/index", "ar"): "مؤشر التشفير ما بعد الكم في المؤسسات العربية",
     ("/index", "de"): "PQ-TLS-Index: Banken, Telcos und Behörden",
     ("/exposure", "en"): "Quantum Exposure Registry · Quantum Aether",
     ("/exposure", "ar"): "سجل التعرّض الكمّي · الأثير الكمومي",

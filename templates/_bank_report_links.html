@@ -1,3 +1,6 @@
+{% if request.endpoint == "site.adoption_page" %}
+{% include "_arab_banks_december_brief.html" %}
+{% endif %}
 {% for br in bank_reports or [] %}
 <section class="card">
   <h2><a href="{{ url_for('site.bank_report_page', report_id=br.id, lang=br.lang) }}">{{ br.title }} →</a></h2>

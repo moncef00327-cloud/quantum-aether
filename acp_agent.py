@@ -19,7 +19,6 @@ import agent_audit
 import badge_evidence
 import quantum_vuln_scanner
 import receipts
-import signed_receipts
 
 AGENT_NAME = "quantum-aether"
 ACP_VERSION = "0.2.0"
@@ -143,12 +142,6 @@ def register(bp, services, version: str):
         fn = services.get("audit")
         if fn:
             fn("acp", action, agent_audit.client_label(request.headers), domain or "", status)
-
-    def _attach_receipt(data: dict, kind: str, b: str):
-        sign = services.get("sign")
-        if sign:
-            data["receipt_jws"] = sign(signed_receipts.build_evidence_claims(data, kind=kind))
-            data["jwks_url"] = f"{b}/.well-known/jwks.json"
 
     @bp.get("/acp/agents")
     def acp_list_agents():
@@ -278,13 +271,10 @@ def register(bp, services, version: str):
                 scan_id, raw = services["scan"](domain, "acp")
                 offer = a2a_agent.services_offer(b, domain=domain, scan_id=scan_id, price_usd=price_usd, sector_price_usd=sector_price_usd)
                 data = dict(services["summary"](scan_id, raw), services=offer)
-                _attach_receipt(data, "tls-scan", b)
-                _, _, _, dual = receipts.issue_and_store_receipt(services, raw, scan_id=scan_id, endpoint_type="acp")
-                data.update(dual)
                 pq = data.get("post_quantum_key_exchange")
                 text = (
                     f"{domain}: grade {data.get('grade')}, key exchange {data.get('key_exchange_group') or 'unknown'}"
-                    f"{' (post-quantum)' if pq else ''}. Signed Ed25519 JWS receipt included (JWKS: {b}/.well-known/jwks.json). "
+                    f"{' (post-quantum)' if pq else ''}. "
                     f"Daily monitoring (14-day free trial, from 29 EUR/mo): {offer['monitoring']['trial_url']}"
                 )
                 _audit("tls-scan", domain, "ok")
@@ -292,7 +282,6 @@ def register(bp, services, version: str):
                 offer = a2a_agent.services_offer(b, domain=domain, price_usd=price_usd, sector_price_usd=sector_price_usd)
                 data = dict(badge_evidence.for_domain(services["db"](), domain),
                             verification_url=b + "/verify/" + domain, services=offer)
-                _attach_receipt(data, "tls-evidence", b)
                 if data.get("state") == "not_scanned":
                     text = f"No stored evidence for {domain} yet (not proof of anything). Ask to 'scan {domain}' for a measurement."
                 else:
@@ -314,7 +303,6 @@ def register(bp, services, version: str):
         except HTTPException as exc:
             if exc.code == 429:
                 stored = dict(badge_evidence.for_domain(services["db"](), domain), verification_url=b + "/verify/" + domain)
-                _attach_receipt(stored, "tls-evidence", b)
                 _audit(skill, domain, "rate_limited")
                 resp = _run_response(
                     run_id,

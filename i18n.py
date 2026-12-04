@@ -2683,3 +2683,15 @@ for _l in ("en", "ar", "de"):
     if "dash_notices" in TEXTS[_l]:
         TEXTS[_l]["dash_notices"] = dict(TEXTS[_l]["dash_notices"], **_MSP_OPS_NOTICES[_l])
 
+
+# Paid monitoring entry points use the subscription currency.
+for _lang, _title, _desc, _cta, _subscribe in (
+    ("ar", "مراقبة TLS لما بعد الكم", "فحص يومي للنطاقات وتنبيهات عند تغيّر إعدادات TLS وسجل CSV للتدقيق.",
+     "اشترك في المراقبة من {price} شهريًا", "اختر باقة المراقبة"),
+    ("en", "Post-quantum TLS monitoring", "Daily TLS checks, email alerts on changes, and audit-ready CSV history.",
+     "Subscribe to monitoring from {price}/month", "Choose a monitoring plan"),
+    ("de", "Post-Quanten-TLS-Monitoring", "Tägliche TLS-Prüfungen, E-Mail-Warnungen bei Änderungen und prüfbarer CSV-Verlauf.",
+     "Monitoring ab {price} pro Monat abonnieren", "Monitoring-Tarif auswählen"),
+):
+    TEXTS[_lang].update(mon_seo_title=_title, mon_seo_desc=_desc, monitor_paid_cta=_cta,
+                        trial_or_subscribe=_subscribe)

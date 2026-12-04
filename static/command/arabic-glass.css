@@ -1222,3 +1222,46 @@ body {
     display: block;
   }
 }
+
+/* Compact phone layout without shrinking text or targets across the page. */
+@media (max-width: 600px) {
+  .app #workspace-content {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  }
+
+  .app #workspace-content > header {
+    min-height: 60px;
+    margin-inline: 10px;
+    padding-block: 6px;
+    border-radius: 17px;
+  }
+
+  .app #workspace-content > .content {
+    padding-top: 12px !important;
+  }
+
+  .app .service-content :is(h1, .hero h1) {
+    font-size: clamp(24px, 6.4vw, 29px);
+    line-height: 1.45;
+  }
+
+  .app .service-content .card h2 {
+    font-size: 20px;
+    line-height: 1.55;
+  }
+
+  .app .service-content .card {
+    padding: 16px;
+    margin-block-end: 18px;
+  }
+
+  .app aside {
+    padding-inline: 16px;
+  }
+
+  .app aside nav#workspace-nav :is(a, button) {
+    min-height: 44px;
+    padding-block: 8px;
+    font-size: 13px;
+  }
+}

@@ -79,6 +79,8 @@ def register(bp, deps):
         x402_pay.init(conn)
         base = public_base()
 
+        deferred_writes = []
+
         def deliver():
             def probe_one(dom):
                 try:
@@ -95,7 +97,7 @@ def register(bp, deps):
                     results.append({"domain": dom, "ok": False, "error": err or "scan_failed"})
                     continue
                 try:
-                    _, _, _, receipt_dual = issue_receipt(raw, None)
+                    _, _, _, receipt_dual = issue_receipt(raw, None, deferred_writes)
                 except Exception as exc:  # noqa: BLE001
                     results.append({"domain": dom, "ok": False, "error": f"{type(exc).__name__}: {exc}"[:160]})
                     continue
@@ -165,6 +167,7 @@ def register(bp, deps):
             BATCH_PRICE_USD,
             "Quantum Aether batch post-quantum TLS scan for up to 10 public domains with Ed25519 signed receipts and server-preference downgrade detection (no rate limit).",
             deliver,
+            deferred_writes=deferred_writes,
             discovery=discovery,
             resource_extra={"serviceName": "Quantum Aether Batch PQ-TLS Scan", "tags": ["pqc", "tls", "security", "batch", "ed25519", "ml-kem"]},
         )
@@ -188,9 +191,11 @@ def register(bp, deps):
         x402_pay.init(conn)
         base = public_base()
 
+        deferred_writes = []
+
         def deliver():
             scan_id, result = perform_scan(domain, "pack")
-            _, _, _, signed_receipt = issue_receipt(result, scan_id)
+            _, _, _, signed_receipt = issue_receipt(result, scan_id, deferred_writes)
             return {
                 "sku": "x402_cbom_v1",
                 "issued_at": _now_iso(),
@@ -226,6 +231,7 @@ def register(bp, deps):
             CBOM_PRICE_USD,
             "Quantum Aether live full PQ-TLS scan + CycloneDX 1.6 Cryptographic Bill of Materials (CBOM) JSON + Ed25519 signed receipt.",
             deliver,
+            deferred_writes=deferred_writes,
             discovery=discovery,
             resource_extra={"serviceName": "Quantum Aether Live CycloneDX 1.6 CBOM", "tags": ["cbom", "cyclonedx", "pqc", "tls", "nis2", "dora"]},
         )
