@@ -2279,6 +2279,15 @@ def discovery_list(token):
             owner, f"[Quantum Aether] Subdomain list lead: {req['base']}",
             f"A visitor confirmed a work address at {req['base']} and opened the subdomain list.\n"
             f"Email: {req['email']}\nResponding: {d['responding']} · not PQ: {d['not_pq']} · PQ: {d['pq']}\n")
+        if not current_app.config.get("TESTING"):
+            owner_telegram.notify_async(
+                f"Hot B2B Lead — Confirmed Work Email\n"
+                f"Domain: {req['base']}\n"
+                f"Email: {req['email']}\n"
+                f"Responding: {d['responding']} · Not PQ: {d['not_pq']} · PQ: {d['pq']}\n"
+                f"Verify: {public_base()}/verify/{req['base']}",
+                is_test=False,
+            )
     return _discovery_page("list", req["base"], d=d)
 
 
@@ -5597,6 +5606,7 @@ inbound_mail.register(bp, {"db": db, "mailer": lambda: current_app.extensions["m
                            "resend_api_key": lambda: current_app.config.get("RESEND_API_KEY", "")})
 
 import outreach_suppress  # noqa: E402  One-click unsubscribe for outreach: /u/<token> (RFC 8058), 2026-11-23
+import owner_telegram  # noqa: E402  Owner-approved instant Telegram alerts for x402 & confirmed leads
 outreach_suppress.register(bp, {"db": db, "secret": lambda: current_app.config["HASH_SALT"]})
 
 import mea_hosting  # noqa: E402  Arab world + Africa hosting study page (2026-11-21, self-contained module)

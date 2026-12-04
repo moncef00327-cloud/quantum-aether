@@ -1,11 +1,11 @@
 [project]
 name = "quantum-aether-mcp"
-version = "1.4.2"
-description = "MCP server for Quantum Aether — check post-quantum TLS readiness from any AI assistant."
+version = "1.4.3"
+description = "MCP server for Quantum Aether — post-quantum TLS (X25519MLKEM768), CycloneDX 1.6 CBOM, Ed25519 receipts, and Base USDC x402 tools."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-keywords = ["mcp", "post-quantum", "tls", "mlkem", "x25519mlkem768", "security", "ai-tools"]
+keywords = ["mcp", "post-quantum", "tls", "mlkem", "x25519mlkem768", "cbom", "cyclonedx", "x402", "ed25519", "security", "ai-tools"]
 # mcp 2.x renamed FastMCP to MCPServer; server.py uses the 1.x API.
 dependencies = ["mcp>=1.22.0,<2"]
 

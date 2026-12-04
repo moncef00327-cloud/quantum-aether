@@ -12,6 +12,7 @@ import requests
 from flask import current_app, g, jsonify, request
 
 import conversion_queue
+import owner_telegram
 
 log = logging.getLogger(__name__)
 
@@ -156,6 +157,21 @@ def paywall(conn, price_usd, description, deliver, mime="application/json", disc
         log.exception("x402 payment %s settled but not recorded", tx)
     for persist in deferred_writes:
         persist()
+    if not current_app.config.get("TESTING"):
+        _is_test_fn = current_app.extensions.get("conversion_is_test")
+        _is_test = bool(_is_test_fn()) if callable(_is_test_fn) else False
+        if not _is_test:
+            _dom = ""
+            if isinstance(data, dict):
+                _dom = str(data.get("domain") or (data.get("scan") or {}).get("domain") or "")
+            owner_telegram.notify_async(
+                f"x402 Payment Settled (Base USDC)\n"
+                f"Amount: ${price_usd} USDC\n"
+                f"Endpoint: {request.path}\n"
+                + (f"Domain: {_dom}\n" if _dom else "")
+                + f"Tx: https://basescan.org/tx/{tx}",
+                is_test=False,
+            )
     resp = jsonify(data)
     resp.headers["PAYMENT-RESPONSE"] = base64.b64encode(json.dumps(settlement, separators=(",", ":")).encode()).decode()
     resp.headers["Cache-Control"] = "no-store"

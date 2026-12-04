@@ -35,7 +35,7 @@ import x402_micro
 UPDATED='2026-11-28'
 PROTOCOLS=('2025-11-25','2025-06-18','2025-03-26')  # 2025-03-26 introduced Streamable HTTP; many enterprise clients still speak it
 VERSION='1.8.0'
-PACKAGE_VERSION='1.4.2'  # PyPI/npm wrappers are versioned separately from the remote server
+PACKAGE_VERSION='1.4.3'  # PyPI/npm wrappers are versioned separately from the remote server
 DOMAIN_SCHEMA={'type':'object','properties':{'domain':{'type':'string','minLength':1,'maxLength':253,'examples':['cloudflare.com','example.com'],'description':'Public DNS hostname without scheme or path, for example example.com. Inspected on HTTPS port 443 only.'}},'required':['domain'],'additionalProperties':False}
 SCAN_TLS_SCHEMA={
  'type':'object',

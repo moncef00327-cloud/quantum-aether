@@ -57,35 +57,30 @@ makes AI assistants trust and reuse the tool.
 
 Scanner, methodology and open dataset: https://ather-quantum.com
 
-## Remote MCP
+## Remote MCP (18 tools, 7 resources, 3 templates, 5 prompts)
 
-Connect a Streamable HTTP client to `https://ather-quantum.com/mcp`.
-The stateless remote service exposes `scan_tls`, `get_tls_evidence`,
-`exposure_window`, `get_methodology`, `get_example_result`, `get_service_info`,
-`get_full_report`, `get_sector_snapshot`, `create_full_report_order`,
-`verify_full_report_payment`, and `register_agent_affiliate`.
-Every scan issues an offline-verifiable Ed25519 JWS signed TLS receipt (v1,
-`alg: EdDSA`, `typ: qa-tls-receipt+jwt`, JWKS at `https://ather-quantum.com/.well-known/jwks.json`).
-The paid report tool returns a standard x402 v2 payment
-challenge for exact USDC on Base. An x402-capable MCP client can sign and retry
-under the buyer wallet's own spend policy; the service settles before it returns
-the report. Direct-transfer tools for Polygon USDT remain available as a manual
-fallback.
-It returns JSON, does not open an SSE stream, and accepts supported versions
-2025-11-25, 2025-06-18 and 2025-03-26. Active scans consume the ordinary API scan limits
-and store public results. Scan results are observations, not authorization to
-execute changes on the scanned system.
+Connect a Streamable HTTP client directly to `https://ather-quantum.com/mcp` (zero API key, zero signup; free-tools-only variant at `https://ather-quantum.com/mcp/free`).
 
-Agent guide: https://ather-quantum.com/agents?lang=en
-Service manifest: https://ather-quantum.com/.well-known/agent-service.json
-MCP Server Card: https://ather-quantum.com/.well-known/mcp/server-card.json
-JWKS: https://ather-quantum.com/.well-known/jwks.json
+- **Free tools:** `scan_tls` (unsigned live TLS 1.3 & `X25519MLKEM768` check + downgrade detection), `get_tls_evidence` (read-only stored evidence/receipts), `exposure_window`, `generate_pq_config` (Nginx, Apache, HAProxy, Caddy, Go, Node.js, CloudFront, Cloudflare), `get_mcp_security_index`, `get_commerce_catalog`, `get_a2ui_card`, `get_methodology`, `get_example_result`, `get_service_info`, `register_agent_affiliate`.
+- **Paid autonomous x402 v2 tools (Base USDC, `exact` scheme, PayAI settlement):**
+  - `batch_scan_tls` (**$0.10 USDC**): parallel scan of up to 10 domains (no rate limit) + Ed25519 signed receipts + server-preference downgrade check (`POST /api/v1/x402/batch-scan`).
+  - `get_live_cbom` (**$0.25 USDC**): fresh live full PQ-TLS scan + CycloneDX 1.6 CBOM JSON + Ed25519 signed receipt (`GET /api/v1/x402/cbom?domain=example.com`).
+  - `get_sector_snapshot` (**$0.50 USDC**): weekly post-quantum TLS snapshot of one sector watchlist (`GET /api/v1/agent/sector/<sector>`).
+  - `get_tls_attestation` (**$5.00 USDC**): auditor-ready printable PDF (SHA-256) + CycloneDX 1.6 CBOM + fresh Ed25519 receipt + bundle JWS (`GET /api/v1/attestation?domain=example.com`; free sample PDF at `/api/v1/attestation/sample.pdf`).
+  - `get_full_report` (**$49** via x402 Base USDC or Polygon USDT).
 
-The MCP registry metadata declares remote server version 1.6.0. The separate
-PyPI stdio wrapper is version 1.4.2 (defaults to ather-quantum.com) and wraps
-the public HTTP API; automatic x402 payment is provided by the remote MCP tool.
-Ed25519 JWS signed scan receipts (v1) are live on both HTTP (`/api/v1/scan`)
-and remote MCP (`scan_tls`, `get_tls_evidence`).
+Unpaid calls to x402 tools return a standard x402 v2 `PaymentRequired` challenge (`HTTP 402`) and never charge. Signed Ed25519 JWS receipts (`alg: EdDSA`, `typ: qa-tls-receipt+jwt`) are verifiable offline via `https://ather-quantum.com/.well-known/jwks.json`.
+
+It returns JSON, does not open an SSE stream, and accepts protocol versions `2025-11-25`, `2025-06-18`, and `2025-03-26`. Active scans consume ordinary API scan limits and store public results. Scan results are external observations, not authorization to execute changes on the scanned system.
+
+- Agent guide & x402 quickstart: https://ather-quantum.com/agents?lang=en
+- Reverse MCP Security Index: https://ather-quantum.com/mcp-index
+- x402 v2 discovery manifest: https://ather-quantum.com/.well-known/x402
+- UCP 2026-08-25 commerce profile: https://ather-quantum.com/.well-known/ucp (`/ucp/mcp`)
+- MCP Server Card: https://ather-quantum.com/.well-known/mcp/server-card.json
+- JWKS: https://ather-quantum.com/.well-known/jwks.json
+
+The MCP registry metadata declares remote server version `1.8.0`. The separate PyPI stdio wrapper is version `1.4.3` (defaults to `ather-quantum.com`) and wraps the public HTTP API; automatic x402 Base USDC micro-payments are provided directly on the remote MCP hub (`https://ather-quantum.com/mcp`).
 
 
 ## get_sector_snapshot(sector) — remote only, paid x402
