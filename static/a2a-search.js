@@ -2,6 +2,11 @@
   var commandSearch = document.querySelector("[data-qa-command-search]");
   var commandCompliance = document.querySelector("[data-qa-command-compliance]");
   var commandFooter = document.querySelector("[data-qa-command-footer]");
+  var advisoryDismissKey = "qa_adv_p256_2027_dismissed";
+  var advisoryDismissed = false;
+  try {
+    advisoryDismissed = window.sessionStorage && window.sessionStorage.getItem(advisoryDismissKey) === "1";
+  } catch (e) {}
   if (commandSearch || commandCompliance || commandFooter) {
     var commandRoot = document.getElementById("command-root");
     var syncCommandSearch = function () {
@@ -14,6 +19,9 @@
           target.prepend(commandSearch);
         }
         commandSearch.hidden = !onOverview;
+        commandSearch.querySelectorAll("[data-qa-advisory-bar]").forEach(function (adv) {
+          adv.hidden = advisoryDismissed || adv.getAttribute("data-lang") !== curLang;
+        });
         commandSearch.querySelectorAll("[data-qa-agent-bar]").forEach(function (bar) {
           bar.hidden = bar.getAttribute("data-lang") !== curLang;
         });
@@ -39,6 +47,17 @@
         });
       }
     };
+    document.querySelectorAll("[data-qa-advisory-close]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        advisoryDismissed = true;
+        try {
+          if (window.sessionStorage) window.sessionStorage.setItem(advisoryDismissKey, "1");
+        } catch (e) {}
+        document.querySelectorAll("[data-qa-advisory-bar]").forEach(function (adv) {
+          adv.hidden = true;
+        });
+      });
+    });
     var observer = new MutationObserver(syncCommandSearch);
     if (commandRoot) observer.observe(commandRoot, { childList: true, subtree: true });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
@@ -51,6 +70,7 @@
     var disclosure = bar.querySelector("[data-qa-agent-disclosure]");
     var form = bar.querySelector("[data-qa-agent-form]");
     var input = bar.querySelector("[data-qa-input]");
+    if (!form || !input) return;
     var submitBtn = bar.querySelector("[data-qa-submit]");
     var suggestions = bar.querySelector("[data-qa-suggestions]");
     var panel = bar.querySelector("[data-qa-panel]");
