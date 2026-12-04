@@ -14,28 +14,38 @@
 .c27-stat .val{margin:0;font-size:26px;font-weight:800;line-height:1.15;white-space:nowrap}
 .c27-stat .sub{margin:6px 0 0;font-size:11.5px;color:#9fb4cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c27-ok{color:#4ade80}.c27-risk{color:#f87171}.c27-pq{color:#55e5f4}
-.c27-bars{display:grid;gap:12px;margin-top:12px}
+.c27-bars{display:grid;gap:10px;margin-top:12px}
 .c27-bar-item{display:grid;gap:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(186,214,255,.18);background:rgba(10,22,44,.42);min-width:0}
 .c27-bar-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
 .c27-bar-label{font-size:13px;font-weight:600;color:#eef4ff;min-width:0;overflow-wrap:anywhere;line-height:1.35}
-.c27-bar-label code{font-size:12.5px;color:#fecaca;background:rgba(248,113,113,.12);padding:1px 6px;border-radius:5px;word-break:break-word}
+.c27-bar-label code{font-size:12px;color:#fecaca;background:rgba(248,113,113,.14);padding:2px 6px;border-radius:5px;word-break:break-word}
 .c27-bar-num{font-size:12.5px;font-weight:700;color:#cbd5e1;white-space:nowrap;flex:0 0 auto}
-.c27-track{width:100%;height:9px;border-radius:999px;overflow:hidden;background:rgba(15,23,42,.75);border:1px solid rgba(186,214,255,.16)}
+.c27-track{width:100%;height:8px;border-radius:999px;overflow:hidden;background:rgba(15,23,42,.75);border:1px solid rgba(186,214,255,.16)}
 .c27-fill-risk{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f87171,#fb923c)}
 .c27-fill-ok{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#55e5f4)}
 .c27-pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
 .c27-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(186,214,255,.32);background:rgba(15,23,42,.55);color:#dbeafe;font-size:12.5px;font-weight:600;text-decoration:none;line-height:1.25}
 .c27-pill:hover{border-color:#55e5f4;color:#fff;text-decoration:none}
 .c27-pill.is-active{background:rgba(85,229,244,.18);border-color:#55e5f4;color:#fff}
-.c27-table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid rgba(186,214,255,.18);background:rgba(9,19,38,.45)}
-.service-content table.c27-table{display:table!important;width:100%;min-width:560px;border-collapse:collapse;font-size:13px;margin:0}
-.service-content table.c27-table th{padding:11px 12px;color:#9fb4cc;font-weight:600;font-size:12px;border-bottom:1px solid rgba(186,214,255,.22);white-space:nowrap;text-align:left;background:rgba(15,23,42,.55)}
-.service-content table.c27-table td{padding:10px 12px;border-bottom:1px solid rgba(186,214,255,.12);vertical-align:middle;text-align:left}
-.service-content table.c27-table tr:last-child td{border-bottom:0}
-.c27-chip{display:inline-block;padding:3px 8px;border-radius:7px;font-size:11.5px;font-weight:700;line-height:1.3;max-width:260px;overflow-wrap:anywhere}
+.c27-list{display:grid;gap:8px;margin-top:12px}
+.c27-row{display:grid;grid-template-columns:minmax(160px,1.25fr) minmax(170px,1.75fr) minmax(120px,.9fr) 44px auto;align-items:center;gap:10px 12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(186,214,255,.18);background:rgba(9,19,38,.52);min-width:0}
+.c27-row-head{background:rgba(15,23,42,.65);border-color:rgba(186,214,255,.26);font-size:11.5px;font-weight:700;color:#9fb4cc;padding:8px 12px}
+.c27-row-risk{border-color:rgba(248,113,113,.28);background:linear-gradient(135deg,rgba(248,113,113,.08),rgba(9,19,38,.58))}
+.c27-row.is-collapsed{display:none}
+.c27-dom{font-size:13.5px;font-weight:700;color:#ffffff;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:start}
+.c27-ca{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.c27-kex{min-width:0;display:flex;align-items:center}
+.c27-grade{display:flex;align-items:center;justify-content:center}
+.c27-act{display:flex;align-items:center;justify-content:flex-end}
+.c27-act a{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:8px;border:1px solid rgba(186,214,255,.28);background:rgba(255,255,255,.06);color:#dbeafe;font-size:11.5px;font-weight:700;white-space:nowrap;text-decoration:none}
+.c27-act a:hover{border-color:#55e5f4;background:rgba(85,229,244,.14);color:#fff;text-decoration:none}
+.c27-chip{display:inline-block;padding:3px 8px;border-radius:7px;font-size:11.5px;font-weight:700;line-height:1.35;max-width:100%;overflow-wrap:anywhere;direction:ltr}
 .c27-chip-ok{background:rgba(34,197,94,.16);border:1px solid rgba(74,222,128,.4);color:#86efac}
 .c27-chip-risk{background:rgba(239,68,68,.16);border:1px solid rgba(248,113,113,.45);color:#fca5a5}
 .c27-chip-pq{background:rgba(85,229,244,.14);border:1px solid rgba(85,229,244,.4);color:#67e8f9;white-space:nowrap}
+.c27-chip-muted{background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.28);color:#cbd5e1;white-space:nowrap}
+.c27-more-wrap{margin-top:12px;text-align:center}
+.service-content button.c27-more-btn{border-radius:12px!important;padding:8px 18px;font-size:13px;background:rgba(85,229,244,.14);border:1px solid rgba(85,229,244,.42);color:#e0f7ff;box-shadow:none}
 .c27-badge-box{display:grid;gap:12px;min-width:0}
 .c27-badge-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .c27-badge-row input{flex:1 1 220px;min-width:0;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid rgba(186,214,255,.35);background:rgba(11,25,48,.75);color:#fff;font-size:14px;direction:ltr}
@@ -50,6 +60,21 @@
   .c27-stat{padding:12px}
   .c27-stat .val{font-size:22px}
   .c27-cta-grid{grid-template-columns:1fr}
+  .c27-row-head{display:none}
+  .c27-row{
+    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-areas:
+      "dom grade act"
+      "ca ca ca"
+      "kex kex kex";
+    gap:7px 8px;
+    padding:11px 12px;
+  }
+  .c27-dom{grid-area:dom;font-size:14px}
+  .c27-grade{grid-area:grade}
+  .c27-act{grid-area:act}
+  .c27-ca{grid-area:ca}
+  .c27-kex{grid-area:kex}
 }
 </style>
 {% endblock %}
@@ -149,29 +174,23 @@
 <section class="card" id="risk-registry">
   <h2>{{ c.risk_h }} ({{ stats.risk_domains|length }})</h2>
   {% if stats.risk_domains %}
-  <div class="c27-table-wrap">
-    <table class="c27-table" dir="ltr">
-      <thead>
-        <tr>
-          <th>{{ c.col_domain }}</th>
-          <th>{{ c.col_issuer }}</th>
-          <th>{{ c.col_kex }}</th>
-          <th>{{ c.col_grade }}</th>
-          <th>{{ c.col_action }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for r in stats.risk_domains %}
-        <tr>
-          <td><strong>{{ r.domain }}</strong></td>
-          <td><span class="c27-chip c27-chip-risk">{{ (r.p256_ca_subjects|join(', ')) or r.issuer or 'P-256 CA' }}</span></td>
-          <td>{% if r.pq_ready %}<span class="c27-chip c27-chip-pq">{{ r.kex_group or 'ML-KEM' }}</span>{% else %}<span class="muted small">{{ r.kex_group or 'Classical' }}</span>{% endif %}</td>
-          <td><span class="grade-chip grade-{{ r.grade }}">{{ r.grade or '–' }}</span></td>
-          <td><a href="{{ url_for('site.chrome_p256_checker_page', lang=lang) }}?domain={{ r.domain }}" class="small">{{ 'إعادة الفحص' if lang == 'ar' else ('Neu prüfen' if lang == 'de' else 'Re-check') }} →</a></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="c27-list">
+    <div class="c27-row c27-row-head" aria-hidden="true">
+      <span>{{ c.col_domain }}</span>
+      <span>{{ c.col_issuer }}</span>
+      <span>{{ c.col_kex }}</span>
+      <span style="text-align:center">{{ c.col_grade }}</span>
+      <span style="text-align:end">{{ c.col_action }}</span>
+    </div>
+    {% for r in stats.risk_domains %}
+    <div class="c27-row c27-row-risk">
+      <div class="c27-dom">{{ r.domain }}</div>
+      <div class="c27-ca"><span class="c27-chip c27-chip-risk">⚠ {{ (r.p256_ca_subjects|join(', ')) or r.issuer or 'P-256 CA' }}</span></div>
+      <div class="c27-kex">{% if r.pq_ready %}<span class="c27-chip c27-chip-pq">{{ r.kex_group or 'ML-KEM' }}</span>{% else %}<span class="c27-chip c27-chip-muted">{{ r.kex_group or 'Classical' }}</span>{% endif %}</div>
+      <div class="c27-grade"><span class="grade-chip grade-{{ r.grade }}">{{ r.grade or '–' }}</span></div>
+      <div class="c27-act"><a href="{{ url_for('site.chrome_p256_checker_page', lang=lang) }}?domain={{ r.domain }}">{{ 'فحص ←' if lang == 'ar' else ('Prüfen →' if lang == 'de' else 'Check →') }}</a></div>
+    </div>
+    {% endfor %}
   </div>
   {% else %}
   <p class="muted">{{ 'لا توجد نطاقات متأثرة في هذا القسم.' if lang == 'ar' else 'No affected domains in this filter.' }}</p>
@@ -181,30 +200,29 @@
 <section class="card" id="ready-registry">
   <h2>{{ c.ready_h }} ({{ stats.ready_domains|length }})</h2>
   {% if stats.ready_domains %}
-  <div class="c27-table-wrap">
-    <table class="c27-table" dir="ltr">
-      <thead>
-        <tr>
-          <th>{{ c.col_domain }}</th>
-          <th>{{ c.col_issuer }}</th>
-          <th>{{ c.col_kex }}</th>
-          <th>{{ c.col_grade }}</th>
-          <th>{{ c.col_action }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for r in stats.ready_domains %}
-        <tr>
-          <td><strong>{{ r.domain }}</strong></td>
-          <td><span class="c27-chip c27-chip-ok">✓ {{ r.issuer or 'No P-256 CA' }}</span></td>
-          <td>{% if r.pq_ready %}<span class="c27-chip c27-chip-pq">{{ r.kex_group or 'ML-KEM' }}</span>{% else %}<span class="muted small">{{ r.kex_group or 'Classical' }}</span>{% endif %}</td>
-          <td><span class="grade-chip grade-{{ r.grade }}">{{ r.grade or '–' }}</span></td>
-          <td><a href="{{ url_for('site.badge_verify', domain=r.domain, lang=lang) }}" class="small">{{ 'التحقق والشارة' if lang == 'ar' else ('Nachweis & Badge' if lang == 'de' else 'Verify & Badge') }} ↗</a></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="c27-list" id="c27-ready-list">
+    <div class="c27-row c27-row-head" aria-hidden="true">
+      <span>{{ c.col_domain }}</span>
+      <span>{{ c.col_issuer }}</span>
+      <span>{{ c.col_kex }}</span>
+      <span style="text-align:center">{{ c.col_grade }}</span>
+      <span style="text-align:end">{{ c.col_action }}</span>
+    </div>
+    {% for r in stats.ready_domains %}
+    <div class="c27-row{% if loop.index > 12 %} is-collapsed{% endif %}" data-c27-ready-row>
+      <div class="c27-dom">{{ r.domain }}</div>
+      <div class="c27-ca"><span class="c27-chip c27-chip-ok">✓ {{ r.issuer or 'No P-256 CA' }}</span></div>
+      <div class="c27-kex">{% if r.pq_ready %}<span class="c27-chip c27-chip-pq">{{ r.kex_group or 'ML-KEM' }}</span>{% else %}<span class="c27-chip c27-chip-muted">{{ r.kex_group or 'Classical' }}</span>{% endif %}</div>
+      <div class="c27-grade"><span class="grade-chip grade-{{ r.grade }}">{{ r.grade or '–' }}</span></div>
+      <div class="c27-act"><a href="{{ url_for('site.badge_verify', domain=r.domain, lang=lang) }}">{{ 'الشارة ↗' if lang == 'ar' else ('Badge ↗' if lang == 'de' else 'Badge ↗') }}</a></div>
+    </div>
+    {% endfor %}
   </div>
+  {% if stats.ready_domains|length > 12 %}
+  <div class="c27-more-wrap">
+    <button type="button" class="c27-more-btn" id="c27-show-all">{{ 'عرض جميع النطاقات الجاهزة (' ~ stats.ready_domains|length ~ ') ↓' if lang == 'ar' else ('Alle ' ~ stats.ready_domains|length ~ ' bereiten Domains anzeigen ↓' if lang == 'de' else 'Show all ' ~ stats.ready_domains|length ~ ' ready domains ↓') }}</button>
+  </div>
+  {% endif %}
   {% endif %}
 </section>
 
@@ -248,6 +266,15 @@
 
 <script>
 (function(){
+  var showBtn = document.getElementById("c27-show-all");
+  if (showBtn) {
+    showBtn.addEventListener("click", function(){
+      document.querySelectorAll("[data-c27-ready-row].is-collapsed").forEach(function(el){
+        el.classList.remove("is-collapsed");
+      });
+      showBtn.parentNode.style.display = "none";
+    });
+  }
   var inp = document.getElementById("c27-badge-domain");
   var img = document.getElementById("c27-badge-img");
   var md = document.getElementById("c27-badge-md");
