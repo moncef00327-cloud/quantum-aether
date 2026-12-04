@@ -1,4 +1,7 @@
 ather-quantum.com {
+    tls {
+        key_type p384
+    }
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
         Permissions-Policy "camera=(), geolocation=(), microphone=(self), payment=(self)"
@@ -29,6 +32,9 @@ ather-quantum.com {
 }
 
 www.ather-quantum.com {
+    tls {
+        key_type p384
+    }
     redir https://ather-quantum.com{uri} 301
 }
 
