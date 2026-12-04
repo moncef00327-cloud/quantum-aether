@@ -38,7 +38,8 @@
   <link rel="alternate" type="text/plain" title="llms.txt" href="{{ abs_url('site.llms_txt') }}">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/command/app.css?v=20261122-scanmobile1">
+  {% if lang == "ar" %}<link rel="preload" href="/static/fonts/thmanyah-sans-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/static/fonts/thmanyah-sans-700.woff2" as="font" type="font/woff2" crossorigin>{% endif %}
+  <link rel="stylesheet" href="/static/command/app.css?v=20261204-thmanyah1">
   <link rel="stylesheet" href="/static/command/pages.css?v=20261203-layout">
   {% if request.endpoint == 'site.index' %}<link rel="stylesheet" href="/static/a2a-search.css?v=20261126-pill1">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261203-compact') }}">

@@ -1,3 +1,5 @@
+@font-face{font-family:"Thmanyah Sans";src:url(/static/fonts/thmanyah-sans-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Thmanyah Sans";src:url(/static/fonts/thmanyah-sans-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
 :root{
   --bg0:#040812;
   --bg1:#0a162d;
@@ -18,7 +20,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;width:100%;min-height:100%;overflow-x:clip}
 body{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-family:"Thmanyah Sans",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   background:
     radial-gradient(ellipse 80% 50% at 85% -10%, rgba(56,189,248,.16), transparent 60%),
     radial-gradient(ellipse 70% 45% at 10% 0%, rgba(94,234,212,.12), transparent 55%),

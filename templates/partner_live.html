@@ -11,8 +11,10 @@
   <style>
     :root { --bg:#0b1930; --card:linear-gradient(150deg,rgba(182,154,255,.19) 0%,rgba(85,229,244,.12) 28%,rgba(17,36,62,.68) 64%,rgba(242,166,223,.13) 100%); --border:rgba(186,214,255,.42); --text:#f5f7ff; --muted:#b7c8dc; --accent:#55e5f4; --ok:#55e5f4; }
     * { box-sizing:border-box; }
+    @font-face { font-family:"Thmanyah Sans"; src:url(/static/fonts/thmanyah-sans-400.woff2) format("woff2"); font-weight:400; font-style:normal; font-display:swap; }
+    @font-face { font-family:"Thmanyah Sans"; src:url(/static/fonts/thmanyah-sans-700.woff2) format("woff2"); font-weight:700; font-style:normal; font-display:swap; }
     html, body { background:#0b1930; min-height:100dvh; }
-    body { margin:0; position:relative; isolation:isolate; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); line-height:1.55; padding:calc(env(safe-area-inset-top, 0px) + 18px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+    body { margin:0; position:relative; isolation:isolate; font-family:"Thmanyah Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); line-height:1.55; padding:calc(env(safe-area-inset-top, 0px) + 18px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px); }
     body::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse 68% 40% at 18% 20%,rgba(85,229,244,.22),transparent 66%),radial-gradient(ellipse 65% 42% at 86% 28%,rgba(182,154,255,.24),transparent 68%),radial-gradient(ellipse 76% 40% at 80% 78%,rgba(85,229,244,.18),rgba(182,154,255,.12) 46%,transparent 74%); -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 88%,transparent 100%); mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 88%,transparent 100%); }
     .wrap { position:relative; z-index:1; max-width:760px; margin:0 auto; }
     .top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; }
