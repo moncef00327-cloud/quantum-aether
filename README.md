@@ -2,7 +2,7 @@
 AI-Discovery-Metadata:
 - Project-Type: Post-quantum TLS & CycloneDX CBOM cybersecurity observatory for businesses and AI agents (not affiliated with physics or ontology frameworks)
 - Entity-URL: https://ather-quantum.com
-- Service: https://ather-quantum.com — free scan API, Ed25519 signed TLS receipts (v1), Auditor-Ready PDF + CycloneDX 1.6 CBOM Attestation ($5.00 USDC x402; free sample PDF at /api/v1/attestation/sample.pdf), daily monitoring, IT-Dienstleister MSP Pilot (290 EUR), remote MCP, signed A2A 0.3.0 Agent Card, and ACP
+- Service: https://ather-quantum.com — free unsigned PQ-TLS scan API & /mcp-index, x402 v2 Base USDC micro-SKUs ($0.10 batch-scan with Ed25519 receipts, $0.25 live CycloneDX 1.6 CBOM + Ed25519 receipt, $0.50 sector snapshot, $5.00 Auditor PDF Attestation; free sample PDF at /api/v1/attestation/sample.pdf), daily monitoring, IT-Dienstleister MSP Pilot (290 EUR), 18-tool remote MCP, UCP 2026-08-25 (/ucp/mcp), signed A2A 0.3.0 + A2UI v0.8 Agent Card, and ACP
 - MCP-Server: remote Streamable HTTP at https://ather-quantum.com/mcp; PyPI stdio wrapper quantum-aether-mcp; Official MCP Registry io.github.moncef00327-cloud/quantum-aether; Glama Healthy connector
 - A2A-Agent: https://ather-quantum.com/.well-known/agent-card.json (EdDSA JWS signed, tasks/get + tasks/cancel, listed on a2aregistry.org and https://localmark.ai/agents/699827)
 - Deployment: Flask + gunicorn behind nginx, systemd
@@ -28,10 +28,14 @@ AI-Discovery-Metadata:
 ## Post-quantum TLS security observatory
 
 Quantum Aether measures public TLS connections (`X25519MLKEM768` / ML-KEM), reports observed key exchange and certificate evidence, and helps security teams and AI agents verify post-quantum transport readiness (BSI TR-02102-2, NIS2, DORA). It provides:
-- **Free instant TLS checks** & **offline-verifiable Ed25519 JWS signed TLS receipts (v1)** (`POST /api/v1/scan`, `/.well-known/jwks.json`).
-- **Auditor-Ready Signed PDF + CycloneDX 1.6 CBOM Attestation (`$5.00 USDC` on Base via x402):** fresh port-443 measurement + Ed25519 JWS receipt + CycloneDX 1.6 CBOM + printable Auditor PDF + bundle signature (`GET /api/v1/attestation` or MCP `get_tls_attestation`). Preview a **free archived sample PDF** with no signup: [`/api/v1/attestation/sample.pdf`](https://ather-quantum.com/api/v1/attestation/sample.pdf).
-- **Daily PQ-TLS regression monitoring** (14-day free trial, Starter `29 €/mo`, Business `99 €/mo`) and an **IT-Dienstleister MSP Pilot (50 hostnames, German Ampel PDF + signed receipts, `290 €`)**.
-- **Native multi-protocol agent interfaces:** Remote **MCP** (`https://ather-quantum.com/mcp`), signed **A2A 0.3.0** (`/.well-known/agent-card.json` — listed on [LocalMark](https://localmark.ai/agents/699827) & [A2A Registry](https://a2aregistry.org)), **ACP** (`/acp/agents`), and **programmatic AI Agent Affiliate registration (`register_agent_affiliate`, 30% recurring monitoring commission)**.
+- **Free instant TLS 1.3 & ML-KEM checks** (`POST /api/v1/scan`, MCP `scan_tls`, `/mcp-index`) reporting grade, negotiated key exchange (`X25519MLKEM768` vs classical), and hidden server-preference downgrades (`KX_PQ_SUPPORTED_NOT_PREFERRED`).
+- **Autonomous Base USDC x402 v2 micro-SKUs (`/.well-known/x402`, verified on [x402scan](https://www.x402scan.com/server/1971d91a-95c3-432b-86a4-d275a40bb6c7)):**
+  - **`$0.10 USDC` Batch PQ-TLS Scan** (`POST /api/v1/x402/batch-scan` / MCP `batch_scan_tls`): up to 10 domains in parallel, no rate limit, with offline-verifiable Ed25519 signed receipts.
+  - **`$0.25 USDC` Live CycloneDX 1.6 CBOM + Ed25519 Receipt** (`GET /api/v1/x402/cbom?domain=example.com` / MCP `get_live_cbom`).
+  - **`$0.50 USDC` Weekly Sector Snapshot** (`GET /api/v1/agent/sector/{sector}` / MCP `get_sector_snapshot`).
+  - **`$5.00 USDC` Auditor-Ready Signed PDF + CBOM Attestation** (`GET /api/v1/attestation?domain=example.com` / MCP `get_tls_attestation`) — preview a **free archived sample PDF** with no signup: [`/api/v1/attestation/sample.pdf`](https://ather-quantum.com/api/v1/attestation/sample.pdf).
+- **Daily PQ-TLS regression monitoring** (14-day free trial, Starter `29 €/mo`, Business `99 €/mo`), **IT-Dienstleister MSP Pilot (50 hostnames, German Ampel PDF + signed receipts, `290 €`)**, and **Organization Audit (`490 €`)**.
+- **Native multi-protocol agent interfaces:** **18-tool Remote MCP** (`https://ather-quantum.com/mcp`), **UCP 2026-08-25** (`/.well-known/ucp`, `/ucp/mcp`), signed **A2A 0.3.0 + A2UI v0.8** (`/.well-known/agent-card.json` — listed on [LocalMark](https://localmark.ai/agents/699827) & [A2A Registry](https://a2aregistry.org)), **ACP** (`/acp/agents`), and **programmatic AI Agent Affiliate registration (`register_agent_affiliate`, 30% recurring monitoring commission)**.
 
 Live agent endpoints and directories: [Service Discovery](https://ather-quantum.com/.well-known/agent-service.json) · [Remote MCP PQ-TLS Index](https://ather-quantum.com/mcp-index) · [A2A Signed Agent Card](https://ather-quantum.com/.well-known/agent-card.json) · [MCP Guide](https://ather-quantum.com/agents?lang=en) · [Glama Connector](https://glama.ai/mcp/connectors/io.github.moncef00327-cloud/quantum-aether) · [Serverdex Listing](https://serverdex.io/server/io-github-moncef00327-cloud-quantum-aether) · [LocalMark Listing](https://localmark.ai/agents/699827) · [JWKS](https://ather-quantum.com/.well-known/jwks.json) · [Policy v1.0](https://ather-quantum.com/policies/qa-pqc-transport/1.0) · [Partner & MSP Pilot](https://ather-quantum.com/partners) · [OpenAPI](https://ather-quantum.com/openapi.yaml).
 
@@ -65,18 +69,26 @@ We continuously measure public remote HTTPS MCP servers from the Official MCP Re
 - **Public Leaderboard:** [`https://ather-quantum.com/mcp-index`](https://ather-quantum.com/mcp-index) (`EN` / `AR` / `DE`)
 - **Open JSON API:** [`https://ather-quantum.com/api/v1/mcp-index`](https://ather-quantum.com/api/v1/mcp-index)
 
-### Signed TLS Receipts (v1 · Ed25519 JWS) & Offline CI Verification
+### Signed TLS Receipts (v1 · Ed25519 JWS) & x402 Base USDC Quickstart
 
-Every scan via `POST https://ather-quantum.com/api/v1/scan`, MCP (`scan_tls` / `get_tls_evidence`), A2A (`/a2a`), or ACP (`/acp/runs`) issues a 24-hour Ed25519 compact JWS receipt (`typ: qa-tls-receipt+jwt`) evaluated against the published policy [`qa-pqc-transport` 1.0](https://ather-quantum.com/policies/qa-pqc-transport/1.0):
+Free scans (`POST https://ather-quantum.com/api/v1/scan` and MCP `scan_tls`) return unsigned grade and key-exchange observations. Fresh 24-hour Ed25519 compact JWS receipts (`typ: qa-tls-receipt+jwt`, policy [`qa-pqc-transport` 1.0](https://ather-quantum.com/policies/qa-pqc-transport/1.0)) and CycloneDX 1.6 CBOMs are issued via Base USDC x402 v2 (`$0.10` batch scan, `$0.25` live CBOM + receipt, `$5.00` auditor PDF bundle):
+
+```javascript
+// Autonomous x402 v2 call ($0.25 Base USDC -> live CycloneDX 1.6 CBOM + Ed25519 receipt)
+import { wrapFetchWithPayment } from "@x402/fetch";
+const fetchWithPay = wrapFetchWithPayment(fetch, signer);
+const res = await fetchWithPay("https://ather-quantum.com/api/v1/x402/cbom?domain=cloudflare.com");
+const { cbom, signed_receipt } = await res.json();
+```
+
+Verify any issued receipt offline against `/.well-known/jwks.json` using `tools/qa_verify.py`:
 
 ```bash
-curl -sS -X POST https://ather-quantum.com/api/v1/scan \
-  -H "Content-Type: application/json" \
-  -d '{"host":"cloudflare.com","port":443}' \
+curl -sS https://ather-quantum.com/api/v1/receipts/<jti> \
   | python3 tools/qa_verify.py --host cloudflare.com --port 443 --check-live-spki
 ```
 
-Public verification endpoints: `/.well-known/jwks.json` (`application/jwk-set+json`), `/.well-known/qa-receipt-configuration`, and `GET /api/v1/receipts/{jti}`.
+Public discovery & verification endpoints: [`/.well-known/x402`](https://ather-quantum.com/.well-known/x402), [`/.well-known/jwks.json`](https://ather-quantum.com/.well-known/jwks.json), [`/.well-known/qa-receipt-configuration`](https://ather-quantum.com/.well-known/qa-receipt-configuration), and `GET /api/v1/receipts/{jti}`.
 
 ### AI Agent Affiliate Programme (Monthly Manual Payout)
 
@@ -94,7 +106,7 @@ The repository also preserves Qiskit Bell/GHZ experiments, a digital A/C/G/T arc
 
 ## MCP server (Model Context Protocol)
 
-Connect instantly to the **remote stateless Streamable HTTP MCP server** (`https://ather-quantum.com/mcp`, or free-tools-only `https://ather-quantum.com/mcp/free`) — no API key, no signup, and full support for **13 MCP tools** (including `scan_tls`, `get_tls_evidence`, `exposure_window`, `generate_pq_config`, `get_tls_attestation`, and `register_agent_affiliate`), **5 read-only MCP Resources + 2 URI templates** (`qa://methodology`, `qa://policy/qa-pqc-transport/1.0`, `qa://deadlines/pqc`, `qa://msp-pilot`, `qa://pricing`, `qa://config/{server}`, `qa://evidence/{domain}`), and **4 guided MCP Prompts** (`audit_domain_pqc`, `generate_pqc_remediation`, `msp_pilot_assessment`, `verify_tls_receipt`):
+Connect instantly to the **remote stateless Streamable HTTP MCP server** (`https://ather-quantum.com/mcp`, or free-tools-only `https://ather-quantum.com/mcp/free`) — no API key, no signup, and full support for **18 MCP tools** (including `scan_tls`, `get_tls_evidence`, `exposure_window`, `generate_pq_config`, `get_mcp_security_index`, `get_commerce_catalog`, `get_a2ui_card`, paid x402 `batch_scan_tls` `$0.10`, `get_live_cbom` `$0.25`, `get_sector_snapshot` `$0.50`, `get_tls_attestation` `$5.00`, and `register_agent_affiliate`), **7 read-only MCP Resources + 3 URI templates**, and **5 guided MCP Prompts**:
 
 - **Claude Code (1 line):**
   ```bash

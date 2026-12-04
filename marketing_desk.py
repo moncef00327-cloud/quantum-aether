@@ -163,8 +163,8 @@ def employee_radar_replies(
             )
         elif topic == "mcp" or "mcp" in t_low or "a2a" in t_low:
             reply = (
-                "If your agents or MCP/A2A tools need verifiable post-quantum TLS evidence (X25519MLKEM768) with "
-                f"Ed25519 JWS receipts, we expose both a free remote MCP server ({SITE}/mcp) and an A2A Agent Card "
+                "If your agents or MCP/A2A tools need live post-quantum TLS checks (X25519MLKEM768) or paid x402 "
+                f"Ed25519 receipts + CycloneDX CBOM ($0.10 batch / $0.25 CBOM), we expose a remote MCP server ({SITE}/mcp) and an A2A Agent Card "
                 f"({SITE}/.well-known/agent-card.json), plus a guide on securing agent transport: "
                 f"{SITE}/guides/securing-mcp-a2a-acp-agents-post-quantum-tls"
             )
@@ -599,7 +599,7 @@ def employee_promo_studio(c: sqlite3.Connection, today: dt.date | None = None) -
                 "Your AI agents can now verify post-quantum TLS (X25519MLKEM768) and fetch auditor-ready signed "
                 "evidence programmatically via MCP or A2A:\n"
                 f"• A2A Agent Card: {SITE}/.well-known/agent-card.json\n"
-                f"• Remote MCP Server: {SITE}/mcp (free read-only evidence & rate-limited scans with Ed25519 JWS receipts)\n"
+                f"• Remote MCP Server: {SITE}/mcp (18 tools: free unsigned scans + x402 $0.10 batch-scan & $0.25 live CBOM + Ed25519 receipts)\n"
                 f"• Paid Auditor Bundle (5.00 USDC on Base via x402): fresh probe + CycloneDX 1.6 CBOM + printable PDF\n"
                 f"• Free archived sample PDF (no signup): {SITE}/api/v1/attestation/sample.pdf\n"
                 "• Agents & operators can also self-register for 30% recurring commission via MCP `register_agent_affiliate`.\n"

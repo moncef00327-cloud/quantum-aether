@@ -147,6 +147,25 @@ python3 tools/qa_cli.py --schema</code></pre>
   <p><a href="{{ url_for('site.partners_page', lang=lang) }}">{{ 'شروط الشراكة وعرض البايلوت' if ar else 'Partner terms & MSP Pilot' }} ↗</a></p>
  </article>
 </section>
+<section class="card" id="x402-quickstart">
+ <h2>{{ 'البدء السريع لمدفوعات الوكلاء x402 v2 (Base USDC — من 0.10$)' if ar else 'x402 v2 Autonomous Micro-Payments Quickstart (Base USDC — from $0.10)' }}</h2>
+ <p>{{ 'أربع نقاط x402 v2 فورية على شبكة Base (بروتوكول exact، تسوية عبر PayAI، بدون مفتاح API أو اشتراك). أي استدعاء غير مدفوع يعيد HTTP 402 مع ترويسة PAYMENT-REQUIRED ولا يخصم شيئاً.' if ar else 'Four instant x402 v2 endpoints on Base (exact USDC scheme, PayAI settlement, zero API key or account). Unpaid calls return HTTP 402 with a standard PAYMENT-REQUIRED challenge and never charge.' }}</p>
+ <table class="kv"><tbody>
+  <tr><th><code dir="ltr">$0.10 USDC</code></th><td><code dir="ltr">POST /api/v1/x402/batch-scan</code> · MCP <code dir="ltr">batch_scan_tls</code> — {{ 'فحص متوازٍ حتى 10 نطاقات بلا حد معدل + إيصالات Ed25519 موقّعة + كشف تفضيل الخادم' if ar else 'Parallel scan of up to 10 domains (no rate limit) + Ed25519 signed receipts + server-preference downgrade check' }}</td></tr>
+  <tr><th><code dir="ltr">$0.25 USDC</code></th><td><code dir="ltr">GET /api/v1/x402/cbom?domain=example.com</code> · MCP <code dir="ltr">get_live_cbom</code> — {{ 'فحص حي كامل + ملف CycloneDX 1.6 CBOM JSON + إيصال Ed25519 موقّع' if ar else 'Fresh full PQ-TLS scan + CycloneDX 1.6 CBOM JSON + Ed25519 signed receipt' }}</td></tr>
+  <tr><th><code dir="ltr">$0.50 USDC</code></th><td><code dir="ltr">GET /api/v1/agent/sector/banks-europe</code> · MCP <code dir="ltr">get_sector_snapshot</code> — {{ 'لقطة أسبوعية كاملة لقطاع محدد (بنوك، حكومات، اتصالات، تأمين...)' if ar else 'Full weekly sector watchlist snapshot (banks, government, telecom, insurers...)' }}</td></tr>
+  <tr><th><code dir="ltr">$5.00 USDC</code></th><td><code dir="ltr">GET /api/v1/attestation?domain=example.com</code> · MCP <code dir="ltr">get_tls_attestation</code> — {{ 'حزمة مدقّق كاملة: PDF قابل للطباعة + CycloneDX 1.6 CBOM + إيصال Ed25519 + توقيع bundle_jws' if ar else 'Auditor evidence bundle: printable PDF (SHA-256) + CycloneDX 1.6 CBOM + Ed25519 receipt + bundle_jws' }}</td></tr>
+ </tbody></table>
+ <pre dir="ltr"><code># 1. Inspect the x402 v2 Base USDC challenge (free, returns HTTP 402 + PAYMENT-REQUIRED)
+curl -i "https://ather-quantum.com/api/v1/x402/cbom?domain=cloudflare.com"
+
+# 2. Autonomous buyer call with @x402/fetch (Node/TypeScript)
+import { wrapFetchWithPayment } from "@x402/fetch";
+const fetchWithPay = wrapFetchWithPayment(fetch, signer); // Base USDC wallet
+const res = await fetchWithPay("https://ather-quantum.com/api/v1/x402/cbom?domain=cloudflare.com");
+const { cbom, signed_receipt } = await res.json();</code></pre>
+ <p><a href="/.well-known/x402">{{ 'بيان اكتشاف x402 v2' if ar else 'x402 v2 discovery manifest' }} ↗</a> · <a href="https://www.x402scan.com/server/1971d91a-95c3-432b-86a4-d275a40bb6c7" target="_blank" rel="noopener">{{ 'قائمة x402scan الموثّقة' if ar else 'Verified on x402scan' }} ↗</a> · <a href="/.well-known/jwks.json">JWKS</a></p>
+</section>
 <section class="card" id="attestation">
  <h2>{{ 'إثبات أمان TLS للمورّدين — حزمة PDF موقّعة للمدقّق (Attestation API)' if ar else 'Vendor TLS attestation — Auditor-ready signed PDF bundle (Attestation API)' }}</h2>
  <p>{{ 'اطلب حزمة أدلة منظّمة وجاهزة للمدقّق لنطاق مورّد: مستند PDF قابل للطباعة والتحقق ببصمة SHA-256 يتضمن وقت القياس والمنهجية وحدود القياس، مع ملف جرد تشفير قياسي CycloneDX 1.6 CBOM، وإيصال Ed25519 JWS طازج وتوقيع شامل للحزمة (bundle_jws) قابل للتحقق دون اتصال عبر JWKS.' if ar else "Request a structured, auditor-ready evidence bundle for a vendor domain: a printable PDF report with SHA-256 digest (measurement timestamp, methodology, explicit limits), a CycloneDX 1.6 Cryptographic Bill of Materials (CBOM), a fresh Ed25519 JWS receipt, and a bundle-level Ed25519 signature (bundle_jws) verifiable offline via JWKS." }}</p>
