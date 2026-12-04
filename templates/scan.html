@@ -12,6 +12,23 @@
     <p class="muted">{{ t.result_title }}</p>
     <h1 dir="ltr" class="domain">{{ r.domain }}</h1>
     <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }} <a class="pill" dir="ltr" href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ r.grade_version or grade_rule }}</a></p>
+    {% if cert.get('days_left') is number and cert.get('days_left') < 0 %}
+    <div role="alert" class="cert-alert small" style="margin:.45rem 0;padding:10px 12px;border-radius:10px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);color:#fecaca">
+      <strong>{{ 'تنبيه: شهادة HTTPS منتهية منذ ' ~ (-cert.get('days_left')) ~ ' يوماً' if lang == 'ar' else ('Hinweis: HTTPS-Zertifikat seit ' ~ (-cert.get('days_left')) ~ ' Tagen abgelaufen' if lang == 'de' else 'Notice: HTTPS certificate expired ' ~ (-cert.get('days_left')) ~ ' days ago') }}</strong>{% if cert.get('not_after') %} (<span dir="ltr">{{ cert.get('not_after')[:10] }}</span>){% endif %}.
+      {{ 'قد يكون هذا النطاق متوقفاً أو معلّقاً أو به خطأ في الامتداد — تأكد من صحة اسم النطاق' if lang == 'ar' else ('Die Domain ist möglicherweise inaktiv, gesperrt oder falsch geschrieben — prüfen Sie Domainname und Endung' if lang == 'de' else 'This host may be inactive, suspended, or a mistyped TLD — double-check the domain name') }}
+      · <a href="{{ url_for('site.index', lang=lang) }}" style="color:#fff;text-decoration:underline">{{ 'افحص نطاقاً آخر' if lang == 'ar' else ('Andere Domain prüfen' if lang == 'de' else 'Scan another domain') }}</a>
+    </div>
+    {% elif cert.get('hostname_match') is sameas false %}
+    <div role="alert" class="cert-alert small" style="margin:.45rem 0;padding:10px 12px;border-radius:10px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);color:#fecaca">
+      <strong>{{ 'تنبيه: الشهادة لا تطابق النطاق' if lang == 'ar' else ('Hinweis: Zertifikat passt nicht zur Domain' if lang == 'de' else 'Notice: Certificate does not match this domain') }}</strong>
+      — {{ 'قد يكون النطاق غير مفعّل أو موجّهاً لخادم خاطئ؛ تأكد من صحة الاسم' if lang == 'ar' else ('Die Domain ist möglicherweise inaktiv oder falsch konfiguriert; bitte Domainnamen prüfen' if lang == 'de' else 'this host may be inactive or misconfigured; double-check the domain name') }}
+      · <a href="{{ url_for('site.index', lang=lang) }}" style="color:#fff;text-decoration:underline">{{ 'افحص نطاقاً آخر' if lang == 'ar' else ('Andere Domain prüfen' if lang == 'de' else 'Scan another domain') }}</a>
+    </div>
+    {% elif cert.get('verified') is sameas false %}
+    <div role="alert" class="cert-alert small" style="margin:.45rem 0;padding:10px 12px;border-radius:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4);color:#fde68a">
+      <strong>{{ 'سبب الدرجة F: تعذّر التحقق من شهادة HTTPS' if lang == 'ar' else ('Grund für Note F: HTTPS-Zertifikat nicht verifizierbar' if lang == 'de' else 'Why Grade F: HTTPS certificate verification failed') }}</strong>{% if cert.get('verify_error') %} (<span dir="ltr">{{ cert.get('verify_error') }}</span>){% endif %}.
+    </div>
+    {% endif %}
     <p class="observation-status">{{ sx[observation] }}</p>
     {% if observation not in ('observed_pq', 'undetermined') %}
     <p class="pq-urgency small" style="color:#e8c37a;margin-top:.3rem">{{ 'متصفّحا Chrome وFirefox يُفعّلان التبادل الهجين ما بعد الكمّي افتراضيًا. ما دام HTTPS لديك تقليديًا، يمكن التقاط البيانات اليوم وتخزينها وفكّها لاحقًا — «احصد الآن، فُكّ لاحقًا».' if lang == 'ar' else ('Chrome und Firefox aktivieren hybriden Post-Quantum-Schlüsselaustausch bereits standardmäßig. Solange Ihr HTTPS klassisch bleibt, kann heute abgefangener Verkehr gespeichert und später entschlüsselt werden — „Harvest now, decrypt later".' if lang == 'de' else 'Chrome and Firefox already enable hybrid post-quantum key exchange by default. While your HTTPS stays classical, traffic captured today can be stored and decrypted later — “harvest now, decrypt later”.') }}</p>
