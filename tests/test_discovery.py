@@ -116,7 +116,11 @@ class DiscoveryFlowTests(unittest.TestCase):
         self.assertIn("noindex", prompt.headers.get("X-Robots-Tag", ""))
         listing = self.client.post("/" + path)
         body = listing.get_data(as_text=True)
-        self.assertIn("old.example.com", body)
+        self.assertIn("old.example.com", body)  # exposed (not_pq) host prioritized in 3-host preview
+        self.assertIn("+ 2 more subdomains hidden", body)
+        self.assertEqual(body.count("<tr><td dir=\"ltr\"><bdi>"), 3)
+        self.assertIn("domain=example.com", body)
+        self.assertIn("#subscribe", body)
         self.assertIn("no-store", listing.headers.get("Cache-Control", ""))
         self.assertEqual(self.mailer.sent[-1][0], "owner@example.org")  # lead notification
         self.assertIn("old.example.com", self.client.get("/" + path).get_data(as_text=True))

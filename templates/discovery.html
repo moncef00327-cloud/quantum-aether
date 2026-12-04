@@ -5,17 +5,36 @@
 <section class="card">
   <h1>{{ t.disc_page_title.format(base=base) }}</h1>
   {% if state == "list" %}
+  {% set free_limit = 3 %}
+  {% set not_pq_hosts = d.hosts | selectattr('status', 'equalto', 'not_pq') | list %}
+  {% set other_hosts = d.hosts | rejectattr('status', 'equalto', 'not_pq') | list %}
+  {% set ordered_hosts = not_pq_hosts + other_hosts %}
+  {% set visible_hosts = ordered_hosts[:free_limit] %}
+  {% set locked_count = (ordered_hosts | length) - (visible_hosts | length) %}
+  {% set rec_plan = 'business' if (d.responding or 0) > 10 else 'starter' %}
   <p>{{ t.disc_result.format(responding=d.responding, base=base, not_pq=d.not_pq, pq=d.pq, unknown=d.unknown) }}</p>
   <table class="kv discovery-table">
     <tr><th>{{ t.disc_col_host }}</th><th>{{ t.disc_col_status }}</th><th>{{ t.disc_col_group }}</th></tr>
-    {% for h in d.hosts %}
+    {% for h in visible_hosts %}
     <tr><td dir="ltr"><bdi>{{ h.host }}</bdi></td>
         <td class="{{ 'ok' if h.status == 'pq' else 'warn' }}">{{ t.disc_status[h.status] }}</td>
         <td dir="ltr">{{ h.group or "—" }}</td></tr>
     {% endfor %}
   </table>
+  {% if locked_count > 0 %}
+  <div class="notice" style="margin:1rem 0;padding:14px 16px;border-radius:12px;border:1px solid rgba(103,232,249,.4);background:rgba(103,232,249,.08)">
+    <p style="margin:0 0 .45rem"><strong>{{ ('+ ' ~ locked_count ~ ' نطاقات فرعية إضافية مخفية في المعاينة المجانية') if lang == 'ar' else (('+ ' ~ locked_count ~ ' weitere Subdomains in der kostenlosen Vorschau ausgeblendet') if lang == 'de' else ('+ ' ~ locked_count ~ ' more subdomains hidden in the free preview')) }}</strong></p>
+    <p class="small" style="margin:0 0 .75rem">{{ ('أظهرنا أول ' ~ (visible_hosts|length) ~ ' مضيفات كإثبات حي. لفتح القائمة الكاملة لجميع المضيفات الـ ' ~ d.responding ~ ' مع مراقبة يومية وتنبيهات التراجع، أو الحصول على تقرير PDF موقّع + ملف CBOM للمدقّق:') if lang == 'ar' else (('Die ersten ' ~ (visible_hosts|length) ~ ' Hosts dienen als Live-Nachweis. Schalten Sie alle ' ~ d.responding ~ ' Hosts mit täglichem Monitoring oder als signierten Auditor-PDF-Bericht + CBOM frei:') if lang == 'de' else ('Showing the first ' ~ (visible_hosts|length) ~ ' hosts as live proof. Unlock all ' ~ d.responding ~ ' hosts with daily regression monitoring, or order a complete signed Auditor PDF + CBOM audit:')) }}</p>
+    <div class="commercial-actions" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <a class="button-link" href="{{ url_for('site.monitoring', lang=lang, domain=base, plan=rec_plan, _anchor='subscribe') }}" data-ev="discovery_unlock_monitor">{{ ('راقب كل النطاقات الـ ' ~ d.responding ~ ' يومياً') if lang == 'ar' else (('Alle ' ~ d.responding ~ ' Hosts täglich überwachen') if lang == 'de' else ('Monitor all ' ~ d.responding ~ ' hosts daily')) }} →</a>
+      <a href="{{ url_for('site.audit_page', lang=lang, domain=base, _anchor='buy-audit') }}" data-ev="discovery_unlock_audit">{{ 'تدقيق كامل + PDF موقّع (490 €)' if lang == 'ar' else ('Vollständiges Audit + PDF (490 €)' if lang == 'de' else 'Full audit + signed PDF (490 €)') }} ↗</a>
+      <a href="{{ url_for('site.partners_page', lang=lang) }}" data-ev="discovery_unlock_pilot">{{ 'باقة حتى 50 نطاقاً (290 €)' if lang == 'ar' else ('MSP-Pilot bis 50 Hosts (290 €)' if lang == 'de' else 'Up to 50-host Pilot (290 €)') }} ↗</a>
+    </div>
+  </div>
+  {% else %}
+  <p><a class="button-link" href="{{ url_for('site.monitoring', lang=lang, domain=base, plan=rec_plan, _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.disc_cta }} →</a></p>
+  {% endif %}
   <p class="muted small">{{ t.disc_page_note.format(when=(d.finished_at or "")[:10]) }}</p>
-  <p><a href="{{ url_for('site.monitoring', lang=lang) }}" data-ev="monitoring_cta">{{ t.disc_cta }} →</a></p>
   {% else %}
   <p>{{ t.disc_states[state].format(base=base) }}</p>
   {% if state == "confirm_prompt" %}
