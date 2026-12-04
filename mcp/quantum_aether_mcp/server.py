@@ -36,6 +36,26 @@ def scan_tls_raw(domain: str) -> dict:
     return core.scan(domain)
 
 
+@mcp.tool(annotations=_SCAN)
+def check_chrome_p256_ca(domain: str) -> dict:
+    """Check whether a public domain will be affected by Google Chrome 164's March 15, 2027
+    distrust of ECDSA P-256 (secp256r1) Certificate Authority (CA) keys.
+
+    Returns chrome_2027_ready, p256_ca_in_chain, p256_ca_subjects (e.g. WE1, WE2),
+    post-quantum X25519MLKEM768 status, and an embeddable Chrome 2027 SVG badge URL.
+    """
+    return core.check_chrome_p256_ca(domain)
+
+
+@mcp.tool(annotations=_READ_ONLY)
+def get_chrome_2027_tracker(sector: str = "all", status: str = "all", limit: int = 25) -> dict:
+    """Read-only lookup of Quantum Aether's live Chrome March 15, 2027 P-256 CA Readiness Tracker
+    (never scans). Filter by sector (all/global/cloud/security/arab_banks/dach/community) and
+    status (all/at_risk/ready).
+    """
+    return core.get_chrome_2027_tracker(sector=sector, status=status, limit=limit)
+
+
 @mcp.tool(annotations=_READ_ONLY)
 def exposure_window(domain: str) -> dict:
     """Quantum Exposure Registry (read-only, never scans): from when the domain was first observed,

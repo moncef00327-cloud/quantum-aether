@@ -78,7 +78,8 @@ class DataAccessTests(unittest.TestCase):
     def test_verified_googlebot_not_limited_but_spoofed_ua_is(self):
         ua = {"User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"}
         bot_cap = data_access.LIMITS["pages"]["declared_bot"][0][1]
-        with mock.patch.object(data_access, "_rdns_verified", side_effect=lambda ip, suf, timeout=2.0: ip == "66.249.66.1"):
+        with mock.patch.object(data_access, "_rdns_verified", side_effect=lambda ip, suf, timeout=2.0: ip == "66.249.66.1"), \
+             mock.patch.object(data_access.time, "time", return_value=1764800000.0):
             codes = self.burst("/exposure/bank.example", 200, headers=ua, environ_base={"REMOTE_ADDR": "66.249.66.1"})
             self.assertNotIn(429, codes)
             spoof = self.burst("/exposure/bank.example", bot_cap + 10, headers=ua, environ_base={"REMOTE_ADDR": "192.0.2.50"})

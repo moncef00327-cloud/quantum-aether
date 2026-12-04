@@ -49,6 +49,50 @@ def exposure_window(domain):
     return _get("/api/v1/exposure/" + urllib.parse.quote(domain.strip().lower(), safe=""))
 
 
+def check_chrome_p256_ca(domain):
+    """Live Google Chrome March 15, 2027 P-256 CA distrust check via /api/v1/scan."""
+    res = scan(domain)
+    if "error" in res:
+        return res
+    clean = res.get("domain") or domain.strip().lower()
+    p256_in_chain = res.get("p256_ca_in_chain")
+    subjects = res.get("p256_ca_subjects") or []
+    return {
+        "domain": clean,
+        "chrome_cutoff_date": "2027-03-15",
+        "chrome_2027_ready": (p256_in_chain is False) if p256_in_chain is not None else None,
+        "p256_ca_in_chain": p256_in_chain,
+        "p256_ca_subjects": subjects,
+        "grade": res.get("grade"),
+        "key_exchange_group": res.get("key_exchange_group"),
+        "post_quantum_key_exchange": res.get("post_quantum_key_exchange"),
+        "scan_url": res.get("scan_url"),
+        "badge_svg_url": f"{base_url()}/badge/chrome-2027/{clean}.svg",
+        "checker_url": f"{base_url()}/chrome-p256-checker?domain={clean}",
+        "tracker_url": f"{base_url()}/adoption/chrome-2027",
+    }
+
+
+def get_chrome_2027_tracker(sector="all", status="all", limit=25):
+    """Read-only lookup of the live Chrome March 15, 2027 P-256 CA Readiness Tracker."""
+    data = _get("/adoption/chrome-2027.json")
+    if "error" in data:
+        return data
+    domains = list(data.get("domains") or [])
+    if sector and sector != "all":
+        domains = [d for d in domains if d.get("sector") == sector]
+    if status == "at_risk":
+        domains = [d for d in domains if d.get("p256_ca_in_chain")]
+    elif status == "ready":
+        domains = [d for d in domains if not d.get("p256_ca_in_chain")]
+    lim = max(1, min(50, int(limit or 25)))
+    out = dict(data)
+    out["domains"] = domains[:lim]
+    out["total_matching"] = len(domains)
+    out["returned"] = len(out["domains"])
+    return out
+
+
 def describe(result):
     """يصوغ رسالة صادقة: يطرح المشكلة الحقيقية ويعرض الحل فقط عند وجود مشكلة فعلية.
     إن كان الموقع جاهزاً (درجة A) يقول ذلك بوضوح دون بيع — وهذا ما يبني ثقة النماذج بنا."""
