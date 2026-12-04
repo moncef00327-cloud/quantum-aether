@@ -11,6 +11,11 @@
   <div>
     <p class="muted">{{ t.result_title }}</p>
     <h1 dir="ltr" class="domain">{{ r.domain }}</h1>
+    {% if observation == 'observed_pq' %}
+    <p class="scan-verdict-line" style="margin:.35rem 0 .4rem;font-size:1.08rem;font-weight:800;color:#4ade80">{{ '✓ موقعك يدعم X25519MLKEM768 الآن' if lang == 'ar' else ('✓ Ihre Website unterstützt X25519MLKEM768' if lang == 'de' else '✓ Your site supports X25519MLKEM768') }}</p>
+    {% elif observation != 'undetermined' %}
+    <p class="scan-verdict-line" style="margin:.35rem 0 .4rem;padding:8px 12px;border-radius:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.42);font-size:1.08rem;font-weight:800;color:#fde68a">{{ 'موقعك لا يدعم X25519MLKEM768 بعد' if lang == 'ar' else ('Ihre Website unterstützt X25519MLKEM768 noch nicht' if lang == 'de' else 'Your site does not support X25519MLKEM768 yet') }}</p>
+    {% endif %}
     <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }} <a class="pill" dir="ltr" href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ r.grade_version or grade_rule }}</a></p>
     {% if cert.get('days_left') is number and cert.get('days_left') < 0 %}
     <div role="alert" class="cert-alert small" style="margin:.45rem 0;padding:10px 12px;border-radius:10px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);color:#fecaca">

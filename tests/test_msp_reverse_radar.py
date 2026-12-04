@@ -34,40 +34,42 @@ class MspReverseRadarTests(unittest.TestCase):
             "pq_supported_group": "",
         }
 
-    def test_render_uses_approved_german_offer(self):
+    def test_render_uses_approved_short_german_pattern(self):
         for country, domain, email in (
             ("AT", "beispiel-it.at", "office@beispiel-it.at"),
             ("DE", "beispiel-it.de", "info@beispiel-it.de"),
             ("CH", "beispiel-it.ch", "info@beispiel-it.ch"),
         ):
             mail = msp.render_msp_email(self._sample_lead(country, domain, email), "test-secret")
-            self.assertEqual(
-                mail["subject"],
-                "Kostenloser White-Label-Bericht zur öffentlichen TLS-Messung (eine Kundendomain)",
-            )
-            self.assertIn("White-Label-Bericht", mail["text"])
-            self.assertIn("290 €", mail["text"])
-            self.assertIn("49 Hostnamen", mail["text"])
-            self.assertIn("5 Werktagen", mail["text"])
-            self.assertIn("reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf", mail["text"])
-            self.assertIn("290 €/Monat", mail["text"])
-            self.assertIn("technische Evidenz zur Unterstützung Ihrer NIS2-Akte", mail["text"])
-            self.assertNotIn("NIS2 compliance", mail["text"])
-            self.assertNotIn("NISG 2026", mail["subject"])
-            self.assertNotIn("Post-Quanten-Check", mail["subject"])
+            self.assertEqual(mail["subject"], f"Ihre Domain {domain} — X25519MLKEM768 fehlt noch")
+            self.assertIn(f"wir haben heute {domain} geprüft.", mail["text"])
+            self.assertIn("X25519MLKEM768", mail["text"])
+            self.assertIn("NIS2 / NISG 2026", mail["text"])
+            self.assertIn("Sollen wir Ihnen den Einseiter mit Befund und Fix schicken?", mail["text"])
             self.assertIn("/u/", mail["text"])
-            self.assertIn("/partners/msp-offer?lang=de", mail["text"])
             self.assertIn("Quantum Aether Team", mail["text"])
             self.assertIn("List-Unsubscribe", mail["headers"])
             self.assertEqual(mail["headers"]["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
 
-    def test_is_grade_a_always_excluded_unless_pq_downgrade(self):
+        p256_lead = dict(
+            self._sample_lead("DE", "kunde.de", "info@kunde.de"),
+            p256_ca_in_chain=True,
+            p256_ca_subjects="WE1",
+        )
+        p256_mail = msp.render_msp_email(p256_lead, "test-secret")
+        self.assertEqual(p256_mail["subject"], "Ihre Domain kunde.de und der 15.03.2027")
+        self.assertIn("P-256-CA (WE1)", p256_mail["text"])
+        self.assertIn("Ab 15. März 2027 vertraut Chrome diesen Zertifikaten nicht mehr.", p256_mail["text"])
+        self.assertIn("Quantum Aether Team", p256_mail["text"])
+
+    def test_is_grade_a_always_excluded_unless_pq_downgrade_or_p256_ca(self):
         self.assertTrue(msp.is_grade_a("A"))
         self.assertTrue(msp.is_grade_a("A+"))
         self.assertTrue(msp.is_grade_a("B", pq=True))
         self.assertFalse(msp.is_grade_a("B", pq=False))
         self.assertFalse(msp.is_grade_a("C", pq=False))
         self.assertFalse(msp.is_grade_a("B", pq=False, pq_supported_not_preferred=True))
+        self.assertFalse(msp.is_grade_a("A", pq=True, p256_ca_in_chain=True))
 
     def test_blocked_domains_are_already_contacted(self):
         import sqlite3

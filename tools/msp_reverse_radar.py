@@ -441,6 +441,11 @@ def probe_company_tls(domain: str, timeout: float = 6.0) -> dict:
         host = f"www.{domain}"
         ip = qs.resolve_public_ip(host)
     kx = qs.probe_key_exchange(ip, host, timeout=timeout)
+    cert = {}
+    try:
+        cert = qs.probe_certificate(ip, host, timeout=timeout) or {}
+    except Exception:
+        cert = {}
     grade = "A" if (kx.get("pq") and kx.get("version") == "TLSv1.3") else ("B" if kx.get("version") == "TLSv1.3" else ("C" if kx.get("version") == "TLSv1.2" else "F"))
     return {
         "handshake_host": host,
@@ -449,12 +454,16 @@ def probe_company_tls(domain: str, timeout: float = 6.0) -> dict:
         "pq": bool(kx.get("pq")),
         "pq_supported_not_preferred": bool(kx.get("pq_supported_not_preferred")),
         "pq_supported_group": kx.get("pq_supported_group") or "",
+        "p256_ca_in_chain": bool(cert.get("p256_ca_in_chain")),
+        "p256_ca_subjects": ", ".join(cert.get("p256_ca_subjects") or []),
         "grade": grade,
         "error": kx.get("error") or "",
     }
 
 
 def priority_of(tls: dict) -> int:
+    if tls.get("p256_ca_in_chain"):
+        return 0  # urgent Chrome March 15, 2027 P-256 CA distrust finding
     if tls.get("pq_supported_not_preferred"):
         return 1  # killer finding: server supports PQ, silently downgrades real browsers!
     if tls.get("grade") in ("C", "F"):
@@ -465,34 +474,46 @@ def priority_of(tls: dict) -> int:
 
 
 def render_msp_email(lead: dict, secret: str) -> dict:
-    """Render the owner-approved German MSP offer email (plain text).
+    """Render the owner-approved ultra-short German outreach email (signed Quantum Aether Team).
 
-    All queue languages are German today; there is no English branch unless a
-    later caller starts selecting English for some targets.
+    - When p256_ca_in_chain is True: leads with the concrete Chrome 15.03.2027 P-256 CA finding.
+    - Otherwise: leads with the concrete missing X25519MLKEM768 finding on the scanned domain.
+    Always preserves the Impressum footer and RFC 8058 one-click unsubscribe link/headers.
     """
     email = lead["email"]
+    domain = (lead.get("domain") or lead.get("handshake_host") or "").strip().lower()
     unsub_url = osup.unsubscribe_url(SITE, email, secret)
-    sample_pdf_url = f"{SITE}/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf"
-    subject = "Kostenloser White-Label-Bericht zur öffentlichen TLS-Messung (eine Kundendomain)"
+    p256_flag = str(lead.get("p256_ca_in_chain", "")).lower() == "true" if not isinstance(lead.get("p256_ca_in_chain"), bool) else bool(lead.get("p256_ca_in_chain"))
+    raw_cas = lead.get("p256_ca_subjects") or ""
+    if isinstance(raw_cas, list):
+        ca_label = ", ".join(str(x).strip() for x in raw_cas if str(x).strip())
+    else:
+        ca_label = str(raw_cas).strip()
+
+    if p256_flag:
+        ca_note = f" ({ca_label})" if ca_label else ""
+        subject = f"Ihre Domain {domain} und der 15.03.2027"
+        finding_line = (
+            f"wir haben heute {domain} geprüft. Die Zertifikatskette läuft noch über eine P-256-CA{ca_note}. "
+            "Ab 15. März 2027 vertraut Chrome diesen Zertifikaten nicht mehr."
+        )
+    else:
+        grp = (lead.get("group") or "klassisch").strip()
+        tls_ver = (lead.get("tls_version") or "TLS").strip()
+        subject = f"Ihre Domain {domain} — X25519MLKEM768 fehlt noch"
+        finding_line = (
+            f"wir haben heute {domain} geprüft. Der Server unterstützt noch kein X25519MLKEM768 "
+            f"(aktuell: {grp} / {tls_ver})."
+        )
+
     text = (
         "Guten Tag,\n\n"
-        "wir bieten IT-Dienstleistern einmalig einen kostenlosen White-Label-Bericht für genau eine öffentliche Domain "
-        "eines Kunden: ein deutsches Ampel-PDF mit Ihrem Firmennamen und Logo sowie von Quantum Aether signierte "
-        "Ed25519-TLS-Quittungen (offline prüfbar, inkl. unabhängiger Zertifikatsketten-Prüfung und RFC-3161-Zeitstempel).\n\n"
-        f"Öffentliches Referenzbeispiel (bmf.gv.at, kein Kunde): {sample_pdf_url}\n\n"
-        "Ein Logo-Upload auf der Website gibt es nicht; Name und Logo setzen wir manuell ein, wenn Sie uns die Datei schicken. "
-        "Die Quittungen werden mit den Schlüsseln von Quantum Aether ausgestellt, nicht im Namen Ihrer Firma.\n\n"
-        "Die Messung erfasst einen öffentlichen TLS-Handshake auf Port 443 (ausgehandelte Version und Schlüsselaustauschgruppe). "
-        "Sie ist technische Evidenz zur Unterstützung Ihrer NIS2-Akte — keine Konformitätsbescheinigung und keine vollständige "
-        "Sicherheitsprüfung. Ein CDN-Rand kann vom Ursprung abweichen; nicht alle unterstützten Gruppen werden inventarisiert.\n\n"
-        "Wenn der Einstieg passt: einmaliger Pilot 290 € für die übrigen 49 Hostnamen (bis zu 50 gesamt, Lieferung binnen 5 Werktagen "
-        "nach schriftlicher Bestätigung), danach 290 €/Monat für bis zu 50 Domains inkl. laufender Überwachung (Zertifikatsablauf & "
-        "stille TLS-Rückfälle). Bei Interesse antworten Sie einfach mit Ihrer Wunsch-Domain oder nutzen Sie das Formular unter "
-        "https://ather-quantum.com/partners/msp-offer?lang=de#pilot-apply\n\n"
-        "Mit freundlichen Grüßen\n"
+        f"{finding_line}\n"
+        "Für den Nachweis bei NIS2 / NISG 2026 ist das genau der Befund, den Sie brauchen.\n"
+        "Sollen wir Ihnen den Einseiter mit Befund und Fix schicken?\n\n"
         "Quantum Aether Team\n"
         "Quantum Aether, Sparkaßen 11/12, 5280 Braunau am Inn, Austria · https://ather-quantum.com/impressum\n\n"
-        f"Kein Interesse? Abmelden mit einem Klick: {unsub_url} (oder einfach mit \"abmelden\" antworten)."
+        f"Abmelden mit einem Klick: {unsub_url} (oder einfach mit \"abmelden\" antworten)."
     )
     return {
         "subject": subject,
@@ -501,9 +522,15 @@ def render_msp_email(lead: dict, secret: str) -> dict:
     }
 
 
-def is_grade_a(grade: str, *, pq: bool = False, pq_supported_not_preferred: bool = False) -> bool:
-    """True when the endpoint already achieves Grade A/A+ without a silent PQ preference downgrade."""
-    if pq_supported_not_preferred:
+def is_grade_a(
+    grade: str,
+    *,
+    pq: bool = False,
+    pq_supported_not_preferred: bool = False,
+    p256_ca_in_chain: bool = False,
+) -> bool:
+    """True when the endpoint already achieves Grade A/A+ without PQ downgrade or Chrome 2027 P-256 CA risk."""
+    if pq_supported_not_preferred or p256_ca_in_chain:
         return False
     g = (grade or "").strip().upper()
     return g in ("A", "A+") or bool(pq)
@@ -562,6 +589,7 @@ def discover_leads(
             tls.get("grade", ""),
             pq=bool(tls.get("pq")),
             pq_supported_not_preferred=bool(tls.get("pq_supported_not_preferred")),
+            p256_ca_in_chain=bool(tls.get("p256_ca_in_chain")),
         ):
             continue
         leads.append({
@@ -577,6 +605,8 @@ def discover_leads(
             "pq": tls["pq"],
             "pq_supported_not_preferred": tls["pq_supported_not_preferred"],
             "pq_supported_group": tls["pq_supported_group"],
+            "p256_ca_in_chain": tls.get("p256_ca_in_chain", False),
+            "p256_ca_subjects": tls.get("p256_ca_subjects", ""),
             "grade": tls["grade"],
             "discovered_at": now_iso(),
         })
@@ -586,7 +616,7 @@ def discover_leads(
     cols = [
         "priority", "country", "domain", "title", "email", "impressum_url",
         "handshake_host", "tls_version", "group", "pq", "pq_supported_not_preferred",
-        "pq_supported_group", "grade", "discovered_at",
+        "pq_supported_group", "p256_ca_in_chain", "p256_ca_subjects", "grade", "discovered_at",
     ]
     qpath = Path(queue_csv)
     qpath.parent.mkdir(parents=True, exist_ok=True)
@@ -618,6 +648,7 @@ def read_queue(path: str = QUEUE_CSV) -> list[dict]:
                 continue
             r["pq"] = str(r.get("pq", "")).lower() == "true"
             r["pq_supported_not_preferred"] = str(r.get("pq_supported_not_preferred", "")).lower() == "true"
+            r["p256_ca_in_chain"] = str(r.get("p256_ca_in_chain", "")).lower() == "true"
             out.append(r)
     return out
 

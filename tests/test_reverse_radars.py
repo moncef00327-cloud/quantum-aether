@@ -28,7 +28,7 @@ class MSPRadarTests(unittest.TestCase):
         )
         self.assertEqual(best, "vertrieb@acme.de")
 
-    def test_render_msp_email_uses_approved_offer_for_all_tls_states(self):
+    def test_render_msp_email_uses_approved_short_pattern_for_tls_and_p256(self):
         secret = "test-secret-key"
         base = {
             "domain": "systemhaus.de",
@@ -42,21 +42,19 @@ class MSPRadarTests(unittest.TestCase):
             "grade": "B",
         }
         m1 = msp_radar.render_msp_email(base, secret)
-        self.assertIn("Kostenloser White-Label-Bericht", m1["subject"])
-        self.assertIn("290 €", m1["text"])
-        self.assertIn("290 €/Monat", m1["text"])
+        self.assertIn("systemhaus.de", m1["subject"])
+        self.assertIn("X25519MLKEM768", m1["text"])
+        self.assertIn("Sollen wir Ihnen den Einseiter mit Befund und Fix schicken?", m1["text"])
         self.assertIn("/u/", m1["text"])
+        self.assertIn("Quantum Aether Team", m1["text"])
         self.assertEqual(m1["headers"]["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
 
-        classical = dict(base, pq_supported_not_preferred=False, pq_supported_group="")
-        m2 = msp_radar.render_msp_email(classical, secret)
-        self.assertEqual(m1["subject"], m2["subject"])
-        self.assertIn("technische Evidenz zur Unterstützung Ihrer NIS2-Akte", m2["text"])
-
-        pq_ok = dict(classical, pq=True, group="X25519MLKEM768", grade="A")
-        m3 = msp_radar.render_msp_email(pq_ok, secret)
-        self.assertIn("Quantum Aether Team", m3["text"])
-        self.assertNotIn("NIS2 compliance", m3["text"])
+        p256 = dict(base, p256_ca_in_chain=True, p256_ca_subjects="WE1")
+        m2 = msp_radar.render_msp_email(p256, secret)
+        self.assertEqual(m2["subject"], "Ihre Domain systemhaus.de und der 15.03.2027")
+        self.assertIn("P-256-CA (WE1)", m2["text"])
+        self.assertIn("Ab 15. März 2027 vertraut Chrome diesen Zertifikaten nicht mehr.", m2["text"])
+        self.assertIn("Quantum Aether Team", m2["text"])
 
 
 class MCPIndexTests(unittest.TestCase):
