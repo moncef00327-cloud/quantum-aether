@@ -8,5 +8,5 @@
     <dt>IBAN</dt>
     <dd><bdi dir="ltr">{{ transfer.iban }}</bdi></dd>
   </dl>
-  <p><a href="mailto:{{ transfer.invoice_email }}?subject=SEPA%20invoice%20request">{{ 'اطلب فاتورة للتحويل' if lang == 'ar' else ('Rechnung für Überweisung anfordern' if lang == 'de' else 'Request a bank transfer invoice') }}</a></p>
+  <p><a data-sepa-mailto="1" data-base-email="{{ transfer.invoice_email }}" href="mailto:{{ transfer.invoice_email }}?subject=SEPA%20invoice%20request">{{ 'اطلب فاتورة للتحويل' if lang == 'ar' else ('Rechnung für Überweisung anfordern' if lang == 'de' else 'Request a bank transfer invoice') }}</a></p>
 </details>

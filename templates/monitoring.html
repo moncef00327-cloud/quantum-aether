@@ -9,11 +9,11 @@
 <section class="hero trial-fold" id="trial">
   <h1>{{ t.mon_title }}</h1>
   <p><a class="button-link" href="#subscribe" data-ev="monitor_plans_click">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
-  <p class="lead">{{ 'شاهد نتيجتك الحقيقية أولاً — فحص فوري مجاني بلا تسجيل، وتصلك إيصالات موقّعة يمكن التحقق منها بلا اتصال (دليل حقيقي، لا استبيان).' if lang == 'ar' else ('Sehen Sie zuerst Ihr echtes Ergebnis — sofortiger Scan, kostenlos, ohne Anmeldung. Mit signierten, offline prüfbaren Nachweisen (echter Beleg, kein Fragebogen).' if lang == 'de' else 'See your real result first — instant scan, free, no signup. Every scan returns a signed, offline-verifiable receipt (real evidence, not a questionnaire).') }}</p>
+  <p class="lead">{{ 'شاهد نتيجتك الحقيقية أولاً — فحص فوري مجاني بلا تسجيل، ثم راقب نطاقاتك يومياً لاكتشاف أي تراجع في X25519MLKEM768 أو قرب انتهاء الشهادات.' if lang == 'ar' else ('Sehen Sie zuerst Ihr echtes Ergebnis — sofortiger Scan, kostenlos, ohne Anmeldung. Danach überwachen wir Ihre Domains täglich auf PQ-TLS-Regressionen und Zertifikatsabläufe.' if lang == 'de' else 'See your real result first — instant scan, free, no signup. Then monitor your domains daily for X25519MLKEM768 regressions and upcoming certificate expiry.') }}</p>
   {% with box_src = 'monitoring_scan', box_id = 'mon-domain-box' %}{% include "_scan_box.html" %}{% endwith %}
 </section>
 
-{% set pdom = domain or 'example.com' %}
+{% set pdom = 'example.com' %}
 <section class="card">
   <h2>{{ t.mon_preview_title }}</h2>
   <p>{{ t.mon_preview_sub }}</p>
@@ -44,42 +44,85 @@
 
 
 <section class="card" id="subscribe" data-domain="{{ domain or '' }}" data-variant="{{ conversion_variant }}">
-  <details open>
-  <summary><h2 style="display:inline">{{ t.trial_or_subscribe }}</h2></summary>
-  <p class="notice small">
-    {% if lang == 'de' %}
-    <strong>Zahlungsarten (über PayPal):</strong> <strong>PayPal</strong>, <strong>SEPA-Lastschrift (IBAN)</strong> &amp; <strong>Kredit-/Debitkarte</strong> — erscheint direkt nach Eingabe der Rechnungsdaten unten, inkl. automatischer österreichischer Rechnung (QA-2026). Für <strong>Business (99 €/Monat)</strong> oder Jahresabo senden wir auf Wunsch auch eine <strong>PayPal-Rechnung</strong> über <a href="mailto:reply@mail.ather-quantum.com?subject=PayPal-Rechnung%20Monitoring%20(Business)" dir="ltr">reply@mail.ather-quantum.com</a>.
-    {% elif lang == 'ar' %}
-    <strong>وسائل الدفع (عبر PayPal):</strong> <strong>PayPal</strong> و<strong>الخصم البنكي SEPA عبر IBAN</strong> و<strong>البطاقة</strong> — تظهر مباشرة بعد إدخال بيانات الفوترة أدناه، مع فاتورة نمساوية تلقائية (QA-2026). لخطة <strong>Business (99 €/شهراً)</strong> أو الاشتراك السنوي نرسل لك عند الطلب <strong>فاتورة PayPal</strong> عبر <a href="mailto:reply@mail.ather-quantum.com?subject=PayPal%20Invoice%20Monitoring%20(Business)" dir="ltr">reply@mail.ather-quantum.com</a>.
-    {% else %}
-    <strong>Payment methods (via PayPal):</strong> <strong>PayPal</strong>, <strong>SEPA Direct Debit (IBAN)</strong> &amp; <strong>Card</strong> — unlocked below once billing details are entered, with automatic Austrian PDF invoice (QA-2026). For <strong>Business (99 €/month)</strong> or annual plans we can also send a <strong>PayPal Invoice</strong> via <a href="mailto:reply@mail.ather-quantum.com?subject=PayPal%20Invoice%20Monitoring%20(Business)" dir="ltr">reply@mail.ather-quantum.com</a>.
-    {% endif %}
-  </p>
-  {% include "_sepa_transfer.html" %}
-  {% if domain %}<p class="notice"><strong>{{ t.mon_domain_banner.format(domain=domain) }}</strong></p>{% endif %}
+  <style>
+    .sub-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:.75rem 0}
+    .sub-plan-choice{display:block;width:100%;text-align:start;padding:14px 16px;border-radius:12px;border:1.5px solid rgba(148,163,184,.35);background:rgba(15,23,42,.35);color:inherit;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+    .sub-plan-choice:hover{border-color:rgba(103,232,249,.65)}
+    .sub-plan-choice.is-plan-selected{border-color:#67e8f9;background:rgba(103,232,249,.12);box-shadow:0 0 0 2px rgba(103,232,249,.22)}
+    .sub-plan-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:1.05rem;margin-bottom:4px}
+    .sub-plan-check{font-size:.82rem;padding:2px 8px;border-radius:999px;background:rgba(103,232,249,.18);color:#67e8f9;display:none}
+    .sub-plan-choice.is-plan-selected .sub-plan-check{display:inline-block}
+    .sub-step-label{font-weight:700;margin:1rem 0 .45rem;color:#e2e8f0}
+    .sub-pay-box{margin-top:.85rem;padding:14px;border-radius:12px;border:1px solid rgba(103,232,249,.35);background:rgba(15,23,42,.28)}
+  </style>
+  {% set default_plan = 'business' if request.args.get('plan') == 'business' else 'starter' %}
+  <h2>{{ t.trial_or_subscribe }}</h2>
+  {% if domain %}<p class="notice small"><strong>{{ t.mon_domain_banner.format(domain=domain) }}</strong></p>{% endif %}
   {% if currency != 'EUR' %}<p class="notice">{{ c.checkout.currency_note.format(currency=currency) }}</p>{% endif %}
   {% if enabled and sandbox %}<p class="notice">{{ 'وضع الاختبار (PayPal Sandbox): لا يُحصَّل أي مبلغ حقيقي.' if lang == 'ar' else ('Testmodus (PayPal-Sandbox): Es wird kein echtes Geld abgebucht.' if lang == 'de' else 'Test mode (PayPal sandbox): no real money is charged.') }}</p>{% endif %}
-  {% call company_form(c, 'sub-company-form', {'domain': domain}) %}
-  <p class="muted">{{ t.mon_choose }}</p>
-  <div class="grid-2">
+
+  <p class="sub-step-label">{{ '1. اختر خطة الاشتراك' if lang == 'ar' else ('1. Abo-Plan wählen' if lang == 'de' else '1. Choose your subscription plan') }}</p>
+  <div class="sub-plan-grid" role="radiogroup" aria-label="{{ t.trial_or_subscribe }}">
     {% for name, p in plans.items() %}
-    {% set p_label = ('%g'|format(p.price|float)) ~ ' ' ~ ('€' if currency == 'EUR' else currency) %}
-    <div class="price-box{% if name == 'business' %} highlight{% endif %}" data-select-plan="{{ name }}" data-price="{{ p_label }}">
-      <h3>{{ p.name }} <span class="tag"><bdi>{{ p.price if enabled else (p.price | replace('.00', '')) }} {{ currency }}</bdi></span> <span class="muted small">{{ t.mon_per_month }}</span></h3>
-      <p>{{ t.mon_domains.format(n=p.domains) }}</p>
-      {% if enabled %}<div class="paypal-sub" data-plan="{{ name }}" hidden></div>{% endif %}
-    </div>
+    {% set p_label = (p.price if enabled else (p.price | replace('.00', ''))) ~ ' ' ~ currency %}
+    {% set is_sel = (name == default_plan) %}
+    <button type="button"
+            class="sub-plan-choice price-box{% if is_sel %} is-plan-selected{% endif %}"
+            role="radio"
+            aria-checked="{{ 'true' if is_sel else 'false' }}"
+            data-plan-choice="{{ name }}"
+            data-select-plan="{{ name }}"
+            data-plan-name="{{ p.name }}"
+            data-price="{{ p_label }}"
+            data-domains="{{ p.domains }}">
+      <span class="sub-plan-head">
+        <span>{{ p.name }} — <bdi dir="ltr">{{ p_label }}</bdi> <span class="muted small">{{ t.mon_per_month }}</span></span>
+        <span class="sub-plan-check">{{ '✓ المختار' if lang == 'ar' else ('✓ Gewählt' if lang == 'de' else '✓ Selected') }}</span>
+      </span>
+      <span class="muted small">{{ t.mon_domains.format(n=p.domains) }} · {{ 'فحص يومي' if lang == 'ar' else ('Täglicher Check' if lang == 'de' else 'Daily checks') }}</span>
+    </button>
     {% endfor %}
   </div>
-  <p class="muted small">{{ sub_note }}</p>
-  {% if enabled %}
-  <p id="sub-message" class="form-error" role="status" data-msg-error="{{ t.mon_error }}"></p>
-  {% else %}
-  <p class="notice">{{ t.mon_disabled }}</p>
-  {% endif %}
+  <p id="sub-selected-summary" class="notice small" role="status"
+     data-prefix="{{ 'الاشتراك المختار الآن:' if lang == 'ar' else ('Ausgewähltes Abo:' if lang == 'de' else 'Selected plan:') }}"
+     data-per-month="{{ t.mon_per_month }}"
+     data-domain-label="{{ 'النطاق:' if lang == 'ar' else ('Domain:' if lang == 'de' else 'Domain:') }}">
+    {% set sel_p = plans.get(default_plan) or plans['starter'] %}
+    {% set sel_label = ('%g'|format(sel_p.price|float)) ~ ' ' ~ ('€' if currency == 'EUR' else currency) %}
+    <strong>{{ 'الاشتراك المختار الآن:' if lang == 'ar' else ('Ausgewähltes Abo:' if lang == 'de' else 'Selected plan:') }}</strong>
+    {{ sel_p.name }} (<bdi dir="ltr">{{ sel_label }}</bdi> {{ t.mon_per_month }} · {{ t.mon_domains.format(n=sel_p.domains) }}){% if domain %} — {{ 'النطاق:' if lang == 'ar' else ('Domain:' if lang == 'de' else 'Domain:') }} <code dir="ltr">{{ domain }}</code>{% endif %}
+  </p>
+
+  <p class="sub-step-label">{{ '2. بيانات الشركة والفوترة (لفاتورة QA-2026 التلقائية)' if lang == 'ar' else ('2. Rechnungsdaten (für automatische Rechnung QA-2026)' if lang == 'de' else '2. Company & billing details (for automatic QA-2026 invoice)') }}</p>
+  {% call company_form(c, 'sub-company-form', {'domain': domain}) %}
+  <div class="sub-pay-box">
+    <p class="sub-step-label" style="margin-top:0">{{ '3. إتمام الدفع للباقة المختارة (PayPal · البطاقة · SEPA)' if lang == 'ar' else ('3. Zahlung für den gewählten Plan (PayPal · Karte · SEPA)' if lang == 'de' else '3. Complete payment for the selected plan (PayPal · Card · SEPA)') }}</p>
+    <p id="sub-pay-locked" class="muted small" style="margin:.25rem 0 .5rem">{{ 'بعد إكمال بيانات الفوترة ومربعات الموافقة أعلاه، سيظهر زر الدفع الخاص بالخطة المختارة هنا مباشرة.' if lang == 'ar' else ('Sobald alle Rechnungsfelder und Zustimmungen oben ausgefüllt sind, erscheint hier der Zahlungsbutton für Ihren gewählten Plan.' if lang == 'de' else 'Once the billing fields and consent checkboxes above are completed, the checkout button for your selected plan will appear right here.') }}</p>
+    {% for name, p in plans.items() %}
+      {% if enabled %}<div class="paypal-sub" data-plan="{{ name }}" hidden></div>{% endif %}
+    {% endfor %}
+    <p class="muted small" style="margin:.5rem 0 0">{{ sub_note }}</p>
+    {% if enabled %}
+    <p id="sub-message" class="form-error" role="status" data-msg-error="{{ t.mon_error }}"></p>
+    {% else %}
+    <p class="notice">{{ t.mon_disabled }}</p>
+    {% endif %}
+  </div>
   {% endcall %}
-  </details>
-  <p class="muted small"><a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ t.mon_one_time_alt }}</a></p>
+
+  <div style="margin-top:.85rem">
+    {% include "_sepa_transfer.html" %}
+    <p class="muted small" style="margin:.45rem 0 0">
+      {% if lang == 'de' %}
+      Für <strong>Business (99 €/Monat)</strong> oder Jahresabo senden wir auf Wunsch auch eine PayPal-Rechnung via <a data-sepa-mailto="1" data-base-email="sales@ather-quantum.com" href="mailto:sales@ather-quantum.com?subject=PayPal-Rechnung%20Monitoring" dir="ltr">sales@ather-quantum.com</a>.
+      {% elif lang == 'ar' %}
+      لخطة <strong>Business (99 €/شهراً)</strong> أو الاشتراك السنوي يمكننا إرسال فاتورة مباشرة عبر <a data-sepa-mailto="1" data-base-email="sales@ather-quantum.com" href="mailto:sales@ather-quantum.com?subject=Monitoring%20Invoice" dir="ltr">sales@ather-quantum.com</a>.
+      {% else %}
+      For <strong>Business (99 €/month)</strong> or annual plans we can also send a direct invoice via <a data-sepa-mailto="1" data-base-email="sales@ather-quantum.com" href="mailto:sales@ather-quantum.com?subject=Monitoring%20Invoice" dir="ltr">sales@ather-quantum.com</a>.
+      {% endif %}
+      · <a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ t.mon_one_time_alt }}</a>
+    </p>
+  </div>
 </section>
 
 <section class="card" id="login">
@@ -98,6 +141,6 @@
 {% if enabled %}
 <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&vault=true&intent=subscription&currency={{ currency }}&enable-funding=card{% if currency == 'EUR' %},sepa{% endif %}&components=buttons"></script>
 <script src="{{ url_for('static', filename='company-form.js') }}"></script>
-<script defer src="{{ url_for('static', filename='subscribe.js', v='20261203-funnel') }}"></script>
+<script defer src="{{ url_for('static', filename='subscribe.js', v='20261204-unified') }}"></script>
 {% endif %}
 {% endblock %}

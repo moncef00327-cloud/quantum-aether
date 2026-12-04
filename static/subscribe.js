@@ -1,12 +1,124 @@
-// Monitoring subscription: the company form must be complete before the PayPal subscribe buttons appear.
-// The server stores the billing data with a pending account, PayPal creates the subscription (EUR plan), then the
-// server verifies it before activating. On the trial dashboard (data-token) the same account is upgraded.
+// Monitoring subscription: unified plan selector + company billing form + PayPal subscribe button for the chosen plan.
+// On /monitoring, [data-plan-choice] selects one active plan and only displays that plan's checkout button once billing
+// is complete; it also keeps the SEPA/invoice mailto link prefilled with the selected plan, price and domain.
+// On the trial dashboard (data-token, no [data-plan-choice]), existing multi-button behavior is preserved.
 (function () {
   var form = document.getElementById("sub-company-form");
   var message = document.getElementById("sub-message");
   var subSection = document.getElementById("subscribe");
   var token = subSection ? (subSection.dataset.token || "") : "";
   var variant = subSection ? (subSection.dataset.variant || "") : "";
+  var choices = subSection ? Array.prototype.slice.call(subSection.querySelectorAll("[data-plan-choice]")) : [];
+  var hasPlanSelector = choices.length > 0;
+  var summaryEl = document.getElementById("sub-selected-summary");
+  var lockedHint = document.getElementById("sub-pay-locked");
+  var selectedPlan = "starter";
+  var formReady = false;
+
+  if (hasPlanSelector) {
+    choices.forEach(function (btn) {
+      if (btn.getAttribute("aria-checked") === "true") {
+        selectedPlan = btn.getAttribute("data-plan-choice") || selectedPlan;
+      }
+    });
+  }
+
+  function currentChoice() {
+    for (var i = 0; i < choices.length; i++) {
+      if (choices[i].getAttribute("data-plan-choice") === selectedPlan) return choices[i];
+    }
+    return choices[0] || null;
+  }
+
+  function fieldVal(name) {
+    if (!form) return "";
+    var el = form.querySelector('[name="' + name + '"]');
+    return el ? String(el.value || "").trim() : "";
+  }
+
+  function syncPlanUI() {
+    if (!hasPlanSelector) return;
+    var activeBtn = currentChoice();
+    var planName = activeBtn ? (activeBtn.getAttribute("data-plan-name") || selectedPlan) : selectedPlan;
+    var price = activeBtn ? (activeBtn.getAttribute("data-price") || "") : "";
+    var domains = activeBtn ? (activeBtn.getAttribute("data-domains") || "") : "";
+    var dom = fieldVal("domain") || (subSection ? (subSection.dataset.domain || "") : "");
+    var org = fieldVal("org");
+    var email = fieldVal("email");
+
+    choices.forEach(function (btn) {
+      var active = btn.getAttribute("data-plan-choice") === selectedPlan;
+      btn.classList.toggle("is-plan-selected", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
+
+    if (summaryEl) {
+      var prefix = summaryEl.getAttribute("data-prefix") || "Selected plan:";
+      var perMonth = summaryEl.getAttribute("data-per-month") || "";
+      var domLabel = summaryEl.getAttribute("data-domain-label") || "Domain:";
+      summaryEl.textContent = "";
+      var strong = document.createElement("strong");
+      strong.textContent = prefix + " ";
+      summaryEl.appendChild(strong);
+      var meta = planName + " (" + price + (perMonth ? " " + perMonth : "") + (domains ? " · " + domains : "") + ")";
+      summaryEl.appendChild(document.createTextNode(meta));
+      if (dom) {
+        summaryEl.appendChild(document.createTextNode(" — " + domLabel + " "));
+        var code = document.createElement("code");
+        code.setAttribute("dir", "ltr");
+        code.textContent = dom;
+        summaryEl.appendChild(code);
+      }
+    }
+
+    if (subSection) {
+      subSection.querySelectorAll("a[data-sepa-mailto]").forEach(function (a) {
+        var addr = a.getAttribute("data-base-email") || "sales@ather-quantum.com";
+        var subj = "Invoice request — Monitoring " + planName + " (" + price + "/mo)" + (dom ? " — " + dom : "");
+        var lines = [
+          "Plan: " + planName + " (" + price + "/mo, up to " + domains + " hosts)",
+          "Domain: " + (dom || "<your-domain>"),
+        ];
+        if (org) lines.push("Company: " + org);
+        if (email) lines.push("Billing email: " + email);
+        a.href = "mailto:" + addr + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(lines.join("\n"));
+      });
+    }
+
+    syncPayBoxes();
+  }
+
+  function syncPayBoxes() {
+    document.querySelectorAll(".paypal-sub").forEach(function (box) {
+      if (!formReady) {
+        box.hidden = true;
+      } else if (hasPlanSelector) {
+        box.hidden = box.dataset.plan !== selectedPlan;
+      } else {
+        box.hidden = false;
+      }
+    });
+    if (lockedHint) lockedHint.hidden = formReady;
+  }
+
+  if (hasPlanSelector) {
+    choices.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var next = btn.getAttribute("data-plan-choice");
+        if (!next) return;
+        selectedPlan = next;
+        syncPlanUI();
+      });
+    });
+    if (form) {
+      ["domain", "org", "email"].forEach(function (n) {
+        var el = form.querySelector('[name="' + n + '"]');
+        if (el) el.addEventListener("input", syncPlanUI);
+      });
+    }
+    syncPlanUI();
+  }
+
   if (!window.paypal || !message || !form || !window.CompanyForm) return;
   var lang = form.dataset.lang || document.documentElement.lang || "en";
   var mounted = false, company;
@@ -61,10 +173,11 @@
   }
 
   company = window.CompanyForm(form, function (ok) {
+    formReady = !!ok;
     if (ok) {
       if (!token && window.qaTrackEvent) window.qaTrackEvent("monitor_billing_ready");
       mount();
     }
-    document.querySelectorAll(".paypal-sub").forEach(function (box) { box.hidden = !ok; });
+    syncPayBoxes();
   });
 })();
