@@ -649,6 +649,8 @@ def scan_summary(scan_id, result):
         "endpoint_summary": result.get("endpoint_summary"),  # كل عناوين النطاق: total/pq/classical/failed/mixed
         "certificate_key": f"{cert.get('key_algorithm')}-{cert.get('key_bits')}",
         "certificate_valid": bool(cert.get("verified")),
+        "p256_ca_in_chain": cert.get("p256_ca_in_chain"),
+        "p256_ca_subjects": cert.get("p256_ca_subjects") or [],
         "findings_in_full_report": len(result["findings"]),
         "scan_url": public_base() + url_for("site.scan_page", scan_id=scan_id),
         "full_report_price": {"amount": current_app.config["PRICE"], "currency": current_app.config["CURRENCY"]},

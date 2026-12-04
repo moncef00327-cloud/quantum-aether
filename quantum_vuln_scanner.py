@@ -756,6 +756,38 @@ def _peer_chain_ders(tls, leaf_der) -> list:
         return [leaf_der] if leaf_der else []
 
 
+def _inspect_ca_keys(chain_certs: list) -> dict:
+    """Inspect CA certificates in chain (intermediates + root) for ECDSA P-256 (secp256r1) keys."""
+    ca_keys = []
+    p256_subjects = []
+    for c in chain_certs[1:]:
+        subject = (
+            _name_attr(c.subject, NameOID.COMMON_NAME)
+            or _name_attr(c.subject, NameOID.ORGANIZATION_NAME)
+            or "?"
+        )
+        role = "root_ca" if c.subject == c.issuer else "intermediate_ca"
+        try:
+            pk = c.public_key()
+        except Exception:
+            ca_keys.append({"role": role, "subject": subject, "algorithm": "unknown", "curve": None, "bits": None})
+            continue
+        if isinstance(pk, ec.EllipticCurvePublicKey):
+            curve = pk.curve.name
+            ca_keys.append({"role": role, "subject": subject, "algorithm": "ECDSA", "curve": curve, "bits": pk.key_size})
+            if curve in ("secp256r1", "prime256v1"):
+                p256_subjects.append(subject)
+        elif isinstance(pk, rsa.RSAPublicKey):
+            ca_keys.append({"role": role, "subject": subject, "algorithm": "RSA", "curve": None, "bits": pk.key_size})
+        else:
+            ca_keys.append({"role": role, "subject": subject, "algorithm": type(pk).__name__, "curve": None, "bits": getattr(pk, "key_size", None)})
+    return {
+        "ca_keys": ca_keys,
+        "p256_ca_in_chain": bool(p256_subjects),
+        "p256_ca_subjects": p256_subjects,
+    }
+
+
 def verify_chain_pin(peer_chain_ders: list, host: str, *, cafile: str | None = None) -> dict:
     """Independently rebuild and verify the peer-sent chain to a PINNED trust root.
 
@@ -766,7 +798,11 @@ def verify_chain_pin(peer_chain_ders: list, host: str, *, cafile: str | None = N
     can rebuild and re-pin offline against ITS OWN roots, never a root we shipped).
     Never raises; a verification failure yields chain_pinned False.
     """
-    result = {"chain_sha256": [], "root_sha256": None, "root_label": None, "chain_pinned": False, "chain_der": []}
+    result = {
+        "chain_sha256": [], "root_sha256": None, "root_label": None,
+        "chain_pinned": False, "chain_der": [],
+        "ca_keys": [], "p256_ca_in_chain": None, "p256_ca_subjects": [],
+    }
     if not peer_chain_ders:
         return result
     try:
@@ -774,6 +810,7 @@ def verify_chain_pin(peer_chain_ders: list, host: str, *, cafile: str | None = N
     except Exception:
         return result
     result["chain_sha256"] = [c.fingerprint(hashes.SHA256()).hex() for c in certs]
+    result.update(_inspect_ca_keys(certs))
     # Carry leaf + intermediates for durable offline re-verification; drop any self-signed
     # (root) cert the peer attached so it is never mistaken for trusted evidence.
     result["chain_der"] = [
@@ -799,6 +836,7 @@ def verify_chain_pin(peer_chain_ders: list, host: str, *, cafile: str | None = N
             or _name_attr(anchor.subject, NameOID.ORGANIZATION_NAME)
         )
         result["chain_pinned"] = True
+        result.update(_inspect_ca_keys(built))
     except Exception:
         pass
     return result
@@ -895,6 +933,9 @@ def assess(kx: dict, cert: dict) -> dict:
         add("CERT_INVALID", "critical", error=cert.get("verify_error") or "")
     elif cert.get("days_left") is not None and cert["days_left"] < 14:
         add("CERT_EXPIRING", "warning", days=cert["days_left"])
+    if cert.get("p256_ca_in_chain"):
+        cas = ", ".join(cert.get("p256_ca_subjects") or []) or "P-256 CA"
+        add("CA_P256_CHROME_2027", "warning", ca=cas)
     algorithm, bits = cert.get("key_algorithm"), cert.get("key_bits")
     if algorithm == "RSA" and bits and bits < 2048:
         add("CERT_WEAK_RSA", "critical", bits=bits)

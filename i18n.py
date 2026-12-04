@@ -439,6 +439,14 @@ FINDINGS = {
         "ar": ("الشهادة تنتهي قريباً", "تبقى {days} يوماً على انتهاء الشهادة. فعّل التجديد التلقائي (ACME)."),
         "en": ("Certificate expires soon", "The certificate expires in {days} days. Enable automatic renewal (ACME)."),
     },
+    "CA_P256_CHROME_2027": {
+        "ar": ("سلسلة الشهادات تعتمد على مفتاح CA من نوع P-256 (حظر Chrome في 15 مارس 2027)",
+               "تم رصد مفتاح سلطة إصدار (CA) من نوع ECDSA P-256 في السلسلة ({ca}). أعلن Google Chrome التوقف عن الوثوق بمفاتيح CA القائمة على P-256 اعتباراً من 15 مارس 2027، ما قد يُظهر تحذيرات أمنية كاملة للزوار. انتقل إلى سلسلة P-384 أو RSA-2048/3072 قبل الموعد."),
+        "en": ("Certificate chain uses a P-256 CA key (Chrome distrusts March 15, 2027)",
+               "A CA certificate in this chain ({ca}) uses an ECDSA P-256 (secp256r1) key. Google Chrome stops trusting P-256 CA keys on March 15, 2027, causing full-page browser warnings. Migrate to a P-384 or RSA CA chain before the deadline."),
+        "de": ("Zertifikatskette nutzt einen P-256-CA-Schlüssel (Chrome-Entzug ab 15. März 2027)",
+               "Ein CA-Zertifikat in dieser Kette ({ca}) verwendet ECDSA P-256 (secp256r1). Google Chrome entzieht P-256-CA-Schlüsseln ab dem 15. März 2027 das Vertrauen. Wechseln Sie rechtzeitig auf eine P-384- oder RSA-Zertifikatskette."),
+    },
     "CERT_WEAK_RSA": {
         "ar": ("مفتاح RSA ضعيف ({bits} بت)", "مفاتيح RSA الأقل من 2048 بت ضعيفة حتى أمام الحواسيب التقليدية."),
         "en": ("Weak RSA key ({bits} bits)", "RSA keys below 2048 bits are weak even against classical computers."),

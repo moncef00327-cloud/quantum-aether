@@ -29,6 +29,18 @@
       <strong>{{ 'سبب الدرجة F: تعذّر التحقق من شهادة HTTPS' if lang == 'ar' else ('Grund für Note F: HTTPS-Zertifikat nicht verifizierbar' if lang == 'de' else 'Why Grade F: HTTPS certificate verification failed') }}</strong>{% if cert.get('verify_error') %} (<span dir="ltr">{{ cert.get('verify_error') }}</span>){% endif %}.
     </div>
     {% endif %}
+    {% if cert.get('p256_ca_in_chain') is sameas true %}
+    <div role="alert" class="chrome-p256-alert small" style="margin:.45rem 0;padding:11px 13px;border-radius:10px;background:rgba(248,113,113,.15);border:1px solid rgba(248,113,113,.5);color:#fecaca">
+      <strong>{{ 'تحذير Chrome (15 مارس 2027): سلسلة الشهادات تحتوي على مفتاح CA من نوع P-256' if lang == 'ar' else ('Chrome-Warnung (15. März 2027): Zertifikatskette enthält einen P-256-CA-Schlüssel' if lang == 'de' else 'Chrome March 15, 2027 Warning: Certificate chain uses a P-256 CA key') }}</strong>
+      {% if cert.get('p256_ca_subjects') %} (<code dir="ltr">{{ cert.get('p256_ca_subjects') | join(', ') }}</code>){% endif %}.
+      {{ 'سيتوقف Chrome عن الوثوق بهذه السلسلة في 15 مارس 2027 مما يعرض تحذيراً أمنياً كاملاً للزوار.' if lang == 'ar' else ('Google Chrome entzieht dieser Kette am 15. März 2027 das Vertrauen und zeigt Besuchern eine Vollbild-Warnung.' if lang == 'de' else 'Google Chrome will distrust P-256 CA keys on March 15, 2027, triggering full-page browser warnings.') }}
+      <a href="{{ url_for('site.monitoring', lang=lang, domain=dbase, _anchor='subscribe') }}" style="color:#fff;text-decoration:underline;font-weight:700">{{ 'راقب الانتقال إلى P-384 يومياً' if lang == 'ar' else ('Wechsel auf P-384 täglich überwachen' if lang == 'de' else 'Monitor P-384 migration daily') }} →</a>
+    </div>
+    {% elif cert.get('p256_ca_in_chain') is sameas false and cert.get('ca_keys') %}
+    <p class="chrome-p256-ok small" style="margin:.4rem 0;padding:7px 11px;border-radius:8px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.35);color:#a7f3d0">
+      ✓ {{ 'سلسلة الـ CA خالية من مفاتيح P-256 — آمن قبل حظر Google Chrome في 15 مارس 2027.' if lang == 'ar' else ('CA-Kette frei von P-256-Schlüsseln — sicher vor dem Chrome-Vertrauensentzug am 15. März 2027.' if lang == 'de' else 'CA chain free of P-256 keys — ready ahead of Chrome’s March 15, 2027 distrust.') }}
+    </p>
+    {% endif %}
     <p class="observation-status">{{ sx[observation] }}</p>
     {% if observation not in ('observed_pq', 'undetermined') %}
     <p class="pq-urgency small" style="color:#e8c37a;margin-top:.3rem">{{ 'متصفّحا Chrome وFirefox يُفعّلان التبادل الهجين ما بعد الكمّي افتراضيًا. ما دام HTTPS لديك تقليديًا، يمكن التقاط البيانات اليوم وتخزينها وفكّها لاحقًا — «احصد الآن، فُكّ لاحقًا».' if lang == 'ar' else ('Chrome und Firefox aktivieren hybriden Post-Quantum-Schlüsselaustausch bereits standardmäßig. Solange Ihr HTTPS klassisch bleibt, kann heute abgefangener Verkehr gespeichert und später entschlüsselt werden — „Harvest now, decrypt later".' if lang == 'de' else 'Chrome and Firefox already enable hybrid post-quantum key exchange by default. While your HTTPS stays classical, traffic captured today can be stored and decrypted later — “harvest now, decrypt later”.') }}</p>
