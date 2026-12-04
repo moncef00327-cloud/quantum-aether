@@ -1,8 +1,30 @@
 ather-quantum.com {
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        Permissions-Policy "camera=(), geolocation=(), microphone=(self), payment=(self)"
+        -Server
+        -Via
+    }
     encode zstd gzip
-    reverse_proxy 127.0.0.1:8000 {
-        lb_try_duration 3s
-        lb_try_interval 250ms
+    # qa-voice (Sulafa bridge) serves the call page + voice endpoints; everything else -> main app.
+    @voice path /call /call/* /api/voice/*
+    handle @voice {
+        reverse_proxy 127.0.0.1:8010
+    }
+    # 2026-12-02: retired the whole old public bmf.gv.at sample directory (PDF + cbom/receipts/anchors
+    # + TSA sidecars). Gone at the edge (410, not 404), no redirect to a replacement, X-Robots-Tag
+    # noindex so search engines drop it. Scoped to this exact old dir only — the corrected reference
+    # sample lives at /static/samples/reference-bmf-gv-at-2026-12-02/ and must keep serving 200.
+    @retired_bmf_dir path /static/samples/bmf-gv-at/*
+    handle @retired_bmf_dir {
+        header X-Robots-Tag "noindex"
+        respond 410
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8000 {
+            lb_try_duration 3s
+            lb_try_interval 250ms
+        }
     }
 }
 
@@ -22,7 +44,10 @@ ather-quatum.cloud, www.ather-quatum.cloud {
         # Old published clients (MCP 1.0.1, CLI) use Python urllib, which cannot follow 307/308 for POST:
         # serve the API here directly instead of redirecting. Never indexed.
         header X-Robots-Tag "noindex"
-        reverse_proxy 127.0.0.1:8000
+        reverse_proxy 127.0.0.1:8000 {
+            lb_try_duration 3s
+            lb_try_interval 250ms
+        }
     }
     handle {
         redir https://ather-quantum.com{uri} 301
