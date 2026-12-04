@@ -48,6 +48,7 @@ import guides
 import guide_faq
 import guide_pages_seo_gap
 import pq_tls_checker
+import chrome_p256_checker
 import bot_page
 import legal
 import monitor
@@ -564,7 +565,7 @@ def is_api_request():
     return request.path.startswith("/api/")
 
 
-SCAN_SOURCES = {"pq-tls-checker", "home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt"}
+SCAN_SOURCES = {"pq-tls-checker", "chrome_p256", "home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt"}
 
 
 def _recent_scan(conn, raw_domain, seconds):
@@ -1394,6 +1395,15 @@ def pq_tls_checker_page():
     return render_template(
         "pq_tls_checker.html", page=page, updated=pq_tls_checker.UPDATED, from_chatgpt=from_chatgpt,
         jsonld=pq_tls_checker.jsonld(lang, public_base(), org_jsonld()))
+
+
+@bp.get("/chrome-p256-checker")
+def chrome_p256_checker_page():
+    lang = current_lang()
+    page = chrome_p256_checker.page(lang)
+    return render_template(
+        "chrome_p256_checker.html", page=page, updated=chrome_p256_checker.UPDATED,
+        jsonld=chrome_p256_checker.jsonld(lang, public_base(), org_jsonld()))
 
 
 @bp.get("/guides")
@@ -4813,6 +4823,7 @@ def _sitemap_pages():
              ("/guides", max(g["updated"] for g in guides.GUIDES.values()), site_langs),
              ("/tools/pq-tls-config", _template_day("pq_config.html"), de_langs),
              ("/tools/post-quantum-tls-checker", pq_tls_checker.UPDATED, de_langs),
+             ("/chrome-p256-checker", chrome_p256_checker.UPDATED, de_langs),
              ("/press", _template_day("press.html"), de_langs),
              ("/study/top-1000-post-quantum-tls",
               max(study_data()["scanned_on"], (adoption_snapshot() or {}).get("scanned_at", "")[:10]), de_langs)]
@@ -5596,6 +5607,8 @@ partners.register(bp, {"db": db, "lang": current_lang, "client_hash": client_has
 DE_PAGES.add("site.partners_msp_offer")
 i18n.DE_ENDPOINTS.add("site.pq_tls_checker_page")
 DE_PAGES.add("site.pq_tls_checker_page")
+i18n.DE_ENDPOINTS.add("site.chrome_p256_checker_page")
+DE_PAGES.add("site.chrome_p256_checker_page")
 i18n.DE_ENDPOINTS.add("site.adoption_sector_page")
 DE_PAGES.add("site.adoption_sector_page")
 i18n.DE_ENDPOINTS.add("site.compliance_page")

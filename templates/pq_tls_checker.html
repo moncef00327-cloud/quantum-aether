@@ -55,6 +55,7 @@
     <li><a href="{{ url_for('site.guide', slug='bsi-tr-02102-2-post-quantum-tls', lang=lang) }}">{{ 'BSI TR-02102-2: TLS المقاوم للكم' if lang == 'ar' else ('BSI TR-02102-2: Post-Quanten-TLS' if lang == 'de' else 'BSI TR-02102-2: Post-Quantum TLS') }}</a></li>
     <li><a href="{{ url_for('site.pq_index_page', lang=lang) }}">{{ 'مؤشر التشفير ما بعد الكم في المؤسسات العربية' if lang == 'ar' else 'PQ-TLS Index' }}</a></li>
     <li><a href="{{ url_for('site.guide', slug='ssl-labs-post-quantum-tls-check', lang=lang) }}">{{ 'SSL Labs وفحص TLS المقاوم للكم' if lang == 'ar' else ('SSL Labs und Post-Quanten-TLS' if lang == 'de' else 'SSL Labs and post-quantum TLS') }}</a></li>
+    <li><a href="{{ url_for('site.chrome_p256_checker_page', lang=lang) }}">{{ 'فاحص حظر Chrome لشهادات P-256 CA (15 مارس 2027)' if lang == 'ar' else ('Chrome P-256 CA-Checker (15. März 2027)' if lang == 'de' else 'Chrome March 15, 2027 P-256 CA Distrust Checker') }}</a></li>
     <li><a href="{{ url_for('site.guides_index', lang=lang) }}">{{ t.nav_guides }}</a></li>
   </ul>
 </section>

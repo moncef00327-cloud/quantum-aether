@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ page.description }}{% endblock %}
+{% block head %}
+{% for obj in jsonld %}
+<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}
+{% endblock %}
+{% block content %}
+<section class="hero home-hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> {{ page.eyebrow }}</p>
+    <h1>{{ page.h1 }}</h1>
+    <p class="lead">{{ page.lead }}</p>
+  </div>
+  <div class="scanner-panel" id="scanner">
+    {% with box_id='domain-box-p256', box_src='chrome_p256' %}{% include "_scan_box.html" %}{% endwith %}
+    <div class="scanner-footnote"><span aria-hidden="true">◇</span> {{ 'فحص حيّ لسلسلة الشهادات (Intermediate + Root CA) وتبادل المفاتيح على المنفذ 443.' if lang == 'ar' else ('Live-Prüfung der Zertifikatskette (Intermediate + Root CA) und Schlüsselaustausch auf Port 443.' if lang == 'de' else 'Live port-443 inspection of the full CA certificate chain (Intermediate + Root CA) and TLS 1.3 key exchange.') }}</div>
+  </div>
+  <div class="hero-secondary">
+    <div class="protocol-rail" dir="ltr"><span>CHROME 2027-03-15</span><span>P-256 CA CHECK</span><span>ECDSA P-384</span><span>X25519MLKEM768</span><span>PORT 443</span></div>
+  </div>
+</section>
+
+<section class="card prose">
+  <h2>{{ page.what_h }}</h2>
+  <ul class="ticks">
+    {% for item in page.what_items %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+  <p class="small muted">
+    {{ 'مثال حيّ الآن: نطاق ather-quantum.com انتقل بالكامل إلى سلسلة P-384 النقية (YE2 → Root YE → ISRG Root X2) وهو خالٍ من P-256 CA، بينما ما زالت نطاقات كبرى تعتمد وسطاء P-256 مثل WE1.' if lang == 'ar' else ('Live-Beispiel: ather-quantum.com läuft vollständig auf einer reinen P-384-Kette (YE2 → Root YE → ISRG Root X2) ohne P-256-CA, während viele große Websites aktuell noch P-256-Intermediates wie WE1 ausliefern.' if lang == 'de' else 'Live example: ather-quantum.com runs a pure P-384 chain (YE2 → Root YE → ISRG Root X2) with zero P-256 CA keys, while many major sites still serve P-256 intermediates such as WE1 today.') }}
+  </p>
+</section>
+
+<section class="card prose">
+  <h2>{{ page.fix_h }}</h2>
+  <p>{{ page.fix_intro }}</p>
+  <pre dir="ltr"><code># Caddy (Caddyfile) — requests ECDSA P-384 leaf + pure P-384 Let's Encrypt chain
+example.com {
+    tls {
+        key_type p384
+    }
+}
+
+# Certbot (Nginx / Apache) — switch ACME key to ECDSA P-384
+certbot certonly --key-type ecdsa --elliptic-curve secp384r1 -d example.com
+
+# API / CI check (returns p256_ca_in_chain &amp; p256_ca_subjects)
+curl -sS -X POST https://ather-quantum.com/api/v1/scan \
+  -H "Content-Type: application/json" \
+  -d '{"host":"example.com","port":443}'</code></pre>
+</section>
+
+<section class="card highlight">
+  <h2>{{ page.cta_h }}</h2>
+  <div class="grid-2">
+    <div class="price-box">
+      <p>{{ page.cta_mon | safe }}</p>
+      <p><a class="button-link" href="{{ url_for('site.monitoring', lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta">{{ page.cta_mon_btn }}</a></p>
+    </div>
+    <div class="price-box highlight">
+      <p>{{ page.cta_audit | safe }}</p>
+      <p><a class="button-link" href="{{ url_for('site.audit_page', lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ page.cta_audit_btn }}</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="card faq" id="faq">
+  <h2>{{ page.faq_h }}</h2>
+  {% for q, a in page.faq %}
+  <h3>{{ q }}</h3>
+  {{ a | safe }}
+  {% endfor %}
+</section>
+{% endblock %}
