@@ -391,10 +391,17 @@ def register(bp, deps):
     def api_v1_attestation():
         """Paid auditor-ready signed PQ-TLS attestation bundle for ?domain=. Returns 402 x402 challenge until paid;
         once settled, delivers fresh Ed25519 receipt + CycloneDX 1.6 CBOM + auditor PDF URL + bundle_jws."""
-        try:
-            domain = normalize_domain(request.args.get("domain", ""))
-        except ScanError as exc:
-            return jsonify(error=exc.code, message=str(exc)), 400
+        raw_dom = request.args.get("domain", "").strip()
+        has_sig = bool(request.headers.get("PAYMENT-SIGNATURE", ""))
+        if not raw_dom:
+            if has_sig:
+                return jsonify(error="invalid_domain", message="Provide ?domain=example.com"), 400
+            domain = "example.com"
+        else:
+            try:
+                domain = normalize_domain(raw_dom)
+            except ScanError as exc:
+                return jsonify(error=exc.code, message=str(exc)), 400
         conn = db()
         x402_pay.init(conn)
         init(conn)

@@ -39,6 +39,16 @@ class X402AttestationTests(unittest.TestCase):
         self.assertEqual(challenge["accepts"][0]["amount"], "5000000")  # 5.00 USDC (6 decimals)
         self.scanner.assert_not_called()
 
+    def test_bare_unpaid_attestation_returns_402_for_discovery_probes_and_400_if_signed(self):
+        r = self.client.get("/api/v1/attestation")
+        self.assertEqual(r.status_code, 402)
+        self.assertIn("PAYMENT-REQUIRED", r.headers)
+        self.scanner.assert_not_called()
+        r_signed = self.client.get("/api/v1/attestation", headers={"PAYMENT-SIGNATURE": "dummy"})
+        self.assertEqual(r_signed.status_code, 400)
+        self.assertEqual(r_signed.get_json()["error"], "invalid_domain")
+        self.scanner.assert_not_called()
+
     def test_paid_attestation_delivers_pdf_cbom_and_verifiable_bundle_jws(self):
         r402 = self.client.get("/api/v1/attestation?domain=example.com")
         challenge = json.loads(base64.b64decode(r402.headers["PAYMENT-REQUIRED"]).decode("utf-8"))
