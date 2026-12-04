@@ -103,11 +103,15 @@
 
   if (hasPlanSelector) {
     choices.forEach(function (btn) {
-      btn.addEventListener("click", function () {
+      function pick() {
         var next = btn.getAttribute("data-plan-choice");
         if (!next) return;
         selectedPlan = next;
         syncPlanUI();
+      }
+      btn.addEventListener("click", pick);
+      btn.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
       });
     });
     if (form) {

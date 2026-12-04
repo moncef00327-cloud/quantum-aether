@@ -45,15 +45,21 @@
 
 <section class="card" id="subscribe" data-domain="{{ domain or '' }}" data-variant="{{ conversion_variant }}">
   <style>
-    .sub-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:.75rem 0}
-    .sub-plan-choice{display:block;width:100%;text-align:start;padding:14px 16px;border-radius:12px;border:1.5px solid rgba(148,163,184,.35);background:rgba(15,23,42,.35);color:inherit;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
-    .sub-plan-choice:hover{border-color:rgba(103,232,249,.65)}
-    .sub-plan-choice.is-plan-selected{border-color:#67e8f9;background:rgba(103,232,249,.12);box-shadow:0 0 0 2px rgba(103,232,249,.22)}
-    .sub-plan-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:1.05rem;margin-bottom:4px}
-    .sub-plan-check{font-size:.82rem;padding:2px 8px;border-radius:999px;background:rgba(103,232,249,.18);color:#67e8f9;display:none}
-    .sub-plan-choice.is-plan-selected .sub-plan-check{display:inline-block}
-    .sub-step-label{font-weight:700;margin:1rem 0 .45rem;color:#e2e8f0}
-    .sub-pay-box{margin-top:.85rem;padding:14px;border-radius:12px;border:1px solid rgba(103,232,249,.35);background:rgba(15,23,42,.28)}
+    #subscribe .sub-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:.75rem 0}
+    #subscribe .sub-plan-choice{display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box;text-align:start;padding:16px 18px;margin:0;border-radius:16px!important;border:1.5px solid rgba(148,163,184,.35);background:rgba(15,23,42,.55);color:#f8fafc;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+    #subscribe .sub-plan-choice:hover,#subscribe .sub-plan-choice:focus-visible{border-color:rgba(103,232,249,.75);outline:none}
+    #subscribe .sub-plan-choice.is-plan-selected{border-color:#67e8f9;background:rgba(103,232,249,.14);box-shadow:0 0 0 2px rgba(103,232,249,.28)}
+    #subscribe .sub-plan-top{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+    #subscribe .sub-plan-title{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.08rem;color:#f8fafc}
+    #subscribe .sub-plan-dot{width:18px;height:18px;border-radius:999px;border:2px solid rgba(148,163,184,.65);flex:0 0 auto;box-sizing:border-box;position:relative}
+    #subscribe .sub-plan-choice.is-plan-selected .sub-plan-dot{border-color:#67e8f9;background:#67e8f9;box-shadow:inset 0 0 0 3px #0b1930}
+    #subscribe .sub-plan-check{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(103,232,249,.2);color:#67e8f9;white-space:nowrap;flex:0 0 auto;display:none}
+    #subscribe .sub-plan-choice.is-plan-selected .sub-plan-check{display:inline-block}
+    #subscribe .sub-plan-price{font-size:1.15rem;font-weight:700;color:#67e8f9;line-height:1.3}
+    #subscribe .sub-plan-price .sub-plan-period{font-size:.86rem;font-weight:500;color:#cbd5e1}
+    #subscribe .sub-plan-meta{font-size:.88rem;color:#cbd5e1;line-height:1.45}
+    #subscribe .sub-step-label{font-weight:700;margin:1rem 0 .45rem;color:#f1f5f9}
+    #subscribe .sub-pay-box{margin-top:.85rem;padding:16px;border-radius:16px;border:1px solid rgba(103,232,249,.35);background:rgba(15,23,42,.38)}
   </style>
   {% set default_plan = 'business' if request.args.get('plan') == 'business' else 'starter' %}
   <h2>{{ t.trial_or_subscribe }}</h2>
@@ -66,21 +72,22 @@
     {% for name, p in plans.items() %}
     {% set p_label = (p.price if enabled else (p.price | replace('.00', ''))) ~ ' ' ~ currency %}
     {% set is_sel = (name == default_plan) %}
-    <button type="button"
-            class="sub-plan-choice price-box{% if is_sel %} is-plan-selected{% endif %}"
-            role="radio"
-            aria-checked="{{ 'true' if is_sel else 'false' }}"
-            data-plan-choice="{{ name }}"
-            data-select-plan="{{ name }}"
-            data-plan-name="{{ p.name }}"
-            data-price="{{ p_label }}"
-            data-domains="{{ p.domains }}">
-      <span class="sub-plan-head">
-        <span>{{ p.name }} — <bdi dir="ltr">{{ p_label }}</bdi> <span class="muted small">{{ t.mon_per_month }}</span></span>
+    <div class="sub-plan-choice price-box{% if is_sel %} is-plan-selected{% endif %}"
+         role="radio"
+         tabindex="0"
+         aria-checked="{{ 'true' if is_sel else 'false' }}"
+         data-plan-choice="{{ name }}"
+         data-select-plan="{{ name }}"
+         data-plan-name="{{ p.name }}"
+         data-price="{{ p_label }}"
+         data-domains="{{ p.domains }}">
+      <div class="sub-plan-top">
+        <span class="sub-plan-title"><span class="sub-plan-dot" aria-hidden="true"></span><span>{{ p.name }}</span></span>
         <span class="sub-plan-check">{{ '✓ المختار' if lang == 'ar' else ('✓ Gewählt' if lang == 'de' else '✓ Selected') }}</span>
-      </span>
-      <span class="muted small">{{ t.mon_domains.format(n=p.domains) }} · {{ 'فحص يومي' if lang == 'ar' else ('Täglicher Check' if lang == 'de' else 'Daily checks') }}</span>
-    </button>
+      </div>
+      <div class="sub-plan-price"><bdi dir="ltr">{{ p_label }}</bdi> <span class="sub-plan-period">{{ t.mon_per_month }}</span></div>
+      <div class="sub-plan-meta">{{ t.mon_domains.format(n=p.domains) }} · {{ 'فحص يومي' if lang == 'ar' else ('Täglicher Check' if lang == 'de' else 'Daily checks') }}</div>
+    </div>
     {% endfor %}
   </div>
   <p id="sub-selected-summary" class="notice small" role="status"
@@ -141,6 +148,6 @@
 {% if enabled %}
 <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&vault=true&intent=subscription&currency={{ currency }}&enable-funding=card{% if currency == 'EUR' %},sepa{% endif %}&components=buttons"></script>
 <script src="{{ url_for('static', filename='company-form.js') }}"></script>
-<script defer src="{{ url_for('static', filename='subscribe.js', v='20261204-unified') }}"></script>
+<script defer src="{{ url_for('static', filename='subscribe.js', v='20261204-unified2') }}"></script>
 {% endif %}
 {% endblock %}
