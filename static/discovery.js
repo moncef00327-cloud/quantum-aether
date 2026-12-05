@@ -40,7 +40,7 @@
     if (d.status === "DONE") {
       retry.hidden = true;
       if (!d.responding) { say(fill(msg.none, d)); return; }
-      say(teaserText(d), msg.more);
+      say(teaserText(d));  // no inline monitoring link: one top + one bottom CTA on the page
       request.hidden = false;
     }
   }

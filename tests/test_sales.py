@@ -50,7 +50,9 @@ class SalesBatchTest(unittest.TestCase):
         self.assertRegex(body, r"\d+ findings? in the full report")
         self.assertNotIn("Classical key exchange only (x25519)", body)
         self.assertNotIn('class="st-warning"', body)
-        self.assertIn("/guides/enable-x25519mlkem768-nginx?lang=en", body)
+        # Free (2026-12-05): no per-server fix guide links on the free result (paid keeps them).
+        self.assertNotIn("/guides/enable-x25519mlkem768-nginx", body)
+        self.assertNotIn("/guides/ubuntu-openssl-3-0-post-quantum-tls", body)
         self.assertIn("One-time payment. No subscription.", body)
         self.assertIn('action="/alerts?lang=en"', body)
         # Exact config snippets are gated into the paid report; free result explains the reason and links upgrade.

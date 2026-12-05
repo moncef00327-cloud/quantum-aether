@@ -57,18 +57,11 @@ document.addEventListener("click", function (e) {
     if (list) list.textContent = "";
     var text;
     if (!d.responding) text = fill(msg.none_responded || msg.nothing, d);
-    else if (!d.not_pq) text = fill(msg.clean, d);
+    else if (!d.not_pq) text = fill(d.responding === 1 && msg.clean_one ? msg.clean_one : msg.clean, d);
     else text = fill(msg.teaser, d);
     alertEl.textContent = text;
     alertEl.className = d.not_pq ? "ins-alert warn" : "ins-alert";
-    if (cta && msg.more) {
-      alertEl.appendChild(document.createTextNode(" "));
-      var a = document.createElement("a");
-      a.href = cta;
-      a.textContent = msg.more;
-      a.setAttribute("data-ev", "monitoring_cta");
-      alertEl.appendChild(a);
-    }
+    // No inline monitoring link here (2026-12-05): the page has one primary CTA at the top and one at the bottom.
   }
   function show(d) {
     if (paid) showPaid(d); else showFree(d);

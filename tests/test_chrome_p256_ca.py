@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
 import quantum_saas_app
+import sales_db
 import quantum_vuln_scanner as qvs
 
 
@@ -102,7 +103,19 @@ class ChromeP256CATests(unittest.TestCase):
         self.assertEqual(j1["p256_ca_subjects"], ["WE1"])
         html1_ar = client.get(f"/scan/{j1['scan_id']}?lang=ar").get_data(as_text=True)
         self.assertIn("chrome-p256-alert", html1_ar)
-        self.assertIn("WE1", html1_ar)
+        # Free: generic warning, no CA name
+        self.assertNotIn("WE1", html1_ar)
+        self.assertIn("المراقبة والتقرير الكامل", html1_ar)
+        html1_en = client.get(f"/scan/{j1['scan_id']}?lang=en").get_data(as_text=True)
+        self.assertNotIn("WE1", html1_en)
+        self.assertIn("The CA name and the step-by-step fix are in monitoring and the full report.", html1_en)
+        # Paid view keeps the full detail
+        with app.app_context():
+            conn = quantum_saas_app.db()
+            sales_db.create_order(conn, "ord-p256", j1["scan_id"], "49.00", "USD")
+            sales_db.update_order(conn, "ord-p256", "COMPLETED")
+        html1_paid = client.get(f"/scan/{j1['scan_id']}?lang=en").get_data(as_text=True)
+        self.assertIn("WE1", html1_paid)
 
         r2 = client.post("/api/scan", json={"domain": "clean.example"})
         self.assertEqual(r2.status_code, 201)

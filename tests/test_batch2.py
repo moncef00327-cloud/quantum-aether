@@ -62,7 +62,10 @@ class ResultPageTests(Base):
         sid = self.scan()
         page = self.client.get(f"/scan/{sid}?lang=en").get_data(as_text=True)
         self.assertIn('id="why"', page)
-        self.assertIn("chose the classical group x25519", page)
+        # Free (2026-12-05): generic reason only; the cause/OpenSSL/curve-list hints are paid.
+        self.assertNotIn("chose the classical group x25519", page)
+        self.assertNotIn("OpenSSL 3.5", page)
+        self.assertIn("The exact cause and the step-by-step fix for your server are in monitoring and the full report.", page)
         self.assertIn("Exact config line — in the report", page)
         for name in ("nginx", "Apache httpd", "Caddy", "HAProxy", "Cloudflare"):
             self.assertIn(f"<summary>{name}</summary>", page)
@@ -105,8 +108,10 @@ class ResultPageTests(Base):
         self.assertNotIn("<ul class=\"ins-hosts\"", page)
         d = self.client.post(f"/api/scan/{sid}/insights?lang=en").get_json()
         self.assertEqual(d["state"], "done")
-        self.assertEqual(d["stack"], "nginx")
-        self.assertIn("X25519MLKEM768", d["fix"]["line"])
+        # Free: no stack hints (Server header, detected stack, config line) in the API body.
+        for key in ("stack", "server", "fix"):
+            self.assertNotIn(key, d)
+        self.assertNotIn("nginx", self.client.post(f"/api/scan/{sid}/insights?lang=en").get_data(as_text=True).lower())
         # Free requests: counts only — no hostnames, groups or per-host grades.
         self.assertEqual((d["not_pq"], d["responding"], d["total"], d["pq"], d["none"]), (1, 2, 5, 1, 3))
         self.assertNotIn("hosts", d)
@@ -129,6 +134,9 @@ class ResultPageTests(Base):
         self.assertEqual(hosts["www.example.com"], "pq")
         self.assertEqual(hosts["api.example.com"], "none")
         self.assertEqual(paid["classical"], ["mail.example.com"])
+        self.assertEqual(paid["stack"], "nginx")
+        self.assertIn("X25519MLKEM768", paid["fix"]["line"])
+        self.assertTrue(paid["server"].startswith("nginx"))
         self.assertIn("mail.example.com", paid["exposure_html"])
         paid_page = self.client.get(f"/scan/{sid}?lang=en").get_data(as_text=True)
         self.assertIn("<ul class=\"ins-hosts\"", paid_page)

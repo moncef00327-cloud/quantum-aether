@@ -126,6 +126,67 @@ class FreeTierTest(unittest.TestCase):
         self.assertNotIn("old.example.com", raw)
         self.assertNotIn("www.example.com", raw)
 
+    # 5) free result (2026-12-05): no CA name / OpenSSL hint / per-server guides; one top + one bottom CTA; offer on its own line
+    def _p256_outcome(self):
+        cert = dict(self.outcome["certificate"], p256_ca_in_chain=True, p256_ca_subjects=["Sectigo Public Server Authentication CA DV E36"],
+                    ca_keys=[{"role": "intermediate_ca", "subject": "Sectigo Public Server Authentication CA DV E36", "curve": "secp256r1", "bits": 256}])
+        self.outcome = dict(self.outcome, certificate=cert)
+
+    def test_free_result_hides_ca_name_hints_and_guide_links(self):
+        self._p256_outcome()
+        sid = self.scan_id()
+        for lang in ("en", "ar", "de"):
+            html = self.page(sid, lang)
+            self.assertIn("chrome-p256-alert", html)
+            for needle in ("Sectigo", "E36", "OpenSSL 3.5", "curve/group list", "/guides/enable-x25519mlkem768-nginx",
+                           "/guides/ubuntu-openssl-3-0-post-quantum-tls", "/guides/post-quantum-tls-apache-caddy-haproxy-cloudflare"):
+                self.assertNotIn(needle, html, (lang, needle))
+        self.assertIn("The CA name and the step-by-step fix are in monitoring and the full report.", self.page(sid, "en"))
+        data = self.client.post(f"/api/scan/{sid}/insights?lang=en").get_json()
+        for key in ("server", "stack", "fix", "hosts", "classical"):
+            self.assertNotIn(key, data)
+
+    def test_free_result_has_one_top_and_one_bottom_monitoring_cta(self):
+        sid = self.scan_id()
+        for lang in ("en", "ar"):
+            html = self.page(sid, lang)
+            body = html.split('class="card result-head"', 1)[1]
+            self.assertEqual(body.count('data-ev="monitoring_cta"'), 2, lang)
+            self.assertEqual(body.count("scan-start-monitoring"), 1)
+            self.assertNotIn('data-ev="fix_unlock_trial"', body)
+            # offer line sits on its own line, after the button and the Starter line, in its own block
+            top = body.split('class="scan-next-actions no-print"', 1)[1]
+            self.assertLess(top.index("scan-start-monitoring"), top.index("scan-offer-row"))
+            self.assertIn('class="scan-offer-row" style="display:block;flex:1 1 100%"', top)
+
+    def test_arabic_result_has_no_raw_grade_rule_label(self):
+        sid = self.scan_id()
+        ar = self.page(sid, "ar").split('class="grade-text"', 1)[1][:600]
+        self.assertIn("قواعد الدرجة · الإصدار", ar)
+        self.assertNotIn(">qa-grade-2<", ar)
+        self.assertIn(">qa-grade-2<", self.page(sid, "en").split('class="grade-text"', 1)[1][:600])
+
+    def test_grade_a_hosts_sentence_en_de_ar(self):
+        self.outcome = dict(self.outcome, grade="A", key_exchange=dict(self.outcome["key_exchange"], pq=True, group="X25519MLKEM768"))
+        sid = self.scan_id()
+        import re
+        expected = {
+            "en": ("We checked {total} common hostnames on your domain; {responding} are reachable — monitoring tracks all of them.",
+                   "We checked {total} common hostnames on your domain; {responding} is reachable — monitoring tracks all of them."),
+            "ar": ("فحصنا {total} من أسماء المضيفين الشائعة على نطاقك، ويستجيب منها {responding} — والمراقبة تتابعها كلها.",
+                   "فحصنا {total} من أسماء المضيفين الشائعة على نطاقك، ويستجيب منها اسم واحد فقط — والمراقبة تتابعها كلها."),
+            "de": ("Wir haben {total} übliche Hostnamen Ihrer Domain geprüft; {responding} sind erreichbar — das Monitoring verfolgt alle.",
+                   "Wir haben {total} übliche Hostnamen Ihrer Domain geprüft; {responding} ist erreichbar — das Monitoring verfolgt alle."),
+        }
+        import html as htmllib, json
+        for lang, (many, one) in expected.items():
+            page = self.page(sid, lang)
+            raw = re.search(r'id="common-hosts".*?data-msg=\'([^\']*)\'', page, re.S) or re.search(r'id="common-hosts".*?data-msg="([^"]*)"', page, re.S)
+            msg = json.loads(htmllib.unescape(raw.group(1)))
+            self.assertEqual(msg["clean"], many)
+            self.assertEqual(msg["clean_one"], one)
+            self.assertNotIn("(of {total} checked)", msg["clean"])
+
     # 3) weekly drift alert = teaser
     def test_alert_email_is_a_teaser(self):
         changes = [("GRADE_CHANGED", {"old": "A", "new": "B"}), ("PQ_LOST", {"group": "secp256r1"}), ("CERT_EXPIRING", {"days": 3})]

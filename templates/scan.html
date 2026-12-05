@@ -16,7 +16,7 @@
     {% elif observation != 'undetermined' %}
     <p class="scan-verdict-line" style="margin:.35rem 0 .4rem;padding:8px 12px;border-radius:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.42);font-size:1.08rem;font-weight:800;color:#fde68a">{{ 'موقعك لا يدعم X25519MLKEM768 بعد' if lang == 'ar' else ('Ihre Website unterstützt X25519MLKEM768 noch nicht' if lang == 'de' else 'Your site does not support X25519MLKEM768 yet') }}</p>
     {% endif %}
-    <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }} <a class="pill" dir="ltr" href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ r.grade_version or grade_rule }}</a></p>
+    <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }} {% set gv = r.grade_version or grade_rule %}{% if lang == 'ar' %}<a class="pill" href="{{ url_for('site.grade_definitions', lang=lang) }}" title="{{ gv }}">قواعد الدرجة · الإصدار <bdi dir="ltr">{{ gv.rsplit('-', 1)[-1] }}</bdi></a>{% else %}<a class="pill" dir="ltr" href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ r.grade_version or grade_rule }}</a>{% endif %}</p>
     {% if cert.get('days_left') is number and cert.get('days_left') < 0 %}
     <div role="alert" class="cert-alert small" style="margin:.45rem 0;padding:10px 12px;border-radius:10px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);color:#fecaca">
       <strong>{{ 'تنبيه: شهادة HTTPS منتهية منذ ' ~ (-cert.get('days_left')) ~ ' يوماً' if lang == 'ar' else ('Hinweis: HTTPS-Zertifikat seit ' ~ (-cert.get('days_left')) ~ ' Tagen abgelaufen' if lang == 'de' else 'Notice: HTTPS certificate expired ' ~ (-cert.get('days_left')) ~ ' days ago') }}</strong>{% if cert.get('not_after') %} (<span dir="ltr">{{ cert.get('not_after')[:10] }}</span>){% endif %}.
@@ -35,12 +35,20 @@
     </div>
     {% endif %}
     {% if cert.get('p256_ca_in_chain') is sameas true %}
+    {% if not paid %}
+    {# Free: generic warning only. The CA name and the step-by-step fix stay in monitoring / the full report. #}
+    <div role="alert" class="chrome-p256-alert small" style="margin:.45rem 0;padding:11px 13px;border-radius:10px;background:rgba(248,113,113,.15);border:1px solid rgba(248,113,113,.5);color:#fecaca">
+      <strong>{{ 'تحذير Chrome (2027): شهادة موقعك صادرة عن جهة إصدار (CA) سيتوقف Chrome عن الوثوق بها' if lang == 'ar' else ('Chrome-Warnung (2027): Ihr Zertifikat stammt von einer CA, der Chrome 2027 das Vertrauen entziehen wird' if lang == 'de' else 'Chrome 2027 warning: your site has a certificate from a CA that Chrome will distrust') }}</strong>.
+      {{ 'اسم الجهة وخطوات الإصلاح خطوةً بخطوة موجودة في المراقبة والتقرير الكامل.' if lang == 'ar' else ('Name der CA und Schritt-für-Schritt-Anleitung stehen im Monitoring und im vollständigen Bericht.' if lang == 'de' else 'The CA name and the step-by-step fix are in monitoring and the full report.') }}
+    </div>
+    {% else %}
     <div role="alert" class="chrome-p256-alert small" style="margin:.45rem 0;padding:11px 13px;border-radius:10px;background:rgba(248,113,113,.15);border:1px solid rgba(248,113,113,.5);color:#fecaca">
       <strong>{{ 'تحذير Chrome (15 مارس 2027): سلسلة الشهادات تحتوي على مفتاح CA من نوع P-256' if lang == 'ar' else ('Chrome-Warnung (15. März 2027): Zertifikatskette enthält einen P-256-CA-Schlüssel' if lang == 'de' else 'Chrome March 15, 2027 Warning: Certificate chain uses a P-256 CA key') }}</strong>
       {% if cert.get('p256_ca_subjects') %} (<code dir="ltr">{{ cert.get('p256_ca_subjects') | join(', ') }}</code>){% endif %}.
       {{ 'سيتوقف Chrome عن الوثوق بهذه السلسلة في 15 مارس 2027 مما يعرض تحذيراً أمنياً كاملاً للزوار.' if lang == 'ar' else ('Google Chrome entzieht dieser Kette am 15. März 2027 das Vertrauen und zeigt Besuchern eine Vollbild-Warnung.' if lang == 'de' else 'Google Chrome will distrust P-256 CA keys on March 15, 2027, triggering full-page browser warnings.') }}
       <a href="{{ url_for('site.monitoring', lang=lang, domain=dbase, _anchor='subscribe') }}" style="color:#fff;text-decoration:underline;font-weight:700">{{ 'راقب الانتقال إلى P-384 يومياً' if lang == 'ar' else ('Wechsel auf P-384 täglich überwachen' if lang == 'de' else 'Monitor P-384 migration daily') }} →</a>
     </div>
+    {% endif %}
     {% elif cert.get('p256_ca_in_chain') is sameas false and cert.get('ca_keys') %}
     <p class="chrome-p256-ok small" style="margin:.4rem 0;padding:7px 11px;border-radius:8px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.35);color:#a7f3d0">
       ✓ {{ 'سلسلة الـ CA خالية من مفاتيح P-256 — آمن قبل حظر Google Chrome في 15 مارس 2027.' if lang == 'ar' else ('CA-Kette frei von P-256-Schlüsseln — sicher vor dem Chrome-Vertrauensentzug am 15. März 2027.' if lang == 'de' else 'CA chain free of P-256 keys — ready ahead of Chrome’s March 15, 2027 distrust.') }}
@@ -66,11 +74,11 @@
 </div>
 <div class="scan-next-actions no-print">
   <a class="button-link scan-start-monitoring" href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta">{% if is_grade_a %}{{ 'اشترك — تقرير الأدلة' if lang == 'ar' else ('Abonnieren – Nachweisbericht' if lang == 'de' else 'Subscribe — evidence report') }}{% else %}{{ 'ابدأ المراقبة' if lang == 'ar' else ('Monitoring starten' if lang == 'de' else 'Start monitoring') }}{% endif %}</a>
-  <p class="muted small" style="margin:.35rem 0 0">{{ 'باقة Starter · ' ~ starter_monthly_label ~ ' شهرياً · فحوصات يومية' if lang == 'ar' else (('Starter-Tarif · ' ~ starter_monthly_label ~ ' pro Monat · tägliche Checks') if lang == 'de' else ('Starter plan · ' ~ starter_monthly_label ~ '/month · daily checks')) }}</p>
-  {% with founding_link='#scan-trial' %}{% include "_founding_offer_line.html" %}{% endwith %}
-  {% if summary_mail_enabled %}<p class="muted small secondary-cta"><a href="#scan-summary">{{ 'أو أرسل لي ملخّص هذا الفحص بالبريد — مجاناً' if lang == 'ar' else ('oder Prüfergebnis kostenlos per E-Mail erhalten' if lang == 'de' else 'or email me this scan summary — free') }}</a></p>{% endif %}
+  <p class="muted small" style="margin:.35rem 0 0;flex:1 1 100%">{{ 'باقة Starter · ' ~ starter_monthly_label ~ ' شهرياً · فحوصات يومية' if lang == 'ar' else (('Starter-Tarif · ' ~ starter_monthly_label ~ ' pro Monat · tägliche Checks') if lang == 'de' else ('Starter plan · ' ~ starter_monthly_label ~ '/month · daily checks')) }}</p>
+  <span class="scan-offer-row" style="display:block;flex:1 1 100%">{% with founding_link='#scan-trial' %}{% include "_founding_offer_line.html" %}{% endwith %}</span>
+  {% if summary_mail_enabled %}<p class="muted small secondary-cta" style="flex:1 1 100%;margin:.2rem 0 0"><a href="#scan-summary">{{ 'أو أرسل لي ملخّص هذا الفحص بالبريد — مجاناً' if lang == 'ar' else ('oder Prüfergebnis kostenlos per E-Mail erhalten' if lang == 'de' else 'or email me this scan summary — free') }}</a></p>{% endif %}
   {% if payments_enabled or crypto_networks %}
-  <p class="muted small secondary-cta"><a href="#buy" data-ev="buy_cta_top">{{ 'أو اشترِ التقرير الكامل وملف CBOM الآن' if lang == 'ar' else ('oder vollständigen Bericht & CBOM jetzt kaufen' if lang == 'de' else 'or buy the full report & CBOM now') }}</a> · <a href="{{ url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ 'تدقيق المؤسسة' if lang == 'ar' else ('Organisations-Audit' if lang == 'de' else 'Organization audit') }} ({{ audit_price }} €)</a></p>
+  <p class="muted small secondary-cta" style="flex:1 1 100%;margin:.2rem 0 0"><a href="#buy" data-ev="buy_cta_top">{{ 'أو اشترِ التقرير الكامل وملف CBOM الآن' if lang == 'ar' else ('oder vollständigen Bericht & CBOM jetzt kaufen' if lang == 'de' else 'or buy the full report & CBOM now') }}</a> · <a href="{{ url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ 'تدقيق المؤسسة' if lang == 'ar' else ('Organisations-Audit' if lang == 'de' else 'Organization audit') }} ({{ audit_price }} €)</a></p>
   {% endif %}
 </div>
 {% if summary_mail_enabled %}
@@ -100,10 +108,11 @@
 {% if observation != 'observed_pq' and t.ins_reasons.get(pq_reason) %}
 <section class="card fix-now" id="why">
   <h2>{{ t.ins_why_title }}</h2>
-  <p>{{ t.ins_reasons[pq_reason].format(group=kx.group or '—') }}</p>
+  {% if paid %}<p>{{ t.ins_reasons[pq_reason].format(group=kx.group or '—') }}</p>{% else %}<p>{{ t.ins_why_free }}</p>{% endif %}
   {% set lock_tab = 'السطر الدقيق لخادمك — يُفتح مع التقرير' if lang == 'ar' else ('Genaue Konfigzeile — im Bericht' if lang == 'de' else 'Exact config line — in the report') %}
   {% set lock_msg = 'إصلاح مضيف واحد ليس خط النهاية: السطر الدقيق لخادمك، وإعادة الفحص التي تُثبت انتقالك من ' ~ r.grade ~ ' إلى A، وكل نطاقاتك الفرعية الأخرى — كلها في التقرير الموقّع.' if lang == 'ar' else ('Einen Host zu fixen ist nicht das Ziel: die genaue Zeile für Ihren Stack, der Re-Check (' ~ r.grade ~ '→A) und alle weiteren Subdomains gehören zum signierten Bericht.' if lang == 'de' else 'Fixing one host is not the finish line: the exact line for your stack, the re-check that proves ' ~ r.grade ~ '→A, and every other subdomain you own come with the signed report.') %}
   {% set unlock_buy = 'افتح التقرير الكامل وخطوات الإصلاح' if lang == 'ar' else ('Bericht & Fix-Schritte freischalten' if lang == 'de' else 'Unlock the full report & fix steps') %}
+  {# unlock_trial below is unused on the free page: the founding-offer button was removed (one top + one bottom CTA). #}
   {% set unlock_trial = ('أو احجز تجربة التأسيس المجانية' if free_trial_open else 'أو ابدأ المراقبة من 29 €/شهر') if lang == 'ar' else (('oder Gründer-Gratistest sichern' if free_trial_open else 'oder Überwachung ab 29 €/Monat') if lang == 'de' else ('or claim the founding free trial' if free_trial_open else 'or start monitoring from €29/mo')) %}
   <h3>{{ t.ins_fix_title }}</h3>
   <p class="ins-detected" hidden data-msg="{{ t.ins_detected }}"></p>
@@ -132,7 +141,6 @@
     <p>{{ lock_msg }}</p>
     <p>
       {% if payments_enabled or crypto_networks %}<a class="button-link" href="#buy" data-ev="fix_unlock_buy">{{ unlock_buy }} · <bdi dir="ltr">{{ price }} {{ currency }}</bdi></a>{% endif %}
-      <a class="button-link" href="#scan-trial" data-ev="fix_unlock_trial">{{ unlock_trial }}</a>
     </p>
   </div>
   {% endif %}
@@ -144,17 +152,16 @@
          data-paid="{{ '1' if paid else '' }}"
          data-cta="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}"
          data-grade-a="{{ '1' if observation == 'observed_pq' and r.grade == 'A' else '' }}"
-         data-msg='{{ {"st": t.ins_st, "alert_a": t.ins_alert_a, "alert": t.ins_alert, "all_ok": t.ins_all_ok, "nothing": t.ins_nothing, "failed": t.ins_failed, "running": t.ins_running, "teaser": t.ins_teaser, "clean": t.ins_teaser_clean, "none_responded": t.ins_teaser_none, "more": t.ins_teaser_more} | tojson | forceescape }}'>
+         data-msg='{{ {"st": t.ins_st, "alert_a": t.ins_alert_a, "alert": t.ins_alert, "all_ok": t.ins_all_ok, "nothing": t.ins_nothing, "failed": t.ins_failed, "running": t.ins_running, "teaser": t.ins_teaser, "clean": t.ins_teaser_clean, "clean_one": t.ins_teaser_clean_one, "none_responded": t.ins_teaser_none, "more": t.ins_teaser_more} | tojson | forceescape }}'>
   <h2>{{ t.ins_hosts_title }}</h2>
   <p class="ins-alert" role="status" aria-live="polite">{{ t.ins_running }}</p>
   {% if paid %}
   <ul class="ins-hosts" dir="ltr"></ul>
   <p class="muted small">{{ t.ins_hosts_sub.format(names=common_prefixes|join(', '), base=dbase) }}</p>
   {% else %}
-  <p class="muted small">{{ t.ins_hosts_sub.format(names=common_prefixes|join(', '), base=dbase) }}</p>
+  <p class="muted small">{{ t.ins_hosts_sub_free }}</p>
   <p class="muted small">{{ disc_note }}</p>
   <div class="ins-actions disc-actions">
-    <a class="button-link cta-block" href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
     <a class="disc-audit-link" href="{{ url_for('site.audit_page', domain=dbase, lang=lang) }}" data-ev="audit_cta">{{ audit_cta }} <span aria-hidden="true">{{ '←' if t.dir == 'rtl' else '→' }}</span></a>
   </div>
   {% endif %}
@@ -266,7 +273,6 @@
   </div>
   <p class="muted small">{{ disc_note }}</p>
   <div class="disc-actions">
-    <a class="button-link cta-block" href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
     <a class="disc-audit-link" href="{{ url_for('site.audit_page', domain=dbase, lang=lang) }}" data-ev="audit_cta">{{ audit_cta }} <span aria-hidden="true">{{ '←' if t.dir == 'rtl' else '→' }}</span></a>
   </div>
 </section>
@@ -287,7 +293,7 @@
   {% else %}
   <p class="findings-count"><strong>{% if lang == 'ar' %}{{ 'ملاحظة واحدة' if n_find == 1 else ('ملاحظتان' if n_find == 2 else (n_find ~ (' ملاحظات' if 3 <= n_find <= 10 else ' ملاحظة'))) }} في التقرير الكامل{% elif lang == 'de' %}{{ n_find }} {{ 'Befund' if n_find == 1 else 'Befunde' }} im vollständigen Bericht{% else %}{{ n_find }} {{ 'finding' if n_find == 1 else 'findings' }} in the full report{% endif %}</strong></p>
   {% endif %}
-{% if observation == 'observed_classical' %}
+{% if observation == 'observed_classical' and paid %}
   <p>{{ t.free_fix_hint }}
     <a href="{{ url_for('site.guide', slug='enable-x25519mlkem768-nginx', lang=glang) }}">nginx</a> ·
     <a href="{{ url_for('site.guide', slug='post-quantum-tls-apache-caddy-haproxy-cloudflare', lang=glang) }}">Apache · Caddy · HAProxy · Cloudflare</a> ·
@@ -299,8 +305,8 @@
 <section class="card migration-advisor">
   <h2>{{ sx.title }}</h2>
   <ol>{% for step in next_steps %}<li>{{ sx[step] }}</li>{% endfor %}</ol>
-  <p>{{ sx.uncertainty }}</p>
-  {% if observation == 'observed_classical' %}<p><a href="{{ url_for('site.guide', slug='enable-x25519mlkem768-nginx', lang=lang) }}">nginx / OpenSSL</a> · <a href="{{ url_for('site.guide', slug='post-quantum-tls-apache-caddy-haproxy-cloudflare', lang=lang) }}">Apache / Caddy / HAProxy / Cloudflare</a></p>{% endif %}
+  {% if paid %}<p>{{ sx.uncertainty }}</p>{% endif %}
+  {% if observation == 'observed_classical' and paid %}<p><a href="{{ url_for('site.guide', slug='enable-x25519mlkem768-nginx', lang=lang) }}">nginx / OpenSSL</a> · <a href="{{ url_for('site.guide', slug='post-quantum-tls-apache-caddy-haproxy-cloudflare', lang=lang) }}">Apache / Caddy / HAProxy / Cloudflare</a></p>{% endif %}
   <p class="notice">{{ sx.limitation }}</p>
   <a class="button-link" href="{{ url_for('site.index', domain=r.domain, lang=lang) }}">{{ sx.retry }}</a>
 </section>
@@ -418,8 +424,8 @@
 {% block scripts %}
 <script>(function(){var d=document.getElementById("buy");if(!d)return;function o(){if(location.hash==="#buy")d.open=true}
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href="#buy"]');if(a)d.open=true});o();window.addEventListener("hashchange",o)})();</script>
-<script src="{{ url_for('static', filename='discovery.js') }}" defer></script>
-<script src="{{ url_for('static', filename='insights.js') }}?v=20261205-hosts" defer></script>
+<script src="{{ url_for('static', filename='discovery.js') }}?v=20261205-freeui" defer></script>
+<script src="{{ url_for('static', filename='insights.js') }}?v=20261205-freeui" defer></script>
 {% if payments_enabled and not paid %}
 <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture&enable-funding=card{% if currency == 'EUR' %},sepa{% endif %}"></script>
 <script src="{{ url_for('static', filename='checkout.js') }}"></script>

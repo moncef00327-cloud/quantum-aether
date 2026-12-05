@@ -156,11 +156,14 @@ def redact_exposure(exposure, data):
 
 
 def api_body(data, *, paid, fix=None, exposure_html=None):
-    """Insights JSON: counts always; hostnames / groups / per-host grades only when the scan is paid."""
+    """Insights JSON: counts always. Hostnames / groups / per-host grades and the stack hints (Server header, detected
+    stack, config line) only when the scan is paid; free responses do not carry those keys at all."""
     body = dict(public_counts(data), state="done",
-                server=(data or {}).get("server"), stack=(data or {}).get("stack"),
-                computed_at=(data or {}).get("computed_at"), fix=fix, exposure_html=exposure_html)
+                computed_at=(data or {}).get("computed_at"), exposure_html=exposure_html)
     if paid:
+        body["server"] = (data or {}).get("server")
+        body["stack"] = (data or {}).get("stack")
+        body["fix"] = fix
         body["hosts"] = (data or {}).get("hosts") or []
         body["classical"] = (data or {}).get("classical") or []
     return body

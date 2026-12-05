@@ -1073,7 +1073,7 @@ def scan_insights_api(scan_id):
     if state == "busy":
         return jsonify(state="busy"), 429
     paid = sales_db.is_scan_paid(db(), scan["id"])
-    fix = scan_insights.fix_line(data["stack"], current_lang()) if data.get("stack") else None
+    fix = scan_insights.fix_line(data["stack"], current_lang()) if (paid and data.get("stack")) else None
     exposure = qrisk.score(scan["result"], data)
     if not paid:
         exposure = scan_insights.redact_exposure(exposure, data)

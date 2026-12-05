@@ -2178,6 +2178,8 @@ for _lang in ("en", "ar", "de"):
 # Free result extras (2026-11-14): why PQ failed + stack fix line, common subdomains.
 TEXTS["en"].update({
     "ins_why_title": "Why this connection is not post-quantum",
+    "ins_why_free": "This connection does not negotiate post-quantum key exchange. The exact cause and the step-by-step fix for your server are in monitoring and the full report.",
+    "ins_hosts_sub_free": "Method: DNS first, then one TLS handshake on port 443 only for names that exist.",
     "ins_reasons": {
         "tls12": "The server negotiated TLS 1.2. Hybrid post-quantum key exchange (X25519MLKEM768) exists only in TLS 1.3, so TLS 1.3 has to be enabled first.",
         "pq_hello_rejected": "The server speaks TLS 1.3 but rejected or dropped our ClientHello that offered X25519MLKEM768 (the larger hello). A firewall, load balancer or old TLS library in front of it usually causes this.",
@@ -2202,12 +2204,15 @@ TEXTS["en"].update({
     "ins_nothing": "None of these names exist in DNS.",
     "ins_failed": "The check failed. Reload the page to retry.",
     "ins_teaser": "{not_pq} of {total} common hosts have no post-quantum key exchange ({responding} responded).",
-    "ins_teaser_clean": "No common host without post-quantum key exchange was found among the {responding} that respond (of {total} checked).",
-    "ins_teaser_none": "None of the {total} common hosts responded.",
+    "ins_teaser_clean": "We checked {total} common hostnames on your domain; {responding} are reachable — monitoring tracks all of them.",
+    "ins_teaser_clean_one": "We checked {total} common hostnames on your domain; {responding} is reachable — monitoring tracks all of them.",
+    "ins_teaser_none": "We checked {total} common hostnames on your domain; none is reachable — monitoring tracks all of them.",
     "ins_teaser_more": "See them with monitoring →",
 })
 TEXTS["ar"].update({
     "ins_why_title": "لماذا لم يكن هذا الاتصال مقاوماً للحوسبة الكمومية",
+    "ins_why_free": "هذا الاتصال لا يستخدم تبادل مفاتيح مقاوماً للكم. السبب الدقيق وخطوات الإصلاح لخادمك خطوةً بخطوة موجودة في المراقبة والتقرير الكامل.",
+    "ins_hosts_sub_free": "الطريقة: DNS أولاً، ثم مصافحة TLS واحدة على المنفذ 443 للأسماء الموجودة فقط.",
     "ins_reasons": {
         "tls12": "تفاوض الخادم على TLS 1.2. تبادل المفاتيح الهجين (X25519MLKEM768) موجود في TLS 1.3 فقط، لذا يجب تفعيل TLS 1.3 أولاً.",
         "pq_hello_rejected": "الخادم يدعم TLS 1.3 لكنه رفض أو أسقط رسالة ClientHello التي عرضت X25519MLKEM768 (الرسالة الأكبر حجماً). السبب عادةً جدار حماية أو موازن حمل أو مكتبة TLS قديمة أمامه.",
@@ -2232,12 +2237,15 @@ TEXTS["ar"].update({
     "ins_nothing": "لا يوجد أي من هذه الأسماء في DNS.",
     "ins_failed": "تعذّر الفحص. أعد تحميل الصفحة للمحاولة مجدداً.",
     "ins_teaser": "{not_pq} من أصل {total} مضيفاً شائعاً بلا تبادل مفاتيح ما بعد كمومي ({responding} يرد على الاتصال).",
-    "ins_teaser_clean": "لم نجد بين المضيفات الشائعة التي ترد على الاتصال ({responding} من أصل {total}) أي مضيف بلا تبادل مفاتيح ما بعد كمومي.",
-    "ins_teaser_none": "لم يرد أي من المضيفات الشائعة الـ {total} على الاتصال.",
+    "ins_teaser_clean": "فحصنا {total} من أسماء المضيفين الشائعة على نطاقك، ويستجيب منها {responding} — والمراقبة تتابعها كلها.",
+    "ins_teaser_clean_one": "فحصنا {total} من أسماء المضيفين الشائعة على نطاقك، ويستجيب منها اسم واحد فقط — والمراقبة تتابعها كلها.",
+    "ins_teaser_none": "فحصنا {total} من أسماء المضيفين الشائعة على نطاقك ولا يستجيب أي منها — والمراقبة تتابعها كلها.",
     "ins_teaser_more": "اعرضها مع المراقبة ←",
 })
 TEXTS["de"].update({
     "ins_why_title": "Warum diese Verbindung nicht Post-Quantum ist",
+    "ins_why_free": "Diese Verbindung handelt keinen Post-Quanten-Schlüsselaustausch aus. Die genaue Ursache und die Schritt-für-Schritt-Anleitung für Ihren Server stehen im Monitoring und im vollständigen Bericht.",
+    "ins_hosts_sub_free": "Methode: zuerst DNS, dann ein TLS-Handshake auf Port 443 nur für existierende Namen.",
     "ins_reasons": {
         "tls12": "Der Server hat TLS 1.2 ausgehandelt. Hybrider Post-Quanten-Schlüsselaustausch (X25519MLKEM768) gibt es nur in TLS 1.3, daher muss zuerst TLS 1.3 aktiviert werden.",
         "pq_hello_rejected": "Der Server spricht TLS 1.3, hat aber unser ClientHello mit X25519MLKEM768 (das größere Hello) abgelehnt oder verworfen. Meist liegt das an einer Firewall, einem Load Balancer oder einer alten TLS-Bibliothek davor.",
@@ -2262,8 +2270,9 @@ TEXTS["de"].update({
     "ins_nothing": "Keiner dieser Namen existiert im DNS.",
     "ins_failed": "Die Prüfung ist fehlgeschlagen. Laden Sie die Seite neu.",
     "ins_teaser": "{not_pq} von {total} üblichen Hosts haben keinen Post-Quanten-Schlüsselaustausch ({responding} erreichbar).",
-    "ins_teaser_clean": "Unter den {responding} erreichbaren üblichen Hosts (von {total} geprüft) wurde keiner ohne Post-Quanten-Schlüsselaustausch gefunden.",
-    "ins_teaser_none": "Keiner der {total} üblichen Hosts hat geantwortet.",
+    "ins_teaser_clean": "Wir haben {total} übliche Hostnamen Ihrer Domain geprüft; {responding} sind erreichbar — das Monitoring verfolgt alle.",
+    "ins_teaser_clean_one": "Wir haben {total} übliche Hostnamen Ihrer Domain geprüft; {responding} ist erreichbar — das Monitoring verfolgt alle.",
+    "ins_teaser_none": "Wir haben {total} übliche Hostnamen Ihrer Domain geprüft; keiner ist erreichbar — das Monitoring verfolgt alle.",
     "ins_teaser_more": "Mit Monitoring ansehen →",
 })
 
