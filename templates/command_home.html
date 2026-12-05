@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261203-compact') }}">
 {% for obj in jsonld %}<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}
   <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='9') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-identity3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-light1') }}">
 </head>
 <body><div id="command-root">{% if lang == "ar" %}{% include "command/ar.html" %}{% else %}{% include "command/en.html" %}{% endif %}</div>
 <div data-qa-command-search>

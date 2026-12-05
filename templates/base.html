@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='9') }}">
   {% if false %}{% block head %}{% endblock %}{% endif %}{% set head_html = self.head() %}{{ head_html }}
   {% if not seo_noindex and "application/ld+json" not in head_html %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebPage", "@id": metadata_url(lang) ~ "#webpage", "url": metadata_url(lang), "name": seo_title_text, "description": seo_description_text, "inLanguage": lang, "isPartOf": {"@type": "WebSite", "@id": abs_url('site.index') ~ "#website", "name": "Quantum Aether", "url": abs_url('site.index')}, "publisher": org_jsonld()} | tojson }}</script>{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-identity3') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-light1') }}">
 </head>
 <body data-page="{{ request.endpoint }}" data-conversion-variant="{{ conversion_variant }}">
 {% set command_title = self.title()|striptags %}
