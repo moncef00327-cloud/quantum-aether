@@ -1013,17 +1013,17 @@ def scan_summary_email(scan_id):
                 is_grade_a = (obs == "observed_pq" and grade == "A")
                 next_step = {
                     "ar": (
-                        "أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA شهري موقَّع. الدرجة لقطة لليوم، وتجديدات الشهادات أو تغييرات CDN قد تعيد النطاق للوضع التقليدي بصمت."
+                        "أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA مؤرَّخ من المراقبة، جاهز وقت ما تحتاجه. الدرجة لقطة لليوم، وتجديدات الشهادات أو تغييرات CDN قد تعيد النطاق للوضع التقليدي بصمت."
                         if is_grade_a else
                         f"النطاق حالياً على الدرجة {grade}. يمكنك رفع الدرجة إلى A عبر تفعيل X25519MLKEM768 أو تصحيح سلسلة الشهادة ثم توثيق باقي النطاقات الفرعية."
                     ),
                     "de": (
-                        "Belegen Sie es Ihrem Prüfer: monatlicher, signierter NIS2/DORA-Nachweisbericht. Die Note ist eine Momentaufnahme; Zertifikatserneuerungen oder CDN-Änderungen können PQ-TLS unbemerkt zurücksetzen."
+                        "Belegen Sie es Ihrem Prüfer: ein datierter NIS2/DORA-Nachweisbericht aus Ihrem Monitoring – jederzeit abrufbar. Die Note ist eine Momentaufnahme; Zertifikatserneuerungen oder CDN-Änderungen können PQ-TLS unbemerkt zurücksetzen."
                         if is_grade_a else
                         f"Die Domain steht aktuell auf Note {grade}. Mit X25519MLKEM768 bzw. sauberer Zertifikatskette erreichen Sie Note A und dokumentieren alle Subdomains."
                     ),
                     "en": (
-                        "Prove it to your auditor: monthly signed NIS2/DORA evidence report. A grade is a snapshot; cert renewals or CDN changes can silently regress PQ-TLS."
+                        "Prove it to your auditor: a dated NIS2/DORA evidence report from your monitoring, whenever you need it. A grade is a snapshot; cert renewals or CDN changes can silently regress PQ-TLS."
                         if is_grade_a else
                         f"This host currently scores Grade {grade}. Enabling hybrid X25519MLKEM768 (and fixing any chain issues) moves it to Grade A, alongside checking your public subdomains."
                     ),

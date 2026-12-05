@@ -253,7 +253,7 @@ class TrialTest(unittest.TestCase):
     def test_result_and_site_pages_offer_free_trial(self):
         scan = self.client.post("/api/scan", json={"domain": "acme.org"}).get_json()
         page = self.client.get(f"/scan/{scan['scan_id']}?lang=en").get_data(as_text=True)
-        self.assertRegex(page, r"Start monitoring|Subscribe — monthly evidence report")  # primary CTA goes straight to the Starter checkout
+        self.assertRegex(page, r"Start monitoring|Subscribe — evidence report")  # primary CTA goes straight to the Starter checkout
         self.assertIn("/monitoring?domain=acme.org", page)
         site = self.client.get("/site/acme.org?lang=en").get_data(as_text=True)
         self.assertIn("/monitoring/trial", site)  # trial form (founding offer) is on site pages

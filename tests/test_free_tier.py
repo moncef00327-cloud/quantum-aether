@@ -97,10 +97,10 @@ class FreeTierTest(unittest.TestCase):
         self.outcome = dict(self.outcome, grade="A", key_exchange=dict(self.outcome["key_exchange"], pq=True, group="X25519MLKEM768"))
         sid = self.scan_id()
         en, de, ar = self.page(sid, "en"), self.page(sid, "de"), self.page(sid, "ar")
-        self.assertIn("Prove it to your auditor: monthly signed NIS2/DORA evidence report.", en)
-        self.assertIn("Subscribe — monthly evidence report", en)
-        self.assertIn("Belegen Sie es Ihrem Prüfer: monatlicher, signierter NIS2/DORA-Nachweisbericht.", de)
-        self.assertIn("أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA شهري موقَّع.", ar)
+        self.assertIn("Prove it to your auditor: a dated NIS2/DORA evidence report from your monitoring, whenever you need it.", en)
+        self.assertIn("Subscribe — evidence report", en)
+        self.assertIn("Belegen Sie es Ihrem Prüfer: ein datierter NIS2/DORA-Nachweisbericht aus Ihrem Monitoring – jederzeit abrufbar.", de)
+        self.assertIn("أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA مؤرَّخ من المراقبة، جاهز وقت ما تحتاجه.", ar)
         self.assertNotIn("Grade A is live on", en)
 
     # 3) weekly drift alert = teaser
