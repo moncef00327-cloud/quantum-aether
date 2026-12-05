@@ -278,3 +278,250 @@ html .service-content .commercial-grid .card .button-link{align-self:stretch}
   html .app :is(.service-content .card,.qa-glass-card,.qa-advisory-bar,aside,main>header,a.qa-paid-monitor-link,.qa-cmp-btn){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html .app::before{display:none}
 }
+
+/* ======================= 7. Mobile homepage pass (2026-12-05) =======================
+   iPhone Safari (~390px). Desktop typography, copy and layout stay as they are. */
+
+/* Desktop/default: short advisory labels stay hidden. */
+.qa-advisory-text-short,.qa-advisory-cta-short{display:none}
+
+/* 3. Hero accent line: cyan/teal only (beats #command-root .qa-neon pearl/pink rule). */
+#command-root .app .qa-neon .qa-hero-content::before,
+html .app .qa-hero-content::before{
+  background:linear-gradient(90deg,var(--qa-c-accent),var(--qa-c-teal))!important;
+  box-shadow:0 0 10px rgba(85,229,244,.45);
+}
+
+/* 2. Ask-agent nav item (sidebar + injected homepage item) */
+.qa-ask-agent-nav [dir="ltr"]{margin-inline-start:.35em;font-size:.85em;opacity:.8;letter-spacing:.04em}
+
+@media (max-width:480px){
+  /* 1. Advisory bar: one line — short text + small glass pill + close */
+  .qa-advisory-bar{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center!important;
+    gap:6px 8px!important;
+    padding:5px 8px!important;
+  }
+  .qa-advisory-link{
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    gap:8px!important;
+    min-width:0;
+  }
+  .qa-advisory-lead{
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    gap:6px!important;
+    min-width:0;
+    flex:1 1 auto;
+  }
+  .qa-advisory-tag,.qa-advisory-text-full,.qa-advisory-cta-full,.qa-chrome-name{display:none!important}
+  .qa-advisory-text-short{display:inline;white-space:nowrap}
+  .qa-advisory-cta-short{display:inline}
+  .qa-advisory-text{
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap!important;
+    min-width:0;
+    flex:1 1 auto;
+    font-size:12.5px;
+    font-weight:600;
+  }
+  .qa-chrome-brand{margin-inline-end:4px;flex:0 0 auto}
+  .qa-advisory-cta{
+    align-self:center!important;
+    flex:0 0 auto;
+    font-size:12.5px!important;
+    padding:4px 10px!important;
+    min-height:28px;
+  }
+  .qa-advisory-close{width:28px;height:28px}
+}
+
+@media (max-width:768px){
+  /* 2. Hide the A2A pill; it stays reachable from the side menu (#ask-agent) */
+  .qa-agent-search:not([hidden]):not(:target):not(.is-opened-from-nav){display:none!important}
+  .qa-agent-search:target,.qa-agent-search.is-opened-from-nav{display:block!important;margin-block:8px}
+
+  /* 4. Example chips: three equal columns in one row; scroll-snap if they cannot shrink enough */
+  #command-root .app .qa-scan-card > .qa-hero-examples,
+  #command-root .app .qa-neon .qa-scan-card > .qa-hero-examples,
+  .qa-hero-examples{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(108px,1fr));
+    gap:6px!important;
+    overflow-x:auto;
+    overflow-y:hidden;
+    overscroll-behavior-x:contain;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+    -webkit-overflow-scrolling:touch;
+  }
+  #command-root .app .qa-scan-card > .qa-hero-examples::-webkit-scrollbar,
+  .qa-hero-examples::-webkit-scrollbar{display:none;height:0}
+  #command-root .app .qa-scan-card > .qa-hero-examples > span,
+  .qa-hero-examples > span{grid-column:1/-1;flex:none}
+  #command-root .app .qa-neon .qa-scan-card > .qa-hero-examples button,
+  #command-root .app .qa-scan-card > .qa-hero-examples button,
+  .qa-hero-examples button{
+    flex:none!important;
+    min-width:108px!important;
+    width:auto!important;
+    min-height:var(--qa-control-h-sm)!important;
+    scroll-snap-align:start;
+    padding-inline:6px!important;
+    font-size:11px;
+  }
+  #command-root .app .qa-hero-examples button bdi{
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    min-width:0;
+  }
+}
+
+/* 5. Bottom safe area so iOS Safari's toolbar never covers the last content.
+   Homepage footer lives in [data-qa-command-footer] OUTSIDE main, so the existing
+   `main footer { padding-bottom: 96px + safe }` rule never reached it. */
+@media (max-width:850px){
+  [data-qa-command-footer],
+  [data-qa-command-footer] footer,
+  html .command-service footer,
+  html main footer{
+    padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px))!important;
+  }
+}
+
+/* ======================= 8. Hero glow + crisp type (2026-12-05) =======================
+   Smooth layered light (no clipped ribbon/mask, no banding). Text is never on a
+   filtered/blurred layer. Palette: navy/cyan, a hint of cool blue, almost no violet. */
+
+/* Ambient light: many-stop radials, no mask, no translateZ (that rasterizes and bands). */
+html .app::before{
+  transform:none!important;
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
+  background:
+    radial-gradient(ellipse 85% 55% at var(--qa-lit-x) -8%,
+      rgba(85,229,244,.22) 0%,
+      rgba(85,229,244,.14) 14%,
+      rgba(85,229,244,.08) 28%,
+      rgba(85,229,244,.04) 46%,
+      rgba(85,229,244,.015) 64%,
+      transparent 80%),
+    radial-gradient(ellipse 60% 48% at calc(var(--qa-lit-x) * .7 + 28%) 22%,
+      rgba(160,210,255,.14) 0%,
+      rgba(90,160,230,.07) 22%,
+      rgba(40,90,170,.03) 48%,
+      transparent 74%),
+    radial-gradient(ellipse 70% 42% at calc(100% - var(--qa-lit-x)) 12%,
+      rgba(45,212,191,.10) 0%,
+      rgba(45,212,191,.04) 32%,
+      transparent 68%),
+    radial-gradient(ellipse 90% 50% at 50% 100%,
+      rgba(45,212,191,.05) 0%,
+      transparent 70%)!important;
+}
+
+/* Hero swoosh: oversized padded layer, blurred so falloff stays smooth; no webp, no mask.
+   Blur lives only on this pseudo (not on any text ancestor). Negative inset keeps the
+   blur from being clipped by overflow-x:clip on #workspace-content. */
+html .app #workspace-content::before,
+html .app #workspace-content::after{
+  background-image:none!important;
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
+  opacity:1!important;
+  filter:blur(48px);
+  -webkit-filter:blur(48px);
+  inset-inline:-120px;
+}
+html .app #workspace-content::before{
+  top:-120px;
+  height:calc(clamp(28rem, 48vw, 44rem) + 240px);
+  background:
+    radial-gradient(ellipse 55% 70% at calc(var(--qa-lit-x) * .5 + 32%) 38%,
+      rgba(85,229,244,.42) 0%,
+      rgba(85,229,244,.24) 16%,
+      rgba(70,150,230,.12) 36%,
+      rgba(40,80,150,.04) 56%,
+      transparent 74%),
+    radial-gradient(ellipse 40% 50% at calc(var(--qa-lit-x) * .6 + 18%) 18%,
+      rgba(200,240,255,.28) 0%,
+      rgba(85,229,244,.12) 30%,
+      transparent 62%)!important;
+}
+html .app #workspace-content::after{
+  bottom:-120px;
+  height:calc(clamp(22rem, 36vw, 34rem) + 240px);
+  background:
+    radial-gradient(ellipse 60% 55% at 70% 70%,
+      rgba(45,212,191,.10) 0%,
+      rgba(45,212,191,.04) 36%,
+      transparent 68%)!important;
+}
+
+/* Fine dither: kills gradient banding. On .app::after, under the content (z-index 0). */
+html .app::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  opacity:.04;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:160px 160px;
+  mix-blend-mode:overlay;
+}
+
+/* Crisp type: no gradient-clip, no drop-shadow filter, no soft text-shadow on hero copy.
+   Text is not a descendant of any blur/filter layer. */
+#command-root .app .qa-neon .qa-hero-content h1,
+#command-root .app .qa-neon .qa-hero-content .eyebrow,
+#command-root .app .qa-neon .qa-hero-content p,
+html .app .qa-advisory-text,
+html .app .qa-advisory-tag,
+html .app .qa-advisory-cta{
+  filter:none!important;
+  -webkit-text-fill-color:currentColor!important;
+  background-image:none!important;
+  -webkit-background-clip:border-box!important;
+  background-clip:border-box!important;
+  text-shadow:none!important;
+  transform:none!important;
+  font-synthesis:none;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+#command-root .app .qa-neon .qa-hero-content h1{
+  color:#fff!important;
+  font-weight:700!important; /* real loaded cut (Barlow 700, Thmanyah 700); avoid faux 800 */
+  letter-spacing:0;
+  font-size:clamp(2.1rem,4.1vw,3.9rem);
+  font-size:round(clamp(2.1rem,4.1vw,3.9rem),1px);
+}
+#command-root .app .qa-neon .qa-hero-content .eyebrow,
+#command-root .app .qa-neon .qa-hero-content p{color:var(--qa-c-text)!important}
+
+/* Advisory bar: opaque enough that the text doesn't have to live inside backdrop-filter. */
+html .qa-advisory-bar{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+
+@media (prefers-contrast:more){
+  html .app::after,
+  html .app #workspace-content::before,
+  html .app #workspace-content::after{display:none!important}
+}
+@media (prefers-reduced-transparency:reduce){
+  html .app::after,
+  html .app #workspace-content::before,
+  html .app #workspace-content::after{display:none!important}
+}
