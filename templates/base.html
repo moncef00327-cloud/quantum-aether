@@ -41,12 +41,12 @@
   {% if lang == "ar" %}<link rel="preload" href="/static/fonts/thmanyah-sans-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/static/fonts/thmanyah-sans-700.woff2" as="font" type="font/woff2" crossorigin>{% endif %}
   <link rel="stylesheet" href="/static/command/app.css?v=20261204-thmanyah1">
   <link rel="stylesheet" href="/static/command/pages.css?v=20261203-layout">
-  <link rel="stylesheet" href="/static/a2a-search.css?v=20261126-pill1">
+  {% if request.endpoint == 'site.index' %}<link rel="stylesheet" href="/static/a2a-search.css?v=20261126-pill1">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261203-compact') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='9') }}">
   {% if false %}{% block head %}{% endblock %}{% endif %}{% set head_html = self.head() %}{{ head_html }}
   {% if not seo_noindex and "application/ld+json" not in head_html %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebPage", "@id": metadata_url(lang) ~ "#webpage", "url": metadata_url(lang), "name": seo_title_text, "description": seo_description_text, "inLanguage": lang, "isPartOf": {"@type": "WebSite", "@id": abs_url('site.index') ~ "#website", "name": "Quantum Aether", "url": abs_url('site.index')}, "publisher": org_jsonld()} | tojson }}</script>{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-typo2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-typo1') }}">
 </head>
 <body data-page="{{ request.endpoint }}" data-conversion-variant="{{ conversion_variant }}">
 {% set command_title = self.title()|striptags %}
@@ -59,7 +59,7 @@
 {% if lang == 'ar' %}{% include 'command/header-ar.html' %}{% else %}{% include 'command/header-en.html' %}{% endif %}
 <div class="content">
 {% include "_ref_bar.html" %}
-{% include '_command_search.html' %}
+{% if request.endpoint == 'site.index' %}{% include '_a2a_search_bar.html' %}{% endif %}
 <div class="service-content" id="main-content" tabindex="-1">{% block content %}{% endblock %}</div>
 {% include '_site_footer.html' %}
 </div></main></div>
@@ -68,7 +68,7 @@
 <script src="{{ url_for('static',filename='app.js',v='20261203-attribution') }}" defer></script>
 <script src="/static/trial-form.js?v=20261201-funnel1" defer></script>
 <script src="{{ url_for('static',filename='scanner-ui.js', v='20261204-retry') }}" defer></script>
-<script src="/static/a2a-search.js?v=20261205-typo2" defer></script>
+{% if request.endpoint == 'site.index' %}<script src="/static/a2a-search.js?v=20261205-typo1" defer></script>{% endif %}
 {% block scripts %}{% endblock %}
 {% set private_roots = ('admin', 'report', 'monitor', 'alerts', 'pack', 'discovery', 'access') %}
 {% if request.path.lstrip('/').split('/', 1)[0] not in private_roots %}

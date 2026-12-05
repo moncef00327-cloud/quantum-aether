@@ -11,7 +11,7 @@
     var commandRoot = document.getElementById("command-root");
     var syncCommandSearch = function () {
       var curLang = document.documentElement.lang === "ar" ? "ar" : "en";
-      var target = (commandRoot && commandRoot.querySelector("#workspace-content > .content")) || document.querySelector("#workspace-content > .content");
+      var target = commandRoot && commandRoot.querySelector("#workspace-content > .content");
       var hero = target && target.querySelector(":scope > .qa-hero-modular-glass");
       var onOverview = Boolean(hero);
       if (commandSearch) {
@@ -368,73 +368,4 @@
       }
     });
   }
-
-  /* Sidebar "Ask agent / A2A" item: one click = one state change, on every page that has the pill. */
-  (function () {
-    var ID = "ask-agent";
-    var SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"></path></svg>';
-    function label() { return document.documentElement.lang === "ar" ? "اسأل الوكيل" : "Ask agent"; }
-    function ensureItem() {
-      var nav = document.getElementById("workspace-nav");
-      if (!nav || nav.querySelector("[data-qa-ask-agent-nav]")) return;
-      var a = document.createElement("a");
-      a.setAttribute("data-qa-ask-agent-nav", "");
-      a.className = "qa-ask-agent-nav";
-      a.href = "#" + ID;
-      a.innerHTML = SVG + label() + ' <span dir="ltr">A2A</span>';
-      var chrome = nav.querySelector(".nav-chrome-p256");
-      if (chrome) chrome.parentNode.insertBefore(a, chrome);
-      else nav.appendChild(a);
-    }
-    var internal = false;
-    function openAgent() {
-      var sec = document.getElementById(ID);
-      if (!sec) return;
-      sec.classList.add("is-opened-from-nav");
-      var d = sec.querySelector("details");
-      if (d && !d.open) d.open = true;
-      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      try { sec.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }); } catch (e) {}
-      var input = sec.querySelector("input,textarea");
-      if (input) try { input.focus({ preventScroll: true }); } catch (e) {}
-      var close = document.querySelector("aside .close");
-      if (close && window.innerWidth <= 850) close.click();
-    }
-    function closeAgent() {
-      var sec = document.getElementById(ID);
-      if (!sec) return;
-      var d = sec.querySelector("details");
-      if (d && d.open) d.open = false;
-      sec.classList.remove("is-opened-from-nav");
-      var close = document.querySelector("aside .close");
-      if (close && window.innerWidth <= 850) close.click();
-    }
-    function isOpen() {
-      var sec = document.getElementById(ID), d = sec && sec.querySelector("details");
-      return !!(d && d.open);
-    }
-    function boot() {
-      ensureItem();
-      if (location.hash === "#" + ID) openAgent();
-    }
-    document.addEventListener("click", function (e) {
-      var a = e.target.closest("[data-qa-ask-agent-nav]");
-      if (!a || !document.getElementById(ID)) return;
-      e.preventDefault();
-      internal = true;
-      if (isOpen()) closeAgent();
-      else {
-        if (history.replaceState) history.replaceState(null, "", "#" + ID);
-        openAgent();
-      }
-      setTimeout(function () { internal = false; }, 0);
-    });
-    window.addEventListener("hashchange", function () {
-      if (!internal && location.hash === "#" + ID && !isOpen()) openAgent();
-    });
-    boot();
-    document.addEventListener("DOMContentLoaded", boot);
-    var root = document.getElementById("command-root") || document.body;
-    new MutationObserver(ensureItem).observe(root, { childList: true, subtree: true });
-  })();
 })();
