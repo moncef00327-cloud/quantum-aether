@@ -24,9 +24,9 @@
 <link rel="stylesheet" href="/static/a2a-search.css?v=20261126-pill1">
 <link rel="stylesheet" href="{{ url_for('static', filename='command/dashboard.css', v='20261203-paid-ui') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261203-compact') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='command/brand.css', v='20261205-vi1') }}">
 {% for obj in jsonld %}<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}
   <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='9') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-identity3') }}">
 </head>
 <body><div id="command-root">{% if lang == "ar" %}{% include "command/ar.html" %}{% else %}{% include "command/en.html" %}{% endif %}</div>
 <div data-qa-command-search>

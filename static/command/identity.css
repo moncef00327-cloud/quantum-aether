@@ -1,0 +1,160 @@
+/* Quantum Aether visual identity layer (2026-12-05).
+   Single token + component layer. Supersedes static/command/brand.css (step 1, commit 7a3b503), whose
+   tokens and "Daily monitoring plans" button are merged here. Loaded LAST from base.html and
+   command_home.html. CSS overrides only: no markup, copy, price or logic changes.
+   Rollback: /root/deploy-backups/visual-identity-20261205/step2/rollback-step2.sh */
+
+/* ---------- 1. Design tokens ---------- */
+:root{
+  /* colour */
+  --qa-c-bg:#0b1930; --qa-c-bg-deep:#0b1324;
+  --qa-c-surface:#141c31; --qa-c-surface-2:#192741; --qa-c-surface-glass:rgba(14,31,56,.62);
+  --qa-c-line:rgba(138,229,247,.16); --qa-c-line-strong:rgba(138,229,247,.45); --qa-c-glass-edge:rgba(232,244,255,.34);
+  --qa-c-text:#eef4ff; --qa-c-text-2:#c3cee0; --qa-c-text-3:#9fb0c8;
+  --qa-c-accent:#55e5f4; --qa-c-accent-hi:#bdffff; --qa-c-accent-lo:#58c5df; --qa-c-accent-ink:#dffaff; --qa-c-on-accent:#071426;
+  --qa-c-teal:#2dd4bf;   /* secondary accent: secondary-glass buttons, success-adjacent highlights */
+  --qa-c-violet:#b69aff; /* decorative tint only (glass sheen), never a solid button fill */
+  --qa-c-success:#4ade80; --qa-c-warn:#fbbf24; --qa-c-danger:#fb7185;
+  --qa-grad-primary:linear-gradient(155deg,var(--qa-c-accent-hi),var(--qa-c-accent) 52%,var(--qa-c-accent-lo));
+  --qa-grad-glass:linear-gradient(155deg,rgba(85,229,244,.17),rgba(45,212,191,.07) 55%,rgba(11,25,48,.55));
+  --qa-grad-glass-hover:linear-gradient(155deg,rgba(85,229,244,.26),rgba(45,212,191,.12) 55%,rgba(11,25,48,.5));
+  /* fluid type scale (min 360px -> max 1440px) */
+  --qa-fs-xs:clamp(.75rem,.73rem + .1vw,.8125rem);
+  --qa-fs-sm:clamp(.875rem,.85rem + .12vw,.9375rem);
+  --qa-fs-base:clamp(1rem,.97rem + .14vw,1.0625rem);
+  --qa-fs-lg:clamp(1.125rem,1.07rem + .25vw,1.25rem);
+  --qa-fs-h3:clamp(1.125rem,1.05rem + .35vw,1.3125rem);
+  --qa-fs-h2:clamp(1.3125rem,1.15rem + .7vw,1.75rem);
+  --qa-fs-h1:clamp(1.875rem,1.45rem + 1.9vw,2.75rem);
+  --qa-fs-display:clamp(2.25rem,1.55rem + 3vw,3.375rem);
+  --qa-lh-body:1.7; --qa-lh-body-latin:1.6; --qa-lh-heading:1.25;
+  /* spacing: 4/8px rhythm */
+  --qa-s-1:4px; --qa-s-2:8px; --qa-s-3:12px; --qa-s-4:16px; --qa-s-5:20px; --qa-s-6:24px; --qa-s-8:32px; --qa-s-10:40px; --qa-s-12:48px; --qa-s-16:64px;
+  /* radii */
+  --qa-r-sm:8px; --qa-r-md:12px; --qa-r-lg:16px; --qa-r-xl:20px; --qa-r-pill:999px;
+  /* elevation + glass */
+  --qa-shadow-1:0 4px 12px rgba(3,10,26,.22);
+  --qa-shadow-2:0 10px 28px rgba(3,10,26,.34);
+  --qa-shadow-3:0 18px 44px rgba(3,10,26,.5);
+  --qa-glow-accent:0 0 0 1px rgba(85,229,244,.35),0 8px 26px rgba(85,229,244,.26);
+  --qa-glass-1:blur(10px) saturate(140%);
+  --qa-glass-2:blur(18px) saturate(175%);
+  --qa-glass-3:blur(26px) saturate(210%);
+  /* controls + layout */
+  --qa-control-h:48px; --qa-control-h-sm:44px; --qa-focus:0 0 0 3px rgba(85,229,244,.55);
+  --qa-content-max:1180px; --qa-gutter:clamp(12px,2.8vw,36px);
+  --qa-ease:cubic-bezier(.2,.7,.2,1); --qa-dur:.18s;
+  /* legacy aliases: point old lavender tokens at the brand accent */
+  --qa-accent:var(--qa-c-accent); --qa-on-accent:var(--qa-c-on-accent); --lime:var(--qa-c-accent);
+}
+
+/* ---------- 2. Typography ---------- */
+:where(h1,h2,h3){text-wrap:balance}
+:where(p,li,dd,figcaption,.qa-card-note){text-wrap:pretty}
+.app[dir="rtl"] :where(p,li,dd){line-height:var(--qa-lh-body)}
+.app[dir="ltr"] :where(p,li,dd){line-height:var(--qa-lh-body-latin)}
+.service-content{font-size:var(--qa-fs-base)}
+.service-content h1{font-size:var(--qa-fs-h1)!important;font-weight:700!important;line-height:var(--qa-lh-heading)!important;letter-spacing:0}
+.service-content h2{font-size:var(--qa-fs-h2);font-weight:700;line-height:1.35;color:var(--qa-c-text)}
+.service-content .card h2,.service-content .card h3{font-size:var(--qa-fs-h3);line-height:1.4}
+.service-content h3{font-size:var(--qa-fs-h3);font-weight:700;line-height:1.4}
+#command-root h1{font-size:var(--qa-fs-display);line-height:1.18}
+#command-root h2,[data-qa-command-compliance] h2{font-size:var(--qa-fs-h2);font-weight:700;line-height:1.35}
+#command-root .qa-glass-card h2,[data-qa-command-compliance] .qa-glass-card h2{font-size:var(--qa-fs-lg)}
+[data-qa-command-compliance] h3{font-size:var(--qa-fs-h3);line-height:1.4}
+.eyebrow,.kicker{font-size:var(--qa-fs-xs);letter-spacing:.02em}
+.lime{color:var(--qa-c-accent)!important}
+
+/* ---------- 3. Layout: logical properties, gap, containers ---------- */
+.app .content{padding-inline:var(--qa-gutter)}
+.service-content,[data-qa-command-search],[data-qa-command-compliance],[data-qa-command-footer]{text-align:start}
+.service-content :is(.commercial-actions,.scan-next-actions,.disc-actions,.ins-actions){display:flex;flex-wrap:wrap;align-items:center;gap:var(--qa-s-3)}
+.service-content :is(.commercial-grid,.plan-grid){gap:var(--qa-s-5)}
+.service-content .card,.qa-scan-card,.qa-glass-card{container-type:inline-size}
+.service-content .card{border-radius:var(--qa-r-xl)!important}
+#command-root .qa-glass-card,[data-qa-command-compliance] .qa-glass-card{border-radius:var(--qa-r-xl)}
+.qa-cmp-item,.example-chip,.check{border-radius:var(--qa-r-md)}
+.service-content .scan-conv-banner+.scan-next-actions{margin-block-start:var(--qa-s-4)}
+@media (max-width:680px){.example-chip{min-block-size:var(--qa-control-h-sm)}}
+@container (max-width:380px){
+  .service-content .card :is(.button-link,button){inline-size:100%}
+}
+
+/* ---------- 4. Button system: primary / secondary-glass / ghost ---------- */
+/* primary: solid cyan gradient, 48px, pill */
+html .service-content :is(button,.button-link):not(.trial-plan-pill):not(.copy-btn),
+html .cta,
+#command-root .input button,
+.qa-cmp-btn.is-primary,
+.qa-trial-submit:not(.qa-paid-monitor-link){
+  background:var(--qa-grad-primary)!important;color:var(--qa-c-on-accent)!important;border:0!important;
+  border-radius:var(--qa-r-pill)!important;min-block-size:var(--qa-control-h);
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--qa-s-2);
+  padding-block:10px;padding-inline:var(--qa-s-5);font-weight:700;line-height:1.25;text-decoration:none;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 6px 18px rgba(85,229,244,.22)!important;
+  transition:transform var(--qa-dur) var(--qa-ease),box-shadow var(--qa-dur) var(--qa-ease),filter var(--qa-dur) var(--qa-ease);
+}
+html .service-content :is(button,.button-link):not(.trial-plan-pill):not(.copy-btn):hover,
+html .cta:hover,#command-root .input button:hover,.qa-cmp-btn.is-primary:hover,.qa-trial-submit:not(.qa-paid-monitor-link):hover{
+  transform:translateY(-1px);filter:brightness(1.05);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),var(--qa-glow-accent)!important;text-decoration:none
+}
+html .service-content .button-link.cta-block{border-radius:var(--qa-r-pill)!important}
+.qa-trial-submit:not(.qa-paid-monitor-link){display:flex}
+
+/* secondary-glass */
+.qa-cmp-btn:not(.is-primary),
+html .service-content button.copy-btn,
+#command-root a.qa-trial-submit.qa-paid-monitor-link,
+.app a.qa-paid-monitor-link,
+a.qa-paid-monitor-link{
+  position:relative;display:flex;align-items:center;justify-content:center;gap:var(--qa-s-2);
+  min-block-size:var(--qa-control-h);padding-block:10px;padding-inline:var(--qa-s-5);
+  border-radius:var(--qa-r-pill)!important;border:1px solid var(--qa-c-line-strong)!important;
+  background:var(--qa-grad-glass)!important;color:var(--qa-c-accent-ink)!important;
+  -webkit-backdrop-filter:var(--qa-glass-2);backdrop-filter:var(--qa-glass-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.03),var(--qa-shadow-1)!important;
+  font-weight:700;line-height:1.25;text-decoration:none;
+  transition:transform var(--qa-dur) var(--qa-ease),box-shadow var(--qa-dur) var(--qa-ease),border-color var(--qa-dur) var(--qa-ease),background var(--qa-dur) var(--qa-ease);
+}
+html .service-content button.copy-btn{min-block-size:var(--qa-control-h-sm);padding-inline:var(--qa-s-4)}
+.qa-cmp-btn:not(.is-primary):hover,html .service-content button.copy-btn:hover,
+#command-root a.qa-trial-submit.qa-paid-monitor-link:is(:hover,:focus-visible),.app a.qa-paid-monitor-link:is(:hover,:focus-visible),a.qa-paid-monitor-link:hover{
+  transform:translateY(-1px);border-color:rgba(138,229,247,.8)!important;color:#fff!important;text-decoration:none;
+  background:var(--qa-grad-glass-hover)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),var(--qa-glow-accent)!important
+}
+/* monitoring plans button: icon + directional chevron */
+#command-root a.qa-paid-monitor-link,a.qa-paid-monitor-link{inline-size:100%;max-inline-size:100%;margin-block-start:var(--qa-s-3);gap:10px;font-size:15px}
+a.qa-paid-monitor-link::before,a.qa-paid-monitor-link::after{content:"";flex:0 0 auto;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+a.qa-paid-monitor-link::before{inline-size:18px;block-size:18px;color:var(--qa-c-accent);background:var(--qa-c-accent);filter:drop-shadow(0 0 6px rgba(85,229,244,.6));
+  --m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E")}
+a.qa-paid-monitor-link::after{inline-size:14px;block-size:14px;opacity:.75;transition:transform var(--qa-dur) var(--qa-ease);
+  --m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E")}
+[dir="rtl"] a.qa-paid-monitor-link::after{transform:scaleX(-1)}
+a.qa-paid-monitor-link:hover::after{transform:translateX(3px)}
+[dir="rtl"] a.qa-paid-monitor-link:hover::after{transform:scaleX(-1) translateX(3px)}
+
+/* ghost */
+.command-language,.command-language-links a,.seo-discovery-links a{border-radius:var(--qa-r-pill)!important}
+.command-language{min-block-size:var(--qa-control-h-sm);display:inline-flex;align-items:center;padding-inline:var(--qa-s-4)}
+.command-language:hover,.command-language-links a:hover{background:rgba(138,229,247,.12)!important;border-color:var(--qa-c-line-strong)!important}
+
+/* plan pills: navy, not violet-black */
+:root body button.trial-plan-pill:not(.is-active):not([aria-pressed="true"]){background:rgba(11,25,48,.72)!important;border-color:rgba(138,229,247,.22)!important;color:var(--qa-c-text-2)!important}
+:root body button.trial-plan-pill{border-radius:var(--qa-r-lg)!important;min-block-size:60px!important}
+
+/* A2A "ask the agent" submit: brand accent instead of pink/lavender */
+.qa-agent-submit{background:var(--qa-grad-primary)!important;border-color:rgba(189,255,255,.6)!important;color:var(--qa-c-on-accent)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 4px 14px rgba(85,229,244,.22)!important}
+
+/* legacy lavender leftovers */
+.gauge .arc{stroke:var(--qa-c-accent)}
+.gauge strong,.brand>svg,.icon{color:var(--qa-c-accent)}
+
+/* ---------- 5. Focus, touch targets, motion ---------- */
+:is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--qa-c-accent)!important;outline-offset:3px!important;box-shadow:var(--qa-focus)}
+.qa-advisory-close{position:relative}
+.qa-advisory-close::after{content:"";position:absolute;inset:-10px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  :is(.button-link,button,.cta,.qa-cmp-btn,a.qa-paid-monitor-link,.qa-advisory-cta):hover{transform:none!important}
+}
