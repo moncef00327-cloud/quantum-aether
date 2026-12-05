@@ -1,7 +1,6 @@
 #qav-fab {
   touch-action:none;
   user-select:none;
-  bottom:calc(10px + env(safe-area-inset-bottom));
   overflow:visible;
 }
 #qav-fab:not([data-docked]) {
@@ -11,17 +10,16 @@
 #qav-orb::before {
   content:"";
   position:absolute;
-  inset:-.32em;
+  inset:-.18em;
   border-radius:50%;
   pointer-events:none;
   background:radial-gradient(circle closest-side,
-    transparent 57%, #8ae5f740 74%, #8ae5f725 82%, #c68efa10 90%,
-    #c68efa04 96%, transparent 100%);
+    transparent 62%, rgba(85,229,244,.18) 78%, rgba(85,229,244,.08) 88%, transparent 100%);
   transition:opacity .3s ease;
 }
 #qav-fab:not([data-docked])::before {
-  inset:-.14em;
-  opacity:.86;
+  inset:-.1em;
+  opacity:.55;
 }
 #qav-fab:not([data-docked]):is(:hover, .is-hover, .is-connecting, .is-speaking)::before {
   opacity:1;
@@ -72,7 +70,7 @@
 #qav-fab[data-docked="right"]::after {transform:rotate(225deg)}
 #ref-bar ~ #qav-fab:not([data-docked]),
 #ref-bar ~ #qav-card {
-  bottom:max(var(--madar-ref-space, 120px), calc(10px + env(safe-area-inset-bottom)));
+  bottom:max(var(--madar-ref-space, 120px), calc(16px + env(safe-area-inset-bottom, 0px)));
 }
 #qav-card {
   max-height:calc(100dvh - 34px - env(safe-area-inset-bottom));
@@ -89,25 +87,33 @@
   display:flex;
   align-items:center;
   justify-content:center;
-  gap:12px;
+  gap:16px;
+  isolation:isolate;
+  z-index:1;
 }
 .qav-site-audio[hidden] {display:none!important}
 .qav-site-meter {
   display:flex;
   align-items:center;
-  gap:3px;
+  gap:6px;
   min-height:22px;
-  color:#baf3ff;
-  font-size:11px;
+  color:var(--qa-c-accent-ink, #dffaff);
+  font-size:var(--qa-fs-xs, .75rem);
+  font-weight:600;
+  line-height:1;
+  letter-spacing:0;
 }
-.qav-site-meter:last-child {color:#dfc4ff}
+.qav-site-meter:last-child {color:var(--qa-c-accent-ink, #dffaff)}
 .qav-site-meter i {
+  display:block;
   width:3px;
-  height:14px;
-  transform:scaleY(calc(.21 + var(--voice-level, 0) * var(--sensitivity, .5)));
+  height:12px;
+  transform-origin:center center;
+  transform:scaleY(calc(.28 + var(--voice-level, 0) * var(--sensitivity, .5)));
   transition:transform 100ms linear;
-  border-radius:4px;
-  background:currentColor;
+  border-radius:999px;
+  background:var(--qa-c-accent, #55e5f4);
+  opacity:.9;
 }
 .qav-site-meter i:nth-of-type(2) {--sensitivity:.95}
 @media (prefers-reduced-motion:reduce) {
@@ -117,11 +123,11 @@
 /* Reserve bottom space so the fixed Madar button (left:20px, ~64px) never covers
    page content at the end of a page. Matches the FAB's own safe-area offset. */
 body {
-  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width:900px) {
   body {
-    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -139,13 +145,15 @@ body:has(aside.open) :is(#qav-fab, #qav-card) {
 }
 .qav-orb.qo-on {animation:none!important}
 #qav-orb.qo-on {
+  /* Tight, cyan-only halo — never a wide band that reaches the text */
   box-shadow:
-    0 0 calc(.3em + var(--qo-glow, .3) * .35em) rgba(138,229,247,calc(.2 + var(--qo-glow, .3) * .5)),
-    0 0 calc(.8em + var(--qo-glow, .3) * .6em) rgba(198,142,250,calc(.1 + var(--qo-glow, .3) * .3));
+    0 0 calc(.18em + var(--qo-glow, .14) * .16em) rgba(85,229,244,calc(.12 + var(--qo-glow, .14) * .22)),
+    0 .04em .18em rgba(3,10,26,.35);
 }
 .qav-orb.qo-on .qav-face {
   translate:calc(var(--qo-fx, 0) * 1em) calc(var(--qo-fy, 0) * 1em);
   rotate:calc(var(--qo-fr, 0) * 1deg);
+  overflow:visible;
 }
 .qav-orb.qo-on .ring,
 #qav-fab.qo-on:not([data-docked]) .ring {
@@ -154,20 +162,50 @@ body:has(aside.open) :is(#qav-fab, #qav-card) {
 }
 .qav-orb.qo-on .eyes {
   translate:calc(var(--qo-ex, 0) * 1em) calc(var(--qo-ey, 0) * 1em);
+  overflow:visible;
+  gap:.15em;
+}
+/* Scale the wrapper, never the pill itself — iOS WebKit clips border-radius under transform */
+.qav-orb.qo-on .qo-eye {
+  display:block;
+  width:.12em;
+  height:.19em;
+  flex:0 0 auto;
+  overflow:visible;
+  transform-origin:50% 50%;
+  -webkit-transform:scale(var(--qo-ew, 1), var(--qo-eh, 1));
+  transform:scale(var(--qo-ew, 1), var(--qo-eh, 1));
 }
 .qav-orb.qo-on .eyes i,
+.qav-orb.qo-on .qo-eye i,
 .qav-orb.qo-on.is-connecting .eyes i,
 .qav-orb.qo-on.is-speaking .eyes i {
-  width:.12em!important;
-  height:.19em!important;
+  display:block;
+  width:100%;
+  height:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:999px !important;
+  -webkit-border-radius:999px !important;
+  background:#b4f2ff;
+  box-shadow:0 0 .04em #8ae5f7, 0 0 .12em rgba(85,229,244,.45);
   animation:none!important;
-  transform-origin:50% 55%;
-  transform:scale(var(--qo-ew, 1), var(--qo-eh, 1));
-  border-radius:.06em .06em calc(.06em * (1 - var(--qo-sm, 0) * .92)) calc(.06em * (1 - var(--qo-sm, 0) * .92))!important;
-  rotate:calc(var(--qo-tilt, 0) * 1deg);
+  -webkit-transform:none !important;
+  transform:none !important;
+  rotate:0deg !important;
   opacity:1!important;
+  overflow:visible;
+  -webkit-appearance:none;
 }
-.qav-orb.qo-on .eyes i + i {rotate:calc(var(--qo-tilt, 0) * -1deg)}
+/* Fallback if a wrap is missing: still a pill, scale only, never flatten corners */
+.qav-orb.qo-on .eyes > i {
+  width:.12em !important;
+  height:.19em !important;
+  -webkit-transform:scale(var(--qo-ew, 1), var(--qo-eh, 1));
+  transform:scale(var(--qo-ew, 1), var(--qo-eh, 1));
+  transform-origin:50% 50%;
+}
 .qav-orb.qo-on .qav-wave,
 .qav-orb.qo-on.is-listening .qav-wave,
 #qav-fab.qo-on.is-listening .qav-wave,
@@ -175,12 +213,14 @@ body:has(aside.open) :is(#qav-fab, #qav-card) {
   animation:none!important;
   scale:var(--qo-w1s, 1);
   opacity:var(--qo-w1o, 0);
+  border-color:rgba(85,229,244,.4);
+  border-width:.01em;
 }
 .qo-wave2 {
   position:absolute;
   inset:0;
   border-radius:50%;
-  border:.012em solid rgba(198,142,250,.55);
+  border:.01em solid rgba(85,229,244,.32);
   pointer-events:none;
   scale:var(--qo-w2s, 1);
   opacity:var(--qo-w2o, 0);
@@ -190,7 +230,7 @@ body:has(aside.open) :is(#qav-fab, #qav-card) {
   inset:0;
   border-radius:50%;
   pointer-events:none;
-  background:conic-gradient(from 0deg, transparent 0deg, transparent 200deg, rgba(255,255,255,.75) 285deg, rgba(180,242,255,.35) 330deg, transparent 360deg);
+  background:conic-gradient(from 0deg, transparent 0deg, transparent 210deg, rgba(189,255,255,.55) 290deg, rgba(85,229,244,.28) 330deg, transparent 360deg);
   -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - .085em), #000 calc(100% - .08em), #000 calc(100% - .02em), transparent calc(100% - .015em));
   mask:radial-gradient(farthest-side, transparent calc(100% - .085em), #000 calc(100% - .08em), #000 calc(100% - .02em), transparent calc(100% - .015em));
   rotate:calc(var(--qo-shr, 0) * 1deg);
@@ -199,10 +239,198 @@ body:has(aside.open) :is(#qav-fab, #qav-card) {
 #qav-fab.qo-on:not([data-docked])::before,
 #qav-orb.qo-on::before {
   scale:var(--qo-halo, 1);
-  opacity:calc(.55 + var(--qo-glow, .3) * .6);
+  opacity:calc(.28 + var(--qo-glow, .14) * .3);
 }
 #qav-fab.qo-on[data-docked] > span.qo-wave2,
 #qav-fab.qo-on[data-docked] > span.qo-shimmer {display:none}
 @media (prefers-reduced-motion:reduce) {
   .qav-orb.qo-on {will-change:auto}
+}
+
+/* ---- v2 card polish: identity glass, opaque enough, crisp type, no pink, no glow behind text ---- */
+#qav-card {
+  isolation:isolate;
+  border-radius:var(--qa-r-xl, 20px);
+  border:1px solid var(--qa-edge, rgba(150,190,230,.26));
+  border-block-start-color:var(--qa-edge-lit, rgba(222,242,255,.62));
+  /* Solid navy base (no alpha): WebKit backdrop-filter was letting the page heading show through. */
+  background-color:#0a1428;
+  background-image:
+    radial-gradient(120% 55% at 50% 0%, rgba(190,228,255,.1), transparent 58%),
+    linear-gradient(180deg, #152844, #0a1428);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:var(--qa-rim-hi, inset 0 1px 0 rgba(255,255,255,.4)), var(--qa-drop-3, 0 18px 40px rgba(3,10,26,.5));
+  color:var(--qa-c-text, #eef4ff);
+  -webkit-font-smoothing:antialiased;
+  padding:16px 18px 16px;
+  bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-bottom, 0px));
+}
+@media (min-width:700px){
+  #qav-card{bottom:28px}
+}
+#ref-bar ~ #qav-card {
+  bottom:max(var(--madar-ref-space, 120px), calc(12px + env(safe-area-inset-bottom, 0px)));
+  max-height:calc(100dvh - var(--madar-ref-space, 120px) - 16px);
+}
+/* Glow stays behind the orb only — never under the name, status, meters or footnote */
+#qav-card::before {
+  top:44px;
+  width:128px;
+  height:128px;
+  margin-left:-64px;
+  background:radial-gradient(closest-side, rgba(85,229,244,.1), transparent 72%);
+  pointer-events:none;
+  z-index:0;
+}
+#qav-card #qav-orb {z-index:1}
+#qav-card :is(.qav-name, .qav-sub, .qav-state, .qav-hint, .qav-foot, .qav-site-audio, .qav-ctrls, #qav-endblock, .qav-top) {
+  position:relative;
+  z-index:2;
+  text-shadow:none;
+  filter:none;
+}
+/* Type scale aligned with identity.css; high contrast, no glow */
+#qav-card .qav-name {
+  font-size:var(--qa-fs-lg, 1.125rem);
+  font-weight:700;
+  line-height:var(--qa-lh-heading, 1.25);
+  letter-spacing:0;
+  color:var(--qa-text-glass, #f2f7ff);
+  margin:0;
+}
+#qav-card .qav-sub {
+  margin:2px 0 0;
+  font-size:var(--qa-fs-sm, .875rem);
+  font-weight:500;
+  line-height:1.4;
+  color:var(--qa-c-text-2, #c3cee0);
+  text-align:center;
+}
+#qav-card .qav-state {
+  margin:4px 0 0;
+  font-size:var(--qa-fs-sm, .875rem);
+  font-weight:600;
+  line-height:1.4;
+  color:var(--qa-c-accent-ink, #dffaff);
+  text-align:center;
+}
+#qav-card .qav-hint {
+  font-size:var(--qa-fs-xs, .75rem);
+  color:var(--qa-c-text-2, #c3cee0);
+  background:rgba(11,25,48,.55);
+  border:1px solid var(--qa-c-line, rgba(138,229,247,.16));
+}
+#qav-card .qav-foot,
+#qav-card .qav-c {
+  font-size:var(--qa-fs-xs, .75rem);
+  color:var(--qa-c-text-3, #9fb0c8);
+  line-height:1.45;
+  text-align:center;
+}
+#qav-card .qav-mail {color:var(--qa-c-accent-ink, #dffaff);font-size:var(--qa-fs-xs, .75rem)}
+/* Top bar: live pill and collapse button share one baseline and height */
+#qav-card .qav-top {
+  align-items:center;
+  justify-content:space-between;
+  min-height:32px;
+  gap:8px;
+}
+#qav-card .qav-chip {
+  height:32px;
+  min-height:32px;
+  padding:0 12px;
+  font-size:var(--qa-fs-xs, .75rem);
+  font-weight:700;
+  line-height:32px;
+  color:var(--qa-c-accent-ink, #dffaff);
+  background:rgba(85,229,244,.1);
+  border:1px solid var(--qa-c-line-strong, rgba(138,229,247,.45));
+  box-shadow:none;
+}
+#qav-card .qav-dot {
+  background:var(--qa-c-accent, #55e5f4);
+  box-shadow:0 0 6px rgba(85,229,244,.55);
+}
+#qav-card[data-state=connecting] .qav-dot {
+  background:var(--qa-c-teal, #2dd4bf);
+  box-shadow:0 0 6px rgba(45,212,191,.45);
+}
+#qav-card .qav-ghost {
+  width:32px;
+  height:32px;
+  flex:0 0 32px;
+  border-color:var(--qa-c-line, rgba(138,229,247,.16));
+  background:rgba(255,255,255,.07);
+  color:var(--qa-c-text, #eef4ff);
+  box-shadow:var(--qa-rim, inset 0 1px 0 rgba(255,255,255,.26));
+}
+/* Ring + core: cyan/navy, no pink/violet */
+#qav-card .qav-orb .ring::before,
+#qav-fab .ring::before {
+  background:conic-gradient(rgba(85,229,244,0) 0deg, #8ae5f7 118deg, rgba(85,229,244,0) 119deg, rgba(45,212,191,0) 180deg, #7ee0e8 298deg, rgba(45,212,191,0) 299deg);
+}
+#qav-card .qav-orb .h2::after,
+#qav-fab .h2::after {box-shadow:0 0 .05em #fff, 0 0 .16em #8ae5f7}
+#qav-card .qav-orb .core,
+#qav-fab .core {
+  background:radial-gradient(circle at 50% 28%, #24365c 0%, #0c1730 55%, #07101f 100%);
+  box-shadow:inset 0 0 0 .006em rgba(85,229,244,.22), inset 0 -.08em .2em rgba(11,25,48,.35);
+}
+#qav-card .qav-bar i {background:linear-gradient(270deg, #8ae5f7, #55e5f4)}
+@media (prefers-reduced-transparency:reduce) {
+  #qav-card {
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+    background:rgb(11,22,42);
+  }
+}
+@media (prefers-contrast:more) {
+  #qav-card {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:rgb(9,21,40);
+    border-color:rgba(214,238,255,.75);
+  }
+  #qav-card .qav-name, #qav-card .qav-state {color:#fff}
+  #qav-card .qav-sub, #qav-card .qav-foot {color:#e4edf8}
+}
+
+/* ---- v2 FAB: 48px, end-side corner, above Safari's bar, hide while scrolling ---- */
+#qav-fab:not([data-docked]) {
+  font-size:48px;
+  left:auto;
+  right:auto;
+  inset-inline-start:auto;
+  inset-inline-end:16px;
+  bottom:calc(16px + env(safe-area-inset-bottom, 0px) + var(--qav-fab-lift, 0px));
+  transition:opacity .22s ease, transform .22s ease;
+}
+@media (min-width:900px) {
+  #qav-fab:not([data-docked]) {
+    font-size:56px;
+    inset-inline-end:28px;
+    bottom:28px;
+  }
+}
+#qav-fab:not([data-docked])[data-corner="start"] {
+  inset-inline-end:auto;
+  inset-inline-start:16px;
+}
+@media (min-width:900px) {
+  #qav-fab:not([data-docked])[data-corner="start"] {inset-inline-start:28px}
+}
+#qav-fab:not([data-docked]).is-scrolling,
+#qav-fab:not([data-docked]).is-tucked {
+  opacity:0;
+  pointer-events:none;
+  transform:translateY(14px);
+}
+@media (prefers-reduced-motion:reduce) {
+  #qav-fab:not([data-docked]) {transition:opacity .15s ease}
+  #qav-fab:not([data-docked]).is-scrolling,
+  #qav-fab:not([data-docked]).is-tucked {transform:none}
 }

@@ -27,8 +27,18 @@
       shimmer.className = 'qo-shimmer';
       el.insertBefore(wave2, el.querySelector('.track') || el.firstChild);
       el.insertBefore(shimmer, el.querySelector('.qav-face'));
+      const eyes = face.querySelector('.eyes');
+      if (eyes) {
+        for (const eye of Array.from(eyes.querySelectorAll(':scope > i'))) {
+          if (eye.parentElement.classList.contains('qo-eye')) continue;
+          const wrap = document.createElement('span');
+          wrap.className = 'qo-eye';
+          eye.replaceWith(wrap);
+          wrap.append(eye);
+        }
+      }
       el.classList.add('qo-on');
-      return {el, face, eyes: face.querySelector('.eyes'), look: {x: 0, y: 0}, body: {x: 0, y: 0}, phase: Math.random() * 6.28};
+      return {el, face, eyes, look: {x: 0, y: 0}, body: {x: 0, y: 0}, phase: Math.random() * 6.28};
     });
     const debugOn = /[?&]orbdebug=1\b/.test(location.search);
     const dbg = {};
@@ -123,8 +133,8 @@
       return 'listening';
     }
     const look = {
-      idle: [1, 1, .12, 1], connecting: [.82, .82, 0, 1.5], listening: [1.16, 1.34, 0, 1],
-      thinking: [.94, .8, 0, 1], speaking: [1.05, .72, .85, 1],
+      idle: [1, 1, 0, 1], connecting: [.86, .86, 0, 1.5], listening: [1.12, 1.22, 0, 1],
+      thinking: [.94, .8, 0, 1], speaking: [1.12, .82, 0, 1],
     };
 
     function frame(now) {
@@ -145,7 +155,7 @@
       const speak = state === 'speaking';
       const listen = state === 'listening';
       sh.ew = smooth(sh.ew, ew, 9, dt);
-      const ehTarget = speak ? eh + sh.agent * .3 : listen ? eh + sh.mic * .1 : eh;
+      const ehTarget = speak ? eh + sh.agent * .12 : listen ? eh + sh.mic * .06 : eh;
       sh.eh = smooth(sh.eh, ehTarget, 12, dt);
       sh.sm = smooth(sh.sm, sm, 6, dt);
       // blink
@@ -174,19 +184,19 @@
       sh.breath = rm ? 0 : Math.sin(t * 6.283 / period);
       const amp = {idle: .028, connecting: .04, thinking: .02, listening: .015, speaking: .012}[state] || .02;
       let scale = 1 + sh.breath * amp;
-      if (listen) scale += sh.mic * .17;
-      if (speak) scale += sh.agent * .12;
+      if (listen) scale += sh.mic * .09;
+      if (speak) scale += sh.agent * .07;
       scale *= 1 + perk * .06;
-      const wob = speak && !rm ? sh.agent * .05 : 0;
+      const wob = speak && !rm ? sh.agent * .025 : 0;
       const sx = scale * (1 + Math.sin(t * 9.1) * wob);
       const sy = scale * (1 + Math.cos(t * 7.3) * wob);
       perk = smooth(perk, 0, 3.5, dt);
       // ripples
       const lvl = speak ? sh.agent : listen ? sh.mic : 0;
-      const w1 = clamp(.15 + lvl * 1.1) * (lvl > .03 ? 1 : 0);
+      const w1 = clamp(.06 + lvl * .4) * (lvl > .05 ? 1 : 0);
       sh.w1 = smooth(sh.w1, w1, 14, dt);
       sh.w2 = smooth(sh.w2, sh.w1, 3.4, dt);
-      const glow = clamp(.3 + sh.breath * .12 + lvl * .9 + (hovered ? .25 : 0) + sh.shimmer * .25);
+      const glow = clamp(.14 + sh.breath * .05 + lvl * .22 + (hovered ? .08 : 0) + sh.shimmer * .1);
       // pointer / gaze
       const idleFor = t - pointerState.at;
       const followTarget = idleFor < (pointerState.touch ? 3 : 7) ? 1 : 0;
@@ -221,11 +231,11 @@
         st.setProperty('--qo-by', (o.body.y * .035 + drift).toFixed(4));
         st.setProperty('--qo-ring', sh.ring.toFixed(1));
         st.setProperty('--qo-glow', glow.toFixed(3));
-        st.setProperty('--qo-halo', (1 + sh.breath * .05 + lvl * .22).toFixed(3));
-        st.setProperty('--qo-w1s', (1 + sh.w1 * .32).toFixed(3));
-        st.setProperty('--qo-w1o', (sh.w1 * .75).toFixed(3));
-        st.setProperty('--qo-w2s', (1 + sh.w2 * .55).toFixed(3));
-        st.setProperty('--qo-w2o', (sh.w2 * .5).toFixed(3));
+        st.setProperty('--qo-halo', (1 + sh.breath * .02 + lvl * .06).toFixed(3));
+        st.setProperty('--qo-w1s', (1 + sh.w1 * .14).toFixed(3));
+        st.setProperty('--qo-w1o', (sh.w1 * .32).toFixed(3));
+        st.setProperty('--qo-w2s', (1 + sh.w2 * .22).toFixed(3));
+        st.setProperty('--qo-w2o', (sh.w2 * .2).toFixed(3));
         st.setProperty('--qo-sh', sh.shimmer.toFixed(3));
         st.setProperty('--qo-shr', sh.shimmerRot.toFixed(1));
         const fs = o.face.style;
@@ -237,8 +247,8 @@
         es.setProperty('--qo-ey', (o.look.y * .042).toFixed(4));
         es.setProperty('--qo-ew', sh.ew.toFixed(3));
         es.setProperty('--qo-eh', Math.max(.06, sh.eh * blink).toFixed(3));
-        es.setProperty('--qo-sm', sh.sm.toFixed(3));
-        es.setProperty('--qo-tilt', (sh.sm * 9).toFixed(2));
+        es.setProperty('--qo-sm', '0');
+        es.setProperty('--qo-tilt', '0');
         o.el.dataset.qoState = state;
       }
       if (anyNear && !wasNear && !rm && state === 'idle') perk = 1;
@@ -486,4 +496,72 @@
     if (side === 'left' || side === 'right') moveToEdge(side, button.offsetTop + button.offsetHeight / 2);
     else place(button.offsetLeft, button.offsetTop);
   });
+
+
+
+  // Keep the 48px FAB in the end-side corner, off the scanner controls, and out of the way while scrolling.
+  (function () {
+    const targets = '.qa-scan-card input, .qa-scan-card button[type="submit"], .qa-scan-card .input button, .example-chip, a.qa-paid-monitor-link';
+    let scrollTimer = 0;
+    let ticking = false;
+    const overlap = (a, b, pad = 6) =>
+      a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad;
+    const hits = () => {
+      const fab = button.getBoundingClientRect();
+      const list = [];
+      for (const node of document.querySelectorAll(targets)) {
+        const r = node.getBoundingClientRect();
+        if (r.width && r.height && overlap(fab, r)) list.push(r);
+      }
+      return list;
+    };
+    const park = () => {
+      if (folded || button.dataset.docked || button.hidden || button.style.top) return;
+      button.classList.remove('is-tucked');
+      button.style.removeProperty('--qav-fab-lift');
+      button.dataset.corner = 'end';
+      if (!hits().length) return;
+      button.dataset.corner = 'start';
+      if (!hits().length) return;
+      button.dataset.corner = 'end';
+      const cap = Math.max(120, Math.min(180, window.innerHeight * .28));
+      let lift = 0;
+      for (let step = 0; step < 5; step++) {
+        button.style.setProperty('--qav-fab-lift', lift + 'px');
+        const blocking = hits();
+        if (!blocking.length) return;
+        const top = Math.min(...blocking.map(r => r.top));
+        const fab = button.getBoundingClientRect();
+        lift += fab.bottom - (top - 8);
+        if (lift > cap) {
+          button.style.removeProperty('--qav-fab-lift');
+          button.classList.add('is-tucked');
+          return;
+        }
+      }
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        if (folded || button.dataset.docked || button.hidden) return;
+        button.classList.add('is-scrolling');
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+          button.classList.remove('is-scrolling');
+          park();
+        }, 600);
+      });
+    };
+    window.addEventListener('scroll', onScroll, {passive: true, capture: true});
+    if (window.visualViewport) visualViewport.addEventListener('scroll', onScroll, {passive: true});
+    window.addEventListener('resize', park);
+    if (window.visualViewport) visualViewport.addEventListener('resize', park);
+    new MutationObserver(park).observe(card, {attributes: true, attributeFilter: ['hidden']});
+    park();
+    requestAnimationFrame(park);
+    setTimeout(park, 400);
+  })();
+
 })();

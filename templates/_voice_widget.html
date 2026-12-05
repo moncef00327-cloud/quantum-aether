@@ -3,6 +3,17 @@
        <script>window.QAV_CONFIG = { tokenEndpoint: "/api/voice/token" };</script>
      Page language: <html lang="ar"> Arabic, lang="de" German, anything else English.
      Open from any link/button:  quantumAetherVoice.open()  -->
+<script>
+/* Swap the head copies (often cache-busted at an older ?v=) for the current widget files.
+   Lives here so homepage layout work in command_home.html / identity.css is left alone. */
+(function(){
+  document.querySelectorAll('script[src*="voice-widget-site.js"]').forEach(function(old){ old.remove(); });
+  document.querySelectorAll('link[href*="voice-widget-site.css"]').forEach(function(link){
+    link.href = {{ url_for('static', filename='voice-widget-site.css', v='11')|tojson }};
+  });
+})();
+</script>
+<script defer src="{{ url_for('static', filename='voice-widget-site.js', v='11') }}"></script>
 <style>
 .qav-orb{position:relative;display:block;width:1em;height:1em;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;--spd:6s;box-shadow:0 0 .35em rgba(138,229,247,.32),0 0 .9em rgba(198,142,250,.16);transition:box-shadow .3s,transform .2s}
 .qav-orb .track{position:absolute;inset:.02em;border-radius:50%;border:.008em solid rgba(195,206,224,.16)}
