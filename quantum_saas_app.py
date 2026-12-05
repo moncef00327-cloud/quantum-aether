@@ -159,7 +159,19 @@ def _config_from_env():
         "USDC_BASE_ADDR": env("QS_USDC_BASE_ADDR", ""),
         "POSTHOG_PROJECT_TOKEN": env("POSTHOG_PROJECT_TOKEN"),
         "POSTHOG_HOST": env("POSTHOG_HOST"),
+        "POSTHOG_LOGS_ENABLED": env("POSTHOG_LOGS_ENABLED", "0").strip().lower() in ("1", "true", "yes", "on"),
     }
+
+
+class _PosthogRouteIntegration(PosthogFlaskIntegration):
+    @staticmethod
+    def _request_properties(request):
+        # Raw paths can contain report or monitoring access tokens. Only retain
+        # the matching route template before the SDK adds context to events.
+        properties = {"$request_method": request.method}
+        if request.url_rule is not None:
+            properties["$request_route"] = str(request.url_rule)
+        return properties
 
 
 def _configure_posthog_logs(app, token, host):
@@ -220,19 +232,15 @@ def create_app(overrides=None, scanner=None, paypal=None, mailer=None, chain=Non
         if host:
             posthog_options["host"] = host
         posthog_client = Posthog(token, **posthog_options)
-        PosthogFlaskIntegration(app, client=posthog_client)
+        _PosthogRouteIntegration(app, client=posthog_client, capture_tracing_headers=False)
         atexit.register(posthog_client.shutdown)
         app.extensions["posthog"] = posthog_client
-        if host:
-            app.extensions["posthog_logs"] = _configure_posthog_logs(app, token, host)
-        else:
-            app.extensions["posthog_logs"] = None
-            if not app.config.get("TESTING") and os.environ.get("FLASK_ENV") != "production":
-                app.logger.warning(
-                    "POSTHOG_HOST variable required by PostHog is missing or un-configured, "
-                    "this causes events to be silently missed. This error stops appearing once "
-                    "POSTHOG_HOST is configured"
-                )
+        app.extensions["posthog_logs"] = None
+        if app.config["POSTHOG_LOGS_ENABLED"]:
+            if host:
+                app.extensions["posthog_logs"] = _configure_posthog_logs(app, token, host)
+            else:
+                app.logger.warning("Set POSTHOG_HOST to enable PostHog log export")
     else:
         app.extensions["posthog"] = None
         app.extensions["posthog_logs"] = None
@@ -557,10 +565,7 @@ def _identify_monitor_account(account, *, update_person_properties=False):
         if update_person_properties:
             posthog_client.set(
                 distinct_id=account_id,
-                properties={
-                    "email": account["email"],
-                    "monitoring_plan": account["plan"],
-                },
+                properties={"monitoring_plan": account["plan"]},
             )
     except Exception:
         log.exception("PostHog monitoring account identification failed")
