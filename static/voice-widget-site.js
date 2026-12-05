@@ -1,4 +1,8 @@
 (function () {
+  // Initialise once per page, even if an older cache-busted copy of this file is also on the page
+  // (two copies mounted two engines and two voice-meter bars in the call card).
+  if (window.__qavSiteInit) return;
+  window.__qavSiteInit = true;
   const button = document.getElementById('qav-fab');
   if (!button) return;
   const card = document.getElementById('qav-card');
@@ -319,6 +323,7 @@
       meter.append(label, ...Array.from({length: 3}, () => document.createElement('i')));
       meters.append(meter);
     }
+    document.querySelectorAll('.qav-site-audio').forEach(node => node.remove());
     document.getElementById('qav-ctrls').before(meters);
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const siteSDK = Object.create(sdk);
@@ -564,4 +569,107 @@
     setTimeout(park, 400);
   })();
 
+})();
+
+/* Madar moves with the visitor (2026-12-05, madar-nav): page snapshot for the agent + whitelisted
+   site map for the agent's navigate_to tool. The snapshot is built from visible page text only:
+   path (+ lang), title, headings and key facts. Never form values, cookies, storage, query strings
+   other than lang, e-mail addresses, IBANs or long tokens. */
+(function () {
+  if (window.QAV_NAV_TARGET) return;
+  const SITE_MAP = {
+    home: '/', tls_scan: '/#scanner', ask_agent: '/#ask-agent', pricing: '/pricing', monitoring: '/monitoring',
+    agency: '/agency', audit: '/audit', sample_report: '/sample-report', chrome_p256: '/chrome-p256-checker',
+    pq_tls_checker: '/tools/post-quantum-tls-checker', pq_tls_config: '/tools/pq-tls-config', prooflab: '/prooflab',
+    methodology: '/study/top-1000-post-quantum-tls', grade_definitions: '/grade-definitions', adoption: '/adoption',
+    pq_index: '/index', monthly_report: '/reports/2026-11', arab_banks: '/banks/arab-banks-2026-11',
+    deadlines: '/deadlines', compliance: '/compliance', guides: '/guides', business: '/business',
+    partners: '/partners', msp_offer: '/partners/msp-offer', agents: '/agents', transparency: '/transparency',
+    domain_profile: '/site/{domain}',
+  };
+  const DOMAIN_RE = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+  const pageLang = () => {
+    const l = (document.documentElement.lang || 'ar').toLowerCase();
+    return /^ar/.test(l) ? 'ar' : /^de/.test(l) ? 'de' : 'en';
+  };
+  // -> {url, path, samePage} or null when the key/domain is not allowed
+  window.QAV_NAV_TARGET = function (key, lang, domain) {
+    if (!Object.hasOwn(SITE_MAP, key)) return null;
+    let target = SITE_MAP[key];
+    if (target.includes('{domain}')) {
+      const d = String(domain || '').trim().toLowerCase();
+      if (!DOMAIN_RE.test(d)) return null;
+      target = target.replace('{domain}', encodeURIComponent(d));
+    }
+    const l = ['ar', 'en', 'de'].includes(lang) ? lang : pageLang();
+    const [path, hash] = target.split('#');
+    const url = path + '?lang=' + l + (hash ? '#' + hash : '');
+    const here = (location.pathname.replace(/\/+$/, '') || '/') === (path.replace(/\/+$/, '') || '/')
+      && new URLSearchParams(location.search).get('lang') === l;
+    return {url, path: target, samePage: here};
+  };
+
+  const clean = (s, n = 160) => String(s || '')
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
+    .replace(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g, '[iban]')
+    .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[id]')
+    .replace(/\s+/g, ' ').trim().slice(0, n);
+  const SKIP = 'aside, nav, header, footer, form, script, style, noscript, template, #qav-card, #qav-fab, .qav-resume, [hidden], [aria-hidden="true"], .sr-only, dl';
+  const visible = el => el && !el.closest(SKIP) && (el.offsetParent !== null || el.getClientRects().length > 0);
+  const text = (sel, root = document) => { const el = root.querySelector(sel); return el && visible(el) ? clean(el.textContent) : ''; };
+  const PRICE = /(\d[\d.,]*\s?(€|EUR|USD|US\$))|((€|\$|EUR|USD)\s?\d)/;
+
+  window.QAV_PAGE_SNAPSHOT = function () {
+    const main = document.querySelector('#main-content') || document.querySelector('main#workspace-content')
+      || document.querySelector('main') || document.body;
+    const path = location.pathname.replace(/\/+$/, '') || '/';
+    const kind = /^\/scan\/[^/]+$/.test(path) ? 'scan_result'
+      : /^\/site\//.test(path) ? 'domain_profile'
+      : ['/pricing', '/monitoring', '/agency', '/audit', '/business', '/partners/msp-offer'].includes(path) ? 'pricing'
+      : path === '/' ? 'home' : 'page';
+    const snap = {
+      v: 1, path, hash: /^#[\w-]{1,40}$/.test(location.hash) ? location.hash : '',
+      lang: pageLang(), title: clean(document.title, 140), kind,
+      h1: text('h1', main),
+      headings: [],
+    };
+    for (const h of main.querySelectorAll('h2')) {
+      if (snap.headings.length >= 8) break;
+      if (visible(h)) { const t = clean(h.textContent, 90); if (t && !snap.headings.includes(t)) snap.headings.push(t); }
+    }
+    const lead = Array.from(main.querySelectorAll('p.lead, h1 ~ p, section p')).find(p => visible(p) && clean(p.textContent).length > 40);
+    if (lead) snap.lead = clean(lead.textContent, 240);
+    if (kind === 'scan_result' || kind === 'domain_profile') {
+      const facts = {};
+      facts.domain = text('h1.domain', main) || text('h1', main);
+      facts.grade = text('.result-head .grade', main) || text('.grade', main);
+      for (const [k, sel] of [['verdict', '.scan-verdict-line'], ['grade_text', '.grade-text'],
+        ['observation', '.observation-status'], ['chrome_warning', '.chrome-p256-alert']]) {
+        const t = text(sel, main); if (t) facts[k] = t.slice(0, 200);
+      }
+      for (const row of main.querySelectorAll('table.kv tr')) {
+        const th = row.querySelector('th'), td = row.querySelector('td');
+        if (th && td && visible(row) && Object.keys(facts).length < 16) facts[clean(th.textContent, 40)] = clean(td.textContent, 120);
+      }
+      const ep = text('#endpoints > p', main); if (ep) facts.endpoints = ep;
+      const at = Array.from(main.querySelectorAll('p')).find(p => /Scanned at|تاريخ الفحص|وقت الفحص|Gescannt/i.test(p.textContent));
+      if (at && visible(at)) facts.scanned_at = clean(at.textContent, 80);
+      snap.facts = facts;
+    }
+    if (kind === 'pricing' || kind === 'scan_result' || kind === 'domain_profile' || kind === 'home') {
+      const prices = [];
+      for (const el of main.querySelectorAll('h2, h3, p, li, td, .commercial-price, .trial-plan-main')) {
+        if (prices.length >= 14) break;
+        if (!visible(el) || el.querySelector('p, li, h2, h3') || !PRICE.test(el.textContent)) continue;
+        const card = el.closest('article, section, .card');
+        const label = card && card.querySelector('h2, h3, .tag');
+        let line = clean(el.textContent, 140);
+        const head = label && label !== el ? clean(label.textContent, 50) : '';
+        if (head && !line.includes(head)) line = head + ': ' + line;
+        if (!prices.includes(line)) prices.push(line);
+      }
+      if (prices.length) snap.prices_shown = prices;
+    }
+    return snap;
+  };
 })();

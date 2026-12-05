@@ -9,11 +9,11 @@
 (function(){
   document.querySelectorAll('script[src*="voice-widget-site.js"]').forEach(function(old){ old.remove(); });
   document.querySelectorAll('link[href*="voice-widget-site.css"]').forEach(function(link){
-    link.href = {{ url_for('static', filename='voice-widget-site.css', v='11')|tojson }};
+    link.href = {{ url_for('static', filename='voice-widget-site.css', v='13')|tojson }};
   });
 })();
 </script>
-<script defer src="{{ url_for('static', filename='voice-widget-site.js', v='11') }}"></script>
+<script defer src="{{ url_for('static', filename='voice-widget-site.js', v='13') }}"></script>
 <style>
 .qav-orb{position:relative;display:block;width:1em;height:1em;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;--spd:6s;box-shadow:0 0 .35em rgba(138,229,247,.32),0 0 .9em rgba(198,142,250,.16);transition:box-shadow .3s,transform .2s}
 .qav-orb .track{position:absolute;inset:.02em;border-radius:50%;border:.008em solid rgba(195,206,224,.16)}
@@ -85,8 +85,13 @@
 .qav-foot{margin:2px 0 0;font-size:11px;color:#98a2b8;text-align:center}
 .qav-card button:focus-visible,.qav-card a:focus-visible{outline:2px solid #8ae5f7;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.qav-card{animation:none}}
+.qav-resume{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:2147483002;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(138,229,247,.55);background:#0e1a30;color:#e8f9fd;font:700 14px 'Thmanyah Sans',Manrope,sans-serif;box-shadow:0 10px 28px rgba(3,8,20,.55);cursor:pointer}
+.qav-resume[hidden]{display:none}
+.qav-resume i{width:8px;height:8px;border-radius:50%;background:#8ae5f7;box-shadow:0 0 8px #8ae5f7}
+.qav-resume:focus-visible{outline:2px solid #8ae5f7;outline-offset:2px}
 </style>
 <button type="button" class="qav-orb qav-fab" id="qav-fab" aria-label="Quantum Aether"><span class="qav-wave"></span><span class="track"></span><span class="ring"><span class="h h1"></span><span class="h h2"></span></span><span class="qav-face"><span class="core"></span><span class="eyes"><i></i><i></i></span></span></button>
+<button type="button" class="qav-resume" id="qav-resume" hidden><i aria-hidden="true"></i><span id="qav-resume-l"></span></button>
 <section class="qav-card" id="qav-card" role="dialog" aria-labelledby="qav-name" data-state="idle" hidden>
   <div class="qav-top">
     <span class="qav-chip"><span class="qav-dot"></span><span id="qav-chip-t"></span></span>
@@ -127,19 +132,19 @@
           remaining:"الوقت المتبقي", mute:"كتم", unmute:"إلغاء الكتم", cancel:"إلغاء", end:"إنهاء", ended:"انتهت المكالمة", thanks:"شكرًا لك",
           thanksSub:"سعدنا بخدمتك، ونحن هنا متى ما احتجتنا", mailBtn:"راسلنا على الإيميل", again:"اتصل مرة ثانية", foot:"صوت فقط · لا تتسجّل · حتى 4 دقائق",
           footEnd:"ما سجّلنا صوت المكالمة", minimize:"تصغير", close:"إغلاق", micDenied:"لازم تسمح للمايك عشان المكالمة", failed:"تعذر الاتصال، حاول مرة ثانية",
-          noLib:"تعذر تحميل المكالمة، حدّث الصفحة", tapAudio:"اضغط على البطاقة لتشغيل الصوت", errTitle:"ما قدرنا نتصل" },
+          noLib:"تعذر تحميل المكالمة، حدّث الصفحة", tapAudio:"اضغط على البطاقة لتشغيل الصوت", errTitle:"ما قدرنا نتصل", reconnecting:"يعيد الاتصال…", tapResume:"اضغط لمتابعة المكالمة" },
     en: { fab:"Talk to Quantum Aether, voice assistant", sub:"Voice assistant", connecting:"Connecting", connectingText:"One moment, connecting you…",
           hint:"If your browser asks for the microphone, tap “Allow”", live:"Live", waiting:"Connected… waiting for the assistant", speaking:"Speaking…", listening:"Listening, go ahead",
           remaining:"Time left", mute:"Mute", unmute:"Unmute", cancel:"Cancel", end:"End", ended:"Call ended", thanks:"Thank you",
           thanksSub:"Glad we could help. We’re here whenever you need us.", mailBtn:"Email us", again:"Call again", foot:"Voice only · not recorded · up to 4 min",
           footEnd:"The call audio was not recorded", minimize:"Minimize", close:"Close", micDenied:"Please allow the microphone to start the call", failed:"Couldn’t connect. Please try again.",
-          noLib:"Couldn’t load the call. Please refresh.", tapAudio:"Tap the card to turn on audio", errTitle:"We couldn’t connect" },
+          noLib:"Couldn’t load the call. Please refresh.", tapAudio:"Tap the card to turn on audio", errTitle:"We couldn’t connect", reconnecting:"Reconnecting…", tapResume:"Tap to continue the call" },
     de: { fab:"Mit Quantum Aether sprechen, Sprachassistent", sub:"Sprachassistent", connecting:"Verbindung wird aufgebaut", connectingText:"Einen Moment, wir verbinden Sie…",
           hint:"Fragt Ihr Browser nach dem Mikrofon, tippen Sie auf „Zulassen“", live:"Verbunden", waiting:"Verbunden… der Assistent kommt gleich", speaking:"Spricht…", listening:"Hört zu, bitte sprechen Sie",
           remaining:"Verbleibende Zeit", mute:"Stumm", unmute:"Ton an", cancel:"Abbrechen", end:"Beenden", ended:"Anruf beendet", thanks:"Vielen Dank",
           thanksSub:"Schön, dass wir helfen konnten. Wir sind jederzeit für Sie da.", mailBtn:"E-Mail an uns", again:"Erneut anrufen", foot:"Nur Sprache · keine Aufzeichnung · bis 4 Min.",
           footEnd:"Der Anruf wurde nicht aufgezeichnet", minimize:"Minimieren", close:"Schließen", micDenied:"Bitte erlauben Sie das Mikrofon für den Anruf", failed:"Verbindung fehlgeschlagen. Bitte erneut versuchen.",
-          noLib:"Anruf konnte nicht geladen werden. Bitte Seite neu laden.", tapAudio:"Tippen Sie auf die Karte, um den Ton einzuschalten", errTitle:"Keine Verbindung möglich" }
+          noLib:"Anruf konnte nicht geladen werden. Bitte Seite neu laden.", tapAudio:"Tippen Sie auf die Karte, um den Ton einzuschalten", errTitle:"Keine Verbindung möglich", reconnecting:"Verbindung wird wiederhergestellt…", tapResume:"Tippen, um den Anruf fortzusetzen" }
   }[lang];
   var $ = function(id){ return document.getElementById(id); };
   var fab = $("qav-fab"), card = $("qav-card"), orb = $("qav-orb");
@@ -149,16 +154,67 @@
   $("qav-sub").textContent = T.sub; $("qav-hint").textContent = T.hint; $("qav-rem-l").textContent = T.remaining;
   $("qav-mute-l").textContent = T.mute; $("qav-mailbtn-l").textContent = T.mailBtn; $("qav-again-l").textContent = T.again;
   $("qav-mail").textContent = CFG.email; $("qav-mailbtn").href = "mailto:" + CFG.email;
+  $("qav-resume-l").textContent = T.tapResume;
   var room = null, timers = [], tick = null, startedAt = 0, muted = false, state = "idle", agentState = "";
+  // Call follows the visitor across page loads: only {room, identity, server-signed resume ticket,
+  // startedAt, expanded, muted} live in sessionStorage (this tab only). No JWT, no audio, no secrets.
+  var SS_KEY = "qav.call.v1", resumeInfo = null, leaving = false, pageTimer = 0, lastSent = "";
+  function ssGet(){ try { var d = JSON.parse(sessionStorage.getItem(SS_KEY) || "null"); return d && d.active && d.ticket && d.startedAt && Date.now() - d.startedAt < CFG.maxCallMs ? d : null; } catch(_) { return null; } }
+  function ssSet(extra){ if (!resumeInfo) return; try { Object.assign(resumeInfo, { active: true, startedAt: startedAt, expanded: !card.hidden, muted: muted }, extra || {}); sessionStorage.setItem(SS_KEY, JSON.stringify(resumeInfo)); } catch(_){} }
+  function ssClear(){ resumeInfo = null; try { sessionStorage.removeItem(SS_KEY); } catch(_){} }
+  function showResume(on){ $("qav-resume").hidden = !on; }
+  function sendPage(force){
+    clearTimeout(pageTimer);
+    pageTimer = setTimeout(function(){
+      if (!room || state !== "live" || !agentPresent() || !window.QAV_PAGE_SNAPSHOT) return;
+      var s; try { s = JSON.stringify(window.QAV_PAGE_SNAPSHOT()); } catch(_) { return; }
+      if (s === lastSent && !force) return; lastSent = s;
+      room.localParticipant.sendText(s, { topic: "qa.page" }).catch(function(){ lastSent = ""; });
+    }, 350);
+  }
+  ["pushState","replaceState"].forEach(function(m){ var orig = history[m]; history[m] = function(){ var r = orig.apply(this, arguments); sendPage(); return r; }; });
+  window.addEventListener("popstate", function(){ sendPage(); });
+  window.addEventListener("hashchange", function(){ sendPage(); });
+  function registerNav(r){
+    var handler = async function(data){
+      var caller = r.remoteParticipants.get(data.callerIdentity);
+      if (!caller || !caller.isAgent) return JSON.stringify({ ok: false, error: "not_allowed" });
+      var p = {}; try { p = JSON.parse(data.payload || "{}"); } catch(_){}
+      var t = window.QAV_NAV_TARGET && window.QAV_NAV_TARGET(String(p.page || ""), String(p.lang || lang), p.domain);
+      if (!t) return JSON.stringify({ ok: false, error: "not_allowed" });
+      if (t.samePage) {
+        var hash = t.url.split("#")[1];
+        if (hash) { var el = document.getElementById(hash); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); try { history.replaceState(history.state, "", location.pathname + location.search + "#" + hash); } catch(_){} }
+        sendPage(true);
+        return JSON.stringify({ ok: true, path: t.path, same_page: true });
+      }
+      ssSet();
+      setTimeout(function(){ location.assign(t.url); }, 450);    // let the RPC reply reach the agent first
+      return JSON.stringify({ ok: true, path: t.path });
+    };
+    try { if (typeof r.registerRpcMethod === "function") r.registerRpcMethod("qa.navigate", handler); else r.localParticipant.registerRpcMethod("qa.navigate", handler); }
+    catch (e) { console.warn("[qav] rpc", e); }
+  }
+  async function resumeToken(d){
+    var base = (CFG.tokenEndpoint || "/api/voice/token").replace(/\/token$/, "/resume");
+    var r = await fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume_ticket: d.ticket }) });
+    if (r.status === 410 || r.status === 403) return null;      // call already ended / ticket expired
+    if (!r.ok) throw new Error("resume " + r.status);
+    var j = await r.json();
+    if (j.room !== d.room || j.identity !== d.identity) return null;
+    return { url: j.server_url, token: j.participant_token };
+  }
   function fmt(ms){ var s = Math.max(0, Math.round(ms/1000)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
   function setOrb(cls){ ["is-connecting","is-speaking","is-listening"].forEach(function(c){ orb.classList.remove(c); fab.classList.remove(c); }); if (cls) { orb.classList.add(cls); fab.classList.add(cls); } }
   function show(id, on){ $(id).hidden = !on; }
   function render(s, text){
     state = s; card.dataset.state = s;
-    var inCall = s === "connecting" || s === "live", done = s === "ended" || s === "error";
-    show("qav-hint", s === "connecting"); show("qav-prog", s === "live"); show("qav-ctrls", inCall);
+    var inCall = s === "connecting" || s === "live" || s === "reconnecting", done = s === "ended" || s === "error";
+    if (s !== "live") showResume(false);
+    show("qav-hint", s === "connecting"); show("qav-prog", s === "live" || s === "reconnecting"); show("qav-ctrls", inCall);
     show("qav-endblock", done); show("qav-min", s === "live"); show("qav-x", s !== "live");
     $("qav-mute").disabled = s !== "live";
+    if (s === "reconnecting") { $("qav-chip-t").textContent = T.reconnecting; setOrb("is-connecting"); }
     $("qav-end-l").textContent = s === "connecting" ? T.cancel : T.end;
     $("qav-end").setAttribute("aria-label", s === "connecting" ? T.cancel : T.end);
     $("qav-name").textContent = done ? (s === "error" ? T.errTitle : T.thanks) : "Quantum Aether";
@@ -167,7 +223,7 @@
     if (s === "connecting") { $("qav-chip-t").textContent = T.connecting; setOrb("is-connecting"); }
     if (s === "ended") { $("qav-chip-t").textContent = T.ended + " · " + fmt(Date.now() - startedAt); setOrb(""); }
     if (s === "error") { $("qav-chip-t").textContent = T.ended; setOrb(""); }
-    $("qav-state").textContent = text || (s === "connecting" ? T.connectingText : "");
+    $("qav-state").textContent = text || (s === "connecting" ? T.connectingText : s === "reconnecting" ? T.reconnecting : "");
     show("qav-state", !!$("qav-state").textContent);
   }
   function updateLive(){
@@ -183,8 +239,8 @@
     setOrb(speaking ? "is-speaking" : "is-listening");
     $("qav-state").textContent = speaking ? T.speaking : T.listening; show("qav-state", true);
   }
-  function open(){ fab.hidden = true; card.hidden = false; }
-  function minimize(){ card.hidden = true; fab.hidden = false; fab.focus(); }
+  function open(){ fab.hidden = true; card.hidden = false; if (state === "live") ssSet(); }
+  function minimize(){ card.hidden = true; fab.hidden = false; fab.focus(); ssSet(); }
   function closeCard(){ card.hidden = true; fab.hidden = false; setOrb(""); state = "idle"; card.dataset.state = "idle"; fab.focus(); }
   function cleanup(){ timers.forEach(clearTimeout); timers = []; clearInterval(tick); tick = null; }
   async function getToken(LK){
@@ -206,56 +262,86 @@
     if (CFG.tokenEndpoint) {
       var r = await fetch(CFG.tokenEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agentName: CFG.agentName, metadata: meta }) });
       if (!r.ok) throw new Error("token " + r.status);
-      var j = await r.json(); return { url: j.server_url || j.serverUrl, token: j.participant_token || j.participantToken };
+      var j = await r.json();
+      resumeInfo = j.resume_ticket && j.room && j.identity ? { room: j.room, identity: j.identity, ticket: j.resume_ticket } : null;
+      return { url: j.server_url || j.serverUrl, token: j.participant_token || j.participantToken };
     }
     var d = await LK.TokenSource.developmentTokenServer(CFG.tokenServerId).fetch({ agentName: CFG.agentName, agentMetadata: meta });
     return { url: d.serverUrl, token: d.participantToken };
   }
-  async function start(){
-    if (state === "connecting" || state === "live") { open(); return; }
-    muted = false; $("qav-mute").setAttribute("aria-pressed","false"); $("qav-mute-l").textContent = T.mute;
-    open(); render("connecting"); $("qav-end").focus();
+  async function start(resume){
+    if (state === "connecting" || state === "live" || state === "reconnecting") { open(); return; }
+    resume = resume && resume.ticket ? resume : null;
+    muted = !!(resume && resume.muted); $("qav-mute").setAttribute("aria-pressed", String(muted)); $("qav-mute-l").textContent = muted ? T.unmute : T.mute;
+    leaving = false; lastSent = "";
+    if (resume) { resumeInfo = resume; startedAt = resume.startedAt; render("reconnecting"); if (resume.expanded) { fab.hidden = true; card.hidden = false; } else { card.hidden = true; fab.hidden = false; } }
+    else { open(); render("connecting"); $("qav-end").focus(); }
+    var pending = resume ? "reconnecting" : "connecting";
     var LK = window.LivekitClient;
-    if (!LK) { render("error", T.noLib); return; }
+    if (!LK) { if (resume) { ssClear(); closeCard(); return; } render("error", T.noLib); return; }
     try {
-      var c = await getToken(LK);
-      if (state !== "connecting") return;                       // cancelled meanwhile
-      room = new LK.Room({ adaptiveStream: false, dynacast: false, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      var c = resume ? await resumeToken(resume) : await getToken(LK);
+      if (!c) { ssClear(); closeCard(); return; }               // the call ended while the page was loading
+      if (state !== pending) return;                            // cancelled meanwhile
+      room = new LK.Room({ adaptiveStream: false, dynacast: false, disconnectOnPageLeave: false, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       room.on(LK.RoomEvent.TrackSubscribed, function(track){ if (track.kind === "audio") { var el = track.attach(); el.autoplay = true; el.playsInline = true; el.style.display = "none"; document.body.appendChild(el); } });
       room.on(LK.RoomEvent.TrackUnsubscribed, function(track){ track.detach().forEach(function(e){ e.remove(); }); });
       room.on(LK.RoomEvent.ActiveSpeakersChanged, function(sp){ if (agentState) return; applyAgentState(sp.some(function(p){ return p.isAgent; })); });
       room.on(LK.RoomEvent.ParticipantAttributesChanged, function(attrs, p){ if (p && p.isAgent && p.attributes && p.attributes["lk.agent.state"]) { agentState = p.attributes["lk.agent.state"]; applyAgentState(agentState === "speaking"); } });
-      room.on(LK.RoomEvent.ParticipantConnected, function(p){ if (p.isAgent) applyAgentState(false); });
-      room.on(LK.RoomEvent.ParticipantDisconnected, function(p){ if (p.isAgent && room) room.disconnect(); });
-      room.on(LK.RoomEvent.AudioPlaybackStatusChanged, function(){ if (room && !room.canPlaybackAudio) { $("qav-state").textContent = T.tapAudio; show("qav-state", true); } });
-      room.on(LK.RoomEvent.Disconnected, function(){ cleanup(); room = null; agentState = ""; if (state === "live" || state === "connecting") { render("ended"); fab.hidden = true; card.hidden = false; } });
+      room.on(LK.RoomEvent.ParticipantConnected, function(p){ if (p.isAgent) { applyAgentState(false); lastSent = ""; sendPage(); } });
+      room.on(LK.RoomEvent.ParticipantDisconnected, function(p){ if (p.isAgent && room) { ssClear(); room.disconnect(); } });
+      room.on(LK.RoomEvent.AudioPlaybackStatusChanged, function(){ if (room && !room.canPlaybackAudio) { $("qav-state").textContent = T.tapAudio; show("qav-state", true); showResume(true); } else if (room && room.canPlaybackAudio && !micBlocked) showResume(false); });
+      if (LK.RoomEvent.Reconnecting) room.on(LK.RoomEvent.Reconnecting, function(){ if (state === "live") $("qav-chip-t").textContent = T.reconnecting; });
+      room.on(LK.RoomEvent.Disconnected, function(){
+        cleanup(); room = null; agentState = "";
+        if (leaving) return;                                     // page is unloading: keep the call for the next page
+        ssClear();
+        if (state === "live" || state === "connecting" || state === "reconnecting") { render("ended"); fab.hidden = true; card.hidden = false; }
+      });
+      registerNav(room);
       await room.connect(c.url, c.token, { autoSubscribe: true });
-      if (state !== "connecting") { room && room.disconnect(); return; }
-      startedAt = Date.now(); render("live"); updateLive(); applyAgentState(false);
+      if (state !== pending) { ssClear(); room && room.disconnect(); return; }
+      if (!resume) startedAt = Date.now();
+      var micBlocked = false;
+      render("live"); updateLive(); applyAgentState(false); ssSet(); sendPage(true);
       tick = setInterval(updateLive, 1000);
-      timers.push(setTimeout(function(){ room && room.localParticipant.sendText("TIME_UP", { topic: "lk.chat" }).catch(function(){}); }, CFG.wrapUpMs));
-      timers.push(setTimeout(function(){ room && room.disconnect(); }, CFG.maxCallMs));
+      var elapsed = Date.now() - startedAt;
+      if (elapsed < CFG.wrapUpMs) timers.push(setTimeout(function(){ room && room.localParticipant.sendText("TIME_UP", { topic: "lk.chat" }).catch(function(){}); }, CFG.wrapUpMs - elapsed));
+      timers.push(setTimeout(function(){ ssClear(); room && room.disconnect(); }, Math.max(0, CFG.maxCallMs - elapsed)));
       room.startAudio().catch(function(){});
-      room.localParticipant.setMicrophoneEnabled(true).catch(function(e){
+      if (resume && !room.canPlaybackAudio) showResume(true);
+      if (resume) timers.push(setTimeout(function(){ if (room && !agentPresent()) { ssClear(); room.disconnect(); } }, 9000));  // agent already gone
+      $("qav-resume").onclick = function(){
+        if (!room) { showResume(false); return; }
+        room.startAudio().catch(function(){});
+        room.localParticipant.setMicrophoneEnabled(!muted).then(function(){ micBlocked = false; if (room && room.canPlaybackAudio) showResume(false); applyAgentState(false); }).catch(function(){});
+      };
+      room.localParticipant.setMicrophoneEnabled(!muted).catch(function(e){
         var denied = /permission|NotAllowed/i.test(String(e && e.message || e));
+        if (resume && room) { micBlocked = true; showResume(true); $("qav-state").textContent = T.tapResume; show("qav-state", true); return; }
         $("qav-state").textContent = denied ? T.micDenied : T.failed; show("qav-state", true);
       });
     } catch (e) {
       console.error("[qav]", e);
       var denied = /permission|NotAllowed/i.test(String(e && e.message || e));
       try { room && room.disconnect(); } catch(_){}
-      room = null; cleanup(); render("error", denied ? T.micDenied : T.failed);
+      ssClear(); room = null; cleanup(); render("error", denied ? T.micDenied : T.failed);
     }
   }
   function hangUp(){
-    if (state === "connecting") {                      // cancel before the call starts: just close
+    ssClear();
+    if (state === "connecting" || state === "reconnecting") {   // cancel before the call (re)starts: just close
       var r = room; room = null; cleanup(); closeCard();
       if (r) try { r.disconnect(); } catch(_){}
       return;
     }
-    if (room) room.disconnect(); else closeCard();
+    if (room) {
+      var r2 = room;
+      r2.localParticipant.sendText("end", { topic: "qa.end" }).catch(function(){}).finally(function(){ try { r2.disconnect(); } catch(_){} });
+      setTimeout(function(){ try { r2.disconnect(); } catch(_){} }, 800);
+    } else closeCard();
   }
-  fab.addEventListener("click", function(){ if (state === "live" || state === "connecting") open(); else start(); });
+  fab.addEventListener("click", function(){ if (state === "live" || state === "connecting" || state === "reconnecting") open(); else start(); });
   $("qav-end").addEventListener("click", hangUp);
   $("qav-again").addEventListener("click", function(){ state = "idle"; start(); });
   $("qav-min").addEventListener("click", minimize);
@@ -264,9 +350,21 @@
     if (!room) return; muted = !muted;
     room.localParticipant.setMicrophoneEnabled(!muted).catch(function(){});
     this.setAttribute("aria-pressed", String(muted)); $("qav-mute-l").textContent = muted ? T.unmute : T.mute;
+    ssSet();
   });
   card.addEventListener("click", function(){ if (room && !room.canPlaybackAudio) room.startAudio(); });
   card.addEventListener("keydown", function(e){ if (e.key === "Escape") { if (state === "live") minimize(); else if (state !== "connecting") closeCard(); } });
-  window.quantumAetherVoice = { open: start };
+  window.quantumAetherVoice = { open: function(){ return start(); } };
+  // Leaving the page: disconnect cleanly but keep the session entry so the next page rejoins the same room.
+  window.addEventListener("pagehide", function(){
+    if (room && state === "live" && resumeInfo) { leaving = true; ssSet(); try { room.disconnect(); } catch(_){} }
+  });
+  window.addEventListener("pageshow", function(e){ if (e.persisted && !room) { leaving = false; state = "idle"; var d = ssGet(); if (d) start(d); } });
+  (function(){
+    var d = ssGet(); if (!d) { try { sessionStorage.removeItem(SS_KEY); } catch(_){} return; }
+    // wait for voice-widget-site.js (defer) so the orb/meter Room wrapper is in place
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ start(d); }, { once: true });
+    else setTimeout(function(){ start(d); }, 0);
+  })();
 })();
 </script>
