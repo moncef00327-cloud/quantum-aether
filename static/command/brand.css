@@ -1,0 +1,106 @@
+/* Quantum Aether brand tokens + shared component styles (2026-12-05, visual identity pass).
+   Loaded LAST from templates/base.html and templates/command_home.html so it can override the older
+   app.css / pages.css / arabic-glass.css layers without touching markup. Rollback: /root/deploy-backups/visual-identity-20261205/rollback.sh */
+
+:root {
+  /* Colours */
+  --qa-navy: #0b1930;            /* page background */
+  --qa-navy-deep: #071426;       /* text on light accents */
+  --qa-surface: rgba(16, 32, 58, .72);
+  --qa-surface-strong: rgba(20, 38, 66, .90);
+  --qa-line: rgba(186, 214, 255, .22);
+  --qa-line-strong: rgba(110, 232, 247, .55);
+  --qa-cyan: #55e5f4;            /* primary accent */
+  --qa-cyan-hi: #bdffff;
+  --qa-cyan-lo: #58c5df;
+  --qa-teal: #2dd4bf;            /* secondary accent */
+  --qa-ink: #f5f7ff;             /* main text */
+  --qa-ink-muted: #b7c8dc;
+  --qa-success: #4ade80;
+  --qa-warn: #fbbf24;
+  --qa-danger-c: #fb7185;
+  --qa-grad-primary: linear-gradient(155deg, var(--qa-cyan-hi), var(--qa-cyan) 52%, var(--qa-cyan-lo));
+  --qa-grad-glass: linear-gradient(155deg, rgba(85, 229, 244, .17), rgba(45, 212, 191, .07) 55%, rgba(11, 25, 48, .55));
+
+  /* Type scale */
+  --qa-fs-xs: 12px;
+  --qa-fs-sm: 14px;
+  --qa-fs-md: 16px;
+  --qa-fs-lg: clamp(18px, 1.5vw, 20px);
+  --qa-fs-xl: clamp(22px, 2.1vw, 28px);
+  --qa-fs-2xl: clamp(28px, 3.4vw, 40px);
+
+  /* Spacing (4px base) */
+  --qa-sp-1: 4px;
+  --qa-sp-2: 8px;
+  --qa-sp-3: 12px;
+  --qa-sp-4: 16px;
+  --qa-sp-6: 24px;
+  --qa-sp-8: 32px;
+
+  /* Radii */
+  --qa-r-sm: 10px;
+  --qa-r-md: 14px;
+  --qa-r-lg: 20px;
+  --qa-r-pill: 999px;
+
+  /* Buttons */
+  --qa-btn-h: 48px;
+  --qa-btn-h-sm: 40px;
+  --qa-btn-shadow: inset 0 1px 2px rgba(255, 255, 255, .9), 0 0 14px rgba(85, 229, 244, .25);
+  --qa-btn-glow: 0 0 22px rgba(85, 229, 244, .38);
+}
+
+/* ---------- Secondary-glass button: "Daily monitoring plans" under the home scanner (AR + EN) ---------- */
+#command-root a.qa-trial-submit.qa-paid-monitor-link,
+.app a.qa-paid-monitor-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: var(--qa-btn-h);
+  margin-top: var(--qa-sp-3);
+  padding: 10px 22px;
+  border-radius: var(--qa-r-pill) !important;
+  border: 1px solid rgba(110, 232, 247, .42) !important;
+  background: var(--qa-grad-glass) !important;
+  color: #dffbff !important;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-decoration: none;
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(85, 229, 244, .12), 0 6px 18px rgba(3, 10, 26, .30);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease, color .18s ease;
+}
+#command-root a.qa-paid-monitor-link::before,
+.app a.qa-paid-monitor-link::before {
+  content: "";
+  inline-size: 18px;
+  block-size: 18px;
+  flex: 0 0 18px;
+  background: currentColor;
+  color: var(--qa-cyan);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-4l-3 9L9 3l-3 9H2'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-4l-3 9L9 3l-3 9H2'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(85, 229, 244, .6));
+}
+#command-root a.qa-paid-monitor-link:hover,
+#command-root a.qa-paid-monitor-link:focus-visible,
+.app a.qa-paid-monitor-link:hover,
+.app a.qa-paid-monitor-link:focus-visible {
+  transform: translateY(-1px);
+  color: #ffffff !important;
+  border-color: rgba(110, 232, 247, .75) !important;
+  background: linear-gradient(155deg, rgba(85, 229, 244, .26), rgba(45, 212, 191, .12) 55%, rgba(11, 25, 48, .5)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 0 0 1px rgba(85, 229, 244, .18), var(--qa-btn-glow), 0 8px 22px rgba(3, 10, 26, .35);
+}
+@media (prefers-reduced-motion: reduce) {
+  #command-root a.qa-paid-monitor-link, .app a.qa-paid-monitor-link { transition: none; }
+  #command-root a.qa-paid-monitor-link:hover, .app a.qa-paid-monitor-link:hover { transform: none; }
+}
