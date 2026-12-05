@@ -5,6 +5,7 @@
 import datetime as dt
 import hashlib
 import secrets
+from urllib.parse import quote
 
 import monitor
 import adoption
@@ -165,22 +166,36 @@ _CONFIRM = {
            "Sie diese E-Mail; es wird nichts gesendet und die Anfrage nach 7 Tagen gelöscht.\n\nQuantum Aether · {base}"),
 }
 
+# Weekly drift alert = TEASER (2026-12-05): it says only THAT something changed (old grade -> new grade at most).
+# What changed, why and how to fix it sit behind the Starter checkout (or the founding trial while its seat is open).
 _ALERT = {
     "en": ("{domain}: post-quantum TLS status changed",
-           "Hello,\n\nour weekly check of {domain} found a change:\n\n{changes}\n\nCurrent result: {site_url}\n"
-           "Fix steps for nginx, Apache, Caddy and Cloudflare: {guides_url}\n\n"
-           "Need this for more domains, every day, with certificate-expiry warnings? Monitoring starts at 29 €/month: {monitoring_url}\n\n"
-           "Stop these emails (one click, deletes your address): {stop_url}"),
+           "Hello,\n\nour weekly check of {domain} found a change: {change}\n\n"
+           "What changed, why, and the exact fix come with monitoring (daily checks, certificate-expiry warnings, full details of every change):\n{subscribe_url}\n\n"
+           "{founding}Stop these emails (one click, deletes your address): {stop_url}"),
     "ar": ("{domain}: تغيّر وضع TLS ما بعد الكمومي",
-           "مرحباً،\n\nوجد فحصنا الأسبوعي لـ {domain} تغييراً:\n\n{changes}\n\nالنتيجة الحالية: {site_url}\n"
-           "خطوات الإصلاح لـ nginx وApache وCaddy وCloudflare: {guides_url}\n\n"
-           "تحتاج هذا لنطاقات أكثر، يومياً، مع تحذير قبل انتهاء الشهادة؟ المراقبة من 29 € شهرياً: {monitoring_url}\n\n"
-           "أوقف هذه الرسائل (نقرة واحدة، يحذف بريدك): {stop_url}"),
+           "مرحباً،\n\nوجد فحصنا الأسبوعي لـ {domain} تغييراً: {change}\n\n"
+           "ما الذي تغيّر ولماذا وخطوات الإصلاح الدقيقة ضمن المراقبة (فحص يومي، تحذير قبل انتهاء الشهادة، تفاصيل كاملة لكل تغيير):\n{subscribe_url}\n\n"
+           "{founding}أوقف هذه الرسائل (نقرة واحدة، يحذف بريدك): {stop_url}"),
     "de": ("{domain}: Post-Quanten-TLS-Status geändert",
-           "Guten Tag,\n\nunsere wöchentliche Prüfung von {domain} hat eine Änderung festgestellt:\n\n{changes}\n\n"
-           "Aktuelles Ergebnis: {site_url}\nAnleitungen für nginx, Apache, Caddy und Cloudflare: {guides_url}\n\n"
-           "Mehr Domains, täglich, mit Warnung vor Zertifikatsablauf? Überwachung ab 29 €/Monat: {monitoring_url}\n\n"
-           "Diese E-Mails abbestellen (ein Klick, löscht Ihre Adresse): {stop_url}"),
+           "Guten Tag,\n\nunsere wöchentliche Prüfung von {domain} hat eine Änderung festgestellt: {change}\n\n"
+           "Was sich geändert hat, warum und die genaue Behebung sind Teil des Monitorings (tägliche Prüfung, Warnung vor Zertifikatsablauf, vollständige Details jeder Änderung):\n{subscribe_url}\n\n"
+           "{founding}Diese E-Mails abbestellen (ein Klick, löscht Ihre Adresse): {stop_url}"),
+}
+_CHANGE_GRADE = {
+    "en": "the grade changed from {old} to {new}.",
+    "ar": "تغيّرت الدرجة من {old} إلى {new}.",
+    "de": "die Note hat sich von {old} auf {new} geändert.",
+}
+_CHANGE_GENERIC = {
+    "en": "the post-quantum TLS status changed.",
+    "ar": "تغيّر وضع TLS ما بعد الكمومي.",
+    "de": "der Post-Quanten-TLS-Status hat sich geändert.",
+}
+_FOUNDING = {
+    "en": "A free 14-day founding trial seat (no card) is still open: {trial_url}\n\n",
+    "ar": "مقعد تجربة التأسيس المجانية (14 يوماً، بلا بطاقة) ما زال متاحاً: {trial_url}\n\n",
+    "de": "Der Gründerplatz mit 14 Tagen Gratis-Test (ohne Karte) ist noch frei: {trial_url}\n\n",
 }
 
 
@@ -193,18 +208,20 @@ def confirm_email(lang, domain, confirm_url, base):
     return subject.format(domain=domain), body.format(domain=domain, confirm_url=confirm_url, base=base)
 
 
-def alert_email(alert, changes, base, stop_url):
+def alert_email(alert, changes, base, stop_url, founding_open=False):
     lang = _lang(alert["lang"])
     subject, body = _ALERT[lang]
-    lines = "\n".join("- " + monitor.alert_text({"kind": kind, "params": params, "domain": alert["domain"]}, lang)
-                      for kind, params in changes)
-    q = f"?lang={lang}"
-    return subject.format(domain=alert["domain"]), body.format(
-        domain=alert["domain"], changes=lines, site_url=f"{base}/site/{alert['domain']}{q}",
-        guides_url=f"{base}/guides{q if lang != 'de' else '?lang=en'}", monitoring_url=f"{base}/monitoring{q}", stop_url=stop_url)
+    grade = next((params for kind, params in changes if kind == "GRADE_CHANGED"), None)
+    change = (_CHANGE_GRADE[lang].format(old=grade["old"], new=grade["new"]) if grade else _CHANGE_GENERIC[lang])
+    domain = alert["domain"]
+    sub_q = f"?lang={lang}&domain={quote(domain, safe='')}"
+    subscribe_url = f"{base}/monitoring{sub_q}&plan=starter#subscribe"
+    founding = _FOUNDING[lang].format(trial_url=f"{base}/monitoring{sub_q}#trial") if founding_open else ""
+    return subject.format(domain=domain), body.format(
+        domain=domain, change=change, subscribe_url=subscribe_url, founding=founding, stop_url=stop_url)
 
 
-def run(conn, scanner, mailer, base):
+def run(conn, scanner, mailer, base, founding_open=False):
     """للمهمة اليومية: يحذف الطلبات غير المؤكدة القديمة ويفحص ما حان موعده. يعيد (فُحص، أُرسل)."""
     prune_pending(conn)
     checked = sent = 0
@@ -216,7 +233,7 @@ def run(conn, scanner, mailer, base):
             token = secrets.token_urlsafe(24)
             with conn:
                 conn.execute("UPDATE free_alerts SET token_hash = ? WHERE id = ?", (_hash(token), alert["id"]))
-            subject, text = alert_email(alert, changes, base, f"{base}/alerts/stop/{token}")
+            subject, text = alert_email(alert, changes, base, f"{base}/alerts/stop/{token}", founding_open)
             if mailer.send(alert["email"], subject, text):
                 sent += 1
     return checked, sent

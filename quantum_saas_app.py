@@ -1013,17 +1013,17 @@ def scan_summary_email(scan_id):
                 is_grade_a = (obs == "observed_pq" and grade == "A")
                 next_step = {
                     "ar": (
-                        "الدرجة A ممتازة لهذا المضيف — لكن تجديدات الشهادات أو تغييرات CDN قد تعيده للوضع التقليدي بصمت، والنطاقات الفرعية (api / mail / vpn) تحتاج فحصاً مستقلاً."
+                        "أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA شهري موقَّع. الدرجة لقطة لليوم، وتجديدات الشهادات أو تغييرات CDN قد تعيد النطاق للوضع التقليدي بصمت."
                         if is_grade_a else
                         f"النطاق حالياً على الدرجة {grade}. يمكنك رفع الدرجة إلى A عبر تفعيل X25519MLKEM768 أو تصحيح سلسلة الشهادة ثم توثيق باقي النطاقات الفرعية."
                     ),
                     "de": (
-                        "Note A für diesen Host ist stark — Zertifikatserneuerungen oder CDN-Änderungen können PQ-TLS jedoch unbemerkt zurücksetzen, und Subdomains (api/mail/vpn) bleiben oft klassisch."
+                        "Belegen Sie es Ihrem Prüfer: monatlicher, signierter NIS2/DORA-Nachweisbericht. Die Note ist eine Momentaufnahme; Zertifikatserneuerungen oder CDN-Änderungen können PQ-TLS unbemerkt zurücksetzen."
                         if is_grade_a else
                         f"Die Domain steht aktuell auf Note {grade}. Mit X25519MLKEM768 bzw. sauberer Zertifikatskette erreichen Sie Note A und dokumentieren alle Subdomains."
                     ),
                     "en": (
-                        "Grade A is strong for this host — however cert renewals or CDN changes can silently regress PQ-TLS, and subdomains (api/mail/vpn) often remain classical."
+                        "Prove it to your auditor: monthly signed NIS2/DORA evidence report. A grade is a snapshot; cert renewals or CDN changes can silently regress PQ-TLS."
                         if is_grade_a else
                         f"This host currently scores Grade {grade}. Enabling hybrid X25519MLKEM768 (and fixing any chain issues) moves it to Grade A, alongside checking your public subdomains."
                     ),
@@ -2348,20 +2348,42 @@ def pack_redeem(token):
 
 # ---------------------------------------------------------------- كشف النطاقات الفرعية (أعداد علناً، القائمة لبريد على النطاق)
 
-def _discovery_base(scan_id):
+def _discovery_scan_base(scan_id):
     scan = sales_db.get_scan(db(), scan_id) or abort(404)
-    return discovery.base_domain(scan["result"]["domain"])
+    return scan, discovery.base_domain(scan["result"]["domain"])
+
+
+def _discovery_base(scan_id):
+    return _discovery_scan_base(scan_id)[1]
+
+
+def _discovery_suppressed(scan, base):
+    """Excluded/sensitive or opted-out domains are never probed and get no subdomain teaser (free-tier teaser, 2026-12-05)."""
+    optout = adoption.load_optout(conn=db())
+    return any(search_indexing.is_sensitive(h) or adoption.opted_out(h, optout)
+               for h in {scan["result"]["domain"], base})
 
 
 @bp.get("/api/discovery/<scan_id>")
 def discovery_api(scan_id):
-    base = _discovery_base(scan_id)
-    return jsonify(dict(discovery.public_summary(discovery.get(db(), base)), base=base))
+    scan, base = _discovery_scan_base(scan_id)
+    if _discovery_suppressed(scan, base):
+        return jsonify(status="EXCLUDED", base=base)
+    d = discovery.get(db(), base)
+    summary = discovery.public_summary(d)
+    stale_cut = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if summary.get("status") == "FAILED" and (d.get("finished_at") or "") < stale_cut:
+        summary["status"] = "NONE"  # an old failed run does not block the automatic teaser
+    return jsonify(dict(summary, base=base, fresh=bool(discovery.fresh(d))))
 
 
 @bp.post("/api/discovery/<scan_id>")
 def discovery_start(scan_id):
-    base = _discovery_base(scan_id)
+    if request.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
+        abort(403)
+    scan, base = _discovery_scan_base(scan_id)
+    if _discovery_suppressed(scan, base):
+        return jsonify(status="EXCLUDED", base=base)
     state = discovery.start(db(), base, client_hash())
     if state == "started":
         path = os.path.join(current_app.config["DATA_DIR"], "quantum_saas.db")
@@ -2381,7 +2403,9 @@ def _discovery_page(state, base, status=200, **kw):
 @bp.post("/discovery/request")
 def discovery_request():
     email = (request.form.get("email") or "").strip()[:254]
-    base = _discovery_base(request.form.get("scan_id") or "")
+    scan, base = _discovery_scan_base(request.form.get("scan_id") or "")
+    if _discovery_suppressed(scan, base):
+        abort(404)
     d = discovery.get(db(), base)
     if not request.form.get("consent"):
         return _discovery_page("consent_missing", base, 400)

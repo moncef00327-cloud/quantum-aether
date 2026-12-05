@@ -46,8 +46,10 @@ class SalesBatchTest(unittest.TestCase):
     def test_result_page_shows_findings_free_fix_one_time_and_alert_form(self):
         body = self.client.get(self.scan()).get_data(as_text=True)
         self.assertIn("What we found", body)
-        self.assertIn("Classical key exchange only (x25519)", body)
-        self.assertIn('class="st-warning"', body)
+        # Free tier (2026-12-05): the free result shows the findings COUNT only, never the titles.
+        self.assertRegex(body, r"\d+ findings? in the full report")
+        self.assertNotIn("Classical key exchange only (x25519)", body)
+        self.assertNotIn('class="st-warning"', body)
         self.assertIn("/guides/enable-x25519mlkem768-nginx?lang=en", body)
         self.assertIn("One-time payment. No subscription.", body)
         self.assertIn('action="/alerts?lang=en"', body)

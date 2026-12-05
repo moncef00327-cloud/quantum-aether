@@ -144,6 +144,15 @@ def send_alerts(conn, account, mailer, base_url, *, data_dir=None, webhook_sende
     return len(alerts)
 
 
+def _founding_seat_open(conn):
+    """Free-alert emails mention the founding trial only while its seat is open (same rule as the site)."""
+    try:
+        import quantum_saas_app as site
+        return bool(site.FREE_TRIAL_LIMIT) and bool(site.free_trial_open(conn))
+    except Exception:  # noqa: BLE001 - never block the job over copy
+        return False
+
+
 def run(app):
     cfg = app.config
     conn = sales_db.connect(os.path.join(cfg["DATA_DIR"], "quantum_saas.db"))
@@ -168,7 +177,8 @@ def run(app):
             )
         cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=monitor.CHECK_RETENTION_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
         monitor_db.prune_checks(conn, cutoff)
-        free_checked, free_sent = free_alerts.run(conn, app.extensions["scanner"], app.extensions["mailer"], base_url)
+        free_checked, free_sent = free_alerts.run(conn, app.extensions["scanner"], app.extensions["mailer"], base_url,
+                                                  founding_open=_founding_seat_open(conn))
         discovery.prune(conn)
         log.info("free alerts: checked %d, emailed %d", free_checked, free_sent)
         analytics_db.prune(conn, (dt.date.today() - dt.timedelta(days=180)).isoformat())  # نحتفظ بستة أشهر

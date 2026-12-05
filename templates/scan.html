@@ -57,15 +57,15 @@
 {% set is_grade_a = (observation == 'observed_pq' and r.grade == 'A') %}
 <div class="scan-conv-banner no-print" style="margin:.6rem 0 0;padding:12px 14px;border:1px solid rgba(103,232,249,.4);border-radius:12px;background:rgba(103,232,249,.07)">
   {% if from_chatgpt %}<p style="margin:0 0 .35rem;font-weight:700;color:#67e8f9">{{ 'وصلت من ChatGPT 👋 — هذا فحص حيّ بإثبات موقَّع' if lang == 'ar' else ('Von ChatGPT hierher 👋 — eine Live-Prüfung mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — a live check with signed proof') }}</p>{% endif %}
-  <p class="scan-grade-line" style="margin:0 0 .4rem;font-weight:700;color:#67e8f9">{% if is_grade_a %}{{ 'أثبت لمدقّقك كل شهر عبر المراقبة المستمرة.' if lang == 'ar' else ('Belegen Sie es Ihrem Prüfer jeden Monat mit Monitoring.' if lang == 'de' else 'Prove it to your auditor every month with monitoring.') }}{% else %}{{ 'أصلِح المشكلة واحصل على إثبات مؤرَّخ لـ NIS2/DORA.' if lang == 'ar' else ('Beheben Sie es und erhalten Sie datierte Nachweise für NIS2/DORA.' if lang == 'de' else 'Fix it and get dated proof for NIS2/DORA.') }}{% endif %}</p>
+  <p class="scan-grade-line" style="margin:0 0 .4rem;font-weight:700;color:#67e8f9">{% if is_grade_a %}{{ 'أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA شهري موقَّع.' if lang == 'ar' else ('Belegen Sie es Ihrem Prüfer: monatlicher, signierter NIS2/DORA-Nachweisbericht.' if lang == 'de' else 'Prove it to your auditor: monthly signed NIS2/DORA evidence report.') }}{% else %}{{ 'أصلِح المشكلة واحصل على إثبات مؤرَّخ لـ NIS2/DORA.' if lang == 'ar' else ('Beheben Sie es und erhalten Sie datierte Nachweise für NIS2/DORA.' if lang == 'de' else 'Fix it and get dated proof for NIS2/DORA.') }}{% endif %}</p>
   {% if is_grade_a %}
-  <p style="margin:0" class="small">{{ ('الدرجة A ممتازة لنطاق ' ~ r.domain ~ ' اليوم — لكن تجديدات الشهادات وتغييرات CDN قد تعيده للوضع التقليدي بصمت، والنطاقات الفرعية (api/mail/vpn) غالباً ما زالت B/C. احمِ نتيجتك بمراقبة يومية من 29 €/شهر أو تدقيق كامل لملف NIS2/DORA/SAMA.') if lang == 'ar' else (('Note A für ' ~ r.domain ~ ' ist stark — Zertifikatserneuerungen oder CDN-Änderungen können PQ-TLS jedoch unbemerkt zurücksetzen, und Subdomains (api/mail/vpn) bleiben oft B/C. Tägliches Monitoring ab 29 €/Monat oder vollständiges Audit für NIS2/DORA.') if lang == 'de' else ('Grade A is live on ' ~ r.domain ~ ' today — however cert renewals and CDN changes can silently regress PQ-TLS, and subdomains (api/mail/vpn) often remain B/C. Protect it with daily monitoring from €29/mo or a full subdomain audit for NIS2/DORA/SAMA.')) }}</p>
+  <p style="margin:0" class="small">{{ 'الدرجة لقطة لليوم وليست إثباتاً عبر الزمن. تعيد المراقبة الفحص يومياً، وتنبّهك إلى التراجع الصامت بعد تجديد الشهادات أو تغييرات الـ CDN، وتحفظ أدلة NIS2/DORA المؤرَّخة التي يطلبها مدقّقك.' if lang == 'ar' else ('Eine Note ist eine Momentaufnahme, kein Nachweis über die Zeit. Das Monitoring prüft täglich, meldet stille Rückschritte durch Zertifikatserneuerungen oder CDN-Änderungen und führt die datierten NIS2/DORA-Nachweise, die Ihr Prüfer verlangt.' if lang == 'de' else 'A grade is a snapshot of today, not proof over time. Monitoring re-checks every day, flags silent downgrades from certificate renewals or CDN changes, and keeps the dated NIS2/DORA evidence your auditor asks for.') }}</p>
   {% else %}
   <p style="margin:0" class="small">{{ 'الفاحصات المجانية تعطيك صورة فقط، وكثير من الأدوات الشائعة لا تُقيّم ما بعد الكمّي بعد. الأثير الكمومي يمنحك إيصالاً موقَّعاً مستقلاً لملفّ NIS2/DORA، مع مراقبة يومية من 29 €/شهر.' if lang == 'ar' else ('Kostenlose Checker liefern nur einen Screenshot, und viele gängige Scanner bewerten Post-Quantum noch nicht. Quantum Aether liefert eine unabhängig signierte Quittung für Ihre NIS2/DORA-Akte, plus tägliche Überwachung ab 29 €/Monat.' if lang == 'de' else 'Free checkers give you a screenshot, and many popular scanners don’t grade post-quantum yet. Quantum Aether gives you an independently-signed receipt for your NIS2/DORA file, plus daily monitoring from €29/mo.') }}</p>
   {% endif %}
 </div>
 <div class="scan-next-actions no-print">
-  <a class="button-link scan-start-monitoring" href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta">{{ 'ابدأ المراقبة' if lang == 'ar' else ('Monitoring starten' if lang == 'de' else 'Start monitoring') }}</a>
+  <a class="button-link scan-start-monitoring" href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta">{% if is_grade_a %}{{ 'اشترك — تقرير الأدلة الشهري' if lang == 'ar' else ('Abonnieren – monatlicher Nachweisbericht' if lang == 'de' else 'Subscribe — monthly evidence report') }}{% else %}{{ 'ابدأ المراقبة' if lang == 'ar' else ('Monitoring starten' if lang == 'de' else 'Start monitoring') }}{% endif %}</a>
   <p class="muted small" style="margin:.35rem 0 0">{{ 'باقة Starter · ' ~ starter_monthly_label ~ ' شهرياً · فحوصات يومية' if lang == 'ar' else (('Starter-Tarif · ' ~ starter_monthly_label ~ ' pro Monat · tägliche Checks') if lang == 'de' else ('Starter plan · ' ~ starter_monthly_label ~ '/month · daily checks')) }}</p>
   {% with founding_link='#scan-trial' %}{% include "_founding_offer_line.html" %}{% endwith %}
   {% if summary_mail_enabled %}<p class="muted small secondary-cta"><a href="#scan-summary">{{ 'أو أرسل لي ملخّص هذا الفحص بالبريد — مجاناً' if lang == 'ar' else ('oder Prüfergebnis kostenlos per E-Mail erhalten' if lang == 'de' else 'or email me this scan summary — free') }}</a></p>{% endif %}
@@ -189,7 +189,7 @@
     <tr><th>{{ t.findings_count }}</th><td>{{ r.findings | length }}</td></tr>
   </table>
 </section>
-{% if evidence_preview %}
+{% if evidence_preview and paid %}
 <p class="no-print"><a href="{{ evidence_preview.cbom_url }}">
   {{ 'تنزيل معاينة CBOM موقّعة' if lang == 'ar' else ('Signierte CBOM-Vorschau herunterladen' if lang == 'de' else 'Download signed CBOM preview') }}
 </a></p>
@@ -218,12 +218,27 @@
 {% endif %}
 {% include "_endpoints.html" %}
 
-<section class="card discovery" id="discovery" data-api="{{ url_for('site.discovery_api', scan_id=scan.id) }}"
-         data-msg='{{ {"running": t.disc_running, "result": t.disc_result, "none": t.disc_none, "failed": t.disc_failed, "rate_limited": t.disc_limited, "busy": t.disc_busy} | tojson | forceescape }}'>
+{# Free tier (2026-12-05): subdomain COUNTS only, filled in automatically (async). Hostnames and per-host results stay in
+   monitoring / the 490 € audit; the owner-verified emailed list (discovery.html) stays capped at 3 hosts. #}
+{% set disc_note = 'الأسماء ونتائج كل نطاق على حدة ضمن المراقبة وتدقيق 490 €.' if lang == 'ar' else ('Hostnamen und Ergebnisse je Host sind Teil von Monitoring und dem 490-€-Audit.' if lang == 'de' else 'Hostnames and per-host results are part of monitoring and the 490 € audit.') %}
+{% set disc_msg = {
+  "running": t.disc_running, "none": t.disc_none, "failed": t.disc_failed, "rate_limited": t.disc_limited, "busy": t.disc_busy,
+  "but": 'موقعك الرئيسي بدرجة {grade}، لكن {not_pq} من أصل {responding} نطاقاً فرعياً يرد على الاتصال بلا تبادل مفاتيح ما بعد كمومي.' if lang == 'ar' else ('Ihre Hauptseite hat Note {grade}, aber {not_pq} von {responding} erreichbaren Subdomains haben keinen Post-Quanten-Schlüsselaustausch.' if lang == 'de' else 'Your main site is grade {grade}, but {not_pq} of {responding} responding subdomains have no post-quantum key exchange.'),
+  "and": 'موقعك الرئيسي بدرجة {grade}، و{not_pq} من أصل {responding} نطاقاً فرعياً يرد على الاتصال بلا تبادل مفاتيح ما بعد كمومي.' if lang == 'ar' else ('Ihre Hauptseite hat Note {grade}, und {not_pq} von {responding} erreichbaren Subdomains haben keinen Post-Quanten-Schlüsselaustausch.' if lang == 'de' else 'Your main site is grade {grade}, and {not_pq} of {responding} responding subdomains have no post-quantum key exchange.'),
+  "plain": '{not_pq} من أصل {responding} نطاقاً فرعياً يرد على الاتصال بلا تبادل مفاتيح ما بعد كمومي.' if lang == 'ar' else ('{not_pq} von {responding} erreichbaren Subdomains haben keinen Post-Quanten-Schlüsselaustausch.' if lang == 'de' else '{not_pq} of {responding} responding subdomains have no post-quantum key exchange.'),
+  "clean": 'لم نجد بين النطاقات الفرعية التي ترد على الاتصال ({responding}) أي نطاق بلا تبادل مفاتيح ما بعد كمومي.' if lang == 'ar' else ('Unter den {responding} erreichbaren Subdomains wurde keine ohne Post-Quanten-Schlüsselaustausch gefunden.' if lang == 'de' else 'No subdomain without post-quantum key exchange was found among the {responding} that respond.'),
+  "capped": ' فُحصت أول {max} اسم فقط.' if lang == 'ar' else (' Geprüft wurden nur die ersten {max} Namen.' if lang == 'de' else ' Only the first {max} names were checked.'),
+  "more": 'اعرضها مع المراقبة ←' if lang == 'ar' else ('Mit Monitoring ansehen →' if lang == 'de' else 'See them with monitoring →'),
+} %}
+<section class="card discovery" id="discovery" data-api="{{ url_for('site.discovery_api', scan_id=scan.id) }}" data-auto="1"
+         data-grade="{{ '?' if observation == 'undetermined' else r.grade }}" data-main-pq="{{ '1' if observation == 'observed_pq' else '' }}" data-max="200"
+         data-cta="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}"
+         data-msg='{{ disc_msg | tojson | forceescape }}'>
   <h2>{{ t.disc_title }}</h2>
   <p>{{ t.disc_sub_grade_a.format(base=dbase) if r.grade == 'A' else t.disc_sub.format(base=dbase) }}</p>
-  <p><button type="button" class="disc-start" data-ev="disc_start">{{ t.disc_button }}</button></p>
-  <p class="disc-status" role="status" aria-live="polite"></p>
+  <p class="disc-teaser disc-status" role="status" aria-live="polite"></p>
+  <noscript><p class="small">{{ disc_note }}</p></noscript>
+  <p><button type="button" class="disc-start" data-ev="disc_start" hidden>{{ t.disc_button }}</button></p>
   <div class="disc-request" hidden>
     <h3>{{ t.disc_list_title }}</h3>
     <p>{{ t.disc_list_sub.format(base=dbase) }}</p>
@@ -238,21 +253,28 @@
       </div>
     </form>
   </div>
+  <p class="muted small">{{ disc_note }}</p>
   <div class="disc-actions">
-    <a class="button-link cta-block" href="{{ url_for('site.monitoring', domain=dbase, lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
+    <a class="button-link cta-block" href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
     <a class="disc-audit-link" href="{{ url_for('site.audit_page', domain=dbase, lang=lang) }}" data-ev="audit_cta">{{ audit_cta }} <span aria-hidden="true">{{ '←' if t.dir == 'rtl' else '→' }}</span></a>
   </div>
 </section>
 
+
 {% set glang = lang if lang in ("en", "ar") else "en" %}
 <section class="card">
   <h2>{{ t.findings_title }}</h2>
+  {% set n_find = findings | length %}
+  {% if paid %}
   {% if observation == 'observed_pq' %}
-  <p>{{ t.findings_calm.format(n=findings|length) }}</p>
+  <p>{{ t.findings_calm.format(n=n_find) }}</p>
   {% else %}
   <ul class="findings-list">
     {% for f in findings %}<li class="st-{{ f.status }}">{{ f.title }}</li>{% endfor %}
   </ul>
+  {% endif %}
+  {% else %}
+  <p class="findings-count"><strong>{% if lang == 'ar' %}{{ 'ملاحظة واحدة' if n_find == 1 else ('ملاحظتان' if n_find == 2 else (n_find ~ (' ملاحظات' if 3 <= n_find <= 10 else ' ملاحظة'))) }} في التقرير الكامل{% elif lang == 'de' %}{{ n_find }} {{ 'Befund' if n_find == 1 else 'Befunde' }} im vollständigen Bericht{% else %}{{ n_find }} {{ 'finding' if n_find == 1 else 'findings' }} in the full report{% endif %}</strong></p>
   {% endif %}
 {% if observation == 'observed_classical' %}
   <p>{{ t.free_fix_hint }}

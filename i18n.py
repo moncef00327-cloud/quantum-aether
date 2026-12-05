@@ -2350,7 +2350,7 @@ DE_ENDPOINTS |= {"site.prooflab_page", "site.prooflab_join"}
 
 # Conversion offer experiment: factual, grade-aware copy; no urgency or security guarantees.
 TEXTS["en"].update({
-    "conversion_offer_title_a": "Today's scan looks good. Keep the result current.",
+    "conversion_offer_title_a": "Prove it to your auditor: monthly signed NIS2/DORA evidence report.",
     "conversion_offer_title_b": "Track your TLS transition over time.",
     "conversion_offer_title_c": "Follow these findings as you improve TLS.",
     "conversion_offer_title_f": "Review the reported TLS findings.",
@@ -2369,7 +2369,7 @@ TEXTS["en"].update({
     "site_offer_cta": "Monitor a domain you manage",
 })
 TEXTS["ar"].update({
-    "conversion_offer_title_a": "نتيجة اليوم جيدة؛ تابعها مع الوقت.",
+    "conversion_offer_title_a": "أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA شهري موقَّع.",
     "conversion_offer_title_b": "تابع انتقال TLS مع الوقت.",
     "conversion_offer_title_c": "تابع هذه الملاحظات أثناء تحسين TLS.",
     "conversion_offer_title_f": "راجع ملاحظات TLS المرصودة.",
@@ -2388,7 +2388,7 @@ TEXTS["ar"].update({
     "site_offer_cta": "راقب نطاقاً تديره",
 })
 TEXTS["de"].update({
-    "conversion_offer_title_a": "Der heutige Scan sieht gut aus. Behalten Sie Änderungen im Blick.",
+    "conversion_offer_title_a": "Belegen Sie es Ihrem Prüfer: monatlicher, signierter NIS2/DORA-Nachweisbericht.",
     "conversion_offer_title_b": "Verfolgen Sie Ihre TLS-Umstellung im Zeitverlauf.",
     "conversion_offer_title_c": "Nutzen Sie diese Befunde für TLS-Verbesserungen.",
     "conversion_offer_title_f": "Prüfen Sie die gemeldeten TLS-Befunde.",
