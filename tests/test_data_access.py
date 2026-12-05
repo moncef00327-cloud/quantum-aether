@@ -45,15 +45,16 @@ class DataAccessTests(unittest.TestCase):
         return codes
 
     def test_burst_gets_429_with_retry_after(self):
-        codes = self.burst("/exposure/bank.example", 61, environ_base={"REMOTE_ADDR": "203.0.113.9"})
-        self.assertEqual(codes[:60].count(429), 0)
-        self.assertEqual(codes[60], 429)
-        r = self.client.get("/exposure/bank.example", environ_base={"REMOTE_ADDR": "203.0.113.9"})
-        self.assertTrue(1 <= int(r.headers["Retry-After"]) <= 60)
-        # another visitor is unaffected; sitemaps, MCP and pages outside the guard are never limited
-        self.assertEqual(self.client.get("/exposure/bank.example", environ_base={"REMOTE_ADDR": "203.0.113.10"}).status_code, 200)
-        self.assertEqual(self.client.get("/sitemap.xml", environ_base={"REMOTE_ADDR": "203.0.113.9"}).status_code, 200)
-        self.assertNotEqual(self.client.get("/robots.txt", environ_base={"REMOTE_ADDR": "203.0.113.9"}).status_code, 429)
+        with mock.patch.object(data_access.time, "time", return_value=1764800000.0):
+            codes = self.burst("/exposure/bank.example", 61, environ_base={"REMOTE_ADDR": "203.0.113.9"})
+            self.assertEqual(codes[:60].count(429), 0)
+            self.assertEqual(codes[60], 429)
+            r = self.client.get("/exposure/bank.example", environ_base={"REMOTE_ADDR": "203.0.113.9"})
+            self.assertTrue(1 <= int(r.headers["Retry-After"]) <= 60)
+            # another visitor is unaffected; sitemaps, MCP and pages outside the guard are never limited
+            self.assertEqual(self.client.get("/exposure/bank.example", environ_base={"REMOTE_ADDR": "203.0.113.10"}).status_code, 200)
+            self.assertEqual(self.client.get("/sitemap.xml", environ_base={"REMOTE_ADDR": "203.0.113.9"}).status_code, 200)
+            self.assertNotEqual(self.client.get("/robots.txt", environ_base={"REMOTE_ADDR": "203.0.113.9"}).status_code, 429)
 
     def test_rotating_addresses_in_one_subnet_are_capped(self):
         real_hit = data_access.hit
@@ -69,9 +70,10 @@ class DataAccessTests(unittest.TestCase):
         self.assertIn(429, codes[cap:])
 
     def test_api_429_is_json(self):
-        for _ in range(60):
-            self.client.get("/api/v1/exposure/bank.example", environ_base={"REMOTE_ADDR": "198.51.100.7"})
-        r = self.client.get("/api/v1/exposure/bank.example", environ_base={"REMOTE_ADDR": "198.51.100.7"})
+        with mock.patch.object(data_access.time, "time", return_value=1764800000.0):
+            for _ in range(60):
+                self.client.get("/api/v1/exposure/bank.example", environ_base={"REMOTE_ADDR": "198.51.100.7"})
+            r = self.client.get("/api/v1/exposure/bank.example", environ_base={"REMOTE_ADDR": "198.51.100.7"})
         self.assertEqual(r.status_code, 429)
         self.assertEqual(r.get_json()["error"], "rate_limited")
 
