@@ -34,8 +34,17 @@ from flask import (Blueprint, Flask, Response, abort, current_app, g, jsonify, m
 try:
     from posthog import Posthog, identify_context
     from posthog.integrations.flask import PosthogFlaskIntegration
+
+    class _PosthogRouteIntegration(PosthogFlaskIntegration):
+        @staticmethod
+        def _request_properties(req):
+            # Raw paths can contain report/monitoring/pack access tokens; retain only route template.
+            props = {"$request_method": req.method}
+            if req.url_rule is not None:
+                props["$request_route"] = str(req.url_rule)
+            return props
 except ImportError:  # optional dependency: app runs normally without PostHog installed
-    Posthog = identify_context = PosthogFlaskIntegration = None
+    Posthog = identify_context = PosthogFlaskIntegration = _PosthogRouteIntegration = None
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash
@@ -179,8 +188,8 @@ def create_app(overrides=None, scanner=None, paypal=None, mailer=None, chain=Non
     ph_host = (app.config.get("POSTHOG_HOST") or "https://eu.i.posthog.com").strip()
     if ph_token and Posthog is not None and not app.config.get("TESTING"):
         ph_client = Posthog(ph_token, host=ph_host, enable_exception_autocapture=True)
-        if PosthogFlaskIntegration is not None:
-            PosthogFlaskIntegration(app, client=ph_client)
+        if _PosthogRouteIntegration is not None:
+            _PosthogRouteIntegration(app, client=ph_client, capture_tracing_headers=False)
         atexit.register(ph_client.shutdown)
         app.extensions["posthog"] = ph_client
     else:

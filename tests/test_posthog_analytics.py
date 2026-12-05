@@ -63,5 +63,17 @@ class PostHogAnalyticsTests(unittest.TestCase):
             self.app.config["TESTING"] = True
 
 
+    def test_route_integration_redacts_access_tokens_from_urls(self):
+        from werkzeug.routing import Rule
+
+        if qsa._PosthogRouteIntegration is None:
+            self.skipTest("posthog SDK not installed")
+        with self.app.test_request_context("/monitor/secret-customer-token-xyz") as ctx:
+            ctx.request.url_rule = Rule("/monitor/<token>")
+            props = qsa._PosthogRouteIntegration._request_properties(ctx.request)
+        self.assertEqual(props, {"$request_method": "GET", "$request_route": "/monitor/<token>"})
+        self.assertNotIn("secret-customer-token-xyz", str(props))
+
+
 if __name__ == "__main__":
     unittest.main()
