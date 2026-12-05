@@ -1,11 +1,36 @@
 # server.py — خادم MCP: يعرّض أدوات Quantum Aether لأي مساعد ذكاء اصطناعي (Claude، وغيره).
 # التشغيل: python -m quantum_aether_mcp   (عبر stdio، كما تتوقعه عملاء MCP)
+import asyncio
+import os
+import signal
+import sys
+import threading
+
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
+from posthog import Posthog
+from posthog.mcp import instrument
 
 from . import core
 
 mcp = FastMCP("quantum-aether")
+_posthog_token = os.environ.get("POSTHOG_PROJECT_TOKEN")
+_posthog_client = None
+_posthog_analytics = None
+if _posthog_token:
+    _posthog_client = Posthog(
+        _posthog_token,
+        host=os.environ.get("POSTHOG_HOST"),
+        enable_exception_autocapture=True,
+    )
+    _posthog_analytics = instrument(mcp, _posthog_client)
+else:
+    print(
+        "POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, "
+        "this causes events to be silently missed. This error stops appearing once "
+        "POSTHOG_PROJECT_TOKEN is configured",
+        file=sys.stderr,
+    )
 
 # Client hints only; consent and server-side validation remain authoritative.
 _SCAN = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True)
@@ -133,8 +158,33 @@ def register_agent_affiliate(
     )
 
 
+def _shutdown_posthog():
+    if _posthog_analytics:
+        try:
+            asyncio.run(_posthog_analytics.flush())
+        except Exception:
+            pass
+    if _posthog_client:
+        try:
+            _posthog_client.shutdown()
+        except Exception:
+            pass
+
+
+def _stop(*_):
+    if _posthog_client:
+        shutdown_thread = threading.Thread(target=_posthog_client.shutdown, daemon=True)
+        shutdown_thread.start()
+        shutdown_thread.join(3)
+    os._exit(0)
+
+
 def main():
-    mcp.run()
+    signal.signal(signal.SIGTERM, _stop)
+    try:
+        mcp.run()
+    finally:
+        _shutdown_posthog()
 
 
 if __name__ == "__main__":
