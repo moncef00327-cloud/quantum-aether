@@ -128,6 +128,44 @@ def compute(result, probe=discovery.probe_host, header=server_header):
             "computed_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
+
+def public_counts(data):
+    """Counts only — no hostnames, groups or per-host grades. Used on the free result page."""
+    hosts = list((data or {}).get("hosts") or [])
+    def n(status):
+        return sum(1 for h in hosts if h.get("status") == status)
+    pq, not_pq, unknown = n("pq"), n("not_pq"), n("unknown")
+    return {"total": len(hosts), "responding": pq + not_pq + unknown,
+            "pq": pq, "not_pq": not_pq, "unknown": unknown, "none": n("none")}
+
+
+def redact_exposure(exposure, data):
+    """Replace named hosts in the scored exposure with a count, for the free page and its API."""
+    if not exposure:
+        return exposure
+    counts = public_counts(data)
+    items = []
+    for item in exposure.get("items") or []:
+        item = dict(item)
+        params = dict(item.get("params") or {})
+        if item.get("code") == "hosts_classical" and params.get("hosts"):
+            params["hosts"] = ["{not_pq} of {total}".format(**counts)]
+        item["params"] = params
+        items.append(item)
+    return dict(exposure, items=items)
+
+
+def api_body(data, *, paid, fix=None, exposure_html=None):
+    """Insights JSON: counts always; hostnames / groups / per-host grades only when the scan is paid."""
+    body = dict(public_counts(data), state="done",
+                server=(data or {}).get("server"), stack=(data or {}).get("stack"),
+                computed_at=(data or {}).get("computed_at"), fix=fix, exposure_html=exposure_html)
+    if paid:
+        body["hosts"] = (data or {}).get("hosts") or []
+        body["classical"] = (data or {}).get("classical") or []
+    return body
+
+
 def get(conn, scan_id):
     row = conn.execute("SELECT data FROM scan_insights WHERE scan_id = ?", (scan_id,)).fetchone()
     return json.loads(row[0]) if row else None

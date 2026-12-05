@@ -138,14 +138,26 @@
   {% endif %}
 </section>
 {% endif %}
+{% set disc_note = 'الأسماء ونتائج كل نطاق على حدة ضمن المراقبة وتدقيق 490 €.' if lang == 'ar' else ('Hostnamen und Ergebnisse je Host sind Teil von Monitoring und dem 490-€-Audit.' if lang == 'de' else 'Hostnames and per-host results are part of monitoring and the 490 € audit.') %}
 <section class="card highlight common-hosts" id="common-hosts"
          data-api="{{ url_for('site.scan_insights_api', scan_id=scan.id, lang=lang) }}" data-domain="{{ r.domain }}"
+         data-paid="{{ '1' if paid else '' }}"
+         data-cta="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}"
          data-grade-a="{{ '1' if observation == 'observed_pq' and r.grade == 'A' else '' }}"
-         data-msg='{{ {"st": t.ins_st, "alert_a": t.ins_alert_a, "alert": t.ins_alert, "all_ok": t.ins_all_ok, "nothing": t.ins_nothing, "failed": t.ins_failed, "running": t.ins_running} | tojson | forceescape }}'>
+         data-msg='{{ {"st": t.ins_st, "alert_a": t.ins_alert_a, "alert": t.ins_alert, "all_ok": t.ins_all_ok, "nothing": t.ins_nothing, "failed": t.ins_failed, "running": t.ins_running, "teaser": t.ins_teaser, "clean": t.ins_teaser_clean, "none_responded": t.ins_teaser_none, "more": t.ins_teaser_more} | tojson | forceescape }}'>
   <h2>{{ t.ins_hosts_title }}</h2>
   <p class="ins-alert" role="status" aria-live="polite">{{ t.ins_running }}</p>
+  {% if paid %}
   <ul class="ins-hosts" dir="ltr"></ul>
   <p class="muted small">{{ t.ins_hosts_sub.format(names=common_prefixes|join(', '), base=dbase) }}</p>
+  {% else %}
+  <p class="muted small">{{ t.ins_hosts_sub.format(names=common_prefixes|join(', '), base=dbase) }}</p>
+  <p class="muted small">{{ disc_note }}</p>
+  <div class="ins-actions disc-actions">
+    <a class="button-link cta-block" href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a>
+    <a class="disc-audit-link" href="{{ url_for('site.audit_page', domain=dbase, lang=lang) }}" data-ev="audit_cta">{{ audit_cta }} <span aria-hidden="true">{{ '←' if t.dir == 'rtl' else '→' }}</span></a>
+  </div>
+  {% endif %}
 </section>
 
 {% set alert_card %}
@@ -220,7 +232,6 @@
 
 {# Free tier (2026-12-05): subdomain COUNTS only, filled in automatically (async). Hostnames and per-host results stay in
    monitoring / the 490 € audit; the owner-verified emailed list (discovery.html) stays capped at 3 hosts. #}
-{% set disc_note = 'الأسماء ونتائج كل نطاق على حدة ضمن المراقبة وتدقيق 490 €.' if lang == 'ar' else ('Hostnamen und Ergebnisse je Host sind Teil von Monitoring und dem 490-€-Audit.' if lang == 'de' else 'Hostnames and per-host results are part of monitoring and the 490 € audit.') %}
 {% set disc_msg = {
   "running": t.disc_running, "none": t.disc_none, "failed": t.disc_failed, "rate_limited": t.disc_limited, "busy": t.disc_busy,
   "but": 'موقعك الرئيسي بدرجة {grade}، لكن {not_pq} من أصل {responding} نطاقاً فرعياً يرد على الاتصال بلا تبادل مفاتيح ما بعد كمومي.' if lang == 'ar' else ('Ihre Hauptseite hat Note {grade}, aber {not_pq} von {responding} erreichbaren Subdomains haben keinen Post-Quanten-Schlüsselaustausch.' if lang == 'de' else 'Your main site is grade {grade}, but {not_pq} of {responding} responding subdomains have no post-quantum key exchange.'),
@@ -408,7 +419,7 @@
 <script>(function(){var d=document.getElementById("buy");if(!d)return;function o(){if(location.hash==="#buy")d.open=true}
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href="#buy"]');if(a)d.open=true});o();window.addEventListener("hashchange",o)})();</script>
 <script src="{{ url_for('static', filename='discovery.js') }}" defer></script>
-<script src="{{ url_for('static', filename='insights.js') }}?v=20261121-q1" defer></script>
+<script src="{{ url_for('static', filename='insights.js') }}?v=20261205-hosts" defer></script>
 {% if payments_enabled and not paid %}
 <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture&enable-funding=card{% if currency == 'EUR' %},sepa{% endif %}"></script>
 <script src="{{ url_for('static', filename='checkout.js') }}"></script>

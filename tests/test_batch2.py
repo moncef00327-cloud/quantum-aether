@@ -90,23 +90,48 @@ class ResultPageTests(Base):
         self.assertLess(page.index('scan-start-monitoring'), page.index('id="buy"'))
         self.assertIn('id="scan-trial"', page)
 
+    def mark_paid(self, sid):
+        with self.app.app_context():
+            conn = quantum_saas_app.db()
+            sales_db.create_order(conn, "ord-" + sid, sid, "49.00", "USD")
+            sales_db.update_order(conn, "ord-" + sid, "COMPLETED")
+
     def test_insights_api_probes_once_and_caches(self):
         self.make()
         sid = self.scan()
+        page = self.client.get(f"/scan/{sid}?lang=en").get_data(as_text=True)
+        self.assertIn("common hosts have no post-quantum key exchange", page)
+        self.assertIn("plan=starter#subscribe", page.split('id="common-hosts"')[1][:2500])
+        self.assertNotIn("<ul class=\"ins-hosts\"", page)
         d = self.client.post(f"/api/scan/{sid}/insights?lang=en").get_json()
         self.assertEqual(d["state"], "done")
         self.assertEqual(d["stack"], "nginx")
         self.assertIn("X25519MLKEM768", d["fix"]["line"])
-        hosts = {h["host"]: h["status"] for h in d["hosts"]}
-        self.assertEqual(hosts["mail.example.com"], "not_pq")
-        self.assertEqual(hosts["www.example.com"], "pq")
-        self.assertEqual(hosts["api.example.com"], "none")
-        self.assertEqual(d["classical"], ["mail.example.com"])
+        # Free requests: counts only — no hostnames, groups or per-host grades.
+        self.assertEqual((d["not_pq"], d["responding"], d["total"], d["pq"], d["none"]), (1, 2, 5, 1, 3))
+        self.assertNotIn("hosts", d)
+        self.assertNotIn("classical", d)
+        raw = self.client.post(f"/api/scan/{sid}/insights?lang=en").get_data(as_text=True)
+        self.assertNotIn("mail.example.com", raw)
+        self.assertNotIn("www.example.com", raw)
+        self.assertNotIn("mail.example.com", d.get("exposure_html") or "")
+        self.assertIn("1 of 5", d.get("exposure_html") or "")
         self.assertEqual(self.probe.call_count, 5)
         self.client.post(f"/api/scan/{sid}/insights?lang=en")
         self.assertEqual(self.probe.call_count, 5)  # cached
         self.assertEqual(self.client.post("/api/scan/nope/insights").status_code, 404)
         self.assertEqual(self.client.get(f"/api/scan/{sid}/insights").status_code, 405)
+        # Paid views still get the full per-host list.
+        self.mark_paid(sid)
+        paid = self.client.post(f"/api/scan/{sid}/insights?lang=en").get_json()
+        hosts = {h["host"]: h["status"] for h in paid["hosts"]}
+        self.assertEqual(hosts["mail.example.com"], "not_pq")
+        self.assertEqual(hosts["www.example.com"], "pq")
+        self.assertEqual(hosts["api.example.com"], "none")
+        self.assertEqual(paid["classical"], ["mail.example.com"])
+        self.assertIn("mail.example.com", paid["exposure_html"])
+        paid_page = self.client.get(f"/scan/{sid}?lang=en").get_data(as_text=True)
+        self.assertIn("<ul class=\"ins-hosts\"", paid_page)
 
 
 class RemovedSurfaceTests(Base):

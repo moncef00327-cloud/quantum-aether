@@ -950,8 +950,13 @@ def scan_page(scan_id):
     # Acquisition: a visitor arriving from ChatGPT (referrer or utm) gets a tailored conversion banner.
     _ref = request.referrer or ""
     from_chatgpt = ("chatgpt.com" in _ref) or (request.args.get("utm_source") == "chatgpt.com")
+    paid = sales_db.is_scan_paid(db(), scan["id"])
+    insights = scan_insights.get(db(), scan["id"])
+    exposure = qrisk.score(scan["result"], insights)
+    if not paid:
+        exposure = scan_insights.redact_exposure(exposure, insights)
     return render_template(
-        "scan.html", scan=scan, r=scan["result"], paid=sales_db.is_scan_paid(db(), scan["id"]), findings=findings,
+        "scan.html", scan=scan, r=scan["result"], paid=paid, findings=findings,
         from_chatgpt=from_chatgpt,
         audit_price=cfg["AUDIT_PRICE"], audit_currency=cfg["AUDIT_CURRENCY"],
         summary_mail_enabled=current_app.extensions["mailer"].enabled,
@@ -961,7 +966,7 @@ def scan_page(scan_id):
         observation=scan_experience.status(scan['result']), next_steps=scan_experience.advice(scan['result']),
         pq_reason=scan_insights.reason(scan['result']), fix_tabs=scan_insights.fix_tabs(lang),
         common_prefixes=scan_insights.COMMON_PREFIXES,
-        exposure=qrisk.score(scan['result'], scan_insights.get(db(), scan['id'])),
+        exposure=exposure,
         signed_receipt=signed_receipt, evidence_preview=scan_evidence_links(scan["id"], scan["result"]),
     )
 
@@ -1060,16 +1065,21 @@ def scan_summary_email(scan_id):
 
 @bp.post("/api/scan/<scan_id>/insights")
 def scan_insights_api(scan_id):
-    """Stack hint (Server header) + www/api/mail/auth/login check for one scan; computed once, then cached."""
+    """Stack hint (Server header) + www/api/mail/auth/login check for one scan; computed once, then cached.
+    Free requests get counts only; paid scans still receive the per-host list."""
     scan = sales_db.get_scan(db(), scan_id) or abort(404)
     data, state = scan_insights.get_or_compute(db(), scan_id, scan["result"], current_app.extensions["discovery_probe"],
                                                current_app.extensions["server_header"])
     if state == "busy":
         return jsonify(state="busy"), 429
+    paid = sales_db.is_scan_paid(db(), scan["id"])
     fix = scan_insights.fix_line(data["stack"], current_lang()) if data.get("stack") else None
-    exposure_html = render_template("_exposure.html", exposure=qrisk.score(scan["result"], data), r=scan["result"],
-                                    scan=scan, paid=sales_db.is_scan_paid(db(), scan["id"]))
-    return jsonify(dict(data, state="done", fix=fix, exposure_html=exposure_html))
+    exposure = qrisk.score(scan["result"], data)
+    if not paid:
+        exposure = scan_insights.redact_exposure(exposure, data)
+    exposure_html = render_template("_exposure.html", exposure=exposure, r=scan["result"],
+                                    scan=scan, paid=paid)
+    return jsonify(scan_insights.api_body(data, paid=paid, fix=fix, exposure_html=exposure_html))
 
 
 @bp.get("/report/<token>")

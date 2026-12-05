@@ -9,12 +9,14 @@ document.addEventListener("click", function (e) {
   var box = document.getElementById("consent");
   if (box) setTimeout(function () { box.focus({ preventScroll: true }); }, 400);
 });
-// Result page (2026-11-14): one POST per page view; the server probes www/api/mail/auth/login once per scan and caches it.
+// Result page (2026-12-05): one POST per page view; the server probes www/api/mail/auth/login once per
+// scan and caches it. The free page shows COUNTS only (no hostnames, groups or per-host grades). Paid
+// views still get the per-host list.
 (function () {
   var box = document.getElementById("common-hosts");
   if (!box) return;
   var msg = JSON.parse(box.dataset.msg), list = box.querySelector(".ins-hosts"), alertEl = box.querySelector(".ins-alert");
-  var tries = 0;
+  var cta = box.dataset.cta || "", paid = box.dataset.paid === "1", tries = 0;
   function iso(text) { return "\u2068" + text + "\u2069"; }  // keep LTR names intact inside Arabic sentences
   function fill(text, d) {
     return text.replace(/\{(\w+)\}/g, function (_, k) { return d[k] === undefined || d[k] === null ? "" : d[k]; });
@@ -30,7 +32,8 @@ document.addEventListener("click", function (e) {
     det.textContent = fill(det.dataset.msg, { name: iso((d.fix && d.fix.name) || d.stack), server: iso(d.server || "") });
     det.hidden = false;
   }
-  function show(d) {
+  function showPaid(d) {
+    if (!list) return;
     list.textContent = "";
     var classical = [], seen = 0;
     (d.hosts || []).forEach(function (h) {
@@ -49,6 +52,26 @@ document.addEventListener("click", function (e) {
       alertEl.textContent = seen ? msg.all_ok : msg.nothing;
       alertEl.className = "ins-alert";
     }
+  }
+  function showFree(d) {
+    if (list) list.textContent = "";
+    var text;
+    if (!d.responding) text = fill(msg.none_responded || msg.nothing, d);
+    else if (!d.not_pq) text = fill(msg.clean, d);
+    else text = fill(msg.teaser, d);
+    alertEl.textContent = text;
+    alertEl.className = d.not_pq ? "ins-alert warn" : "ins-alert";
+    if (cta && msg.more) {
+      alertEl.appendChild(document.createTextNode(" "));
+      var a = document.createElement("a");
+      a.href = cta;
+      a.textContent = msg.more;
+      a.setAttribute("data-ev", "monitoring_cta");
+      alertEl.appendChild(a);
+    }
+  }
+  function show(d) {
+    if (paid) showPaid(d); else showFree(d);
     tabs(d);
   }
   function load() {

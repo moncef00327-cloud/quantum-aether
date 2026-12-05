@@ -2201,6 +2201,10 @@ TEXTS["en"].update({
     "ins_all_ok": "Every checked hostname that exists negotiates post-quantum key exchange.",
     "ins_nothing": "None of these names exist in DNS.",
     "ins_failed": "The check failed. Reload the page to retry.",
+    "ins_teaser": "{not_pq} of {total} common hosts have no post-quantum key exchange ({responding} responded).",
+    "ins_teaser_clean": "No common host without post-quantum key exchange was found among the {responding} that respond (of {total} checked).",
+    "ins_teaser_none": "None of the {total} common hosts responded.",
+    "ins_teaser_more": "See them with monitoring →",
 })
 TEXTS["ar"].update({
     "ins_why_title": "لماذا لم يكن هذا الاتصال مقاوماً للحوسبة الكمومية",
@@ -2227,6 +2231,10 @@ TEXTS["ar"].update({
     "ins_all_ok": "كل الأسماء الموجودة التي فحصناها تتفاوض على تبادل مفاتيح مقاوم للكم.",
     "ins_nothing": "لا يوجد أي من هذه الأسماء في DNS.",
     "ins_failed": "تعذّر الفحص. أعد تحميل الصفحة للمحاولة مجدداً.",
+    "ins_teaser": "{not_pq} من أصل {total} مضيفاً شائعاً بلا تبادل مفاتيح ما بعد كمومي ({responding} يرد على الاتصال).",
+    "ins_teaser_clean": "لم نجد بين المضيفات الشائعة التي ترد على الاتصال ({responding} من أصل {total}) أي مضيف بلا تبادل مفاتيح ما بعد كمومي.",
+    "ins_teaser_none": "لم يرد أي من المضيفات الشائعة الـ {total} على الاتصال.",
+    "ins_teaser_more": "اعرضها مع المراقبة ←",
 })
 TEXTS["de"].update({
     "ins_why_title": "Warum diese Verbindung nicht Post-Quantum ist",
@@ -2253,6 +2261,10 @@ TEXTS["de"].update({
     "ins_all_ok": "Alle geprüften existierenden Hostnamen handeln Post-Quanten-Schlüsselaustausch aus.",
     "ins_nothing": "Keiner dieser Namen existiert im DNS.",
     "ins_failed": "Die Prüfung ist fehlgeschlagen. Laden Sie die Seite neu.",
+    "ins_teaser": "{not_pq} von {total} üblichen Hosts haben keinen Post-Quanten-Schlüsselaustausch ({responding} erreichbar).",
+    "ins_teaser_clean": "Unter den {responding} erreichbaren üblichen Hosts (von {total} geprüft) wurde keiner ohne Post-Quanten-Schlüsselaustausch gefunden.",
+    "ins_teaser_none": "Keiner der {total} üblichen Hosts hat geantwortet.",
+    "ins_teaser_more": "Mit Monitoring ansehen →",
 })
 
 # Evidence PDF in the monitoring dashboard (2026-11-14)

@@ -103,6 +103,29 @@ class FreeTierTest(unittest.TestCase):
         self.assertIn("أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA مؤرَّخ من المراقبة، جاهز وقت ما تحتاجه.", ar)
         self.assertNotIn("Grade A is live on", en)
 
+    def test_common_hosts_are_counts_only_on_the_free_result(self):
+        sid = self.scan_id()
+        for lang, needle in (("en", "common hosts have no post-quantum key exchange"),
+                             ("de", "üblichen Hosts haben keinen Post-Quanten-Schlüsselaustausch"),
+                             ("ar", "مضيفاً شائعاً بلا تبادل مفاتيح ما بعد كمومي")):
+            page = self.page(sid, lang)
+            msg = self.discovery_msg(page) if False else None
+            import html as htmllib, json, re
+            raw_msg = re.search(r'id="common-hosts".*?data-msg=\'([^\']*)\'', page, re.S)
+            if raw_msg is None:
+                raw_msg = re.search(r'id="common-hosts".*?data-msg="([^"]*)"', page, re.S)
+            data_msg = json.loads(htmllib.unescape(raw_msg.group(1)))
+            self.assertIn(needle, data_msg["teaser"])
+            self.assertIn("{not_pq}", data_msg["teaser"])
+            self.assertIn("{responding}", data_msg["teaser"])
+            self.assertIn("plan=starter#subscribe", page.split('id="common-hosts"')[1][:3000])
+            self.assertNotIn('<ul class="ins-hosts"', page)
+        data = self.client.post(f"/api/scan/{sid}/insights?lang=en").get_json()
+        self.assertNotIn("hosts", data)
+        raw = self.client.post(f"/api/scan/{sid}/insights?lang=en").get_data(as_text=True)
+        self.assertNotIn("old.example.com", raw)
+        self.assertNotIn("www.example.com", raw)
+
     # 3) weekly drift alert = teaser
     def test_alert_email_is_a_teaser(self):
         changes = [("GRADE_CHANGED", {"old": "A", "new": "B"}), ("PQ_LOST", {"group": "secp256r1"}), ("CERT_EXPIRING", {"days": 3})]
