@@ -159,6 +159,9 @@ def _config_from_env():
         "PAYPAL_PLAN_BUSINESS": env("PAYPAL_PLAN_BUSINESS", ""),
         "PAYPAL_PLAN_STARTER_EUR": env("PAYPAL_PLAN_STARTER_EUR", ""),
         "PAYPAL_PLAN_BUSINESS_EUR": env("PAYPAL_PLAN_BUSINESS_EUR", ""),
+        # 2026-12-05: 80% first-month EUR plans (PayPal TRIAL cycle 5.80/19.80 €, then 29/99 €). Blank = regular EUR plans.
+        "PAYPAL_PLAN_STARTER_EUR_INTRO": env("PAYPAL_PLAN_STARTER_EUR_INTRO", ""),
+        "PAYPAL_PLAN_BUSINESS_EUR_INTRO": env("PAYPAL_PLAN_BUSINESS_EUR_INTRO", ""),
         "RESEND_API_KEY": env("RESEND_API_KEY", ""),
         "MAIL_FROM": env("QS_MAIL_FROM", ""),
         "MAIL_FROM_FALLBACK": env("QS_MAIL_FROM_FALLBACK", ""),
@@ -407,6 +410,10 @@ def _inject():
             "legal_lang": lang if lang in LEGAL_LINK_LANGS else "de", "contact_email": contact_email, "lang_names": i18n.LANG_NAMES,
             "grade_guide_url": url_for("site.study", lang=lang) + "#grade-definitions",
             "grade_rule": receipts.GRADE_RULE_VERSION,
+            # Human label for a grade-rule id ("qa-grade-2" -> "Grade rules v2"); the raw id stays in receipts/API only.
+            "grade_rule_label": lambda v=None: ({"ar": "قواعد الدرجة · الإصدار {}", "de": "Bewertungsregeln v{}"}
+                                                .get(lang, "Grade rules v{}")).format(
+                                                    str(v or receipts.GRADE_RULE_VERSION).rsplit("-", 1)[-1]),
             "report_price": current_app.config["PRICE"], "currency": current_app.config["CURRENCY"],
             "agency_price_dual": dual_price_label(current_app.config["PACK_PRICE"], current_app.config["PACK_CURRENCY"]),
             "pack_currency": current_app.config["PACK_CURRENCY"],
@@ -417,6 +424,7 @@ def _inject():
             "free_trial_open": free_trial_open(),
             "free_trial_remaining": free_trial_remaining(),
             "starter_monthly_label": f"{float(monitor.PLANS['starter']['price']):g} {sub_symbol}",
+            "intro_active": intro_active(), "intro": {k: monitor.intro_copy(lang, k) for k in monitor.PLANS},
             "usd_per_eur": business_pages.USD_PER_EUR, "fx_rate_date": business_pages.FX_RATE_DATE,
             "page_langs": ["en", "ar", "de"] if german_allowed() else ["en", "ar"],
             "madar_owner_test": is_admin_visitor(), "madar_catalog_data": _madar_catalog_data,
@@ -1617,21 +1625,22 @@ def _madar_catalog_data():
             },
         },
         free_scan={"amount": "0", "scope": "One public TLS endpoint", "url": "/"},
-        founding_trial={
-            "open_free_trial": bool(FREE_TRIAL_LIMIT) and free_trial_open(),
-            "note": (("A single founding free trial is currently OPEN: 14 days of daily monitoring, no card and no payment, "
-                      "for the first new account only (one seat). It is claimed on the website at /monitoring. Do not promise "
-                      "it beyond that; once claimed, lead with the free instant scan and paid monthly monitoring (from 29 €/mo).")
-                     if (FREE_TRIAL_LIMIT and free_trial_open()) else
-                     ("There is NO open free trial. The single founding free trial (first new subscriber only) has already been "
-                      "claimed. Lead with the free instant scan and paid monthly monitoring (from 29 €/mo).")),
-            "terms": {"seats": FREE_TRIAL_LIMIT, "days": monitor.TRIAL_DAYS, "card_required": False,
-                      "eligible": "first new account created after the offer start"},
-            "url": "/monitoring",
+        first_month_discount={
+            "active": intro_active(),
+            "percent_off": monitor.INTRO_DISCOUNT_PCT,
+            "applies_to": ["starter", "business"],
+            "cycles": 1,
+            "note": ("New monthly subscriptions (Starter, Business) pay 80% less in the first month: Starter 5.80 EUR "
+                     "instead of 29 EUR, Business 19.80 EUR instead of 99 EUR; then the regular monthly price. Cancel any "
+                     "time. One-time products (report, agency pack, audits) are not discounted.") if intro_active() else
+                    "No first-month discount is active. Monthly prices apply from the first month.",
+            "url": "/monitoring#subscribe",
         },
         monthly={
             key: {"name": plan["name"], "amount": plan["price"], "currency": sub_currency,
-                  "max_hosts": plan["domains"], "url": "/monitoring#subscribe"}
+                  "max_hosts": plan["domains"], "url": "/monitoring#subscribe",
+                  **({"first_month_amount": plan["intro_price"], "first_month_percent_off": monitor.INTRO_DISCOUNT_PCT}
+                     if intro_active() else {})}
             for key, plan in monitor.PLANS.items()
         },
         one_time={
@@ -1845,6 +1854,66 @@ def _audit_order_fields(data):
     fields["domain"] = discovery.base_domain(domain)
     fields["billing_address"] = f"{fields['street']}\n{fields['postal_code']} {fields['city']}\n{fields['country']}"
     return fields, None
+
+
+def _subscription_order_fields(data):
+    """Light subscription checkout (2026-12-05): business email, domain and country before PayPal, plus one combined
+    consent box (business buyer + AGB + order emails). Company, name and address are optional here; activation fills
+    the gaps from the PayPal subscriber data (PayPal also sends its own payment receipt). The full three-box form
+    (company_buyer/agb_consent/contact_consent) is still accepted."""
+    fields = {key: str(data.get(key) or "").strip() for key in
+              ("name", "email", "org", "street", "postal_code", "city", "country", "domain")}
+    limits = {"name": 120, "email": 254, "org": 200, "street": 200, "postal_code": 30, "city": 100, "country": 100,
+              "domain": 253}
+    if any(len(fields[k]) > n for k, n in limits.items()):
+        return None, "required_fields"
+    fields["email"] = fields["email"].lower()
+    if not (fields["email"] and fields["domain"] and fields["country"]):
+        return None, "required_fields"
+    combined = data.get("sub_consent") is True
+    full = data.get("company_buyer") is True and data.get("agb_consent") is True and data.get("contact_consent") is True
+    if not (combined or full):
+        return None, "consent_required"
+    if not EMAIL_RE.match(fields["email"]):
+        return None, "invalid_email"
+    if not all(audit_checkout.latin_ok(fields[k]) for k in audit_checkout.LATIN_FIELDS if fields.get(k)):
+        return None, "latin_required"
+    try:
+        domain = quantum_vuln_scanner.normalize_domain(fields["domain"])
+    except quantum_vuln_scanner.ScanError:
+        return None, "invalid_domain"
+    fields["domain"] = discovery.base_domain(domain)
+    if not fields["org"]:
+        fields["org"] = fields["domain"]
+    if not fields["name"]:
+        fields["name"] = fields["email"].split("@", 1)[0]
+    address = "\n".join(x for x in (fields["street"], f"{fields['postal_code']} {fields['city']}".strip()) if x)
+    fields["billing_address"] = (address + "\n" if address else "") + fields["country"]
+    return fields, None
+
+
+def _fill_billing_from_payer(conn, account_id, subscription):
+    """If the light checkout left name/address empty, take them from the PayPal subscriber (invoice fallback)."""
+    record = company_billing.get(conn, "subscription", account_id)
+    if not record or record.get("invoice_number"):
+        return record
+    sub = subscription.get("subscriber") or {}
+    payer_name = " ".join(x for x in ((sub.get("name") or {}).get("given_name"), (sub.get("name") or {}).get("surname")) if x)
+    addr = ((sub.get("shipping_address") or {}).get("address")) or {}
+    payer_addr = "\n".join(x for x in (addr.get("address_line_1"), addr.get("address_line_2"),
+                                       " ".join(y for y in (addr.get("postal_code"), addr.get("admin_area_2")) if y),
+                                       addr.get("country_code")) if x)
+    updates = {}
+    if payer_name and record["name"] == record["email"].split("@", 1)[0]:
+        updates["name"] = payer_name[:120]
+    if payer_addr and "\n" not in (record["billing_address"] or ""):
+        updates["billing_address"] = payer_addr[:400]
+    if updates:
+        with conn:
+            conn.execute("UPDATE billing_records SET " + ", ".join(f"{k}=?" for k in updates) +
+                         " WHERE kind='subscription' AND ref_id=?", (*updates.values(), account_id))
+        record.update(updates)
+    return record
 
 
 def _audit_amount():
@@ -4102,18 +4171,32 @@ def subscription_currency():
     return "EUR" if all(cfg.get(p["env_eur"]) for p in monitor.PLANS.values()) else "USD"
 
 
-def plan_ids():
-    """PayPal plan ids offered to new subscribers (in subscription_currency())."""
+def intro_active():
+    """True while new EUR subscribers get the 80% first-month plans (both intro plan ids configured)."""
     cfg = current_app.config
-    key = "env_eur" if subscription_currency() == "EUR" else "env"
+    return subscription_currency() == "EUR" and all(cfg.get(p["env_eur_intro"]) for p in monitor.PLANS.values())
+
+
+def plan_ids():
+    """PayPal plan ids offered to new subscribers (in subscription_currency()); the intro plans while intro_active()."""
+    cfg = current_app.config
+    if intro_active():
+        key = "env_eur_intro"
+    else:
+        key = "env_eur" if subscription_currency() == "EUR" else "env"
     return {name: cfg.get(p[key]) or "" for name, p in monitor.PLANS.items()}
 
 
 def accepted_plan_ids(plan):
-    """Every plan id that may activate this plan: the EUR plan and the legacy USD plan."""
+    """Every plan id that may activate this plan: the EUR intro plan, the EUR plan and the legacy USD plan."""
     cfg = current_app.config
     p = monitor.PLANS[plan]
-    return {v for v in (cfg.get(p["env"]), cfg.get(p["env_eur"])) if v}
+    return {v for v in (cfg.get(p["env"]), cfg.get(p["env_eur"]), cfg.get(p["env_eur_intro"])) if v}
+
+
+def first_payment_amount(plan):
+    """What PayPal charges at activation: the intro price on the 80% plans, else the monthly price."""
+    return monitor.PLANS[plan]["intro_price"] if intro_active() else monitor.PLANS[plan]["price"]
 
 
 def _subscription_note():
@@ -4123,7 +4206,7 @@ def _subscription_note():
 def _store_subscription_billing(conn, account_id, plan, fields):
     cfg = current_app.config
     company_billing.create(conn, kind="subscription", ref_id=account_id, fields=fields,
-                           amount=monitor.PLANS[plan]["price"], currency=subscription_currency(),
+                           amount=first_payment_amount(plan), currency=subscription_currency(),
                            consent_at=now_iso(), client_hash=client_hash(), is_test=_main_paypal_is_test(),
                            paypal_env=cfg["PAYPAL_ENV"], plan=plan, plan_id=plan_ids()[plan])
 
@@ -4169,7 +4252,9 @@ def monitoring():
         "@context": "https://schema.org", "@type": "Service", "name": "Quantum Aether post-quantum TLS monitoring",
         "serviceType": "Post-quantum TLS readiness monitoring", "provider": {"@type": "Organization", "name": "Quantum Aether", "url": base},
         "description": texts()["mon_seo_desc"], "areaServed": "Worldwide",
-        "offers": [offer(p["name"], p["price"], f"Monthly, up to {p['domains']} domains") for p in monitor.PLANS.values()],
+        "offers": [offer(p["name"], p["price"], f"Monthly, up to {p['domains']} domains" +
+                         (f"; first month {p['intro_price']} {currency} (80% off), then {p['price']} {currency}/month, cancel any time"
+                          if intro_active() else "")) for p in monitor.PLANS.values()],
     }
     return render_template("monitoring.html", plans=monitor.PLANS, plan_ids=plan_ids(), mon_jsonld=mon_jsonld,
                            enabled=subscriptions_enabled(), paypal_client_id=cfg["PAYPAL_CLIENT_ID"],
@@ -4349,7 +4434,7 @@ def monitor_upgrade():
     plan = str(data.get("plan", ""))
     if plan not in monitor.PLANS:
         return jsonify(error="invalid_plan"), 400
-    fields, error = _audit_order_fields(data)  # company billing form, same rules as the audit checkout
+    fields, error = _subscription_order_fields(data)  # light checkout: email, domain, country + one consent box
     if error:
         return jsonify(error=error), 400
     monitor_db.set_plan(conn, account["id"], plan, now_iso())
@@ -4370,7 +4455,7 @@ def monitor_signup():
     plan = str(data.get("plan", ""))
     if plan not in monitor.PLANS:
         return jsonify(error="invalid_plan"), 400
-    fields, error = _audit_order_fields(data)  # company billing form, same rules as the audit checkout
+    fields, error = _subscription_order_fields(data)  # light checkout: email, domain, country + one consent box
     if error:
         return jsonify(error=error), 400
     email = fields["email"]
@@ -4424,6 +4509,11 @@ def monitor_activate():
         log.warning("PayPal subscription lookup failed for %s: %s", subscription_id, exc)
         return jsonify(error="paypal_unavailable"), 502
     record = company_billing.get(conn, "subscription", account["id"])
+    if record:
+        try:
+            record = _fill_billing_from_payer(conn, account["id"], subscription) or record
+        except Exception as exc:  # billing enrichment must never block an activation PayPal already approved
+            log.warning("billing payer fallback failed for %s: %s", account["id"], exc)
     allowed = {record["plan_id"]} if record and record.get("plan_id") else accepted_plan_ids(account["plan"])
     expected = subscription.get("plan_id") if subscription.get("plan_id") in allowed else plan_ids()[account["plan"]]
     status = verify_subscription(subscription, expected, account["id"])

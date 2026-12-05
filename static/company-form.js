@@ -3,18 +3,27 @@
 // boxes ticked. Until then the pay buttons stay hidden. The server repeats every check.
 // While something is missing the hint names the exact field and marks it, so the buttons never vanish silently.
 (function () {
-  var TEXT = ["org", "name", "email", "domain", "street", "postal_code", "city", "country"];
+  var FULL_TEXT = ["org", "name", "email", "domain", "street", "postal_code", "city", "country"];
+  var FULL_BOXES = ["company_buyer", "agb_consent", "contact_consent"];
+  // Light subscription checkout (data-light="1", 2026-12-05): only email, domain, country + one combined consent box
+  // are required; the optional company fields are still checked for Latin script when filled.
+  var LIGHT_TEXT = ["email", "domain", "country"];
+  var LIGHT_OPTIONAL = ["org", "name", "street", "postal_code", "city"];
+  var LIGHT_BOXES = ["sub_consent"];
   var LATIN = ["org", "name", "street", "postal_code", "city", "country", "email"];
-  var BOXES = ["company_buyer", "agb_consent", "contact_consent"];
   var LATIN_RE = /^[\u0020-\u007E\u00A0-\u00FF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2013\u2014\u2018-\u201A\u201C-\u201E\u2020-\u2022\u2026\u2030\u2039\u203A\u20AC\u2122]*$/;
   var EMAIL_RE = /^[^@\s]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}$/;
   var SERVER_ERRORS = { latin_required: "msgLatin", required_fields: "msgFields", consent_required: "msgFields",
                         invalid_email: "msgEmail", invalid_domain: "msgDomain", rate_limited: "msgLimit" };
 
   window.CompanyForm = function (form, onChange) {
+    var light = form.dataset.light === "1";
+    var TEXT = light ? LIGHT_TEXT : FULL_TEXT;
+    var BOXES = light ? LIGHT_BOXES : FULL_BOXES;
+    var ALL_TEXT = light ? LIGHT_TEXT.concat(LIGHT_OPTIONAL) : FULL_TEXT;
     var hint = form.querySelector(".company-form-hint");
-    var touched = false;
-    function value(name) { return (form.elements[name].value || "").trim(); }
+    var touched = false, started = false;
+    function value(name) { return form.elements[name] ? (form.elements[name].value || "").trim() : ""; }
     function label(name) {
       var el = form.elements[name];
       var lab = el && el.closest("label");
@@ -33,7 +42,7 @@
     }
     function problem() { var p = check(); return p ? p.key : null; }
     function mark(field) {
-      TEXT.concat(BOXES).forEach(function (name) {
+      ALL_TEXT.concat(BOXES).forEach(function (name) {
         var el = form.elements[name];
         var bad = touched && name === field;
         el.setAttribute("aria-invalid", bad ? "true" : "false");
@@ -42,7 +51,7 @@
     }
     function payload() {
       var p = {};
-      TEXT.forEach(function (n) { p[n] = value(n); });
+      ALL_TEXT.forEach(function (n) { p[n] = value(n); });
       BOXES.forEach(function (n) { p[n] = form.elements[n].checked; });
       p.lang = form.dataset.lang;
       return p;
@@ -61,7 +70,11 @@
       mark(p ? p.field : null);
       onChange(!p);
     }
-    function onEdit() { touched = true; sync(); }
+    function onEdit() {
+      touched = true;
+      if (!started) { started = true; if (window.qaTrackEvent) window.qaTrackEvent("billing_form_start"); }
+      sync();
+    }
     form.addEventListener("input", onEdit);
     form.addEventListener("change", onEdit);
     form.addEventListener("submit", function (e) { e.preventDefault(); });

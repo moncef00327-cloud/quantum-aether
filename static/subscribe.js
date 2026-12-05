@@ -62,6 +62,10 @@
       summaryEl.appendChild(strong);
       var meta = planName + " (" + price + (perMonth ? " " + perMonth : "") + (domains ? " · " + domains : "") + ")";
       summaryEl.appendChild(document.createTextNode(meta));
+      var intro = activeBtn ? (activeBtn.getAttribute("data-intro") || "") : "";
+      if (intro) summaryEl.appendChild(document.createTextNode(" — " + intro));
+      var introLine = document.querySelector(".sub-intro-line");
+      if (introLine && intro) introLine.textContent = intro;
       if (dom) {
         summaryEl.appendChild(document.createTextNode(" — " + domLabel + " "));
         var code = document.createElement("code");
@@ -140,17 +144,21 @@
     });
   }
 
+  function track(name) { if (window.qaTrackEvent) window.qaTrackEvent(name); }
+
   function mount() {
     if (mounted) return;
     mounted = true;
     document.querySelectorAll(".paypal-sub").forEach(function (box) {
       var accountId = null;
-      window.paypal.Buttons({
-        style: { layout: "vertical", color: "gold", shape: "rect", label: "subscribe" },
+      var buttons = window.paypal.Buttons({
+        // The box sits on a light panel (see .sub-pay-box .paypal-sub) so the black card button stays visible.
+        style: { layout: "vertical", color: "gold", shape: "rect", label: "subscribe", tagline: false },
         onClick: function (_data, actions) {
           message.textContent = "";
           if (company.problem()) { company.touch(); return actions.reject(); }
-          if (window.qaTrackEvent) window.qaTrackEvent("checkout_started");
+          track("paypal_click");
+          track("checkout_started");
           return actions.resolve();
         },
         createSubscription: function (_data, actions) {
@@ -161,18 +169,22 @@
                             : post("/api/monitor/signup", body);
           return start.then(function (d) {
             accountId = d.account_id;
+            box.dataset.planId = d.plan_id || "";
             return actions.subscription.create({ plan_id: d.plan_id, custom_id: d.account_id });
           });
         },
         onApprove: function (data) {
+          track("paypal_approve");
           var body = { account_id: accountId, subscription_id: data.subscriptionID };
           if (token) body.token = token;
           return post("/api/monitor/activate", body)
             .then(function (d) { company.disable(); window.location.assign(d.dashboard_url); })
             .catch(function () { fail(); });
         },
-        onError: function () { if (!message.textContent) fail(); }
-      }).render(box);
+        onCancel: function () { track("paypal_cancel"); },
+        onError: function () { track("paypal_error"); if (!message.textContent) fail(); }
+      });
+      buttons.render(box).then(function () { track("paypal_render"); }, function () { track("paypal_error"); });
     });
   }
 

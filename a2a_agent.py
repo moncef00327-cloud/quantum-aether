@@ -74,7 +74,7 @@ def services_offer(base, domain=None, scan_id=None, price_usd="49", sector_price
     return {
         "monitoring": {
             "summary": "Daily post-quantum TLS regression & certificate monitoring (14-day free trial, up to 10 domains, no card)",
-            "plans": {"starter": "29 EUR/month (up to 10 domains)", "business": "99 EUR/month (up to 100 domains)"},
+            "plans": {"starter": "29 EUR/month (up to 10 domains); first month 5.80 EUR (80% off)", "business": "99 EUR/month (up to 100 domains); first month 19.80 EUR (80% off)"},
             "trial_url": f"{base}/monitoring{q}#trial-form",
             "pricing_url": f"{base}/pricing",
         },

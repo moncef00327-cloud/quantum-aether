@@ -420,4 +420,35 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initTrialEmailAutofocus);
   else initTrialEmailAutofocus();
+  // Inline check while typing (2026-12-05): leaving the email box empty, or typing in another field of the trial form
+  // first, shows the "email required" line right under the box before any click on the button. Cleared on input.
+  function trialEmail(form) { return form && form.querySelector && form.querySelector('input[name="email"]'); }
+  function isTrialForm(form) { return form && /\/monitoring\/trial/.test(form.getAttribute("action") || ""); }
+  function inlineHint(input, show) {
+    var hint = input.parentNode && input.parentNode.querySelector(".trial-inline-hint");
+    if (show && !hint) {
+      hint = document.createElement("p");
+      hint.className = "trial-inline-hint form-error small";
+      hint.setAttribute("role", "alert");
+      hint.style.margin = ".3rem 0 0";
+      input.insertAdjacentElement("afterend", hint);
+    }
+    if (hint) { hint.textContent = show ? MSG.empty : ""; hint.hidden = !show; }
+    input.setAttribute("aria-invalid", show ? "true" : "false");
+  }
+  document.addEventListener("focusout", function (e) {
+    var el = e.target, form = el && el.form;
+    if (!isTrialForm(form)) return;
+    var email = trialEmail(form);
+    if (!email) return;
+    if (el === email && !clean(email.value) && email.dataset.touched === "1") inlineHint(email, true);
+  });
+  document.addEventListener("input", function (e) {
+    var el = e.target, form = el && el.form;
+    if (!isTrialForm(form)) return;
+    var email = trialEmail(form);
+    if (!email) return;
+    if (el === email) { email.dataset.touched = "1"; if (clean(email.value)) inlineHint(email, false); }
+    else if (!clean(email.value) && el.type !== "checkbox") inlineHint(email, true);
+  });
 })();

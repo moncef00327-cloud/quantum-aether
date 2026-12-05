@@ -619,7 +619,7 @@ class ConsentTest(unittest.TestCase):
         self.assertIn('id="consent"', scan_page)
         self.assertIn("lose my right of withdrawal", scan_page)
         monitoring = self.client.get("/monitoring?lang=ar").get_data(as_text=True)
-        for box in ('name="company_buyer"', 'name="agb_consent"', 'name="contact_consent"', 'id="sub-company-form"'):
+        for box in ('name="sub_consent"', 'id="sub-company-form"'):  # light checkout: one combined consent box
             self.assertIn(box, monitoring)
 
 

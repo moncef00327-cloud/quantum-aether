@@ -31,9 +31,10 @@ class CrawlerUpdateTest(unittest.TestCase):
 
     def test_llms_feed_and_manifest(self):
         llms = self.client.get("/llms.txt").get_data(as_text=True)
-        for phrase in ("Founding free trial", "IPv4/IPv6 address", "CSV export"):
+        for phrase in ("Free trial", "IPv4/IPv6 address", "CSV export"):
             self.assertIn(phrase, llms)
-        self.assertIn("Founding free trial", self.client.get("/llms-full.txt").get_data(as_text=True))
+        self.assertNotIn("ounding", llms)  # no "founding"/"first subscriber" wording (2026-12-05)
+        self.assertIn("Free trial", self.client.get("/llms-full.txt").get_data(as_text=True))
         self.assertIn("free 14-day monitoring trial", self.client.get("/feed.xml").get_data(as_text=True))
         m = self.client.get("/.well-known/agent-service.json").get_json()
         self.assertIn("all_address_observation", m["capabilities"])

@@ -48,8 +48,10 @@ class EurSubscriptionTest(unittest.TestCase):
             self.assertNotIn("≈ €", body)
             self.assertIn('"priceCurrency": "EUR"', body)
             self.assertIn('class="paypal-sub" data-plan="starter" hidden', body)
-            for box in ('name="company_buyer"', 'name="agb_consent"', 'name="contact_consent"', 'name="postal_code"'):
+            # Light checkout (2026-12-05): email, domain, country + one combined consent box; address optional.
+            for box in ('name="sub_consent"', 'name="email"', 'name="country"', 'name="postal_code"', 'data-light="1"'):
                 self.assertIn(box, body)
+            self.assertNotIn('name="company_buyer"', body)
         self.assertIn("eps", self.client.get("/monitoring?lang=en").get_data(as_text=True))
 
     def test_signup_returns_eur_plan_and_stores_billing(self):
@@ -83,7 +85,7 @@ class EurSubscriptionTest(unittest.TestCase):
         self.assertEqual(self.activate(legacy_eur, "P-STARTER-EUR").status_code, 200)
 
     def test_signup_requires_company_form(self):
-        for bad, code in (({"org": ""}, "required_fields"), ({"company_buyer": False}, "consent_required"),
+        for bad, code in (({"country": ""}, "required_fields"), ({"company_buyer": False}, "consent_required"),
                           ({"name": "Иван"}, "latin_required"), ({"email": "x"}, "invalid_email")):
             r = self.signup(**bad) if "email" not in bad else self.client.post(
                 "/api/monitor/signup", json=dict(COMPANY, plan="starter", **bad))
@@ -97,6 +99,26 @@ class EurSubscriptionTest(unittest.TestCase):
         self.assertIn("currency=USD", body)
         r = app.test_client().post("/api/monitor/signup", json=dict(COMPANY, email="a@example.com", plan="starter"))
         self.assertEqual(r.get_json()["plan_id"], "P-STARTER")
+
+    def test_light_signup_without_company_details(self):
+        r = self.client.post("/api/monitor/signup", json={"email": "ops@acme.example", "domain": "acme.example",
+                                                         "country": "Austria", "sub_consent": True, "plan": "starter"})
+        self.assertEqual(r.status_code, 201, r.get_json())
+        account_id = r.get_json()["account_id"]
+        r = self.client.post("/api/monitor/signup", json={"email": "ops@acme.example", "domain": "acme.example",
+                                                         "country": "Austria", "plan": "starter"})
+        self.assertEqual((r.status_code, r.get_json()["error"]), (400, "consent_required"))
+        sub_id = f"I-{account_id}"
+        self.paypal.subscriptions[sub_id] = {"id": sub_id, "status": "ACTIVE", "custom_id": account_id, "plan_id": "P-STARTER-EUR",
+                                             "subscriber": {"name": {"given_name": "Eva", "surname": "Muster"},
+                                                            "shipping_address": {"address": {"address_line_1": "Ring 1", "postal_code": "1010",
+                                                                                             "admin_area_2": "Wien", "country_code": "AT"}}}}
+        self.assertEqual(self.client.post("/api/monitor/activate", json={"account_id": account_id, "subscription_id": sub_id}).status_code, 200)
+        with self.conn() as c:
+            rec = company_billing.get(c, "subscription", account_id)
+        self.assertEqual(rec["org"], "acme.example")
+        self.assertEqual(rec["name"], "Eva Muster")  # filled from the PayPal subscriber
+        self.assertIn("Ring 1", rec["billing_address"])
 
     def test_pricing_page_shows_eur(self):
         body = self.client.get("/pricing?lang=en").get_data(as_text=True)

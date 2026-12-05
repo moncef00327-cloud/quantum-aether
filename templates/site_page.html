@@ -211,7 +211,7 @@
     </div>
     <p class="muted small">{{ t.alert_consent }} (<a href="{{ url_for('site.legal_page', slug='datenschutz', lang=legal_lang) }}" target="_blank">{{ t.legal_privacy }}</a>)</p>
   </form>
-  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
+  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta" data-ev-alt="sub_cta_click">{{ intro.starter.cta if intro_active else t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
 </section>
 
 <section class="card buy">

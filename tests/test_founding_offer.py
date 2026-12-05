@@ -1,5 +1,6 @@
-"""Founding offer (one seat, 14 days, no card) is shown truthfully, switches to trial_closed once claimed,
-and the scan result's primary CTA goes straight to the existing Starter checkout."""
+"""The capped free trial (QS_FREE_TRIAL_LIMIT) no longer advertises a "founding offer"/"first subscriber"/"one seat"
+(Omar, 2026-12-05: never signal that there are no subscribers); the cap itself still works, and the scan result's
+primary CTA goes straight to the existing Starter checkout."""
 import shutil
 import tempfile
 import unittest
@@ -9,11 +10,8 @@ from tests.test_app import RESULT
 from tests.test_monitor import PLAN_IDS, FakeMailer, FakePayPal
 
 START = "2026-12-03T07:51:01Z"
-LINE = {
-    "en": "Founding offer: our first new subscriber gets a free 14-day monitoring trial — no card, no payment. One seat only.",
-    "de": "Gründerangebot: Der erste neue Abonnent erhält 14 Tage Monitoring kostenlos – ohne Karte, ohne Zahlung. Nur 1 Platz.",
-    "ar": "عرض التأسيس: أوّل مشترك جديد يحصل على تجربة مراقبة مجانية لمدة 14 يوماً — بلا بطاقة وبلا أي دفع. مقعد واحد فقط.",
-}
+BANNED = ("Founding offer", "founding", "first subscriber", "One seat", "seat left", "Gründer", "Nur 1 Platz",
+          "عرض التأسيس", "أوّل مشترك", "أول مشترك", "مقعد")
 
 
 class FoundingOfferTest(unittest.TestCase):
@@ -36,18 +34,20 @@ class FoundingOfferTest(unittest.TestCase):
         sid = self.client.post("/api/scan", json={"domain": "www.acme.org"}).get_json()["scan_id"]
         return self.client.get(f"/scan/{sid}?lang={lang}").get_data(as_text=True)
 
-    def test_line_on_pricing_and_scan_in_every_language(self):
-        for lang, text in LINE.items():
-            self.assertIn(text, self.client.get(f"/pricing?lang={lang}").get_data(as_text=True))
-            self.assertIn(text, self.scan_page(lang))
+    def test_no_founding_wording_on_pricing_and_scan(self):
+        for lang in ("en", "de", "ar"):
+            for html in (self.client.get(f"/pricing?lang={lang}").get_data(as_text=True), self.scan_page(lang),
+                         self.client.get(f"/monitoring?lang={lang}").get_data(as_text=True)):
+                for bad in BANNED:
+                    self.assertNotIn(bad, html, (lang, bad))
 
-    def test_seat_taken_shows_trial_closed_text_automatically(self):
+    def test_seat_taken_closes_trial_quietly(self):
         r = self.client.post("/monitoring/trial?lang=en", data={"email": "ops@acme.org", "domain": "acme.org", "consent": "1"})
         self.assertEqual(r.status_code, 200)
         for lang in ("en", "de", "ar"):
             closed = quantum_saas_app.i18n.TEXTS[lang]["trial_states"]["trial_closed"]
-            self.assertIn(closed, self.client.get(f"/pricing?lang={lang}").get_data(as_text=True))
-            self.assertNotIn(LINE[lang], self.client.get(f"/pricing?lang={lang}").get_data(as_text=True))
+            for bad in BANNED:
+                self.assertNotIn(bad, closed)
         # a second signup is refused and creates nothing
         r2 = self.client.post("/monitoring/trial?lang=en", data={"email": "two@other.org", "domain": "other.org", "consent": "1"})
         self.assertEqual(r2.status_code, 403)
@@ -55,9 +55,9 @@ class FoundingOfferTest(unittest.TestCase):
     def test_primary_button_goes_to_starter_checkout(self):
         page = self.scan_page("en")
         self.assertRegex(page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*plan=starter[^"]*#subscribe"')
-        self.assertIn(">Start monitoring<", page)
-        self.assertIn(">Monitoring starten<", self.scan_page("de"))
-        self.assertIn(">ابدأ المراقبة<", self.scan_page("ar"))
+        self.assertIn(">Start daily monitoring<", page)
+        self.assertIn(">Tägliches Monitoring starten<", self.scan_page("de"))
+        self.assertIn(">ابدأ المراقبة اليومية<", self.scan_page("ar"))
 
     def test_grade_specific_copy(self):
         self.grade = "C"

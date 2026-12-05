@@ -97,10 +97,10 @@ class FreeTierTest(unittest.TestCase):
         self.outcome = dict(self.outcome, grade="A", key_exchange=dict(self.outcome["key_exchange"], pq=True, group="X25519MLKEM768"))
         sid = self.scan_id()
         en, de, ar = self.page(sid, "en"), self.page(sid, "de"), self.page(sid, "ar")
-        self.assertIn("Prove it to your auditor: a dated NIS2/DORA evidence report from your monitoring, whenever you need it.", en)
-        self.assertIn("Subscribe — evidence report", en)
-        self.assertIn("Belegen Sie es Ihrem Prüfer: ein datierter NIS2/DORA-Nachweisbericht aus Ihrem Monitoring – jederzeit abrufbar.", de)
-        self.assertIn("أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA مؤرَّخ من المراقبة، جاهز وقت ما تحتاجه.", ar)
+        self.assertIn("Your site is ready today. Keep the proof: a signed Ed25519 receipt for every daily check and a live badge for your NIS2/DORA file.", en)
+        self.assertIn("Start daily monitoring", en)
+        self.assertIn("Ihre Website ist heute bereit.", de)
+        self.assertIn("موقعك جاهز اليوم. احتفظ بالإثبات", ar)
         self.assertNotIn("Grade A is live on", en)
 
     def test_common_hosts_are_counts_only_on_the_free_result(self):
@@ -154,17 +154,19 @@ class FreeTierTest(unittest.TestCase):
             self.assertEqual(body.count('data-ev="monitoring_cta"'), 2, lang)
             self.assertEqual(body.count("scan-start-monitoring"), 1)
             self.assertNotIn('data-ev="fix_unlock_trial"', body)
-            # offer line sits on its own line, after the button and the Starter line, in its own block
+            # one primary CTA, then the trust line; other offers behind "More options" (2026-12-05)
             top = body.split('class="scan-next-actions no-print"', 1)[1]
-            self.assertLess(top.index("scan-start-monitoring"), top.index("scan-offer-row"))
-            self.assertIn('class="scan-offer-row" style="display:block;flex:1 1 100%"', top)
+            self.assertLess(top.index("scan-start-monitoring"), top.index("scan-trust-line"))
+            self.assertLess(top.index("scan-trust-line"), top.index("scan-more-options"))
 
     def test_arabic_result_has_no_raw_grade_rule_label(self):
         sid = self.scan_id()
         ar = self.page(sid, "ar").split('class="grade-text"', 1)[1][:600]
         self.assertIn("قواعد الدرجة · الإصدار", ar)
         self.assertNotIn(">qa-grade-2<", ar)
-        self.assertIn(">qa-grade-2<", self.page(sid, "en").split('class="grade-text"', 1)[1][:600])
+        en = self.page(sid, "en").split('class="grade-text"', 1)[1][:600]
+        self.assertNotIn(">qa-grade-2<", en)  # raw rule id never shown as text (2026-12-05)
+        self.assertIn(">Grade rules v2<", en)
 
     def test_grade_a_hosts_sentence_en_de_ar(self):
         self.outcome = dict(self.outcome, grade="A", key_exchange=dict(self.outcome["key_exchange"], pq=True, group="X25519MLKEM768"))

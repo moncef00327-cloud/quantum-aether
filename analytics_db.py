@@ -176,7 +176,10 @@ EVENT_NAMES = ("focus", "type", "example", "submit", "result", "lang", "monitori
                # 2026-11-14: trial funnel detail: passed browser checks / blocked in the browser / rejected by the server
                "trial_submit", "trial_invalid", "trial_failed",
                # 2026-11-14: ProofLab waitlist page view and accepted signup (server-side)
-               "prooflab_view", "prooflab_submit")
+               "prooflab_view", "prooflab_submit",
+               # 2026-12-05: paid-subscription funnel (CTA click -> billing form -> PayPal button render/click/approve/error)
+               "sub_cta_click", "billing_form_start", "paypal_render", "paypal_click", "paypal_approve",
+               "paypal_cancel", "paypal_error", "fix_unlock_buy", "more_options_open")
 EVENTS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
     day      TEXT NOT NULL,

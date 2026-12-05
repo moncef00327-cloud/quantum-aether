@@ -1,11 +1,5 @@
-{# One-line founding-offer notice. Terms (real, enforced in quantum_saas_app.monitor_trial): first NEW account only
-   (QS_FREE_TRIAL_LIMIT seat, accounts since QS_FREE_TRIAL_OFFER_START), 14 days of monitoring, no card, no payment.
-   Shown only while the cap is active; once the seat is claimed it shows the existing t.trial_states.trial_closed text.
-   Optional `founding_link` (include with {% with %}) adds a "claim it" link to the trial form. #}
-{% if free_trial_remaining is not none %}
-{% if free_trial_open %}
-<p class="founding-offer-line" style="margin:.5rem 0;color:#67e8f9"><strong>{{ 'عرض التأسيس: أوّل مشترك جديد يحصل على تجربة مراقبة مجانية لمدة 14 يوماً — بلا بطاقة وبلا أي دفع. مقعد واحد فقط.' if lang == 'ar' else ('Gründerangebot: Der erste neue Abonnent erhält 14 Tage Monitoring kostenlos – ohne Karte, ohne Zahlung. Nur 1 Platz.' if lang == 'de' else 'Founding offer: our first new subscriber gets a free 14-day monitoring trial — no card, no payment. One seat only.') }}</strong>{% if founding_link %} <a href="{{ founding_link }}" data-ev="trial_cta">{{ 'احجز المقعد ←' if lang == 'ar' else ('Platz sichern →' if lang == 'de' else 'Claim the seat →') }}</a>{% endif %}</p>
-{% else %}
-<p class="founding-offer-line muted small" style="margin:.5rem 0">{{ t.trial_states.trial_closed }}</p>
-{% endif %}
+{# One-line offer notice (2026-12-05): the 80% first-month discount on Starter/Business (no "founding"/"first subscriber"
+   wording; Omar's decision). `founding_link` (legacy name, include with {% with %}) adds a link to the subscribe form. #}
+{% if intro_active %}
+<p class="intro-offer-line" style="margin:.5rem 0;color:#67e8f9"><strong>{{ intro.starter.line }}</strong>{% if founding_link %} <a href="{{ url_for('site.monitoring', lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="sub_cta_click">{{ 'ابدأ الآن ←' if lang == 'ar' else ('Jetzt starten →' if lang == 'de' else 'Start now →') }}</a>{% endif %}</p>
 {% endif %}

@@ -74,7 +74,7 @@
 {% block scripts %}
 {% if payments_enabled %}
 <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture&components=buttons{% if currency == 'EUR' %}&enable-funding=card,sepa,eps{% else %}&enable-funding=card{% endif %}"></script>
-<script src="{{ url_for('static', filename='company-form.js') }}"></script>
+<script src="{{ url_for('static', filename='company-form.js', v='20261205-light') }}"></script>
 <script src="{{ url_for('static', filename='pack-checkout.js') }}"></script>
 {% endif %}
 {% endblock %}

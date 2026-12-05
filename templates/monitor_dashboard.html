@@ -39,17 +39,20 @@
   <h2>{{ t.dash_upgrade_title }}</h2>
   {% include "_sepa_transfer.html" %}
   {% if enabled %}
-  {% call company_form(c, 'sub-company-form', {'email': account.email, 'domain': (domains[0].domain if domains else '')}) %}
+  {% call company_form(c, 'sub-company-form', {'email': account.email, 'domain': (domains[0].domain if domains else '')}, light=true) %}
   <div class="grid-2">
     {% for name, p in plans.items() %}
     <div class="price-box{% if name == 'business' %} highlight{% endif %}">
       <h3>{{ p.name }} <span class="tag"><bdi>{{ p.price }} {{ offer_currency }}</bdi></span> <span class="muted small">{{ t.mon_per_month }}</span></h3>
       <p>{{ t.mon_domains.format(n=p.domains) }}</p>
-      <div class="paypal-sub" data-plan="{{ name }}" hidden></div>
+      {% if intro_active and offer_currency == 'EUR' %}<p class="small" style="font-weight:600;color:#67e8f9">{{ intro[name].line }}</p>{% endif %}
+      <div class="paypal-sub" data-plan="{{ name }}" hidden style="background:#fff;border-radius:12px;padding:12px 12px 2px"></div>
     </div>
     {% endfor %}
   </div>
   {% endcall %}
+  <p class="small" style="color:#a7f3d0"><span aria-hidden="true">🔒</span> {{ intro.starter.trust }}</p>
+  <p class="muted small">{{ 'إلغاء في أي وقت من لوحتك أو من حساب PayPal؛ تنتهي المراقبة ولا يُخصم أي مبلغ بعدها.' if lang == 'ar' else ('Jederzeit im Dashboard oder in PayPal kündbar; danach wird nichts mehr abgebucht.' if lang == 'de' else 'Cancel any time in your dashboard or in PayPal; nothing more is charged after that.') }} <a href="{{ url_for('site.legal_page', slug='agb', lang=legal_lang) }}" target="_blank">{{ t.legal_terms }}</a></p>
   <p id="sub-message" class="form-error" role="status" data-msg-error="{{ t.mon_error }}"></p>
   {% else %}
   <p class="notice">{{ t.mon_disabled }}</p>
@@ -305,6 +308,7 @@
 {% block scripts %}<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
 {% if enabled %}
 <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&vault=true&intent=subscription&currency={{ offer_currency }}&enable-funding=card{% if offer_currency == 'EUR' %},sepa{% endif %}&components=buttons"></script>
-<script src="{{ url_for('static', filename='company-form.js') }}"></script>
-<script src="{{ url_for('static', filename='subscribe.js') }}"></script>
+<script src="{{ url_for('static', filename='company-form.js', v='20261205-light') }}"></script>
+<script src="{{ url_for('static', filename='subscribe.js', v='20261205-intro80') }}"></script>
+<script defer src="{{ url_for('static', filename='checkout-focus.js', v='20261205b') }}"></script>
 {% endif %}{% endblock %}

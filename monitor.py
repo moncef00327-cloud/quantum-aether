@@ -12,11 +12,43 @@ log = logging.getLogger("quantum_saas.monitor")
 
 PLANS = {
     # env: legacy USD plan (existing subscribers keep it); env_eur: EUR plan offered to new subscribers.
+    # env_eur_intro (2026-12-05): EUR plan with an 80% first-month TRIAL cycle (intro_price), then the regular price.
     "starter": {"price": "29.00", "domains": 10, "env": "PAYPAL_PLAN_STARTER", "env_eur": "PAYPAL_PLAN_STARTER_EUR",
-                "name": "Starter"},
+                "env_eur_intro": "PAYPAL_PLAN_STARTER_EUR_INTRO", "intro_price": "5.80", "name": "Starter"},
     "business": {"price": "99.00", "domains": 100, "env": "PAYPAL_PLAN_BUSINESS", "env_eur": "PAYPAL_PLAN_BUSINESS_EUR",
-                 "name": "Business"},
+                 "env_eur_intro": "PAYPAL_PLAN_BUSINESS_EUR_INTRO", "intro_price": "19.80", "name": "Business"},
 }
+INTRO_DISCOUNT_PCT = 80  # first month only, Starter and Business only (Agency pack and all other prices unchanged)
+
+
+def _money_label(value):
+    return f"{float(value):.2f}".rstrip("0").rstrip(".") if float(value) == int(float(value)) else f"{float(value):.2f}"
+
+
+def intro_copy(lang, plan="starter"):
+    """Honest first-month discount copy: intro price, regular price after, cancel any time."""
+    p = PLANS[plan]
+    intro, regular = _money_label(p["intro_price"]), _money_label(p["price"])
+    pct = INTRO_DISCOUNT_PCT
+    if lang == "ar":
+        # Prices inside Unicode isolates (LRI…PDI) so "5.80 €" keeps its order in right-to-left text.
+        intro, regular = f"\u2066{intro} €\u2069", f"\u2066{regular} €\u2069"
+        return {"badge": f"خصم {pct}% على أول شهر",
+                "cta": f"ابدأ المراقبة اليومية — خصم {pct}% على أول شهر",
+                "line": f"خصم {pct}% على أول شهر: {intro} بدل {regular}، بعدها {regular}/شهر، إلغاء في أي وقت.",
+                "price": f"{intro}", "regular": f"{regular}", "then": f"أول شهر، بعدها {regular}/شهر",
+                "trust": "إيصال موقّع (Ed25519) لكل فحص · إلغاء في أي وقت من لوحتك · الدفع عبر PayPal أو البطاقة"}
+    if lang == "de":
+        return {"badge": f"{pct} % Rabatt im ersten Monat",
+                "cta": f"Tägliches Monitoring starten — {pct} % Rabatt im ersten Monat",
+                "line": f"{pct} % Rabatt im ersten Monat: {intro} € statt {regular} €, danach {regular} €/Monat, jederzeit kündbar.",
+                "price": f"{intro} €", "regular": f"{regular} €", "then": f"erster Monat, danach {regular} €/Monat",
+                "trust": "Signierter Ed25519-Beleg für jeden Check · jederzeit im Dashboard kündbar · Zahlung per PayPal oder Karte"}
+    return {"badge": f"{pct}% off your first month",
+            "cta": f"Start daily monitoring — {pct}% off first month",
+            "line": f"{pct}% off your first month: {intro} € instead of {regular} €, then {regular} €/month, cancel any time.",
+            "price": f"{intro} €", "regular": f"{regular} €", "then": f"first month, then {regular} €/month",
+            "trust": "Signed Ed25519 receipt for every check · cancel any time from your dashboard · pay with PayPal or card"}
 
 TRIAL_DAYS = 14          # تجربة مجانية للشركات بلا دفع
 TRIAL_DOMAINS = 10       # حد النطاقات أثناء التجربة مهما كانت الخطة المختارة لاحقاً

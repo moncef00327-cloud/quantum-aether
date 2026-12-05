@@ -9,11 +9,19 @@
 {% block content %}
 <section class="hero trial-fold" id="trial">
   <h1>{{ t.mon_title }}</h1>
-  <p><a class="button-link" href="#subscribe" data-ev="monitor_plans_click">{{ t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
+  <p><a class="button-link" href="#subscribe" data-ev="monitor_plans_click" data-ev-alt="sub_cta_click">{{ intro.starter.cta if intro_active else t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
+  {% if intro_active %}<p class="small mon-intro-line" style="margin:.2rem 0">{{ intro.starter.line }}</p>{% endif %}
+  <p class="muted small mon-trust-line" style="margin:.2rem 0 .6rem"><span aria-hidden="true">🔒</span> {{ intro.starter.trust }}</p>
   <p class="lead">{{ 'شاهد نتيجتك الحقيقية أولاً — فحص فوري مجاني بلا تسجيل، ثم راقب نطاقاتك يومياً لاكتشاف أي تراجع في X25519MLKEM768 أو قرب انتهاء الشهادات.' if lang == 'ar' else ('Sehen Sie zuerst Ihr echtes Ergebnis — sofortiger Scan, kostenlos, ohne Anmeldung. Danach überwachen wir Ihre Domains täglich auf PQ-TLS-Regressionen und Zertifikatsabläufe.' if lang == 'de' else 'See your real result first — instant scan, free, no signup. Then monitor your domains daily for X25519MLKEM768 regressions and upcoming certificate expiry.') }}</p>
   {% with box_src = 'monitoring_scan', box_id = 'mon-domain-box' %}{% include "_scan_box.html" %}{% endwith %}
-  {% if free_trial_open %}<p class="qa-trial-step-cue" style="text-align:center;margin:1.2rem 0 .2rem">{{ 'ثم حوّل أي نتيجة إلى مراقبة يومية — تجربة تأسيس مجانية لأوّل مشترك:' if lang == 'ar' else ('Dann jedes Ergebnis in tägliche Überwachung umwandeln — Gründer-Gratistest für den ersten Abonnenten:' if lang == 'de' else 'Then turn any result into daily monitoring — founding free trial for our first subscriber:') }}</p>{% endif %}
+  {% if free_trial_open %}<details class="mon-trial-optional" id="trial-optional" style="margin:1.2rem 0 .2rem">
+  <summary class="qa-trial-step-cue" style="cursor:pointer;text-align:center">{{ 'تفضّل التجربة أولاً؟ 14 يوماً مجاناً بلا بطاقة:' if lang == 'ar' else ('Lieber erst testen? 14 Tage gratis, ohne Karte:' if lang == 'de' else 'Prefer to try first? 14 days free, no card:') }}</summary>
   {{ trial_cta('trial-form', prefill=domain, title='', sub=t.trial_fold_line, source='monitoring', show_title=false, scan_ref=request.args.get('scan_ref', '')) }}
+  </details>
+  <script>(function(){var d=document.getElementById("trial-optional");function o(){if(/^#trial/.test(location.hash))d.open=true}o();window.addEventListener("hashchange",o)})();</script>
+  {% else %}
+  {{ trial_cta('trial-form', prefill=domain, title='', sub=t.trial_fold_line, source='monitoring', show_title=false, scan_ref=request.args.get('scan_ref', '')) }}
+  {% endif %}
 </section>
 
 {% set pdom = 'example.com' %}
@@ -39,7 +47,7 @@
   <h2>{{ 'حدود الباقات والبيانات' if lang == 'ar' else ('Plan- und Datengrenzen' if lang == 'de' else 'Plan and data limits') }}</h2>
   <table class="data">
     <tr><th>{{ 'الخطة' if lang == 'ar' else ('Plan' if lang == 'de' else 'Plan') }}</th><th>{{ 'المضيفون المشمولون' if lang == 'ar' else ('Enthaltene Hosts' if lang == 'de' else 'Included hosts') }}</th><th>{{ 'مدة الفحص' if lang == 'ar' else ('Prüfintervall' if lang == 'de' else 'Check interval') }}</th></tr>
-    {% if free_trial_open %}<tr><td>{{ 'تجربة التأسيس' if lang == 'ar' else ('Gründer-Test' if lang == 'de' else 'Founding trial') }}</td><td>10</td><td>{{ 'يومي لمدة 14 يوماً' if lang == 'ar' else ('Täglich für 14 Tage' if lang == 'de' else 'Daily for 14 days') }}</td></tr>{% endif %}
+    {% if free_trial_open %}<tr><td>{{ 'التجربة المجانية' if lang == 'ar' else ('Gratis-Test' if lang == 'de' else 'Free trial') }}</td><td>10</td><td>{{ 'يومي لمدة 14 يوماً' if lang == 'ar' else ('Täglich für 14 Tage' if lang == 'de' else 'Daily for 14 days') }}</td></tr>{% endif %}
     <tr><td>Starter</td><td>10</td><td>{{ 'يومي' if lang == 'ar' else ('Täglich' if lang == 'de' else 'Daily') }}</td></tr>
     <tr><td>Business</td><td>100</td><td>{{ 'يومي' if lang == 'ar' else ('Täglich' if lang == 'de' else 'Daily') }}</td></tr>
   </table>
@@ -65,6 +73,8 @@
     #subscribe .sub-plan-meta{font-size:.88rem;color:#cbd5e1;line-height:1.45}
     #subscribe .sub-step-label{font-weight:700;margin:1rem 0 .45rem;color:#f1f5f9}
     #subscribe .sub-pay-box{margin-top:.85rem;padding:16px;border-radius:16px;border:1px solid rgba(103,232,249,.35);background:rgba(15,23,42,.38)}
+    /* Light panel behind the PayPal buttons: PayPal's card button is black and vanished on the dark page. */
+    #subscribe .paypal-sub{background:#fff;border-radius:12px;padding:12px 12px 2px;margin:.4rem 0;max-width:520px}
   </style>
   {% set default_plan = 'business' if request.args.get('plan') == 'business' else 'starter' %}
   <h2>{{ t.trial_or_subscribe }}</h2>
@@ -85,12 +95,16 @@
          data-select-plan="{{ name }}"
          data-plan-name="{{ p.name }}"
          data-price="{{ p_label }}"
-         data-domains="{{ p.domains }}">
+         data-domains="{{ p.domains }}"{% if intro_active %} data-intro="{{ intro[name].line }}"{% endif %}>
       <div class="sub-plan-top">
         <span class="sub-plan-title"><span class="sub-plan-dot" aria-hidden="true"></span><span>{{ p.name }}</span></span>
         <span class="sub-plan-check">{{ '✓ المختار' if lang == 'ar' else ('✓ Gewählt' if lang == 'de' else '✓ Selected') }}</span>
       </div>
+      {% if intro_active %}
+      <div class="sub-plan-price"><span class="sub-plan-badge" style="display:inline-block;font-size:.78rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(74,222,128,.18);color:#86efac;margin-bottom:4px">{{ intro[name].badge }}</span><br><bdi dir="ltr">{{ intro[name].price }}</bdi> <s class="sub-plan-period" style="opacity:.75"><bdi dir="ltr">{{ intro[name].regular }}</bdi></s> <span class="sub-plan-period">{{ intro[name].then }}</span></div>
+      {% else %}
       <div class="sub-plan-price"><bdi dir="ltr">{{ p_label }}</bdi> <span class="sub-plan-period">{{ t.mon_per_month }}</span></div>
+      {% endif %}
       <div class="sub-plan-meta">{{ t.mon_domains.format(n=p.domains) }} · {{ 'فحص يومي' if lang == 'ar' else ('Täglicher Check' if lang == 'de' else 'Daily checks') }}</div>
     </div>
     {% endfor %}
@@ -102,18 +116,21 @@
     {% set sel_p = plans.get(default_plan) or plans['starter'] %}
     {% set sel_label = ('%g'|format(sel_p.price|float)) ~ ' ' ~ ('€' if currency == 'EUR' else currency) %}
     <strong>{{ 'الاشتراك المختار الآن:' if lang == 'ar' else ('Ausgewähltes Abo:' if lang == 'de' else 'Selected plan:') }}</strong>
-    {{ sel_p.name }} (<bdi dir="ltr">{{ sel_label }}</bdi> {{ t.mon_per_month }} · {{ t.mon_domains.format(n=sel_p.domains) }}){% if domain %} — {{ 'النطاق:' if lang == 'ar' else ('Domain:' if lang == 'de' else 'Domain:') }} <code dir="ltr">{{ domain }}</code>{% endif %}
+    {{ sel_p.name }} (<bdi dir="ltr">{{ sel_label }}</bdi> {{ t.mon_per_month }} · {{ t.mon_domains.format(n=sel_p.domains) }}){% if intro_active %} — {{ intro[default_plan].line }}{% endif %}{% if domain %} — {{ 'النطاق:' if lang == 'ar' else ('Domain:' if lang == 'de' else 'Domain:') }} <code dir="ltr">{{ domain }}</code>{% endif %}
   </p>
 
-  <p class="sub-step-label">{{ '2. بيانات الشركة والفوترة (لفاتورة QA-2026 التلقائية)' if lang == 'ar' else ('2. Rechnungsdaten (für automatische Rechnung QA-2026)' if lang == 'de' else '2. Company & billing details (for automatic QA-2026 invoice)') }}</p>
-  {% call company_form(c, 'sub-company-form', {'domain': domain}) %}
+  <p class="sub-step-label">{{ '2. بياناتك (3 خانات فقط)' if lang == 'ar' else ('2. Ihre Angaben (nur 3 Felder)' if lang == 'de' else '2. Your details (just 3 fields)') }}</p>
+  {% call company_form(c, 'sub-company-form', {'domain': domain}, light=true) %}
   <div class="sub-pay-box">
     <p class="sub-step-label" style="margin-top:0">{{ '3. إتمام الدفع للباقة المختارة (PayPal · البطاقة · SEPA)' if lang == 'ar' else ('3. Zahlung für den gewählten Plan (PayPal · Karte · SEPA)' if lang == 'de' else '3. Complete payment for the selected plan (PayPal · Card · SEPA)') }}</p>
-    <p id="sub-pay-locked" class="muted small" style="margin:.25rem 0 .5rem">{{ 'بعد إكمال بيانات الفوترة ومربعات الموافقة أعلاه، سيظهر زر الدفع الخاص بالخطة المختارة هنا مباشرة.' if lang == 'ar' else ('Sobald alle Rechnungsfelder und Zustimmungen oben ausgefüllt sind, erscheint hier der Zahlungsbutton für Ihren gewählten Plan.' if lang == 'de' else 'Once the billing fields and consent checkboxes above are completed, the checkout button for your selected plan will appear right here.') }}</p>
+    <p id="sub-pay-locked" class="muted small" style="margin:.25rem 0 .5rem">{{ 'بعد إدخال البريد والنطاق والدولة وتحديد مربع الموافقة، يظهر زر الدفع هنا مباشرة.' if lang == 'ar' else ('Sobald E-Mail, Domain und Land ausgefüllt und das Kästchen angekreuzt ist, erscheint hier der Zahlungsbutton.' if lang == 'de' else 'Once email, domain and country are filled in and the box is ticked, the payment button appears right here.') }}</p>
+    <p class="sub-trust-line small" style="margin:.25rem 0 .5rem;color:#a7f3d0"><span aria-hidden="true">🔒</span> {{ intro.starter.trust }}</p>
+    {% if intro_active %}<p class="sub-intro-line small" style="margin:0 0 .5rem;font-weight:600;color:#67e8f9">{{ intro.starter.line if default_plan == 'starter' else intro.business.line }}</p>{% endif %}
     {% for name, p in plans.items() %}
       {% if enabled %}<div class="paypal-sub" data-plan="{{ name }}" hidden></div>{% endif %}
     {% endfor %}
-    <p class="muted small" style="margin:.5rem 0 0">{{ sub_note }}</p>
+    <p class="muted small sub-refund-note" style="margin:.5rem 0 0">{{ 'إلغاء في أي وقت من لوحتك أو من حساب PayPal؛ تنتهي المراقبة ولا يُخصم أي مبلغ بعدها. حق الانسحاب والاسترداد حسب' if lang == 'ar' else ('Jederzeit im Dashboard oder in PayPal kündbar; das Monitoring endet und es wird nichts mehr abgebucht. Widerruf und Erstattung laut' if lang == 'de' else 'Cancel any time in your dashboard or in PayPal; monitoring ends and nothing more is charged. Withdrawal and refunds as per the') }} <a href="{{ url_for('site.legal_page', slug='agb', lang=legal_lang) }}" target="_blank">{{ t.legal_terms }}</a>{{ ' (البندان 5 و6).' if lang == 'ar' else (' (§ 5–6).' if lang == 'de' else ' (sections 5–6).') }}</p>
+    <p class="muted small" style="margin:.35rem 0 0">{{ sub_note }}</p>
     {% if enabled %}
     <p id="sub-message" class="form-error" role="status" data-msg-error="{{ t.mon_error }}"></p>
     {% else %}
@@ -152,7 +169,8 @@
 {% block scripts %}
 {% if enabled %}
 <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id | urlencode }}&vault=true&intent=subscription&currency={{ currency }}&enable-funding=card{% if currency == 'EUR' %},sepa{% endif %}&components=buttons"></script>
-<script src="{{ url_for('static', filename='company-form.js') }}"></script>
-<script defer src="{{ url_for('static', filename='subscribe.js', v='20261204-unified2') }}"></script>
+<script src="{{ url_for('static', filename='company-form.js', v='20261205-light') }}"></script>
+<script defer src="{{ url_for('static', filename='subscribe.js', v='20261205-intro80') }}"></script>
+<script defer src="{{ url_for('static', filename='checkout-focus.js', v='20261205b') }}"></script>
 {% endif %}
 {% endblock %}

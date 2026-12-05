@@ -50,8 +50,8 @@ class ScanTrialCardTest(unittest.TestCase):
         self.assertNotIn("silently drop", html.split('id="scan-trial"')[1][:1500])
         self.assertLess(html.index('scan-start-monitoring'), html.index('id="discovery"'))
         self.assertIn('plan=starter#subscribe', html)
-        self.assertIn('Prove it to your auditor: a dated NIS2/DORA evidence report from your monitoring, whenever you need it.', html)
-        self.assertIn('Subscribe — evidence report', html)
+        self.assertIn('Your site is ready today. Keep the proof', html)
+        self.assertIn('Start daily monitoring', html)
         self.assertLess(html.index('id="alert"'), html.index('id="buy"'))  # the paid report comes last for A
 
     def test_inline_form_starts_a_trial(self):

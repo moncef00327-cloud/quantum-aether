@@ -92,7 +92,7 @@
         {% if c_lang == 'ar' %}
         <div class="qa-cmp-item">
           <strong>مراقبة يومية وتنبيهات فورية</strong>
-          {% if free_trial_open %}<p>سجل يومي يثبت الاستمرارية وينبّهك عند أي تراجع أو قرب انتهاء شهادة — تجربة تأسيس مجانية لأوّل مشترك، ثم من <bdi dir="ltr">29 €</bdi> شهريًا.</p>{% else %}<p>سجل يومي يثبت الاستمرارية وينبّهك عند أي تراجع أو قرب انتهاء شهادة — من <bdi dir="ltr">{{ starter_monthly_label }}</bdi> شهريًا.</p>{% endif %}
+          {% if free_trial_open %}<p>سجل يومي يثبت الاستمرارية وينبّهك عند أي تراجع أو قرب انتهاء شهادة — تجربة مجانية 14 يوماً بلا بطاقة، ثم خصم 80% على أول شهر و<bdi dir="ltr">29 €</bdi> شهريًا بعده.</p>{% else %}<p>سجل يومي يثبت الاستمرارية وينبّهك عند أي تراجع أو قرب انتهاء شهادة — من <bdi dir="ltr">{{ starter_monthly_label }}</bdi> شهريًا.</p>{% endif %}
         </div>
         <div class="qa-cmp-item">
           <strong>إيصالات موقّعة رقميًا (<bdi dir="ltr">Ed25519</bdi>) وملف <bdi dir="ltr">CBOM</bdi></strong>
@@ -105,7 +105,7 @@
         {% elif c_lang == 'de' %}
         <div class="qa-cmp-item">
           <strong>Tägliches Monitoring &amp; Alarme</strong>
-          {% if free_trial_open %}<p>Laufende Historie mit Warnungen bei Rückfällen oder ablaufenden Zertifikaten — Gründer-Gratistest für den ersten Abonnenten, danach ab <bdi dir="ltr">29 €</bdi>/Monat.</p>{% else %}<p>Laufende Historie mit Warnungen bei Rückfällen oder ablaufenden Zertifikaten — ab <bdi dir="ltr">{{ starter_monthly_label }}</bdi>/Monat.</p>{% endif %}
+          {% if free_trial_open %}<p>Laufende Historie mit Warnungen bei Rückfällen oder ablaufenden Zertifikaten — 14 Tage gratis ohne Karte, dann 80 % Rabatt im ersten Monat und danach <bdi dir="ltr">29 €</bdi>/Monat.</p>{% else %}<p>Laufende Historie mit Warnungen bei Rückfällen oder ablaufenden Zertifikaten — ab <bdi dir="ltr">{{ starter_monthly_label }}</bdi>/Monat.</p>{% endif %}
         </div>
         <div class="qa-cmp-item">
           <strong>Signierte Prüfbelege (<bdi dir="ltr">Ed25519</bdi>) &amp; <bdi dir="ltr">CBOM</bdi></strong>
@@ -118,7 +118,7 @@
         {% else %}
         <div class="qa-cmp-item">
           <strong>Daily monitoring &amp; instant alerts</strong>
-          {% if free_trial_open %}<p>Continuous history alerting you to TLS regressions or expiring certificates — founding free trial for our first subscriber, then from <bdi dir="ltr">29 €</bdi>/month.</p>{% else %}<p>Continuous history alerting you to TLS regressions or expiring certificates — from <bdi dir="ltr">{{ starter_monthly_label }}</bdi>/month.</p>{% endif %}
+          {% if free_trial_open %}<p>Continuous history alerting you to TLS regressions or expiring certificates — free 14-day trial (no card), then 80% off your first month and <bdi dir="ltr">29 €</bdi>/month after.</p>{% else %}<p>Continuous history alerting you to TLS regressions or expiring certificates — from <bdi dir="ltr">{{ starter_monthly_label }}</bdi>/month.</p>{% endif %}
         </div>
         <div class="qa-cmp-item">
           <strong>Signed receipts (<bdi dir="ltr">Ed25519</bdi>) &amp; <bdi dir="ltr">CBOM</bdi></strong>
@@ -132,15 +132,15 @@
       </div>
       <div class="qa-cmp-actions">
         {% if c_lang == 'ar' %}
-        {% if free_trial_open %}<a class="qa-cmp-btn is-primary" href="{{ trial_href }}">احجز تجربة التأسيس المجانية</a>{% else %}<a class="qa-cmp-btn is-primary" href="{{ url_for('site.monitoring', lang=c_lang, _anchor='subscribe') }}">{{ 'باقات المراقبة' if c_lang == 'ar' else ('Monitoring-Tarife' if c_lang == 'de' else 'Monitoring plans') }}</a>{% endif %}
+        {% if free_trial_open %}<a class="qa-cmp-btn is-primary" href="{{ trial_href }}">ابدأ التجربة المجانية</a>{% else %}<a class="qa-cmp-btn is-primary" href="{{ url_for('site.monitoring', lang=c_lang, _anchor='subscribe') }}">{{ 'باقات المراقبة' if c_lang == 'ar' else ('Monitoring-Tarife' if c_lang == 'de' else 'Monitoring plans') }}</a>{% endif %}
         <a class="qa-cmp-btn" href="/partners?lang=ar">بايلوت الشركاء · <bdi dir="ltr">290 €</bdi></a>
         <a class="qa-cmp-btn" href="/sample-report?lang=ar">نموذج التقرير</a>
         {% elif c_lang == 'de' %}
-        {% if free_trial_open %}<a class="qa-cmp-btn is-primary" href="{{ trial_href }}">Gründer-Gratistest sichern</a>{% else %}<a class="qa-cmp-btn is-primary" href="{{ url_for('site.monitoring', lang=c_lang, _anchor='subscribe') }}">{{ 'باقات المراقبة' if c_lang == 'ar' else ('Monitoring-Tarife' if c_lang == 'de' else 'Monitoring plans') }}</a>{% endif %}
+        {% if free_trial_open %}<a class="qa-cmp-btn is-primary" href="{{ trial_href }}">Gratis-Test starten</a>{% else %}<a class="qa-cmp-btn is-primary" href="{{ url_for('site.monitoring', lang=c_lang, _anchor='subscribe') }}">{{ 'باقات المراقبة' if c_lang == 'ar' else ('Monitoring-Tarife' if c_lang == 'de' else 'Monitoring plans') }}</a>{% endif %}
         <a class="qa-cmp-btn" href="/partners?lang=de">MSP-Pilot · <bdi dir="ltr">290 €</bdi></a>
         <a class="qa-cmp-btn" href="/sample-report?lang=en">Beispielbericht</a>
         {% else %}
-        {% if free_trial_open %}<a class="qa-cmp-btn is-primary" href="{{ trial_href }}">Claim the founding free trial</a>{% else %}<a class="qa-cmp-btn is-primary" href="{{ url_for('site.monitoring', lang=c_lang, _anchor='subscribe') }}">{{ 'باقات المراقبة' if c_lang == 'ar' else ('Monitoring-Tarife' if c_lang == 'de' else 'Monitoring plans') }}</a>{% endif %}
+        {% if free_trial_open %}<a class="qa-cmp-btn is-primary" href="{{ trial_href }}">Start the free trial</a>{% else %}<a class="qa-cmp-btn is-primary" href="{{ url_for('site.monitoring', lang=c_lang, _anchor='subscribe') }}">{{ 'باقات المراقبة' if c_lang == 'ar' else ('Monitoring-Tarife' if c_lang == 'de' else 'Monitoring plans') }}</a>{% endif %}
         <a class="qa-cmp-btn" href="/partners?lang=en">MSP Pilot · <bdi dir="ltr">290 €</bdi></a>
         <a class="qa-cmp-btn" href="/sample-report?lang=en">Sample report</a>
         {% endif %}

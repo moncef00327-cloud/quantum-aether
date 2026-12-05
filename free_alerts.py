@@ -193,9 +193,9 @@ _CHANGE_GENERIC = {
     "de": "der Post-Quanten-TLS-Status hat sich geändert.",
 }
 _FOUNDING = {
-    "en": "A free 14-day founding trial seat (no card) is still open: {trial_url}\n\n",
-    "ar": "مقعد تجربة التأسيس المجانية (14 يوماً، بلا بطاقة) ما زال متاحاً: {trial_url}\n\n",
-    "de": "Der Gründerplatz mit 14 Tagen Gratis-Test (ohne Karte) ist noch frei: {trial_url}\n\n",
+    "en": "Try daily monitoring free for 14 days (no card): {trial_url}\n\n",
+    "ar": "جرّب المراقبة اليومية 14 يوماً مجاناً (بلا بطاقة): {trial_url}\n\n",
+    "de": "Tägliches Monitoring 14 Tage gratis testen (ohne Karte): {trial_url}\n\n",
 }
 
 

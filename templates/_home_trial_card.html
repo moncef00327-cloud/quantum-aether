@@ -6,21 +6,21 @@
   <div class="qa-home-trial-head">
     {% if c_lang == 'ar' %}
     <h2>المراقبة اليومية بإثبات موقَّع</h2>
-    <p>اكتمل عرض التأسيس — المقعد المجاني الأوّل حُجز. ابدأ المراقبة مباشرة من 29 €/شهر.</p>
+    <p>ابدأ المراقبة مباشرة بخصم 80% على أول شهر: 5.80 € بدل 29 €، بعدها 29 €/شهر، إلغاء في أي وقت.</p>
     {% else %}
     <h2>Daily monitoring with signed proof</h2>
-    <p>The founding free slot has been claimed. Start monitoring directly from €29/month.</p>
+    <p>Start monitoring directly with 80% off your first month: 5.80 € instead of 29 €, then 29 €/month, cancel any time.</p>
     {% endif %}
   </div>
   <a class="qa-trial-submit" href="/monitoring?lang={{ c_lang }}#subscribe" style="display:inline-block;text-decoration:none">{{ 'اشترك الآن' if c_lang == 'ar' else 'Subscribe now' }}</a>
   {% else %}
   <div class="qa-home-trial-head">
     {% if c_lang == 'ar' %}
-    <h2>عرض التأسيس: تجربة مجانية واحدة لأوّل مشترك</h2>
-    <p>كن أوّل مشترك لدينا — راقب نطاقك 14 يومًا مجانًا بلا بطاقة، ثم 29 €/شهر. المقعد المجاني لأوّل مَن يسجّل فقط.</p>
+    <h2>جرّب المراقبة اليومية 14 يوماً مجاناً</h2>
+    <p>راقب نطاقك 14 يومًا مجانًا بلا بطاقة، وتنتهي التجربة تلقائياً. وإذا اشتركت: خصم 80% على أول شهر (5.80 € بدل 29 €)، بعدها 29 €/شهر.</p>
     {% else %}
-    <h2>Founding offer: 1 free trial for our first subscriber</h2>
-    <p>Be our first subscriber — monitor your domain free for 14 days (no card), then €29/mo. The free slot goes to whoever claims it first.</p>
+    <h2>Try daily monitoring free for 14 days</h2>
+    <p>Monitor your domain free for 14 days (no card); the trial ends by itself. If you subscribe: 80% off your first month (5.80 € instead of 29 €), then 29 €/month.</p>
     {% endif %}
   </div>
   <form class="qa-trial qa-home-trial-form" method="post" action="/monitoring/trial?lang={{ c_lang }}" data-trial-source="home">
@@ -56,7 +56,7 @@
       {% endif %}
     </label>
     <div class="qa-home-trial-foot">
-      <button type="submit" class="qa-trial-submit" data-ev="trial_cta_clicked">{{ 'احجز تجربة التأسيس' if c_lang == 'ar' else 'Claim founding trial' }}</button>
+      <button type="submit" class="qa-trial-submit" data-ev="trial_cta_clicked">{{ 'ابدأ التجربة المجانية' if c_lang == 'ar' else 'Start free trial' }}</button>
       <p class="qa-trial-note">{{ 'بلا بطاقة · تنتهي تلقائيًا · الخطط من' if c_lang == 'ar' else 'No card · ends automatically · plans from' }} <bdi dir="ltr" data-trial-price>{{ sp_label }}</bdi>{{ ' شهريًا' if c_lang == 'ar' else '/month' }}</p>
     </div>
   </form>

@@ -688,7 +688,7 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
         self.assertIn("Full evidence", body)
         self.assertIn("reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf", body)
         self.assertIn('id="chain-verification"', body)
-        self.assertIn("qa-grade-2", body.split('class="grade-text"')[1][:200])
+        self.assertIn("Grade rules v2", body.split('class="grade-text"')[1][:200])
         # Chain-pinning proof appears ABOVE the compact trial form (never buried underneath it).
         self.assertLess(body.index('id="chain-verification"'), body.index('id="trial"'))
         # Sample PDF links omit target="_blank" so iOS in-app WebViews (LinkedInApp, etc.) open them reliably.
