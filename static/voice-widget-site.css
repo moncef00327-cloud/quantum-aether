@@ -34,26 +34,6 @@
   inset:0;
   pointer-events:none;
 }
-#qav-fab .qav-face {
-  transform:translateY(var(--madar-look-y, 0px)) rotate(var(--madar-tilt, 0deg));
-}
-#qav-fab .qav-face .eyes {
-  transform:translateX(var(--madar-look-x, 0px));
-}
-#qav-fab:not([data-docked]) .ring {
-  animation:qavSpin var(--spd, 6s) linear infinite;
-}
-@media (prefers-reduced-motion:no-preference) {
-  #qav-fab .qav-face, #qav-fab .qav-face .eyes {transition:transform 75ms ease-out}
-  #qav-fab[data-greeting] .qav-face {
-    animation:madarNod 520ms ease-in-out;
-  }
-}
-@keyframes madarNod {
-  0%, 100% {translate:0 0;scale:1}
-  40% {translate:0 3px;scale:1 .93}
-  72% {translate:0 -1px;scale:1}
-}
 #qav-orb.is-listening .qav-wave,
 #qav-fab.is-listening .qav-wave {animation:qavWave 2.2s ease-out infinite}
 #qav-fab[data-docked] {
@@ -149,4 +129,80 @@ body {
 body:has(aside.open) :is(#qav-fab, #qav-card) {
   visibility:hidden;
   pointer-events:none;
+}
+
+/* ---- Madar live orb (voice-widget-site.js orbEngine): JS sets --qo-* vars each frame; CSS only maps them to transforms ---- */
+.qav-orb.qo-on:not([data-docked]) {
+  translate:calc(var(--qo-bx, 0) * 1em) calc(var(--qo-by, 0) * 1em);
+  scale:var(--qo-sx, 1) var(--qo-sy, 1);
+  will-change:transform;
+}
+.qav-orb.qo-on {animation:none!important}
+#qav-orb.qo-on {
+  box-shadow:
+    0 0 calc(.3em + var(--qo-glow, .3) * .35em) rgba(138,229,247,calc(.2 + var(--qo-glow, .3) * .5)),
+    0 0 calc(.8em + var(--qo-glow, .3) * .6em) rgba(198,142,250,calc(.1 + var(--qo-glow, .3) * .3));
+}
+.qav-orb.qo-on .qav-face {
+  translate:calc(var(--qo-fx, 0) * 1em) calc(var(--qo-fy, 0) * 1em);
+  rotate:calc(var(--qo-fr, 0) * 1deg);
+}
+.qav-orb.qo-on .ring,
+#qav-fab.qo-on:not([data-docked]) .ring {
+  animation:none!important;
+  rotate:calc(var(--qo-ring, 0) * 1deg);
+}
+.qav-orb.qo-on .eyes {
+  translate:calc(var(--qo-ex, 0) * 1em) calc(var(--qo-ey, 0) * 1em);
+}
+.qav-orb.qo-on .eyes i,
+.qav-orb.qo-on.is-connecting .eyes i,
+.qav-orb.qo-on.is-speaking .eyes i {
+  width:.12em!important;
+  height:.19em!important;
+  animation:none!important;
+  transform-origin:50% 55%;
+  transform:scale(var(--qo-ew, 1), var(--qo-eh, 1));
+  border-radius:.06em .06em calc(.06em * (1 - var(--qo-sm, 0) * .92)) calc(.06em * (1 - var(--qo-sm, 0) * .92))!important;
+  rotate:calc(var(--qo-tilt, 0) * 1deg);
+  opacity:1!important;
+}
+.qav-orb.qo-on .eyes i + i {rotate:calc(var(--qo-tilt, 0) * -1deg)}
+.qav-orb.qo-on .qav-wave,
+.qav-orb.qo-on.is-listening .qav-wave,
+#qav-fab.qo-on.is-listening .qav-wave,
+#qav-orb.qo-on.is-listening .qav-wave {
+  animation:none!important;
+  scale:var(--qo-w1s, 1);
+  opacity:var(--qo-w1o, 0);
+}
+.qo-wave2 {
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  border:.012em solid rgba(198,142,250,.55);
+  pointer-events:none;
+  scale:var(--qo-w2s, 1);
+  opacity:var(--qo-w2o, 0);
+}
+.qo-shimmer {
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  pointer-events:none;
+  background:conic-gradient(from 0deg, transparent 0deg, transparent 200deg, rgba(255,255,255,.75) 285deg, rgba(180,242,255,.35) 330deg, transparent 360deg);
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - .085em), #000 calc(100% - .08em), #000 calc(100% - .02em), transparent calc(100% - .015em));
+  mask:radial-gradient(farthest-side, transparent calc(100% - .085em), #000 calc(100% - .08em), #000 calc(100% - .02em), transparent calc(100% - .015em));
+  rotate:calc(var(--qo-shr, 0) * 1deg);
+  opacity:var(--qo-sh, 0);
+}
+#qav-fab.qo-on:not([data-docked])::before,
+#qav-orb.qo-on::before {
+  scale:var(--qo-halo, 1);
+  opacity:calc(.55 + var(--qo-glow, .3) * .6);
+}
+#qav-fab.qo-on[data-docked] > span.qo-wave2,
+#qav-fab.qo-on[data-docked] > span.qo-shimmer {display:none}
+@media (prefers-reduced-motion:reduce) {
+  .qav-orb.qo-on {will-change:auto}
 }

@@ -11,45 +11,291 @@
     de: ['Madar', 'Mit Madar sprechen', 'Madar anzeigen', 'Wir zeichnen kein Audio auf und speichern eine schriftliche Zusammenfassung zur Bearbeitung Ihrer Anfrage.'],
     en: ['Madar', 'Talk to Madar', 'Show Madar', 'We keep a written summary to follow up on your request. Audio is not recorded.'],
   }[lang];
+  // ---- Madar orb engine: live voice-reactive face (CSS vars + rAF; no audio is recorded or stored) ----
+  const orbEngine = (() => {
+    const orbs = [button, document.getElementById('qav-orb')].filter(Boolean).map(el => {
+      let face = el.querySelector('.qav-face');
+      if (!face) {
+        face = document.createElement('span');
+        face.className = 'qav-face';
+        for (const child of Array.from(el.children)) if (child.matches('.core, .eyes')) face.append(child);
+        el.append(face);
+      }
+      const wave2 = document.createElement('span');
+      wave2.className = 'qo-wave2';
+      const shimmer = document.createElement('span');
+      shimmer.className = 'qo-shimmer';
+      el.insertBefore(wave2, el.querySelector('.track') || el.firstChild);
+      el.insertBefore(shimmer, el.querySelector('.qav-face'));
+      el.classList.add('qo-on');
+      return {el, face, eyes: face.querySelector('.eyes'), look: {x: 0, y: 0}, body: {x: 0, y: 0}, phase: Math.random() * 6.28};
+    });
+    const debugOn = /[?&]orbdebug=1\b/.test(location.search);
+    const dbg = {};
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const smooth = (cur, target, k, dt) => reduce.matches ? target : cur + (target - cur) * (1 - Math.exp(-k * dt));
+    const pointerState = {x: 0, y: 0, at: -1e9, touch: false};
+    let room = null;
+    let ctx = null;
+    const meters = {mic: null, agent: null};
+    let last = 0;
+    let raf = 0;
+    let tState = 'idle';
+    let shared = {};
+    let nextBlink = 2;
+    let blinkAt = -1;
+    let doubleBlink = false;
+    let perk = 0;
+    let wasNear = false;
+    let probeTimer = 0;
+    const sh = {follow: 0, ew: 1, eh: 1, sm: .1, ring: 0, shimmer: 0, shimmerRot: 0, mic: 0, agent: 0, agentSlow: 0, breath: 0, thinkSide: 1, thinkAt: 0, w1: 0, w2: 0, hold: 0, ringSpd: 20};
+
+    function audioContext() {
+      if (ctx || ctx === false) return ctx || null;
+      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { ctx = false; }
+      return ctx || null;
+    }
+    function makeMeter(mst) {
+      const c = audioContext();
+      if (!c || !mst) return null;
+      try {
+        if (c.state === 'suspended') c.resume().catch(() => {});
+        const source = c.createMediaStreamSource(new MediaStream([mst]));
+        const analyser = c.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = .35;
+        source.connect(analyser); // analysis only: never connected to any output or recorder
+        return {mst, source, analyser, buf: new Uint8Array(analyser.fftSize), value: 0, live: false};
+      } catch { return null; }
+    }
+    function dropMeter(kind) {
+      const m = meters[kind];
+      if (m) { try { m.source.disconnect(); } catch {} }
+      meters[kind] = null;
+    }
+    function readMeter(m) {
+      m.analyser.getByteTimeDomainData(m.buf);
+      let sum = 0;
+      for (let i = 0; i < m.buf.length; i++) { const v = (m.buf[i] - 128) / 128; sum += v * v; }
+      const rms = Math.sqrt(sum / m.buf.length);
+      if (rms > .004) m.live = true;
+      return clamp((rms - .012) * 5.5) ** .75;
+    }
+    function agentParticipant() {
+      if (!room) return null;
+      for (const p of room.remoteParticipants.values()) if (p.isAgent) return p;
+      return null;
+    }
+    function probeTracks() {
+      if (!room) { dropMeter('mic'); dropMeter('agent'); return; }
+      try {
+        const mine = room.localParticipant.getTrackPublication('microphone')?.track?.mediaStreamTrack;
+        if ((mine || null) !== (meters.mic?.mst || null)) { dropMeter('mic'); if (mine) meters.mic = makeMeter(mine); }
+        const agent = agentParticipant();
+        let theirs;
+        if (agent) for (const pub of agent.audioTrackPublications.values()) if (pub.track?.mediaStreamTrack) { theirs = pub.track.mediaStreamTrack; break; }
+        if ((theirs || null) !== (meters.agent?.mst || null)) { dropMeter('agent'); if (theirs) meters.agent = makeMeter(theirs); }
+      } catch {}
+    }
+    function level(kind, t) {
+      if (dbg[kind] !== undefined) return dbg[kind];
+      if (!room) return 0;
+      const m = meters[kind];
+      const p = kind === 'mic' ? room.localParticipant : agentParticipant();
+      if (m && (m.live || !p?.isSpeaking)) return readMeter(m);
+      if (!p) return 0;
+      // fallback when WebAudio gives nothing: LiveKit's own speaking flag and level
+      return p.isSpeaking ? clamp(.3 + (p.audioLevel || 0) * 1.4 + Math.sin(t * 9) * .08 + Math.sin(t * 5.3) * .08) : 0;
+    }
+    function resolveState() {
+      if (dbg.state) return dbg.state;
+      const cs = card.dataset.state;
+      if (cs === 'connecting') return 'connecting';
+      if (cs !== 'live') return 'idle';
+      const agent = agentParticipant();
+      if (!agent) return 'connecting';
+      const a = agent.attributes?.['lk.agent.state'];
+      if (a === 'speaking') return 'speaking';
+      if (a === 'thinking') return 'thinking';
+      if (a === 'initializing') return 'connecting';
+      if (!a && button.classList.contains('is-speaking')) return 'speaking';
+      return 'listening';
+    }
+    const look = {
+      idle: [1, 1, .12, 1], connecting: [.82, .82, 0, 1.5], listening: [1.16, 1.34, 0, 1],
+      thinking: [.94, .8, 0, 1], speaking: [1.05, .72, .85, 1],
+    };
+
+    function frame(now) {
+      raf = 0;
+      const t = now / 1000;
+      const dt = clamp(t - last, .001, .05);
+      last = t;
+      const rm = reduce.matches;
+      const state = resolveState();
+      tState = state;
+      if (!probeTimer || t - probeTimer > .5) { probeTimer = t; probeTracks(); }
+      const mic = rm ? 0 : level('mic', t);
+      const ag = rm ? 0 : level('agent', t);
+      sh.mic = smooth(sh.mic, mic, mic > sh.mic ? 24 : 7, dt);
+      sh.agent = smooth(sh.agent, ag, ag > sh.agent ? 24 : 7, dt);
+      sh.agentSlow = smooth(sh.agentSlow, sh.agent, 3.2, dt);
+      const [ew, eh, sm, ringMul] = look[state] || look.idle;
+      const speak = state === 'speaking';
+      const listen = state === 'listening';
+      sh.ew = smooth(sh.ew, ew, 9, dt);
+      const ehTarget = speak ? eh + sh.agent * .3 : listen ? eh + sh.mic * .1 : eh;
+      sh.eh = smooth(sh.eh, ehTarget, 12, dt);
+      sh.sm = smooth(sh.sm, sm, 6, dt);
+      // blink
+      let blink = 1;
+      if (!rm) {
+        if (blinkAt < 0 && t > nextBlink) { blinkAt = t; doubleBlink = Math.random() < .18; }
+        if (blinkAt >= 0) {
+          const p = (t - blinkAt) / .17;
+          if (p >= 1) {
+            if (doubleBlink) { doubleBlink = false; blinkAt = t + .06; } else { blinkAt = -1; nextBlink = t + 2.4 + Math.random() * 3.8; }
+          } else if (p >= 0) blink = 1 - Math.sin(Math.PI * p) * .92;
+        }
+      }
+      // ring spin + shimmer
+      const hovered = orbs.some(o => o.el.matches(':hover'));
+      const base = {idle: 16, connecting: 130, listening: 28, thinking: 150, speaking: 55}[state] || 16;
+      const ringSpd = rm ? 0 : base * (hovered ? 2.6 : 1) + sh.mic * 90 * listen + sh.agent * 260 * speak;
+      sh.ringSpd = smooth(sh.ringSpd, ringSpd, 5, dt);
+      sh.ring = (sh.ring + sh.ringSpd * dt) % 360;
+      const thinking = state === 'thinking';
+      sh.shimmer = smooth(sh.shimmer, thinking && !rm ? 1 : thinking ? .7 : 0, 5, dt);
+      sh.shimmerRot = (sh.shimmerRot + (thinking ? 200 : 40) * dt) % 360;
+      if (thinking && t - sh.thinkAt > 1.7) { sh.thinkAt = t; sh.thinkSide *= -1; }
+      // breathing (idle/connecting/thinking) and level-driven scale
+      const period = {idle: 5.6, connecting: 2.2, thinking: 3.2}[state] || 4.6;
+      sh.breath = rm ? 0 : Math.sin(t * 6.283 / period);
+      const amp = {idle: .028, connecting: .04, thinking: .02, listening: .015, speaking: .012}[state] || .02;
+      let scale = 1 + sh.breath * amp;
+      if (listen) scale += sh.mic * .17;
+      if (speak) scale += sh.agent * .12;
+      scale *= 1 + perk * .06;
+      const wob = speak && !rm ? sh.agent * .05 : 0;
+      const sx = scale * (1 + Math.sin(t * 9.1) * wob);
+      const sy = scale * (1 + Math.cos(t * 7.3) * wob);
+      perk = smooth(perk, 0, 3.5, dt);
+      // ripples
+      const lvl = speak ? sh.agent : listen ? sh.mic : 0;
+      const w1 = clamp(.15 + lvl * 1.1) * (lvl > .03 ? 1 : 0);
+      sh.w1 = smooth(sh.w1, w1, 14, dt);
+      sh.w2 = smooth(sh.w2, sh.w1, 3.4, dt);
+      const glow = clamp(.3 + sh.breath * .12 + lvl * .9 + (hovered ? .25 : 0) + sh.shimmer * .25);
+      // pointer / gaze
+      const idleFor = t - pointerState.at;
+      const followTarget = idleFor < (pointerState.touch ? 3 : 7) ? 1 : 0;
+      sh.follow = smooth(sh.follow, followTarget, followTarget ? 8 : 1.1, dt);
+      let anyNear = false;
+      for (const o of orbs) {
+        if (!o.el.getClientRects().length || o.el.dataset.docked) continue;
+        const r = o.el.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const dx = pointerState.x - cx, dy = pointerState.y - cy;
+        const dist = Math.hypot(dx, dy) || 1;
+        const reach = clamp(dist / (r.width * .85));
+        let px = dx / dist * reach, py = dy / dist * reach;
+        if (dist < r.width * 3.6) anyNear = true;
+        const wanderX = rm ? 0 : Math.sin(t * .45 + o.phase) * .55 + Math.sin(t * 1.13 + o.phase * 2) * .25;
+        const wanderY = rm ? 0 : Math.sin(t * .31 + o.phase) * .22;
+        let tx = wanderX + (px - wanderX) * sh.follow;
+        let ty = wanderY + (py - wanderY) * sh.follow;
+        if (state === 'connecting') { tx = rm ? 0 : Math.sin(t * 1.5) * .8; ty = 0; }
+        else if (thinking) { tx = .62 * sh.thinkSide; ty = -.85; }
+        else if (speak) { tx *= .65; ty *= .55; }
+        else if (listen) { ty += .08; }
+        o.look.x = rm ? tx : smooth(o.look.x, tx, 13, dt);
+        o.look.y = rm ? ty : smooth(o.look.y, ty, 13, dt);
+        o.body.x = rm ? 0 : smooth(o.body.x, px * sh.follow, 4, dt);
+        o.body.y = rm ? 0 : smooth(o.body.y, py * sh.follow, 4, dt);
+        const drift = rm ? 0 : Math.sin(t * .7 + o.phase) * .014 + sh.breath * .006;
+        const st = o.el.style;
+        st.setProperty('--qo-sx', sx.toFixed(4));
+        st.setProperty('--qo-sy', sy.toFixed(4));
+        st.setProperty('--qo-bx', (o.body.x * .045).toFixed(4));
+        st.setProperty('--qo-by', (o.body.y * .035 + drift).toFixed(4));
+        st.setProperty('--qo-ring', sh.ring.toFixed(1));
+        st.setProperty('--qo-glow', glow.toFixed(3));
+        st.setProperty('--qo-halo', (1 + sh.breath * .05 + lvl * .22).toFixed(3));
+        st.setProperty('--qo-w1s', (1 + sh.w1 * .32).toFixed(3));
+        st.setProperty('--qo-w1o', (sh.w1 * .75).toFixed(3));
+        st.setProperty('--qo-w2s', (1 + sh.w2 * .55).toFixed(3));
+        st.setProperty('--qo-w2o', (sh.w2 * .5).toFixed(3));
+        st.setProperty('--qo-sh', sh.shimmer.toFixed(3));
+        st.setProperty('--qo-shr', sh.shimmerRot.toFixed(1));
+        const fs = o.face.style;
+        fs.setProperty('--qo-fx', (o.look.x * .04).toFixed(4));
+        fs.setProperty('--qo-fy', (o.look.y * .03).toFixed(4));
+        fs.setProperty('--qo-fr', (o.look.x * 5).toFixed(2));
+        const es = o.eyes.style;
+        es.setProperty('--qo-ex', (o.look.x * .062).toFixed(4));
+        es.setProperty('--qo-ey', (o.look.y * .042).toFixed(4));
+        es.setProperty('--qo-ew', sh.ew.toFixed(3));
+        es.setProperty('--qo-eh', Math.max(.06, sh.eh * blink).toFixed(3));
+        es.setProperty('--qo-sm', sh.sm.toFixed(3));
+        es.setProperty('--qo-tilt', (sh.sm * 9).toFixed(2));
+        o.el.dataset.qoState = state;
+      }
+      if (anyNear && !wasNear && !rm && state === 'idle') perk = 1;
+      wasNear = anyNear;
+      schedule();
+    }
+    function schedule() {
+      if (raf || document.hidden || reduce.matches) return;
+      raf = requestAnimationFrame(frame);
+    }
+    function kick() {
+      if (reduce.matches) { cancelAnimationFrame(raf); raf = 0; frame(performance.now()); } else schedule();
+    }
+    function onPointer(e) {
+      pointerState.x = e.clientX;
+      pointerState.y = e.clientY;
+      pointerState.touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+      pointerState.at = performance.now() / 1000;
+      if (reduce.matches) kick();
+    }
+    window.addEventListener('pointermove', onPointer, {passive: true});
+    window.addEventListener('pointerdown', onPointer, {passive: true});
+    document.addEventListener('visibilitychange', () => { last = performance.now() / 1000; schedule(); });
+    reduce.addEventListener('change', kick);
+    new MutationObserver(kick).observe(card, {attributes: true, attributeFilter: ['data-state', 'hidden']});
+    new MutationObserver(kick).observe(button, {attributes: true, attributeFilter: ['class', 'hidden', 'data-docked']});
+    last = performance.now() / 1000;
+    window.addEventListener('blur', () => { pointerState.at = -1e9; });
+    kick();
+    const api = {
+      resetLook() { pointerState.at = -1e9; },
+      setRoom(r) { room = r; probeTimer = 0; if (!r) { dropMeter('mic'); dropMeter('agent'); } else if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); },
+      get state() { return tState; },
+    };
+    if (debugOn) {
+      window.madarOrb = {
+        ...api,
+        set(o) { Object.assign(dbg, o); kick(); },
+        clear() { for (const k of Object.keys(dbg)) delete dbg[k]; kick(); },
+        pointer(x, y) { pointerState.x = x; pointerState.y = y; pointerState.at = performance.now() / 1000; pointerState.touch = false; },
+        blinkNow() { nextBlink = 0; },
+        snapshot() { return {state: tState, ...sh}; },
+        attachTestTrack(kind, mst) {
+          room = room || {localParticipant: {isSpeaking: false}, remoteParticipants: new Map()};
+          dropMeter(kind); meters[kind] = makeMeter(mst);
+          return !!meters[kind];
+        },
+      };
+    }
+    return api;
+  })();
+
   let pointer;
   let dragged = false;
   let folded = false;
   const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
-  let lookFrame = 0;
-  let nearby = false;
-
-  function resetLook() {
-    cancelAnimationFrame(lookFrame);
-    lookFrame = 0;
-    nearby = false;
-    delete button.dataset.greeting;
-    for (const property of ['--madar-look-x', '--madar-look-y', '--madar-tilt']) {
-      button.style.removeProperty(property);
-    }
-  }
-
-  window.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || pointer || folded || button.hidden || lookFrame) return;
-    lookFrame = requestAnimationFrame(() => {
-      lookFrame = 0;
-      if (pointer || folded || button.hidden) return;
-      const bounds = button.getBoundingClientRect();
-      const dx = event.clientX - (bounds.left + bounds.width / 2);
-      const dy = event.clientY - (bounds.top + bounds.height / 2);
-      const distance = Math.hypot(dx, dy);
-      if (distance <= 280 && !nearby && motion.matches) button.dataset.greeting = '';
-      if (distance > 280 && nearby) delete button.dataset.greeting;
-      nearby = distance <= 280;
-      const reach = Math.max(.45, 1 - distance / 550);
-      const clamp = value => Math.max(-1, Math.min(1, value / 70)) * reach;
-      button.style.setProperty('--madar-look-x', clamp(dx) * 9 + 'px');
-      button.style.setProperty('--madar-look-y', clamp(dy) * 4 + 'px');
-      button.style.setProperty('--madar-tilt', clamp(dx) * 12 + 'deg');
-    });
-  }, {passive: true});
-  document.documentElement.addEventListener('pointerleave', resetLook);
-  window.addEventListener('blur', resetLook);
-  motion.addEventListener('change', resetLook);
+  const resetLook = () => orbEngine.resetLook();
 
   const sdk = window.LivekitClient;
   if (sdk?.Room) {
@@ -69,6 +315,7 @@
     Object.defineProperty(siteSDK, 'Room', {
       value: function Room(options) {
         const room = new sdk.Room(options);
+        orbEngine.setRoom(room);
         const on = room.on.bind(room);
         const events = sdk.RoomEvent;
         let agentIdentity;
@@ -94,7 +341,7 @@
           }
           update();
         });
-        on(events.Disconnected, stopMeters);
+        on(events.Disconnected, () => { stopMeters(); orbEngine.setRoom(null); });
         on(events.TrackUnsubscribed, track => {
           if (attachedTrack === track) attachedTrack = undefined;
         });

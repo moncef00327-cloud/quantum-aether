@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="/static/command/pages.css?v=20261203-layout">
   {% if request.endpoint == 'site.index' %}<link rel="stylesheet" href="/static/a2a-search.css?v=20261126-pill1">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261203-compact') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='8') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='9') }}">
   {% if false %}{% block head %}{% endblock %}{% endif %}{% set head_html = self.head() %}{{ head_html }}
   {% if not seo_noindex and "application/ld+json" not in head_html %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebPage", "@id": metadata_url(lang) ~ "#webpage", "url": metadata_url(lang), "name": seo_title_text, "description": seo_description_text, "inLanguage": lang, "isPartOf": {"@type": "WebSite", "@id": abs_url('site.index') ~ "#website", "name": "Quantum Aether", "url": abs_url('site.index')}, "publisher": org_jsonld()} | tojson }}</script>{% endif %}
 </head>
@@ -76,7 +76,7 @@ window.QAV_CONFIG = {
   tokenEndpoint: "/api/voice/token"{% if madar_owner_test %}, wrapUpMs: 2147483647, maxCallMs: 2147483647{% endif %}
 };
 </script>
-<script defer src="{{ url_for('static', filename='voice-widget-site.js', v='7') }}"></script>
+<script defer src="{{ url_for('static', filename='voice-widget-site.js', v='8') }}"></script>
 {% include "_voice_widget.html" %}
 {% endif %}
 </body></html>
