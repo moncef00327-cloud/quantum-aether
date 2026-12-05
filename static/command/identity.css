@@ -525,3 +525,176 @@ html .qa-advisory-bar{
   html .app #workspace-content::before,
   html .app #workspace-content::after{display:none!important}
 }
+
+/* ======================= 9. Header, glow edge, persistent Ask-agent pill, one type scale (2026-12-05) =======================
+   A. The header was a translucent, blurred, bordered band: it painted a perfectly straight edge across the cyan glow.
+      It is now transparent and borderless, so the light fades out on every side.
+   B/C. The Ask-agent pill + advisory bar live on every home-app route (a2a-search.js) and the pill stays pinned while scrolling.
+   D. One type scale, one control height, bidi isolation for mixed Arabic/Latin fragments. */
+
+/* ---- A. no band, no hairline, no blur behind the header ---- */
+html .app #workspace-content>header{
+  background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+
+/* ---- B/C. persistent Ask-agent pill ---- */
+html .app [data-qa-command-search]:not([hidden]){display:contents}
+html .app .qa-agent-search:not([hidden]){
+  position:sticky;inset-block-start:12px;z-index:40;align-self:flex-start;
+  inline-size:fit-content;max-inline-size:100%;margin-block:0 var(--qa-s-3);
+}
+html .app .qa-agent-search:has(details[open]){inline-size:min(100%,760px)}
+html .app .qa-agent-body{
+  max-block-size:calc(100dvh - 92px);overflow:auto;overscroll-behavior:contain;margin-block-start:var(--qa-s-2);
+  background:var(--glass-surface,linear-gradient(180deg,rgba(21,42,74,.96),rgba(11,25,47,.98)))!important;
+  border-color:var(--qa-edge-mid)!important;box-shadow:var(--qa-rim),var(--qa-drop-3)!important;
+}
+html .app .qa-agent-toggle{
+  min-block-size:var(--qa-control-h-sm);padding-inline:var(--qa-s-4);gap:var(--qa-s-2);
+  font-size:var(--qa-fs-sm);font-weight:600;font-family:inherit;color:var(--qa-c-text);
+  background:linear-gradient(180deg,rgba(24,46,80,.96),rgba(12,28,52,.97))!important;
+  border-color:var(--qa-edge-mid);border-block-start-color:var(--qa-edge-lit);
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--qa-rim),var(--qa-drop-2);
+}
+html .app .qa-agent-toggle:hover{border-color:rgba(138,229,247,.8)}
+html .app .qa-agent-badge{font-size:var(--qa-fs-xs);font-weight:700;line-height:1.4}
+html .app .qa-agent-field,html .app .qa-agent-input{font-family:inherit}
+
+/* ---- D1. one font family everywhere (buttons/inputs/badges were falling back to Manrope) ---- */
+html .app :is(button,input,select,textarea,.badge,.example-chip,.brand>span,summary){font-family:inherit}
+
+/* ---- D2. type roles ---- */
+:root{
+  --qa-t-lead:var(--qa-fs-base);  --qa-t-body:var(--qa-fs-sm);   --qa-t-label:var(--qa-fs-sm);
+  --qa-t-meta:var(--qa-fs-xs);    --qa-t-card:var(--qa-fs-h3);   --qa-t-h1:var(--qa-fs-h1);
+}
+/* H1: one size for the home hero, every sub-route and every service page */
+#command-root .app :is(h1,.qa-hero-content h1,.intro h1),
+html .app .service-content h1{
+  font-size:var(--qa-t-h1)!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;
+  font-family:inherit;text-wrap:balance;
+}
+/* lead / body */
+#command-root .app :is(.intro p,.qa-hero-content p,.qa-hero-content p.qa-target){font-size:var(--qa-t-lead);line-height:var(--qa-lh-body);font-weight:400;color:var(--qa-c-text-2)}
+#command-root .app :is(.panel>p,.panel p,.qa-glass-card p,.qa-cmp-item p){font-size:var(--qa-t-body);line-height:var(--qa-lh-body);font-weight:400;color:var(--qa-c-text-2)}
+/* card titles */
+#command-root .app :is(.panel h2,.paneltitle h3,.qa-card-head h2,.qa-glass-card h2){
+  font-size:var(--qa-t-card)!important;font-weight:700!important;line-height:1.35!important;letter-spacing:0;color:var(--qa-c-text);margin:0;
+}
+#command-root .app .qa-cmp-card-top h3,#command-root .app [data-qa-command-compliance] h3{font-size:var(--qa-t-card);font-weight:700;line-height:1.35}
+/* labels (field labels, details keys, gauge caption, "try an example") */
+#command-root .app :is(.panel label,.qa-glass-card label,.examples>span,.qa-hero-examples>span,.details>div>span,.gauge small){
+  font-size:var(--qa-t-label);font-weight:600;line-height:1.5;letter-spacing:0;color:var(--qa-c-text-2);
+}
+/* values */
+#command-root .app :is(.details>div>b,.details .domain,.gauge span){font-size:var(--qa-t-lead);font-weight:600;line-height:1.5;color:var(--qa-c-text)}
+/* meta: notes, badges, eyebrow, method links */
+#command-root .app :is(.panel .note,.panel .note *,.note,.method,.eyebrow,.paneltop .badge,.paneltitle .badge,.badge){
+  font-size:var(--qa-t-meta);line-height:1.6;letter-spacing:0;
+}
+#command-root .app :is(.badge,.paneltop .badge,.paneltitle .badge){font-weight:600;color:var(--qa-c-text);padding:4px 12px;border-radius:var(--qa-r-pill);border:1px solid var(--qa-edge-mid);background:rgba(11,25,48,.7);line-height:1.6;white-space:nowrap}
+#command-root .app :is(.panel .note,.note){color:var(--qa-c-text-3);font-weight:400}
+#command-root .app .method{font-weight:600;color:var(--qa-c-accent-ink);font-size:var(--qa-t-label)}
+
+/* ---- D3. controls: 48px (tabs, segmented, buttons, input); chips/pills 44px ---- */
+#command-root .app :is(.report-tabs button,.panel .input button,.qa-paid-monitor-link){min-block-size:var(--qa-control-h);font-size:var(--qa-t-body);font-weight:700;line-height:1.25}
+#command-root .app .report-tabs button{font-weight:600;border-radius:var(--qa-r-pill);padding-inline:var(--qa-s-4);flex:1 1 0;justify-content:center}
+#command-root .app .report-tabs button[aria-pressed="true"]{color:#effcff;background:linear-gradient(180deg,rgba(85,229,244,.28),rgba(40,140,170,.2));border:1px solid rgba(138,229,247,.55);box-shadow:var(--qa-rim-hi),var(--qa-glow-sm)}
+#command-root .app .panel .input input,#command-root .app .qa-scan-card .input input{font-size:var(--qa-t-lead);min-block-size:var(--qa-control-h)}
+#command-root .app .example-chip{min-block-size:var(--qa-control-h-sm);font-size:var(--qa-t-meta);font-weight:600;padding-inline:var(--qa-s-3)}
+
+/* ---- D4. scan route cards: real padding, header row aligned, no violet ---- */
+#command-root .app .scan-grid{gap:var(--qa-s-5);align-items:stretch}
+#command-root .app .panel{padding:var(--qa-s-6);border-radius:var(--qa-r-xl);border-color:var(--qa-edge-mid);border-block-start-color:var(--qa-edge-lit);box-shadow:var(--qa-rim),var(--qa-drop-2)!important;gap:0}
+#command-root .app .panel.result{padding:var(--qa-s-6);flex-direction:column}
+#command-root .app :is(.paneltop,.paneltitle){display:flex;align-items:center;justify-content:space-between;gap:var(--qa-s-3);padding:0 0 var(--qa-s-4);min-block-size:var(--qa-control-h-sm)}
+#command-root .app .paneltop{padding-block-end:var(--qa-s-3)}
+#command-root .app .paneltitle h3{flex:1 1 auto;min-inline-size:0}
+#command-root .app .paneltitle .badge{flex:0 0 auto}
+#command-root .app .panel h2{margin-block-end:var(--qa-s-1)}
+#command-root .app .panel.scanner>p{margin-block:0 var(--qa-s-4)}
+#command-root .app .panel.scanner form>label{display:block;margin-block-end:var(--qa-s-2)}
+#command-root .app .report-tabs{padding:var(--qa-s-1);gap:var(--qa-s-1);border:1px solid var(--qa-edge);border-radius:var(--qa-r-pill);background:rgba(8,20,40,.55);margin-block-end:var(--qa-s-4)}
+#command-root .app .report-content{flex:1 1 auto}
+#command-root .app .resultbody{padding:var(--qa-s-2) 0 var(--qa-s-4);gap:var(--qa-s-6);align-items:center}
+#command-root .app .details>div{padding-block:var(--qa-s-3);border-block-end:1px solid var(--qa-edge)}
+#command-root .app .details>div:last-child{border-block-end:0}
+#command-root .app .details>div>span{display:block;margin-block-end:2px}
+#command-root .app .panel .input{background:rgba(7,18,36,.72);border-color:var(--qa-edge-mid)}
+#command-root .app .panel .icon{color:var(--qa-c-accent);background:rgba(85,229,244,.12);border:1px solid rgba(138,229,247,.4)}
+#command-root .app .gauge .track,#command-root .app .gauge circle:first-of-type{stroke:rgba(138,229,247,.22)}
+#command-root .app .gauge strong{font-size:3.25rem;font-weight:600;font-family:inherit;color:var(--qa-c-text)}
+
+/* ---- D5. sidebar: brand lockup, nav rhythm, mixed-script fragments ---- */
+.qa-bdi,html .app bdi[dir="ltr"]{unicode-bidi:isolate}
+html .app .brand>span{display:flex;flex-direction:column;gap:2px;line-height:1.25;min-inline-size:0;white-space:normal}
+html .app .brand .qa-brand-ar{display:block;font-size:var(--qa-fs-lg);font-weight:700;color:var(--qa-c-text)}
+html .app .brand .qa-brand-en{display:block;font-size:var(--qa-fs-sm);font-weight:600;color:var(--qa-c-accent-ink);letter-spacing:.01em;direction:ltr;text-align:start}
+html[dir="rtl"] .app .brand .qa-brand-en{text-align:right}
+html .app .brand .qa-brand-sep{display:none}
+html .app .brand small{display:block;font-size:var(--qa-fs-xs);font-weight:400;color:var(--qa-c-text-3);margin-block-start:2px}
+html .app aside nav>:is(a,button),html .app aside .nav-group-items>:is(a,button){font-size:var(--qa-t-body);font-weight:500;line-height:1.5;min-block-size:var(--qa-control-h-sm)}
+html .app aside nav :is(a,button).active{font-weight:700}
+html .app aside .nav-group-toggle span{font-size:var(--qa-fs-xs);font-weight:600;letter-spacing:.02em}
+html .app aside nav bdi[dir="ltr"]{font-variant-numeric:tabular-nums}
+html .app aside nav .qa-price{font-weight:700;color:var(--qa-c-accent-ink)}
+
+/* ---- D6. breadcrumb: isolated runs, one line, no jumbling ---- */
+html .app header .crumb{display:flex;align-items:center;gap:var(--qa-s-2);font-size:var(--qa-fs-xs);font-weight:500;color:var(--qa-c-text-2);min-inline-size:0;white-space:nowrap}
+html .app header .crumb b{font-weight:700;color:var(--qa-c-text);font-size:var(--qa-fs-sm)}
+html .app header .crumb span{color:var(--qa-c-text-3)}
+html .app header .tools{display:flex;align-items:center;gap:var(--qa-s-3)}
+html .app header .tools .status{font-size:var(--qa-fs-xs)}
+
+/* ---- D7. follow-ups from the first visual pass ---- */
+
+/* nav items: label flows as ONE inline run (flex made every bdi/text chunk its own item), icon + dot are absolutely placed */
+html .app aside nav#workspace-nav :is(a,button),html .app aside nav#workspace-nav .nav-group-items :is(a,button){
+  display:block!important;position:relative;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+  line-height:1.45;text-align:start;min-block-size:var(--qa-control-h-sm);
+  padding-block:11px;padding-inline:calc(var(--qa-s-3) + 18px + var(--qa-s-2)) var(--qa-s-3);
+}
+html .app aside nav#workspace-nav :is(a,button)>svg{position:absolute;inset-inline-start:var(--qa-s-3);inset-block-start:50%;transform:translateY(-50%);inline-size:18px;block-size:18px}
+html .app aside nav#workspace-nav :is(a,button)>i{position:absolute;inset-inline-end:var(--qa-s-3);inset-block-start:50%;transform:translateY(-50%)}
+html .app aside nav#workspace-nav .nav-group-toggle{display:flex!important;align-items:center;justify-content:space-between;padding-inline:var(--qa-s-3)}
+html .app aside nav#workspace-nav .nav-group-toggle>svg{position:static;transform:none;flex:0 0 16px;inline-size:16px;block-size:16px}
+
+/* intro: title column full width, method links on their own row */
+#command-root .app .intro{display:flex;flex-wrap:wrap;align-items:center;gap:var(--qa-s-3) var(--qa-s-6);padding-block:var(--qa-s-2) var(--qa-s-4)}
+#command-root .app .intro>div{flex:1 1 100%;max-inline-size:none}
+#command-root .app .intro .method{flex:0 0 auto}
+/* example chips: navy glass, no violet */
+#command-root .app .example-chip{background:rgba(11,25,48,.72)!important;border:1px solid var(--qa-edge-mid)!important;color:var(--qa-c-text)!important;box-shadow:var(--qa-rim),var(--qa-drop-1)!important}
+#command-root .app .example-chip:hover{border-color:rgba(138,229,247,.8)!important;background:rgba(24,46,80,.9)!important}
+#command-root .app .example-chip b{font-size:var(--qa-fs-xs);font-weight:700}
+bdi.qa-bdi{white-space:nowrap}
+/* bottom glow: no negative inset (it stretched the document 120px below the footer and cut the light at the page end) */
+html .app #workspace-content::after{bottom:0}
+
+/* ---- D8. one font stack for badges/kbd/Latin fragments (Manrope leaked into Arabic pages), 48px primary controls ---- */
+:root{--qa-font-ar:"Thmanyah Sans",Manrope,system-ui,sans-serif;--qa-font-en:Manrope,"Thmanyah Sans",system-ui,sans-serif}
+html[dir="rtl"] .app :is(bdi,kbd,.badge,b.amber,b.lime,.example-chip,.example-chip *,.trial-plan-main,[dir="ltr"]:not(pre):not(code):not(input)){font-family:var(--qa-font-ar)}
+html[dir="ltr"] .app :is(bdi,kbd,.badge,b.amber,b.lime,.example-chip,.example-chip *,.trial-plan-main,[dir="ltr"]:not(pre):not(code):not(input)){font-family:var(--qa-font-en)}
+#command-root .app .qa-scan-card .input button,#command-root .app .qa-neon .qa-scan-card .input button{min-block-size:var(--qa-control-h)!important;font-size:var(--qa-t-body)}
+#command-root .app .qa-neon .qa-scan-card>.qa-hero-examples button,#command-root .app .qa-scan-card>.qa-hero-examples button{min-block-size:var(--qa-control-h-sm)!important;font-size:var(--qa-t-meta);font-weight:600}
+html .app .qa-agent-submit{min-block-size:var(--qa-control-h);font-size:var(--qa-t-body);font-weight:700}
+html .app .qa-agent-chip{min-block-size:36px;font-size:var(--qa-t-meta);font-weight:600;font-family:inherit}
+html .app .qa-agent-form{align-items:center}
+
+/* ---- D9. breadcrumb title: one line, ellipsis, never wraps into the tools ---- */
+html .app header .crumb{flex:1 1 auto;min-inline-size:0;overflow:hidden}
+html .app header .crumb>*{flex:0 0 auto}
+html .app header .crumb b{flex:0 1 auto;min-inline-size:0;max-inline-size:min(46vw,560px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html .app header .tools{flex:0 0 auto}
+#command-root .app .report-tabs button{padding-inline:var(--qa-s-2);font-size:var(--qa-fs-xs);line-height:1.3}
+
+/* server pages: helper text roles */
+html .app .service-content :is(.small,small,.muted){font-size:var(--qa-fs-sm);line-height:var(--qa-lh-body)}
+html .app .service-content :is(.hint,.qa-card-note,figcaption,.card .meta){font-size:var(--qa-fs-xs);line-height:1.6}
+@media (max-width:850px){
+  html .app header .crumb{gap:var(--qa-s-1);font-size:12px}
+  html .app header .crumb b{max-inline-size:none;flex:0 0 auto;font-size:var(--qa-fs-xs)}
+  html .app header .tools .status{display:none}
+}
+html .app :is(.panel h2,.paneltitle h3,.qa-card-head h2){text-shadow:none!important;filter:none!important}

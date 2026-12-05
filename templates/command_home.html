@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261203-compact') }}">
 {% for obj in jsonld %}<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}
   <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='9') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-mobile3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-typo1') }}">
 </head>
 <body><div id="command-root">{% if lang == "ar" %}{% include "command/ar.html" %}{% else %}{% include "command/en.html" %}{% endif %}</div>
 <div data-qa-command-search>
@@ -69,7 +69,8 @@
 <script type="module" src="/static/command/app.js?v=20261204-sidebar-p256"></script>
 <script src="/static/command/home-metrics.js?v=20261126-home-metrics6" defer></script>
 <script src="/static/trial-form.js?v=20261201-funnel1" defer></script>
-<script src="/static/a2a-search.js?v=20261204-advisory1" defer></script>
+<script src="/static/a2a-search.js?v=20261205-typo1" defer></script>
+<script src="/static/command/identity.js?v=20261205-typo1" defer></script>
 {% include "_ref_bar.html" %}
 <script>
 window.QAV_CUSTOMER = { service_catalog: {{ madar_catalog_data() | tojson }} };
@@ -97,18 +98,32 @@ window.QAV_CONFIG = {
     if(chrome) chrome.parentNode.insertBefore(a, chrome);
     else nav.appendChild(a);
   }
+  var internal=false;
   function openAgent(){
     var sec=document.getElementById(ID);
     if(!sec) return;
     sec.classList.add("is-opened-from-nav");
     var d=sec.querySelector("details");
-    if(d) d.open=true;
+    if(d && !d.open) d.open=true;
     var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    try{sec.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"});}catch(e){}
+    try{sec.scrollIntoView({block:"nearest",behavior:reduce?"auto":"smooth"});}catch(e){}
     var input=sec.querySelector("input,textarea");
-    if(input) try{input.focus();}catch(e){}
+    if(input) try{input.focus({preventScroll:true});}catch(e){}
     var close=document.querySelector("aside .close");
     if(close && window.innerWidth<=850) close.click();
+  }
+  function closeAgent(){
+    var sec=document.getElementById(ID);
+    if(!sec) return;
+    var d=sec.querySelector("details");
+    if(d && d.open) d.open=false;
+    sec.classList.remove("is-opened-from-nav");
+    var close=document.querySelector("aside .close");
+    if(close && window.innerWidth<=850) close.click();
+  }
+  function isOpen(){
+    var sec=document.getElementById(ID), d=sec&&sec.querySelector("details");
+    return !!(d&&d.open);
   }
   function boot(){
     ensureItem();
@@ -118,11 +133,12 @@ window.QAV_CONFIG = {
     var a=e.target.closest("[data-qa-ask-agent-nav]");
     if(!a||!document.getElementById(ID)) return;
     e.preventDefault();
-    if(history.replaceState) history.replaceState(null,"","#"+ID);
-    else location.hash="#"+ID;
-    openAgent();
+    /* one click = one state change: closed -> open, open -> closed (never both) */
+    internal=true;
+    if(isOpen()) closeAgent(); else { if(history.replaceState) history.replaceState(null,"","#"+ID); openAgent(); }
+    setTimeout(function(){internal=false;},0);
   });
-  window.addEventListener("hashchange",function(){ if(location.hash==="#"+ID) openAgent(); });
+  window.addEventListener("hashchange",function(){ if(!internal && location.hash==="#"+ID && !isOpen()) openAgent(); });
   boot();
   document.addEventListener("DOMContentLoaded", boot);
   var root=document.getElementById("command-root")||document.body;

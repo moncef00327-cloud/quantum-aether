@@ -18,7 +18,8 @@
         if (target && target.firstElementChild !== commandSearch) {
           target.prepend(commandSearch);
         }
-        commandSearch.hidden = !onOverview;
+        /* Advisory bar + Ask-agent pill stay on every home-app route (overview, scanner, monitoring, ...). */
+        commandSearch.hidden = !target;
         commandSearch.querySelectorAll("[data-qa-advisory-bar]").forEach(function (adv) {
           adv.hidden = advisoryDismissed || adv.getAttribute("data-lang") !== curLang;
         });
@@ -351,6 +352,12 @@
         } else if (disclosure && disclosure.open) {
           disclosure.open = false;
         }
+      } else if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+        /* Cmd/Ctrl+K opens the Ask-agent field from anywhere (same as "/") */
+        e.preventDefault();
+        if (disclosure && !disclosure.open) disclosure.open = true;
+        input.focus();
+        try { bar.scrollIntoView({ block: "nearest" }); } catch (err) {}
       } else if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         var tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
         if (tag !== "input" && tag !== "textarea" && tag !== "select" && !(document.activeElement && document.activeElement.isContentEditable)) {
