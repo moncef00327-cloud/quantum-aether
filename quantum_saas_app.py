@@ -4,6 +4,7 @@
 #
 # التشغيل المحلي:  python quantum_saas_app.py   ثم افتح http://127.0.0.1:5000
 # الإنتاج: gunicorn quantum_saas_app:app خلف nginx (انظر مجلد deploy/)
+import atexit
 import datetime as dt
 from email.utils import format_datetime
 import access_links
@@ -30,6 +31,11 @@ import xml.etree.ElementTree as ET
 import requests
 from flask import (Blueprint, Flask, Response, abort, current_app, g, jsonify, make_response, redirect,
                    render_template, request, send_file, url_for)
+try:
+    from posthog import Posthog, identify_context
+    from posthog.integrations.flask import PosthogFlaskIntegration
+except ImportError:  # optional dependency: app runs normally without PostHog installed
+    Posthog = identify_context = PosthogFlaskIntegration = None
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash
@@ -154,6 +160,8 @@ def _config_from_env():
         "USDT_POLYGON_ADDR": env("QS_USDT_POLYGON_ADDR", ""),
         "USDC_ARBITRUM_ADDR": env("QS_USDC_ARBITRUM_ADDR", ""),
         "USDC_BASE_ADDR": env("QS_USDC_BASE_ADDR", ""),
+        "POSTHOG_PROJECT_TOKEN": env("POSTHOG_PROJECT_TOKEN", ""),
+        "POSTHOG_HOST": env("POSTHOG_HOST", "https://eu.i.posthog.com"),
     }
 
 
@@ -167,6 +175,16 @@ def create_app(overrides=None, scanner=None, paypal=None, mailer=None, chain=Non
         app.config["SCAN_REUSE_SECONDS"] = 0  # الاختبارات تتوقع فحصاً جديداً في كل مرة
     if not app.config["HASH_SALT"]:
         app.config["HASH_SALT"] = secrets.token_hex(16)
+    ph_token = (app.config.get("POSTHOG_PROJECT_TOKEN") or "").strip()
+    ph_host = (app.config.get("POSTHOG_HOST") or "https://eu.i.posthog.com").strip()
+    if ph_token and Posthog is not None and not app.config.get("TESTING"):
+        ph_client = Posthog(ph_token, host=ph_host, enable_exception_autocapture=True)
+        if PosthogFlaskIntegration is not None:
+            PosthogFlaskIntegration(app, client=ph_client)
+        atexit.register(ph_client.shutdown)
+        app.extensions["posthog"] = ph_client
+    else:
+        app.extensions["posthog"] = None
     proxies = app.config["TRUSTED_PROXIES"]
     if proxies:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxies, x_proto=proxies, x_host=proxies)
@@ -538,6 +556,38 @@ def record_conversion_event(name, page="/monitoring", is_test=None, detail="", v
         log.exception("conversion event tracking failed")
 
 
+def _identify_monitor_account(account, *, update_person_properties=False):
+    """Bind a monitoring account to PostHog using anonymous account_id only (no PII/email)."""
+    ph = current_app.extensions.get("posthog")
+    if not ph or not account or current_app.testing or is_test_request():
+        return
+    try:
+        account_id = str(account["id"])
+        if identify_context is not None:
+            identify_context(account_id)
+        if update_person_properties:
+            ph.set(
+                distinct_id=account_id,
+                properties={"monitoring_plan": str(account.get("plan") or "")},
+            )
+    except Exception:
+        log.exception("PostHog monitoring account identification failed")
+
+
+def capture_posthog(event, properties=None, *, is_test=None):
+    """Queue a non-PII server-side product event; skipped in tests and owner/test requests."""
+    ph = current_app.extensions.get("posthog")
+    if not ph or current_app.testing:
+        return
+    test_ev = is_test_request() if is_test is None else bool(is_test)
+    if test_ev:
+        return
+    try:
+        ph.capture(event, properties=properties or {})
+    except Exception:
+        log.exception("PostHog capture failed for %s", event)
+
+
 def scan_domain_for_log(raw):
     """The domain a visitor tried to scan, reduced to hostname characters (no paths, queries or credentials)."""
     raw = str(raw or "").strip().lower()
@@ -599,6 +649,16 @@ def perform_scan(raw_domain, source=None):
     scan_is_test = origin[1] if origin else is_test_request()
     sales_db.create_scan(conn, scan_id, secrets.token_urlsafe(32), result, chash, is_test=scan_is_test,
                          source=tracking_source if isinstance(tracking_source, str) and tracking_source in SCAN_SOURCES else None)
+    scan_source = tracking_source if tracking_source in SCAN_SOURCES else "other"
+    capture_posthog(
+        "scan_completed",
+        properties={
+            "source": scan_source,
+            "grade": result.get("grade"),
+            "observation_status": scan_experience.status(result),
+        },
+        is_test=scan_is_test,
+    )
     return scan_id, result
 
 
@@ -983,6 +1043,7 @@ def scan_summary_email(scan_id):
                 if mailer.send(email, subject, body):
                     state = "sent"
                     record_conversion_event("scan_summary_sent", "/scan/*", is_test=current_app.testing or is_test_request())
+                    capture_posthog("scan_summary_sent", properties={"grade": grade, "language": lang})
     return redirect(url_for(".scan_page", scan_id=scan_id, lang=lang, summary=state, _anchor="scan-summary"), code=303)
 
 
@@ -1671,6 +1732,7 @@ def prooflab_join():
     row_id = prooflab.create(conn, email=f["email"], company=f["company"], stack=f["stack"], lang=current_lang(),
                              client_hash=client_hash(), is_test=test)
     record_conversion_event("prooflab_submit", "/prooflab", detail=f["stack"])
+    capture_posthog("prooflab_submit", properties={"stack": f["stack"], "language": current_lang()}, is_test=test)
     owner = current_app.config["OWNER_EMAIL"]
     mailer = current_app.extensions["mailer"]
     # Owner alert for real signups only; owner/test requests (admin cookie or remembered owner client) never email.
@@ -1729,6 +1791,7 @@ def audit_request():
     subject, text = audit.owner_email(req_id, req, discovery.public_summary(discovery.get(conn, domain)), public_base())
     if not mailer.send(owner, subject, text):
         return _audit_page("err_unavailable", 503, f)
+    capture_posthog("audit_request_submitted", properties={"language": current_lang()})
     return _audit_page("sent", 200, f)
 
 
@@ -1808,6 +1871,7 @@ def paypal_create_audit():
         log.exception("Could not store created PayPal audit order %s", order.get("id"))
         return jsonify(error="order_storage_failed"), 500
     record_conversion_event("audit_checkout_start", "/audit", is_test=_audit_is_test())
+    capture_posthog("audit_checkout_start", properties={"currency": currency}, is_test=_audit_is_test())
     return jsonify(id=order["id"], amount=amount, currency=currency), 201
 
 
@@ -1938,6 +2002,7 @@ def _finalize_audit_payment(order_id, capture_id):
         return None
     if newly_completed:
         record_conversion_event("audit_payment_complete", "/audit", is_test=order["is_test"])
+        capture_posthog("audit_payment_complete", properties={"currency": order["currency"]}, is_test=bool(order["is_test"]))
     path = Path(order["invoice_path"]) if order.get("invoice_path") else audit_checkout.invoice_path(current_app.config["DATA_DIR"], order)
     if not path.is_file():
         path, pdf_data = audit_checkout.save_invoice(current_app.config["DATA_DIR"], order, _audit_seller())
@@ -2145,6 +2210,7 @@ def paypal_create_pack():
                            consent_at=now, client_hash=client_hash(), is_test=is_test, paypal_env=cfg["PAYPAL_ENV"],
                            order_id=order["id"])
     record_conversion_event("agency_start", "/agency")
+    capture_posthog("agency_start", properties={"currency": currency, "credits": cfg["PACK_CREDITS"]}, is_test=is_test)
     return jsonify(id=order["id"], amount=amount, currency=currency), 201
 
 
@@ -2214,6 +2280,7 @@ def paypal_capture_pack(order_id):
     if status != "COMPLETED":
         return jsonify(status=status), 202
     record_conversion_event("agency_paid", "/agency", is_test=pack["is_test"])
+    capture_posthog("agency_paid", properties={"currency": pack["currency"], "credits": pack["credits"]}, is_test=bool(pack["is_test"]))
     pack_url = public_base() + url_for(".pack_page", token=token, lang=pack["lang"])
     mailer = current_app.extensions["mailer"]
     record, invoice = _finalize_pack_invoice(conn, pack, order_id, capture_id)
@@ -3596,6 +3663,7 @@ def paypal_create_order():
     sales_db.create_order(conn, order["id"], scan["id"], cfg["PRICE"], cfg["CURRENCY"], consent_at=now_iso(),
                           is_test=is_test_request())
     record_conversion_event("checkout_start", "/scan/*")
+    capture_posthog("checkout_start", properties={"payment_method": "paypal", "currency": cfg["CURRENCY"]})
     return jsonify(id=order["id"]), 201
 
 
@@ -3645,6 +3713,7 @@ def capture_and_record(order_id):
         return ("COMPLETED", scan) if sales_db.is_scan_paid(conn, scan["id"]) else (status, scan)
     if status == "COMPLETED":
         record_conversion_event("purchase_complete", "/scan/*", is_test=row["is_test"])
+        capture_posthog("purchase_complete", properties={"payment_method": "paypal", "currency": row["currency"]}, is_test=bool(row["is_test"]))
     if status == "COMPLETED" and not row["is_test"]:
         send_report_receipt(scan, row["amount"], row["currency"], order_id, (order.get("payer") or {}).get("email_address"))
     if status == "FAILED":
@@ -3710,6 +3779,7 @@ def api_v1_create_order():
     sales_db.create_order(conn, order["id"], scan["id"], cfg["PRICE"], cfg["CURRENCY"], consent_at=now_iso(),
                           is_test=is_test_request())
     record_conversion_event("checkout_start", "/scan/*")
+    capture_posthog("checkout_start", properties={"payment_method": "paypal", "currency": cfg["CURRENCY"]})
     return jsonify(order_id=order["id"], approve_url=approve_url,
                    status_url=base + url_for(".api_v1_order_status", order_id=order["id"]),
                    amount=cfg["PRICE"], currency=cfg["CURRENCY"]), 201
@@ -3779,6 +3849,7 @@ def crypto_create_order():
     except RuntimeError:
         return jsonify(error="payment_capacity_reached"), 503
     record_conversion_event("checkout_start", "/scan/*")
+    capture_posthog("checkout_start", properties={"payment_method": "crypto", "currency": net["token"]})
     return jsonify(_crypto_order_body(order_id, key, net, amount)), 201
 
 
@@ -3827,6 +3898,7 @@ def crypto_verify(order_id):
     if not updated:  # a parallel request completed it first: no second receipt or notification
         return jsonify(status="COMPLETED", report_url=public_base() + url_for(".report", token=scan["report_token"]))
     record_conversion_event("purchase_complete", "/scan/*", is_test=row["is_test"])
+    capture_posthog("purchase_complete", properties={"payment_method": "crypto", "currency": row["currency"]}, is_test=bool(row["is_test"]))
     if not row["is_test"]:
         send_report_receipt(scan, row["amount"], row["currency"], order_id, row["email"])
     owner = current_app.config["OWNER_EMAIL"]
@@ -3914,6 +3986,7 @@ def x402_agent_report(scan_id):
     except sales_db.sqlite3.IntegrityError:
         return jsonify(error="payment_already_consumed"),409
     record_conversion_event("purchase_complete", "/scan/*", is_test=bool(scan.get("is_test")))
+    capture_posthog("purchase_complete", properties={"payment_method": "x402", "currency": "USDC"}, is_test=bool(scan.get("is_test")))
     report_url=public_base()+url_for(".report",token=scan["report_token"])
     response=jsonify(status="COMPLETED",report_url=report_url,order_id=order_id,transaction=transaction,network="eip155:8453",currency="USDC",amount=price)
     response.headers["PAYMENT-RESPONSE"]=base64.b64encode(json.dumps(settlement,separators=(",",":" )).encode()).decode()
@@ -4080,8 +4153,11 @@ def monitor_upgrade():
     if error:
         return jsonify(error=error), 400
     monitor_db.set_plan(conn, account["id"], plan, now_iso())
+    account["plan"] = plan
+    _identify_monitor_account(account, update_person_properties=True)
     _store_subscription_billing(conn, account["id"], plan, fields)
     record_conversion_event("subscription_start", "/monitoring", is_test=current_app.testing or _main_paypal_is_test())
+    capture_posthog("subscription_start", properties={"plan": plan, "source": "trial_upgrade"}, is_test=_main_paypal_is_test())
     return jsonify(account_id=account["id"], plan_id=plan_ids()[plan])
 
 
@@ -4104,8 +4180,10 @@ def monitor_signup():
         variant = conversion_variant()
     account_id, _token = monitor_db.create_account(conn, email, plan, current_lang(), consent_at=now_iso(),
                                                    acquisition_variant=variant)
+    _identify_monitor_account({"id": account_id, "plan": plan}, update_person_properties=True)
     _store_subscription_billing(conn, account_id, plan, fields)
     record_conversion_event("subscription_start", "/monitoring", is_test=current_app.testing or _main_paypal_is_test())
+    capture_posthog("subscription_start", properties={"plan": plan, "source": "signup"}, is_test=_main_paypal_is_test())
     raw_domain = str(data.get("domain", "")).strip()
     if raw_domain:
         try:
@@ -4155,11 +4233,13 @@ def monitor_activate():
     was_pending = account["status"] == "PENDING"
     variant = account.get("acquisition_variant")
     monitor_db.set_status(conn, account["id"], "ACTIVE", subscription_id)
+    _identify_monitor_account(account, update_person_properties=True)
     test_subscription = current_app.testing or _main_paypal_is_test() or bool(record and record.get("is_test"))
     if was_pending:
         record_conversion_event("signup_completed", "/monitoring", variant=variant, is_test=test_subscription)
     record_conversion_event("monitoring_activated", "/monitoring", variant=variant, is_test=test_subscription)
     record_conversion_event("subscription_completed", "/monitoring", variant=variant, is_test=test_subscription)
+    capture_posthog("subscription_completed", properties={"plan": account["plan"]}, is_test=test_subscription)
     record_conversion_event("subscription_active", "/monitoring", is_test=test_subscription)
     token = monitor_db.rotate_token(conn, account["id"])  # الرمز يُكشف مرة واحدة فقط، هنا
     url = dashboard_url(token, account["lang"])
@@ -4391,6 +4471,8 @@ def monitor_add_domains(token):
             notice = "invalid"
             continue
         added += monitor_db.add_domain(conn, account["id"], domain, customer=customer)
+    if added:
+        capture_posthog("monitoring_domain_added", properties={"domain_count": added})
     return _back(token, notice)
 
 
@@ -4471,6 +4553,7 @@ def monitor_scan_now(token):
     conn = db()
     monitor_db.mark_manual_scan(conn, account["id"], now.isoformat(timespec="seconds"))
     monitor.check_account(conn, account, scanner=current_app.extensions["scanner"])
+    capture_posthog("monitoring_scan_requested")
     return _back(token, "scanned")
 
 
@@ -4493,6 +4576,7 @@ def monitor_feedback(token):
     if not monitor_db.add_feedback(conn, account["id"], liked, subscribe, note):
         return _back(token, "feedback_limit")
     record_conversion_event("trial_feedback", "/monitor", detail=f"{liked}/{subscribe}")
+    capture_posthog("trial_feedback", properties={"liked": liked, "subscribe": subscribe})
     if not is_test_request():
         monitor.notify_owner(current_app.extensions["mailer"], current_app.config["OWNER_EMAIL"],
                              f"Trial feedback: liked={liked}, subscribe={subscribe}", account, f"Note: {note or '-'}")
