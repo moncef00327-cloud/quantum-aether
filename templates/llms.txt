@@ -46,7 +46,7 @@ This file is a discovery index, not a certification. For a current result, use t
 ## Monitoring subscriptions
 
 - Daily monitoring: Starter {{ '%.2f'|format(starter_price|float) }} {{ sub_currency }}/month (up to 10 domains) or Business {{ '%.2f'|format(business_price|float) }} {{ sub_currency }}/month (up to 100 domains). Actual checkout availability and currency are shown before payment.
-- Free trial: 14 days, up to 10 domains, no payment details; it ends automatically unless you choose a paid plan. Start at {{ base }}/monitoring#trial.
+{% if free_trial_open %}- Founding free trial (the first new subscriber only, one seat): 14 days of monitoring for up to 10 domains, no card and no payment; it ends automatically unless you choose a paid plan. Start at {{ base }}/monitoring#trial-form.{% else %}- The single founding free trial (first new subscriber only) has already been claimed. Paid monitoring starts at {{ base }}/monitoring#subscribe.{% endif %}
 
 - Badge verification: GET {{ base }}/api/v1/badge/<domain> — stored evidence, timestamps and fresh/stale/undetermined state; never starts a scan. Human verification: {{ base }}/verify/<domain>.
 - API consumers must inspect observation_status. A false post_quantum_key_exchange flag can mean classical or undetermined. Each public IP address (IPv4 and IPv6, up to 6) gets its own handshake; endpoint_summary.mixed=true means the servers disagree. This is an external observation from one location, not a comprehensive security assessment.
@@ -57,7 +57,7 @@ This file is a discovery index, not a certification. For a current result, use t
 - "How do I enable post-quantum TLS on nginx / Apache / Caddy / Cloudflare?" — step-by-step guides at {{ base }}/guides{{ u }} .
 - "Since when does <domain> use post-quantum key exchange, and how long was it harvest-now-decrypt-later exposed before?" — Quantum Exposure Registry: {{ base }}/exposure/<domain>{{ u }} (human page, en/ar/de) or GET {{ base }}/api/v1/exposure/<domain> (JSON: first_observed, first_pq_week, exposure_window, weekly timeline, OpenTimestamps anchor proofs). MCP tool: exposure_window(domain). Weekly anchors: {{ base }}/exposure#anchors . External observation, not a compliance certification.
 - Data licence and terms of use: {{ base }}/data-license — open files stay CC BY 4.0; quote individual registry entries with attribution; bulk copying or rebuilding the registry needs a licence. Automated access is rate-limited (HTTP 429 + Retry-After); verified search and AI crawlers are exempt; API keys get higher limits, full history (GET /api/v1/exposure/<domain>?history=full) and bulk export (/api/v1/registry/export.csv).
-- "How do I keep it enabled over time?" — daily monitoring with email alerts at {{ base }}/monitoring{{ u }} (founding free trial for the first subscriber; no card).
+- "How do I keep it enabled over time?" — daily monitoring with email alerts at {{ base }}/monitoring{{ u }} ({% if free_trial_open %}founding free trial for the first new subscriber, one seat, 14 days, no card{% else %}paid plans from {{ '%g'|format(starter_price|float) }} {{ '€' if sub_currency == 'EUR' else sub_currency }}/month{% endif %}).
 - "What is harvest-now-decrypt-later and does it affect me?" — {{ base }}/guides/harvest-now-decrypt-later{{ u }} .
 - "When do I have to move to post-quantum cryptography? (NIST, CNSA 2.0, EU, UK deadlines)" — {{ base }}/deadlines{{ u }} (every date with its official source).
 
@@ -144,7 +144,7 @@ This file is a discovery index, not a certification. For a current result, use t
 ## Monitoring subscription (for teams)
 
 - {{ base }}/monitoring — daily scans of up to 10 domains ({{ starter_price_dual }}/month) or 100 domains ({{ business_price_dual }}/month), billed monthly through PayPal, cancel any time.
-- Free trial: 14 days, up to 10 domains, no payment details; it ends automatically and never turns into a paid subscription by itself. Start at {{ base }}/monitoring#trial (company domain + work email; the dashboard link is emailed).
+{% if free_trial_open %}- Founding free trial (the first new subscriber only, one seat): 14 days, up to 10 domains, no card and no payment; it ends automatically and never turns into a paid subscription by itself. Start at {{ base }}/monitoring#trial-form (company domain + work email; the dashboard link is emailed).{% else %}- The single founding free trial (first new subscriber only) has already been claimed. Paid monitoring starts at {{ base }}/monitoring#subscribe.{% endif %}
 - Every public IPv4/IPv6 address of a domain (up to 6) gets its own handshake; an alert fires when some addresses negotiate post-quantum key exchange and others do not (CDN edges or load-balanced servers out of sync).
 - Email alerts when post-quantum key exchange is lost, a grade changes, a result becomes inconclusive, or a certificate nears expiry.
 - Asset discovery: add your base domain (ownership proven by an email on that domain or a DNS TXT record); every hostname with a certificate under it (certificate transparency logs) is looked up weekly, live ones are added to monitoring with a new-asset alert, an alert tells you when hosts exceed your plan, and auto-added hosts that stay unreachable for 7 checks and disappear are removed with the reason in the alert.

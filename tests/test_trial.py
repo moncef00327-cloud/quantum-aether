@@ -20,7 +20,6 @@ def shift_trial(conn, account_id, days_left):
         conn.execute("UPDATE monitor_accounts SET trial_ends_at = ? WHERE id = ?", (end, account_id))
 
 
-@unittest.skip("Free trial signup retired (2026-12-03); POST /monitoring/trial returns 303 to /monitoring#subscribe")
 class TrialTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -254,10 +253,10 @@ class TrialTest(unittest.TestCase):
     def test_result_and_site_pages_offer_free_trial(self):
         scan = self.client.post("/api/scan", json={"domain": "acme.org"}).get_json()
         page = self.client.get(f"/scan/{scan['scan_id']}?lang=en").get_data(as_text=True)
-        self.assertIn("free for 14 days", page)
+        self.assertIn("Start monitoring", page)  # primary CTA goes straight to the Starter checkout
         self.assertIn("/monitoring?domain=acme.org", page)
         site = self.client.get("/site/acme.org?lang=en").get_data(as_text=True)
-        self.assertIn("free for 14 days", site)
+        self.assertIn("/monitoring/trial", site)  # trial form (founding offer) is on site pages
 
 
 if __name__ == "__main__":

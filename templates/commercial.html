@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_trial_cta.html" import trial_cta with context %}
 {% block title %}{{ commercial.business_title if section == 'business' else commercial.pricing_title }} · {{ 'الأثير الكمومي (Quantum Aether)' if lang == 'ar' else t.brand }}{% endblock %}
 {% block description %}{{ commercial.business_description if section == 'business' else commercial.pricing_description }}{% endblock %}
 {% block head %}
@@ -42,11 +43,14 @@
     <a class="small" href="/static/samples/msp-pilot-musterbericht-de.pdf" target="_blank" rel="noopener">{{ 'معاينة نموذج PDF ↗' if lang == 'ar' else ('Muster-PDF ansehen ↗' if lang == 'de' else 'Preview sample PDF ↗') }}</a>
   </article>
 </section>
+<div style="text-align:center">{% with founding_link=url_for('site.monitoring', lang=lang, _anchor='trial-form') %}{% include "_founding_offer_line.html" %}{% endwith %}</div>
 <p class="notice small" style="text-align:center">{{ 'طرق الدفع للأعمال في أوروبا (عبر PayPal): PayPal · الخصم البنكي SEPA عبر IBAN · EPS · البطاقة — مع فاتورة نمساوية (QA-2026).' if lang == 'ar' else ('Zahlungsarten für Unternehmen (DACH/EU · über PayPal): PayPal · SEPA-Lastschrift (IBAN) · EPS · Karte — inklusive österreichischer Rechnung (QA-2026).' if lang == 'de' else 'EU/DACH business payment methods (via PayPal): PayPal · SEPA Direct Debit (IBAN) · EPS · Card — with Austrian invoice (QA-2026).') }}</p>
 <div id="pricing-scan">
   <p class="lead" style="margin:1.1rem 0 .4rem">{{ 'افحص نطاقك مجاناً بلا تسجيل — وتصلك إيصالات موقّعة يمكن التحقق منها بلا اتصال (دليل حقيقي، لا استبيان).' if lang == 'ar' else ('Scannen Sie Ihre Domain kostenlos, ohne Anmeldung — mit signierten, offline prüfbaren Nachweisen (echter Beleg, kein Fragebogen).' if lang == 'de' else 'Scan your domain free, no signup — with signed, offline-verifiable receipts (real evidence, not a questionnaire).') }}</p>
   {% with box_src = 'pricing_scan', box_id = 'pricing-domain-box' %}{% include "_scan_box.html" %}{% endwith %}
 </div>
+{% if free_trial_open %}<p class="qa-trial-step-cue" style="text-align:center;margin:1.2rem 0 .2rem">{{ 'ثم حوّل أي نتيجة إلى مراقبة يومية — تجربة تأسيس مجانية لأوّل مشترك:' if lang == 'ar' else ('Dann jedes Ergebnis in tägliche Überwachung umwandeln — Gründer-Gratistest für den ersten Abonnenten:' if lang == 'de' else 'Then turn any result into daily monitoring — founding free trial for our first subscriber:') }}</p>{% endif %}
+{{ trial_cta('trial', source=('business' if 'business' in request.path else 'pricing')) }}
 {% include "_why_now.html" %}
 <section class="commercial-grid"><article class="card"><h2>{{ commercial.billing }}</h2><p>{{ commercial.billing_desc }}</p><a href="{{ url_for('site.monitoring', lang=lang) }}#login">{{ commercial.login }} ↗</a></article><article class="card"><h2>{{ commercial.enterprise }}</h2><p>{{ commercial.enterprise_desc }}</p><a href="{{ url_for('site.openapi') }}">{{ commercial.api }} ↗</a></article></section>
 {% include "_sepa_transfer.html" %}

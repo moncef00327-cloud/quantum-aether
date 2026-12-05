@@ -21,7 +21,6 @@ class NginxGuideCtaTest(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    @unittest.skip("Free trial inline CTA retired in favor of direct paid /monitoring#subscribe")
     def test_cta_and_action_link_present_in_en_de_ar(self):
         cases = {
             "en": ("After you confirm the fix", "Add the Post-Quantum TLS Check GitHub Action",
@@ -50,7 +49,6 @@ class NginxGuideCtaTest(unittest.TestCase):
         self.assertNotIn("nginx_guide", html)
 
 
-@unittest.skip("Free trial signup retired; POST /monitoring/trial redirects 303 to /monitoring#subscribe")
 class TrialTestNotifySkip(unittest.TestCase):
     """Live/owner test requests must not send a 'New free trial' owner alert."""
 

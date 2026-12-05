@@ -23,7 +23,6 @@ class MailerEuroTrialFixes(unittest.TestCase):
             scanner=FakeScanner(), paypal=FakePayPal(), mailer=self.mailer)
         self.client = self.app.test_client()
 
-    @unittest.skip("Free trial signup retired; POST /monitoring/trial redirects 303 to /monitoring#subscribe")
     def test_empty_email_is_rejected_with_visible_required_message(self):
         for lang, needle in (("en", "Email required"), ("ar", "البريد مطلوب"), ("de", "E-Mail-Adresse fehlt")):
             r = self.client.post(f"/monitoring/trial?lang={lang}",
@@ -46,7 +45,6 @@ class MailerEuroTrialFixes(unittest.TestCase):
             self.assertIn("99 €", body)
         # MCP / discovery copy is not on this page; checked in test_mcp and below.
 
-    @unittest.skip("Free trial form retired in favor of direct paid /monitoring#subscribe")
     def test_pricing_monitoring_and_home_forms_require_visible_email(self):
         for path in ("/pricing?lang=en", "/monitoring?lang=en", "/?lang=en", "/?lang=ar"):
             body = self.client.get(path).get_data(as_text=True)

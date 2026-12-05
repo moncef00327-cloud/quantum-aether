@@ -1,0 +1,83 @@
+"""Founding offer (one seat, 14 days, no card) is shown truthfully, switches to trial_closed once claimed,
+and the scan result's primary CTA goes straight to the existing Starter checkout."""
+import shutil
+import tempfile
+import unittest
+
+import quantum_saas_app
+from tests.test_app import RESULT
+from tests.test_monitor import PLAN_IDS, FakeMailer, FakePayPal
+
+START = "2026-12-03T07:51:01Z"
+LINE = {
+    "en": "Founding offer: our first new subscriber gets a free 14-day monitoring trial — no card, no payment. One seat only.",
+    "de": "Gründerangebot: Der erste neue Abonnent erhält 14 Tage Monitoring kostenlos – ohne Karte, ohne Zahlung. Nur 1 Platz.",
+    "ar": "عرض التأسيس: أوّل مشترك جديد يحصل على تجربة مراقبة مجانية لمدة 14 يوماً — بلا بطاقة وبلا أي دفع. مقعد واحد فقط.",
+}
+
+
+class FoundingOfferTest(unittest.TestCase):
+    def setUp(self):
+        self._old = (quantum_saas_app.FREE_TRIAL_LIMIT, quantum_saas_app.FREE_TRIAL_OFFER_START)
+        quantum_saas_app.FREE_TRIAL_LIMIT, quantum_saas_app.FREE_TRIAL_OFFER_START = 1, START
+        self.tmp = tempfile.mkdtemp()
+        self.grade = "B"
+        self.mailer = FakeMailer()
+        self.app = quantum_saas_app.create_app(
+            {"TESTING": True, "DATA_DIR": self.tmp, "PAYPAL_CLIENT_ID": "cid", "OWNER_EMAIL": "owner@example.com", **PLAN_IDS},
+            scanner=lambda raw: dict(RESULT, domain=raw, grade=self.grade), paypal=FakePayPal(), mailer=self.mailer)
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        quantum_saas_app.FREE_TRIAL_LIMIT, quantum_saas_app.FREE_TRIAL_OFFER_START = self._old
+        shutil.rmtree(self.tmp)
+
+    def scan_page(self, lang="en"):
+        sid = self.client.post("/api/scan", json={"domain": "www.acme.org"}).get_json()["scan_id"]
+        return self.client.get(f"/scan/{sid}?lang={lang}").get_data(as_text=True)
+
+    def test_line_on_pricing_and_scan_in_every_language(self):
+        for lang, text in LINE.items():
+            self.assertIn(text, self.client.get(f"/pricing?lang={lang}").get_data(as_text=True))
+            self.assertIn(text, self.scan_page(lang))
+
+    def test_seat_taken_shows_trial_closed_text_automatically(self):
+        r = self.client.post("/monitoring/trial?lang=en", data={"email": "ops@acme.org", "domain": "acme.org", "consent": "1"})
+        self.assertEqual(r.status_code, 200)
+        for lang in ("en", "de", "ar"):
+            closed = quantum_saas_app.i18n.TEXTS[lang]["trial_states"]["trial_closed"]
+            self.assertIn(closed, self.client.get(f"/pricing?lang={lang}").get_data(as_text=True))
+            self.assertNotIn(LINE[lang], self.client.get(f"/pricing?lang={lang}").get_data(as_text=True))
+        # a second signup is refused and creates nothing
+        r2 = self.client.post("/monitoring/trial?lang=en", data={"email": "two@other.org", "domain": "other.org", "consent": "1"})
+        self.assertEqual(r2.status_code, 403)
+
+    def test_primary_button_goes_to_starter_checkout(self):
+        page = self.scan_page("en")
+        self.assertRegex(page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*plan=starter[^"]*#subscribe"')
+        self.assertIn(">Start monitoring<", page)
+        self.assertIn(">Monitoring starten<", self.scan_page("de"))
+        self.assertIn(">ابدأ المراقبة<", self.scan_page("ar"))
+
+    def test_grade_specific_copy(self):
+        self.grade = "C"
+        self.assertIn("Fix it and get dated proof for NIS2/DORA.", self.scan_page("en"))
+        self.assertIn("Beheben Sie es und erhalten Sie datierte Nachweise für NIS2/DORA.", self.scan_page("de"))
+        self.assertNotIn("Prove it to your auditor", self.scan_page("en"))
+
+    def test_summary_link_only_when_mail_enabled(self):
+        page = self.scan_page("en")
+        self.assertIn('href="#scan-summary"', page)
+        self.assertIn('id="scan-summary"', page)
+
+    def test_founding_trial_discovery_block_matches_reality(self):
+        self.assertTrue(quantum_saas_app.free_trial_open.__call__ is not None)
+        with self.app.app_context():
+            self.assertTrue(quantum_saas_app.free_trial_open())
+        self.client.post("/monitoring/trial?lang=en", data={"email": "ops@acme.org", "domain": "acme.org", "consent": "1"})
+        with self.app.app_context():
+            self.assertFalse(quantum_saas_app.free_trial_open())
+
+
+if __name__ == "__main__":
+    unittest.main()

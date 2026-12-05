@@ -6,7 +6,6 @@ import monitor_db
 from tests.test_trial import TrialTest, shift_trial
 
 
-@unittest.skip("Free trial signup retired (2026-12-03); POST /monitoring/trial returns 303 to /monitoring#subscribe")
 class TrialFeedbackTest(TrialTest):
     def test_dashboard_shows_feedback_form_in_three_languages(self):
         self.start_trial()

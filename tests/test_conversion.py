@@ -144,7 +144,7 @@ class ConversionTests(unittest.TestCase):
             self.assertIn("no-store", response.headers.get("Cache-Control", ""))
             self.assertIn("Subscribe to monitoring from", body)
             self.assertIn("domain=alpha.test", body)
-            self.assertNotIn('action="/monitoring/trial', body)
+            self.assertIn('action="/monitoring/trial', body)  # founding-offer form is back (2026-12-05)
             self.assertIn("Scan your own domain", body)
             excluded = self.client.get("/site/pornhub.com?lang=en")
             self.assertEqual(excluded.status_code, 410)
@@ -160,7 +160,7 @@ class ConversionTests(unittest.TestCase):
             body = self.client.get("/scan/conversion-scan?lang=en").get_data(as_text=True)
         self.assertIn("Subscribe to monitoring from", body)
         self.assertIn("#subscribe", body)
-        self.assertNotIn('action="/monitoring/trial', body)
+        self.assertIn('action="/monitoring/trial', body)  # founding-offer form is back (2026-12-05)
 
     def test_admin_visitor_events_ignored(self):
         with self.app.test_request_context():

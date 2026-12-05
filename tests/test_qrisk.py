@@ -132,7 +132,7 @@ class PageTests(AppTestCase):
         html = self.client.get(f"/scan/{sid}?lang=en").get_data(as_text=True)
         actions = html.split('<div class="scan-next-actions no-print">', 1)[1].split('</div>', 1)[0]
         self.assertIn('href="#buy"', actions)
-        self.assertIn('href="#scan-trial"', actions)
+        self.assertIn('scan-start-monitoring', actions)  # primary CTA -> Starter checkout
         self.assertLess(html.index('scan-next-actions'), html.index('id="why"'))
         self.assertIn("CycloneDX 1.6", html)
         self.pay(sid)

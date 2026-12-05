@@ -31,7 +31,6 @@ class ScanTrialCardTest(unittest.TestCase):
         sid = self.client.post("/api/scan", json={"domain": domain}).get_json()["scan_id"]
         return self.client.get(f"/scan/{sid}?lang={lang}").get_data(as_text=True)
 
-    @unittest.skip("Free trial inline form retired (2026-12-03); /scan links to paid /monitoring#subscribe")
     def test_classical_result_shows_trial_form_before_everything_else(self):
         html = self.page()
         self.assertIn('id="scan-trial"', html)
@@ -50,10 +49,11 @@ class ScanTrialCardTest(unittest.TestCase):
         html = self.page()
         self.assertIn('id="scan-trial"', html)
         self.assertNotIn("silently drop", html.split('id="scan-trial"')[1][:1500])
-        self.assertLess(html.index('href="#scan-trial"'), html.index('id="discovery"'))
+        self.assertLess(html.index('scan-start-monitoring'), html.index('id="discovery"'))
+        self.assertIn('plan=starter#subscribe', html)
+        self.assertIn('Prove it to your auditor every month with monitoring.', html)
         self.assertLess(html.index('id="alert"'), html.index('id="buy"'))  # the paid report comes last for A
 
-    @unittest.skip("Free trial signup retired (2026-12-03); POST /monitoring/trial returns 303 to /monitoring#subscribe")
     def test_inline_form_starts_a_trial(self):
         r = self.client.post("/monitoring/trial?lang=en", data={"email": "it@acme.org", "domain": "acme.org", "consent": "1"})
         self.assertEqual(r.status_code, 200)

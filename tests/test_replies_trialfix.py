@@ -68,7 +68,6 @@ class TrialDetailTests(Base):
         details = sorted(r[0] for r in self.conn().execute("SELECT detail FROM events WHERE name='trial_invalid'"))
         self.assertEqual(details, ["monitoring|need_domain", "pricing|consent_missing"])
 
-    @unittest.skip("Free trial signup retired; POST /monitoring/trial redirects 303 to /monitoring#subscribe")
     def test_server_rejection_records_source_and_state(self):
         for form in ({"email": "it@firma-test.example", "domain": "firma-test.example", "src": "pricing"},  # no consent
                      {"email": "nope", "consent": "1", "src": "business"},
@@ -103,7 +102,6 @@ class TrialDetailTests(Base):
 
 
 class TrialFormMarkupTests(Base):
-    @unittest.skip("Free trial form retired in favor of direct paid /monitoring#subscribe")
     def test_pricing_and_business_forms_carry_source_and_required_email(self):
         for path, src in (("/pricing", "pricing"), ("/business", "business")):
             body = self.client.get(f"{path}?lang=en").get_data(as_text=True)

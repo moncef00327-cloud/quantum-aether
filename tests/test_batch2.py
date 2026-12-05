@@ -85,9 +85,9 @@ class ResultPageTests(Base):
         self.assertNotIn('id="why"', page)
         self.assertIn('id="common-hosts"', page)
         self.assertIn('data-grade-a="1"', page)
-        # Top jump strip links to #scan-trial before #common-hosts and #buy; full #scan-trial form is present.
-        self.assertLess(page.index('href="#scan-trial"'), page.index('id="common-hosts"'))
-        self.assertLess(page.index('href="#scan-trial"'), page.index('id="buy"'))
+        # Top actions: the primary "Start monitoring" button (Starter checkout) comes before #common-hosts and #buy; full #scan-trial form is present.
+        self.assertLess(page.index('scan-start-monitoring'), page.index('id="common-hosts"'))
+        self.assertLess(page.index('scan-start-monitoring'), page.index('id="buy"'))
         self.assertIn('id="scan-trial"', page)
 
     def test_insights_api_probes_once_and_caches(self):

@@ -37,7 +37,6 @@ class FunnelRound4Test(unittest.TestCase):
         sid = self.client.post("/api/scan", json={"domain": domain}, headers=self.ua).get_json()["scan_id"]
         return sid
 
-    @unittest.skip("Free trial inline CTA retired in favor of direct paid /monitoring#subscribe")
     def test_scan_id_and_domain_urls_show_prefilled_editable_cta(self):
         sid = self.scan()
         for path in (f"/scan/{sid}?lang=en", "/scan/www.acme.org?lang=en", "/scan/acme.org?lang=en"):
@@ -57,7 +56,6 @@ class FunnelRound4Test(unittest.TestCase):
             section = html.split('id="scan-trial"', 1)[1]
             self.assertLess(section.find('name="consent"'), section.find('type="submit"'), path)
 
-    @unittest.skip("Free trial inline CTA retired in favor of direct paid /monitoring#subscribe")
     def test_grade_a_cta_is_present_but_not_urgent(self):
         self.outcome = result("A", True, "X25519MLKEM768")
         html = self.client.get(f"/scan/{self.scan()}?lang=en", headers=self.ua).get_data(as_text=True)
@@ -65,7 +63,6 @@ class FunnelRound4Test(unittest.TestCase):
         self.assertIn('id="scan-trial-domain"', html)
         self.assertNotIn("trial-cta-urgent", html.split('id="scan-trial"', 1)[1].split("</section>", 1)[0])
 
-    @unittest.skip("Free trial inline CTA retired in favor of direct paid /monitoring#subscribe")
     def test_scan_domain_page_is_translated(self):
         self.scan()
         ar = self.client.get("/scan/www.acme.org?lang=ar", headers=self.ua).get_data(as_text=True)
@@ -77,7 +74,6 @@ class FunnelRound4Test(unittest.TestCase):
     def test_unknown_scan_domain_is_404(self):
         self.assertEqual(self.client.get("/scan/no-such-domain.example", headers=self.ua).status_code, 404)
 
-    @unittest.skip("Free trial inline CTA retired in favor of direct paid /monitoring#subscribe")
     def test_site_page_leads_with_prefilled_cta(self):
         self.scan("cewe.example")
         # Public site pages suggest an editable domain but do not assume ownership.
@@ -90,7 +86,6 @@ class FunnelRound4Test(unittest.TestCase):
         self.assertLess(html.index('id="site-trial"'), html.index('id="alert"'))
         self.assertLess(html.index('id="site-trial"'), html.index('id="badge"') if 'id="badge"' in html else len(html))
 
-    @unittest.skip("Free trial inline CTA retired in favor of direct paid /monitoring#subscribe")
     def test_monitoring_form_is_first_and_has_one_line_in_each_language(self):
         cases = {
             "en": "14 days free, no card required.",
@@ -112,7 +107,6 @@ class FunnelRound4Test(unittest.TestCase):
             form = html.split('class="scan-form trial-form"', 1)[1].split("</form>", 1)[0]
             self.assertLess(form.find('name="consent"'), form.find('type="submit"'), lang)
 
-    @unittest.skip("Free trial signup retired (2026-12-03); POST /monitoring/trial returns 303 to /monitoring#subscribe")
     def test_prefilled_scan_result_form_starts_a_trial_and_records_source(self):
         r = self.client.post("/monitoring/trial?lang=en", headers=self.ua,
                              data={"email": "it@acme.org", "domain": "acme.org", "consent": "1", "src": "scan_result"})
