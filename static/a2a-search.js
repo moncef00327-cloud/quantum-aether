@@ -5,7 +5,7 @@
   var advisoryDismissKey = "qa_adv_p256_2027_dismissed";
   var advisoryDismissed = false;
   try {
-    advisoryDismissed = window.sessionStorage && window.sessionStorage.getItem(advisoryDismissKey) === "1";
+    advisoryDismissed = false;
   } catch (e) {}
   if (commandSearch || commandCompliance || commandFooter) {
     var commandRoot = document.getElementById("command-root");
