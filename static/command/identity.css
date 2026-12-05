@@ -701,3 +701,9 @@ html .app :is(.panel h2,.paneltitle h3,.qa-card-head h2){text-shadow:none!import
 
 /* mobile crumb: show page title only, with ellipsis (2026-12-05) */
 @media (max-width:850px){html .app header .crumb{font-size:0}html .app header .crumb>span{display:none}html .app header .crumb b{flex:1 1 auto;min-inline-size:0;max-inline-size:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--qa-fs-xs)}}
+
+/* scanner pages: one frame around the scan form, chips wrap centered (2026-12-05) */
+html .app .scanner-panel .card.scan-box{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html .app .scanner-panel .card.scan-box::before,html .app .scanner-panel .card.scan-box::after{display:none!important}
+html .app .hero-secondary .protocol-rail{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;overflow:visible!important}
+html .app .hero-secondary .protocol-rail span{flex:0 0 auto!important;white-space:nowrap!important}

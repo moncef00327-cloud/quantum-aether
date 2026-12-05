@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261203-compact') }}">
 {% for obj in jsonld %}<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}
   <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='9') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-fix3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-fix4') }}">
 </head>
 <body><div id="command-root">{% if lang == "ar" %}{% include "command/ar.html" %}{% else %}{% include "command/en.html" %}{% endif %}</div>
 <div data-qa-command-search>
@@ -68,8 +68,8 @@
 <script type="module" src="/static/command/app.js?v=20261204-sidebar-p256"></script>
 <script src="/static/command/home-metrics.js?v=20261126-home-metrics6" defer></script>
 <script src="/static/trial-form.js?v=20261201-funnel1" defer></script>
-<script src="/static/a2a-search.js?v=20261205-fix3" defer></script>
-<script src="/static/command/identity.js?v=20261205-fix3" defer></script>
+<script src="/static/a2a-search.js?v=20261205-fix4" defer></script>
+<script src="/static/command/identity.js?v=20261205-fix4" defer></script>
 {% include "_ref_bar.html" %}
 <script>
 window.QAV_CUSTOMER = { service_catalog: {{ madar_catalog_data() | tojson }} };
