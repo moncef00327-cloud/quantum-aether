@@ -324,6 +324,42 @@ paths:
           content:
             application/json:
               schema: { type: object }
+  /api/crypto-check:
+    get:
+      operationId: checkCryptoQuantum
+      summary: Educational quantum-risk assessment of a coin, ticker, algorithm or public address (free, read-only)
+      description: >
+        Deterministic local lookup against a versioned knowledge base; no external scan and no network call.
+        Same JSON as the MCP tool check_crypto_quantum and the A2A skill crypto-check.
+        Educational assessment, not a security audit.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Coin name, ticker, signature algorithm or public wallet address (max 120 characters).
+          schema: { type: string, minLength: 1, maxLength: 120, example: BTC }
+        - name: lang
+          in: query
+          required: false
+          description: Language of the assessment text.
+          schema: { type: string, enum: [en, ar], default: en }
+      responses:
+        "200":
+          description: Assessment with signature scheme, key exposure, exposure score and level, readiness notes and kb_version.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query: { type: string }
+                  kb_version: { type: string }
+                  disclaimer: { type: string }
+                  result: { type: object }
+        "400":
+          description: Missing q parameter.
+          content:
+            application/json:
+              schema: { type: object }
   /mcp:
     post:
       operationId: callQuantumAetherMcp

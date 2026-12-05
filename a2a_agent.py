@@ -15,6 +15,7 @@ import json
 import re
 import sqlite3
 import uuid
+from urllib.parse import quote
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from flask import current_app, jsonify, request, redirect
@@ -33,6 +34,7 @@ import a2ui_cards
 import agent_audit
 import badge_evidence
 import config_gen
+import crypto_check
 import deadlines
 import quantum_vuln_scanner
 import receipts
@@ -66,7 +68,11 @@ QA_CONCEPT_WORDS = re.compile(r"\b(what\s+is|how\s+does|explain|hndl|harvest\s+n
 QA_NAV_WORDS = re.compile(r"\b(study|banks?|insurers?|countries|hosting|exposure|adoption|tracker)\b|" + AR_PREFIX + r"(?:دراس(?:ه|ات)|بنوك|مصارف|تامين|دول|استضافه|تتبع|مؤشر)", re.I)
 ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
 GERMAN_RE = re.compile(r"\b(welche|preise?|kosten|überwachung|frist\w*|konfigur\w*|prüf\w*|hilfe|pakete?|was\s+ist|wie\s+funktioniert|beinhaltet|gibt\s+es|kontakt)\b", re.I)
-VALID_SKILLS = ("tls-evidence", "tls-scan", "tls-attestation", "msp-pilot", "paid-data", "agent-affiliate", "qa-assistant")
+VALID_SKILLS = ("tls-evidence", "tls-scan", "tls-attestation", "msp-pilot", "paid-data", "agent-affiliate", "qa-assistant", "crypto-check")
+CRYPTO_CHECK_WORDS = re.compile(
+    r"\b(?:crypto(?:currenc(?:y|ies))?|bitcoin|ethereum|btc|solana|dogecoin|litecoin|ripple|wallet|blockchain)\b"
+    r"|\b0x[0-9a-fA-F]{40}\b|\bbc1[0-9a-z]{20,}\b|عملة\s+رقمية|عملات\s+رقمية|بيتكوين|إيثيريوم|ايثيريوم|كريبتو|محفظة",
+    re.I)
 
 
 def services_offer(base, domain=None, scan_id=None, price_usd="49", sector_price_usd="0.50", attestation_price_usd="5.00"):
@@ -242,6 +248,14 @@ def card(base, version):
                             "reports/audits, paid monthly manually by the owner (PayPal or USDC, 30-day hold, min $50).",
              "tags": ["affiliate", "referral", "partner", "commission", "monetization", "mcp"],
              "examples": ['{"skill":"agent-affiliate"}', "How do AI agents earn referral commission?"]},
+            {"id": "crypto-check", "name": "Cryptocurrency quantum-risk check",
+             "description": "Educational quantum-computing exposure assessment for a coin name, ticker, signature "
+                            "algorithm or public wallet address: signature scheme, address/key exposure, exposure "
+                            "score and level, post-quantum readiness notes. Same JSON as GET /api/crypto-check and "
+                            "MCP tool check_crypto_quantum. Deterministic local lookup, read-only, no network scan. "
+                            "Free. Educational assessment, not a security audit.",
+             "tags": ["crypto", "cryptocurrency", "quantum", "post-quantum", "wallet", "bitcoin", "ethereum", "ecdsa"],
+             "examples": ['{"skill":"crypto-check","q":"BTC"}', "Is Bitcoin quantum-safe?", "هل البيتكوين آمن أمام الحوسبة الكمّية؟"]},
             {"id": "qa-assistant", "name": "Search & Q&A inquiry assistant (AR / EN / DE)",
              "description": "Answers questions in Arabic, English, or German about post-quantum TLS (X25519MLKEM768), "
                             "server configs (nginx, Apache, Caddy, HAProxy, Go, Node.js, CloudFront, Cloudflare), "
@@ -521,6 +535,8 @@ def _read_request(message):
             skill = "msp-pilot"
         elif ATTESTATION_WORDS.search(norm):
             skill = "tls-attestation"
+        elif CRYPTO_CHECK_WORDS.search(joined) and not domain:
+            skill = "crypto-check"
         elif AFFILIATE_WORDS.search(norm) and not domain:
             skill = "agent-affiliate"
         elif re.search(r"\b(buy|pay|report|x402|sector|snapshot)\b|" + AR_PREFIX + r"(?:شراء|تقرير)", norm, re.I) and not domain and not QA_PRICING_WORDS.search(norm):
@@ -798,6 +814,23 @@ def register(bp, services, version):
             if fn:
                 fn("a2a", action, agent_audit.client_label(request.headers), dom or "", status)
 
+        if skill == "crypto-check":
+            q_raw = req_data.get("q") if isinstance(req_data.get("q"), str) else (req_data.get("query") if isinstance(req_data.get("query"), str) else joined)
+            q_raw = crypto_check.extract_query(q_raw)
+            if not q_raw:
+                return err(-32602, "crypto-check needs q: a coin, ticker, algorithm or wallet address", rid)
+            payload = crypto_check.api_payload(q_raw, lang)
+            payload["mcp_tool"] = "check_crypto_quantum"
+            payload["api"] = f"{b}/api/crypto-check?q=" + quote(q_raw, safe="")
+            payload["page"] = f"{b}/crypto-check?q=" + quote(q_raw, safe="") + f"&lang={'ar' if lang == 'ar' else 'en'}"
+            _audit("crypto-check", "", "ok")
+            res = payload.get("result") or {}
+            if res.get("kind") == "unknown":
+                summary = "No match in the knowledge base; try a coin name, ticker, signature algorithm or a public address."
+            else:
+                name = (res.get("asset") or {}).get("name") or res.get("address_label") or res.get("query_display") or q_raw
+                summary = f"{name}: quantum exposure score {res.get('score')}/100 ({res.get('level')}); {res.get('family_label')}."
+            return _reply(f"Quantum-risk check for '{q_raw}'. {summary} Details: {payload['page']} (educational assessment, not a security audit).", payload)
         if skill == "msp-pilot":
             offer = services_offer(b, domain=domain, price_usd=price_usd, sector_price_usd=sector_price_usd)
             actions = [

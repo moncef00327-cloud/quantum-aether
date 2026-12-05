@@ -19,6 +19,7 @@ import a2ui_cards
 import agent_audit
 import badge_evidence
 import config_gen
+import crypto_check
 import deadlines
 import mcp_index
 import partners
@@ -76,6 +77,7 @@ CONFIG_GEN_SCHEMA={
  'required':['server'],
  'additionalProperties':False,
 }
+CRYPTO_CHECK_SCHEMA={'type':'object','properties':{'q':{'type':'string','minLength':1,'maxLength':crypto_check.MAX_QUERY,'examples':['BTC','Ethereum','ed25519','0x742d35Cc6634C0532925a3b844Bc454e4438f44e'],'description':'Coin name, ticker, signature algorithm, or a public wallet address to assess for quantum-computing exposure.'},'lang':{'type':'string','enum':['en','ar'],'default':'en','examples':['en','ar'],'description':'Language of the assessment text (en or ar).'}},'required':['q'],'additionalProperties':False}
 ATTEST_SCHEMA={'type':'object','properties':{'domain':{'type':'string','minLength':1,'maxLength':253,'examples':['example.com'],'description':'Public hostname to probe and attest on port 443. Requires an x402-compatible MCP client with a funded Base USDC buyer wallet.'}},'required':['domain'],'additionalProperties':False}
 BATCH_SCAN_SCHEMA={
  'type':'object',
@@ -143,6 +145,7 @@ TOOLS=[
  {'name':'get_example_result','title':'Inspect an archived example without scanning','description':'Return an explicitly labeled archived example scan result (is_example=true, is_live=false) so clients can inspect the response structure without payment or network traffic. Read-only, no arguments.','inputSchema':EMPTY_SCHEMA,'annotations':{'readOnlyHint':True,'destructiveHint':False,'idempotentHint':True,'openWorldHint':False}},
  {'name':'get_service_info','title':'Discover Quantum Aether capabilities and current pricing','description':'Return live endpoints, scan rate limits, pricing (free scans, $5.00 USDC attestation, $49 full report, $0.50 sector snapshot, 29/99 EUR monitoring, 290 EUR MSP Pilot), x402 Base USDC status, and documented limitations. Read-only, no arguments.','inputSchema':EMPTY_SCHEMA,'annotations':{'readOnlyHint':True,'destructiveHint':False,'idempotentHint':True,'openWorldHint':False}},
  {'name':'generate_pq_config','title':'Generate post-quantum TLS (X25519MLKEM768) server config','description':'Return verified, copy-paste configuration and verification commands to enable hybrid post-quantum TLS (X25519MLKEM768 / ML-KEM) on nginx, Apache, HAProxy, Caddy, Go, Node.js, AWS CloudFront, or Cloudflare (with notes in en, ar, or de). Read-only, no external scan.','inputSchema':CONFIG_GEN_SCHEMA,'annotations':{'readOnlyHint':True,'destructiveHint':False,'idempotentHint':True,'openWorldHint':False}},
+ {'name':'check_crypto_quantum','title':'Check a cryptocurrency\'s quantum-computing exposure (free, read-only)','description':'Educational quantum-risk assessment of a cryptocurrency from a coin name, ticker, signature algorithm (e.g. ECDSA secp256k1, Ed25519) or a public wallet address. Returns the signature scheme, address and key exposure, an exposure score and level, post-quantum readiness notes, and the knowledge-base version. Same JSON as GET /api/crypto-check. Deterministic local lookup: read-only, no external scan, no network call. Educational assessment, not a security audit.','inputSchema':CRYPTO_CHECK_SCHEMA,'annotations':{'readOnlyHint':True,'destructiveHint':False,'idempotentHint':True,'openWorldHint':False}},
  {'name':'get_mcp_security_index','title':'Read the live Remote MCP Server PQ-TLS Security Index (free)','description':'Query Quantum Aether\'s live Reverse MCP Security Index measuring remote HTTPS MCP servers from the Official MCP Registry for X25519MLKEM768 post-quantum TLS readiness and hidden server-preference downgrades. Read-only, no external scan.','inputSchema':MCP_INDEX_SCHEMA,'annotations':{'readOnlyHint':True,'destructiveHint':False,'idempotentHint':True,'openWorldHint':False}},
  {'name':'get_commerce_catalog','title':'Browse Quantum Aether UCP commerce catalog & pricing (free)','description':'Return the Universal Commerce Protocol (UCP) product catalog with exact pricing across micro-x402 tools ($0.10 batch scan, $0.25 live CBOM, $0.50 sector snapshot, $5.00 auditor PDF), full reports ($49), daily monitoring (29/99 EUR/mo), MSP Pilot (290 EUR), and org audit (490 EUR). Read-only, no scan.','inputSchema':CATALOG_SCHEMA,'annotations':{'readOnlyHint':True,'destructiveHint':False,'idempotentHint':True,'openWorldHint':False}},
  {'name':'get_a2ui_card','title':'Build A2UI v0.8 declarative UI card for a domain (free)','description':'Return ready-to-render A2UI v0.8 declarative UI messages (surfaceUpdate, dataModelUpdate, beginRendering) for a domain\'s stored post-quantum TLS evidence (compatible with Flutter GenUI SDK and A2UI v0.8 renderers). Read-only, never starts a network scan.','inputSchema':A2UI_CARD_SCHEMA,'annotations':{'readOnlyHint':True,'destructiveHint':False,'idempotentHint':True,'openWorldHint':False}},
@@ -266,7 +269,7 @@ def manifest(base):
 
 
 # Free-only MCP surface (/mcp/free, 2026-11-21) for app directories that exclude payment tools (Claude, ChatGPT).
-FREE_TOOLS={'scan_tls','check_chrome_p256_ca','get_chrome_2027_tracker','get_tls_evidence','exposure_window','get_methodology','get_example_result','get_service_info','generate_pq_config','get_mcp_security_index','get_commerce_catalog','get_a2ui_card'}
+FREE_TOOLS={'scan_tls','check_chrome_p256_ca','get_chrome_2027_tracker','get_tls_evidence','exposure_window','get_methodology','get_example_result','get_service_info','generate_pq_config','check_crypto_quantum','get_mcp_security_index','get_commerce_catalog','get_a2ui_card'}
 SECURITY_COPILOT_TOOLS='scan_tls,check_chrome_p256_ca,get_chrome_2027_tracker,get_tls_evidence,generate_pq_config,get_mcp_security_index,get_methodology,get_example_result,get_service_info'
 
 MCP_RESOURCES=[
@@ -1095,6 +1098,12 @@ def register(bp, services):
      'describedby':[{'href':b+'/api/v1/attestation/sample','type':'application/json'},{'href':b+'/.well-known/agent-service.json','type':'application/json'}],
     },
     {
+     'anchor':b+'/api/crypto-check',
+     'service-desc':[{'href':b+'/openapi.yaml','type':'application/yaml'}],
+     'service-doc':[{'href':b+'/crypto-check','type':'text/html'}],
+     'describedby':[{'href':b+'/.well-known/agents.json','type':'application/json'}],
+    },
+    {
      'anchor':b+'/api/v1/agent/affiliate/register',
      'service-desc':[{'href':b+'/openapi.yaml','type':'application/yaml'}],
      'service-doc':[{'href':b+'/partners?lang=en','type':'text/html'}],
@@ -1136,6 +1145,12 @@ def register(bp, services):
      'title':'Read stored post-quantum TLS evidence without scanning',
      'description':'Checks stored TLS observations or fetches a previously signed v1 receipt by jti.',
      'actions':[{'sourceId':'quantum_aether','operationId':'getSignedReceipt'}],
+    },
+    {
+     'id':'check_crypto_quantum',
+     'title':'Check a cryptocurrency\'s quantum-computing exposure (free)',
+     'description':'Educational assessment of a coin, ticker, signature algorithm or public address: scheme, key exposure, score and readiness notes. Read-only local lookup; also MCP tool check_crypto_quantum and A2A skill crypto-check.',
+     'actions':[{'sourceId':'quantum_aether','operationId':'checkCryptoQuantum'}],
     },
     {
      'id':'register_agent_affiliate',
@@ -1326,6 +1341,11 @@ def register(bp, services):
      return rpc_error(-32602,'Requires name, contact_email, payout_method (usdc|paypal), and consent_terms=true',request_id)
     if not isinstance(args.get('name'),str) or not isinstance(args.get('contact_email'),str) or args.get('payout_method') not in ('usdc','paypal'):
      return rpc_error(-32602,'Requires valid name, contact_email, and payout_method (usdc|paypal)',request_id)
+   elif name=='check_crypto_quantum':
+    if not set(args)<={'q','lang'} or not isinstance(args.get('q'),str) or not 1<=len(args['q'].strip())<=crypto_check.MAX_QUERY:
+     return rpc_error(-32602,'Requires q: a coin, ticker, algorithm or address string of 1..'+str(crypto_check.MAX_QUERY)+' characters',request_id)
+    if 'lang' in args and args['lang'] not in ('en','ar'):
+     return rpc_error(-32602,'lang must be one of: en, ar',request_id)
    elif name=='generate_pq_config':
     allowed={'server','variant','lang'}
     if not set(args)<=allowed or args.get('server') not in CONFIG_SERVERS:
@@ -1439,6 +1459,7 @@ def register(bp, services):
      value=dict(win,monitoring_trial_url=base()+'/monitoring?domain='+domain+'#trial-form',audit_url=base()+'/audit?domain='+domain,pricing_url=base()+'/pricing') if win else {'domain':domain,'error':'not_tracked','message':'No weekly observation of this domain in the registry yet. Not proof of anything.','monitoring_trial_url':base()+'/monitoring?domain='+domain+'#trial-form','audit_url':base()+'/audit?domain='+domain}
     elif name=='get_methodology':value=methodology(base())
     elif name=='get_example_result':value=example()
+    elif name=='check_crypto_quantum':value=crypto_check.api_payload(args['q'],args.get('lang','en'))
     elif name=='generate_pq_config':value=build_pq_config(args['server'],args.get('variant'),args.get('lang','en'),base_url=base(),free_only=free)
     elif name=='get_mcp_security_index':
      ddir=services['data_dir']() if services.get('data_dir') else ''
@@ -1532,7 +1553,7 @@ def register(bp, services):
        if not free:
         extra.append("or call MCP tools batch_scan_tls ($0.10 USDC), get_live_cbom ($0.25 USDC), or get_tls_attestation ($5.00 USDC) via x402")
        custom_text=custom_text+"\n"+"; ".join(extra)+"."
-     if not tool_is_error and name in FREE_TOOLS and isinstance(value,dict):
+     if not tool_is_error and name in FREE_TOOLS and name!='check_crypto_quantum' and isinstance(value,dict):
       value['next_action']=evidence_next_action(base(),domain if domain else None,free_only=free)
      text_out=custom_text if custom_text is not None else json.dumps(value,ensure_ascii=False)
      result={'content':[{'type':'text','text':text_out}],'structuredContent':value,'isError':tool_is_error}

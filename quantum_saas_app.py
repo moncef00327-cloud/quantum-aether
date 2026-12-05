@@ -1514,9 +1514,7 @@ def crypto_check_api():
     query = (request.args.get("q") or "").strip()[:crypto_check.MAX_QUERY]
     if not query:
         return jsonify({"error": "missing q"}), 400
-    return jsonify({"query": query, "kb_version": crypto_check.kb()["version"],
-                    "disclaimer": "Educational assessment, not a security audit.",
-                    "result": crypto_check.analyze(query, lang)})
+    return jsonify(crypto_check.api_payload(query, lang))
 
 
 @bp.get("/adoption/chrome-2027")

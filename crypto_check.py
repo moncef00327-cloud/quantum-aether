@@ -233,3 +233,27 @@ def analyze(query, lang="ar"):
 def asset_list(lang="ar"):
     L = "ar" if lang == "ar" else "en"
     return [{"symbol": a["symbol"], "name": a["name"][L]} for a in kb()["assets"]]
+
+
+def api_payload(query, lang="en"):
+    """Single source for the JSON served by GET /api/crypto-check, MCP check_crypto_quantum and the A2A crypto-check skill."""
+    query = (query or "").strip()[:MAX_QUERY]
+    return {"query": query, "kb_version": kb()["version"],
+            "disclaimer": "Educational assessment, not a security audit.",
+            "result": analyze(query, "ar" if lang == "ar" else "en")}
+
+
+def extract_query(text):
+    """Pick the part of a free-text sentence that the analyzer recognises (address, coin or algorithm); else the text itself."""
+    text = (text or "").strip()
+    if not text or analyze(text, "en")["kind"] != "unknown":
+        return text[:MAX_QUERY]
+    words = [w.strip(".,;:!?()[]{}\"'\u061f\u060c") for w in text.split()]
+    words = [w for w in words if w]
+    for size in (3, 2, 1):
+        for i in range(len(words) - size + 1):
+            cand = " ".join(words[i:i + size])
+            for c in (cand, cand[2:] if cand.startswith("\u0627\u0644") else None):  # Arabic definite article
+                if c and analyze(c, "en")["kind"] != "unknown":
+                    return c[:MAX_QUERY]
+    return text[:MAX_QUERY]
