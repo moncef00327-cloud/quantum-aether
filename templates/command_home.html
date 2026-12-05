@@ -62,7 +62,6 @@ window.QAV_CONFIG = {
   tokenEndpoint: "/api/voice/token"{% if madar_owner_test %}, wrapUpMs: 2147483647, maxCallMs: 2147483647{% endif %}
 };
 </script>
-<script defer src="{{ url_for('static', filename='voice-widget-site.js', v='8') }}"></script>
 {% include "_voice_widget.html" %}
 
 </body></html>
