@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261203-compact') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='command/brand.css', v='20261205-vi1') }}">
 {% for obj in jsonld %}<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='8') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='9') }}">
 </head>
 <body><div id="command-root">{% if lang == "ar" %}{% include "command/ar.html" %}{% else %}{% include "command/en.html" %}{% endif %}</div>
 <div data-qa-command-search>
@@ -77,6 +77,6 @@ window.QAV_CONFIG = {
   tokenEndpoint: "/api/voice/token"{% if madar_owner_test %}, wrapUpMs: 2147483647, maxCallMs: 2147483647{% endif %}
 };
 </script>
-<script defer src="{{ url_for('static', filename='voice-widget-site.js', v='7') }}"></script>
+<script defer src="{{ url_for('static', filename='voice-widget-site.js', v='8') }}"></script>
 {% include "_voice_widget.html" %}
 </body></html>
