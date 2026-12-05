@@ -67,9 +67,9 @@
         <div class="adm-kpi-sub">مصافحات initialize: {{ agent_calls.init_total }}</div>
       </div>
       <div class="adm-kpi c-amber">
-        <div class="adm-kpi-lbl">البريد الوارد و ProofLab</div>
+        <div class="adm-kpi-lbl">البريد الوارد</div>
         <div class="adm-kpi-val">{{ inbound_mail | length }}</div>
-        <div class="adm-kpi-sub">ردود بريدية · ProofLab: {{ prooflab_stats.total }} · تنبيهات: {{ free_alert_counts.get("ACTIVE", 0) }}</div>
+        <div class="adm-kpi-sub">ردود بريدية · تنبيهات: {{ free_alert_counts.get("ACTIVE", 0) }}</div>
       </div>
     </section>
 
@@ -330,7 +330,7 @@
       </section>
     </div>
 
-    {# ==================== TAB 4: AGENTS, INBOUND MAIL & PROOFLAB ==================== #}
+    {# ==================== TAB 4: AGENTS & INBOUND MAIL ==================== #}
     <div class="adm-panel" data-panel="agents">
       <section class="adm-card">
         <h2>📩 الردود البريدية الواردة (reply@ / outreach@)</h2>
@@ -366,18 +366,7 @@
       </section>
 
       <section class="adm-card" dir="ltr">
-        <h2>🔬 ProofLab waitlist</h2>
-        <p class="adm-note">Real signups: <strong>{{ prooflab_stats.total }}</strong>{% for k, v in prooflab_stats.by_stack.items() %} · {{ k }}: {{ v }}{% endfor %} · page views (14d): {{ events.prooflab_view }} · signups (14d): {{ events.prooflab_submit }} · test rows: {{ prooflab_stats.tests }}</p>
-        {% if prooflab_stats.recent %}
-        <div class="adm-scroll"><table class="adm-table adm-table-wide">
-          <thead><tr><th>email</th><th>company</th><th>stack</th><th>lang</th><th>at (UTC)</th></tr></thead>
-          <tbody>
-          {% for r in prooflab_stats.recent %}
-            <tr><td>{{ r.email }}</td><td>{{ r.company }}</td><td>{{ r.stack }}</td><td>{{ r.lang }}</td><td class="date-col">{{ r.created_at }}</td></tr>
-          {% endfor %}
-          </tbody>
-        </table></div>
-        {% endif %}
+        <h2>Free change alerts</h2>
         <p class="adm-note">Free change alerts: {{ free_alert_counts.get("ACTIVE", 0) }} active · {{ free_alert_counts.get("PENDING", 0) }} awaiting confirmation</p>
       </section>
     </div>

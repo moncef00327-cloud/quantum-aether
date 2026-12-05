@@ -50,7 +50,7 @@
 </head>
 <body data-page="{{ request.endpoint }}" data-conversion-variant="{{ conversion_variant }}">
 {% set command_title = self.title()|striptags %}
-{% set command_section = 'chrome_p256' if request.endpoint == 'site.chrome_p256_checker_page' else 'prooflab' if request.endpoint in ['site.prooflab_page','site.prooflab_join'] else 'llm' if request.endpoint == 'site.agents_page' else 'business' if request.endpoint in ['site.business_page','site.pricing_page','site.agency_page'] else 'monitor' if request.endpoint in ['site.monitoring','site.monitor_dashboard'] else 'tracker' if request.endpoint in ['site.adoption_page','site.chrome_p256_tracker_page','site.analytics_page','site.countries_page','site.country_page','site.study'] else 'guides' if request.endpoint in ['site.guides_index','site.guide','site.research'] else 'scanner' %}
+{% set command_section = 'chrome_p256' if request.endpoint == 'site.chrome_p256_checker_page' else 'crypto' if request.endpoint == 'site.crypto_check_page' else 'llm' if request.endpoint == 'site.agents_page' else 'business' if request.endpoint in ['site.business_page','site.pricing_page','site.agency_page'] else 'monitor' if request.endpoint in ['site.monitoring','site.monitor_dashboard'] else 'tracker' if request.endpoint in ['site.adoption_page','site.chrome_p256_tracker_page','site.analytics_page','site.countries_page','site.country_page','site.study'] else 'guides' if request.endpoint in ['site.guides_index','site.guide','site.research'] else 'scanner' %}
 <div class="app {{ 'en' if lang != 'ar' else '' }} command-service" dir="{{ t.dir }}">
 <a class="command-skip" href="#main-content">{{ 'انتقل إلى المحتوى' if lang == 'ar' else 'Skip to content' }}</a>
 {% if lang == 'ar' %}{% include 'command/sidebar-ar.html' %}{% else %}{% include 'command/sidebar-en.html' %}{% endif %}
@@ -63,7 +63,7 @@
 <div class="service-content" id="main-content" tabindex="-1">{% block content %}{% endblock %}</div>
 {% include '_site_footer.html' %}
 </div></main></div>
-<script src="/static/command/shell.js?v=20261115-sidebar-scroll2" defer></script>
+<script src="/static/command/shell.js?v=20261205-crypto1" defer></script>
 <script src="/static/command/identity.js?v=20261205-fix4" defer></script>
 <script src="{{ url_for('static',filename='app.js',v='20261203-attribution') }}" defer></script>
 <script src="/static/trial-form.js?v=20261201-funnel1" defer></script>

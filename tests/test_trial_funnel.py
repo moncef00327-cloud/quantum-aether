@@ -137,7 +137,7 @@ class ScanErrorTrackingTests(unittest.TestCase):
 
     def test_scan_page_is_a_tracked_path(self):
         self.assertEqual(analytics_db.normalize_path("/scan"), "/scan")
-        for p in ("/prooflab", "/banks/arab-banks-2026-11", "/reports/2026-11", "/analytics", "/exposure",
+        for p in ("/banks/arab-banks-2026-11", "/reports/2026-11", "/analytics", "/exposure",
                   "/gravity", "/tools/pq-tls-config", "/agents", "/press", "/transparency"):
             self.assertEqual(analytics_db.normalize_path(p), p)
         self.assertIsNone(analytics_db.normalize_path("/exposure/claim/secret-token"))

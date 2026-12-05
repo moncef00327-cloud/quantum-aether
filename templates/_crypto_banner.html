@@ -1,0 +1,20 @@
+{# Crypto check banner for the home page (crypto-check branch, private copy). New partial; placed below the hero, inside the
+   existing compliance slot, so nothing in the hero moves. Both languages are rendered; static/crypto-banner.js shows the one
+   matching <html lang>. #}
+{% include "_crypto_coins_sprite.html" %}
+{% for b_lang in ['ar', 'en'] %}
+<section class="qa-crypto-banner" data-qa-crypto-banner data-lang="{{ b_lang }}" dir="{{ 'rtl' if b_lang == 'ar' else 'ltr' }}"{% if b_lang != lang %} hidden{% endif %} aria-label="{{ 'فحص العملات الرقمية' if b_lang == 'ar' else 'Crypto check' }}">
+  <div class="qa-crypto-banner__chamber" data-qa-crypto-bubbles aria-hidden="true">
+    <div class="qa-crypto-banner__coins">{% for c in ['btc','eth','sol','xrp','ada','doge','ltc'] %}<svg class="qa-crypto-banner__coin" viewBox="0 0 32 32"><use href="#qa-coin-{{ c }}"/></svg>{% endfor %}</div>
+  </div>
+  <div class="qa-crypto-banner__txt">
+    <span class="qa-crypto-banner__tag">{{ 'جديد' if b_lang == 'ar' else 'New' }}</span>
+    <h2 class="qa-crypto-banner__title">{{ 'فحص جديد: هل عملتك الرقمية مقاومة للكم؟' if b_lang == 'ar' else 'New check: is your crypto quantum-resistant?' }}</h2>
+    <p class="qa-crypto-banner__sub">{% if b_lang == 'ar' %}تحقّق من خوارزمية توقيع العملة، مثل <bdi dir="ltr">ECDSA</bdi> و<bdi dir="ltr">Ed25519</bdi>، وهل هي معرّضة لخوارزمية شور.{% else %}See which signature algorithm a coin uses, such as <bdi>ECDSA</bdi> or <bdi>Ed25519</bdi>, and whether Shor’s algorithm can break it.{% endif %}</p>
+  </div>
+  <a class="qa-crypto-banner__cta" href="{{ url_for('site.crypto_check_page', lang=b_lang) }}" data-ev="crypto_banner_click">
+    <span>{{ 'افحص عملتك' if b_lang == 'ar' else 'Check your coin' }}</span>
+    <svg class="qa-crypto-banner__arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+  </a>
+</section>
+{% endfor %}

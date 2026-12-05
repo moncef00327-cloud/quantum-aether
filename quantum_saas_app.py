@@ -82,7 +82,6 @@ import discovery
 import config_gen
 import reports
 import packs
-import prooflab
 import business_pages
 import monitor_db
 import monitor_webhooks
@@ -101,6 +100,7 @@ import site_answers
 import badge_evidence
 import public_stats
 import pqc_news
+import crypto_check
 from mailer import Mailer
 from paypal_client import SUBSCRIPTION_LIVE_STATUSES, PayPalClient, PayPalError, verify_capture, verify_subscription
 
@@ -381,7 +381,7 @@ def public_price_labels():
 # الصفحات التي لها نسخة ألمانية فعلية (لمبدّل اللغة وhreflang وخريطة الموقع).
 DE_PAGES = {"site.monthly_report", "site.press_page", "site.pq_config", "site.pq_config_server", "site.index", "site.study", "site.monitoring", "site.adoption_page", "site.analytics_page", "site.scanning_page", "site.deadlines_page",
             "site.business_page", "site.pricing_page", "site.agency_page", "site.audit_page", "site.audit_request", "site.countries_page", "site.country_page",
-            "site.scan_page", "site.site_page", "site.prooflab_page", "site.prooflab_join",
+            "site.scan_page", "site.site_page",
             "site.weekly_banks_latest", "site.weekly_banks_page",
             "site.weekly_insurers_latest", "site.weekly_insurers_page"}
 # /analytics has full German texts and is advertised as de in hreflang + sitemap; serve it in German too
@@ -389,7 +389,6 @@ DE_PAGES = {"site.monthly_report", "site.press_page", "site.pq_config", "site.pq
 i18n.DE_ENDPOINTS.add("site.analytics_page")
 i18n.DE_ENDPOINTS.update({"site.weekly_banks_latest", "site.weekly_banks_page"})  # weekly_banks.COPY has de
 i18n.DE_ENDPOINTS.update({"site.weekly_insurers_latest", "site.weekly_insurers_page"})  # weekly_insurers.COPY has de
-i18n.DE_ENDPOINTS.update({"site.prooflab_page", "site.prooflab_join"})  # prooflab.COPY has de
 i18n.DE_ENDPOINTS.add("site.badge_verify")  # badge_verify.html has full de localization
 i18n.DE_ENDPOINTS.add("site.grade_definitions")  # grade_definitions.html has full de localization
 
@@ -1499,6 +1498,27 @@ def chrome_p256_checker_page():
         jsonld=chrome_p256_checker.jsonld(lang, public_base(), org_jsonld()))
 
 
+@bp.get("/crypto-check")
+def crypto_check_page():
+    """Educational crypto quantum-exposure check (private copy, crypto-check branch). Deterministic, no network calls."""
+    lang = current_lang()
+    query = (request.args.get("q") or "").strip()[:crypto_check.MAX_QUERY]
+    result = crypto_check.analyze(query, lang) if query else None
+    return render_template("crypto_check.html", query=query, result=result,
+                           assets=crypto_check.asset_list(lang), kb_version=crypto_check.kb()["version"])
+
+
+@bp.get("/api/crypto-check")
+def crypto_check_api():
+    lang = "ar" if request.args.get("lang") == "ar" else "en"
+    query = (request.args.get("q") or "").strip()[:crypto_check.MAX_QUERY]
+    if not query:
+        return jsonify({"error": "missing q"}), 400
+    return jsonify({"query": query, "kb_version": crypto_check.kb()["version"],
+                    "disclaimer": "Educational assessment, not a security audit.",
+                    "result": crypto_check.analyze(query, lang)})
+
+
 @bp.get("/adoption/chrome-2027")
 def chrome_p256_tracker_page():
     lang = current_lang()
@@ -1731,50 +1751,12 @@ def agency_page():
                            c=c, pay_note=c["checkout"]["pay_note"], sandbox=cfg["PAYPAL_ENV"] != "live")
 
 
-# ---------------------------------------------------------------- ProofLab waitlist (2026-11-14)
-def _prooflab_page(state=None, status=200, form=None):
-    return render_template("prooflab.html", p=prooflab.COPY[current_lang()], state=state, form=form or {},
-                           stacks=prooflab.STACKS, action_repo=prooflab.ACTION_REPO), status
-
-
-@bp.get("/prooflab")
-def prooflab_page():
-    record_conversion_event("prooflab_view", "/prooflab")
-    return _prooflab_page()
-
-
-@bp.post("/prooflab")
-def prooflab_join():
-    """Waitlist signup: work email, company/domain, stack, consent. No email goes to the visitor."""
-    f = {k: (request.form.get(k) or "").strip() for k in ("email", "company", "stack")}
-    f = dict(f, email=f["email"].lower()[:254], company=f["company"][:200], stack=f["stack"].lower()[:20])
-    if request.form.get("website"):  # honeypot: bots fill every field; answer like a success, store nothing
-        return _prooflab_page("ok", 200)
-    if not request.form.get("consent"):
-        return _prooflab_page("err_consent", 400, f)
-    if not EMAIL_RE.match(f["email"]):
-        return _prooflab_page("err_email", 400, f)
-    if not f["company"]:
-        return _prooflab_page("err_company", 400, f)
-    if f["stack"] not in prooflab.STACKS:
-        return _prooflab_page("err_stack", 400, f)
-    conn = db()
-    if prooflab.already_listed(conn, f["email"]):  # same answer as a new signup: no address enumeration
-        return _prooflab_page("ok", 200)
-    if prooflab.rate_limited(conn, client_hash()):
-        return _prooflab_page("err_limit", 429, f)
-    test = is_test_request()
-    row_id = prooflab.create(conn, email=f["email"], company=f["company"], stack=f["stack"], lang=current_lang(),
-                             client_hash=client_hash(), is_test=test)
-    record_conversion_event("prooflab_submit", "/prooflab", detail=f["stack"])
-    capture_posthog("prooflab_submit", properties={"stack": f["stack"], "language": current_lang()}, is_test=test)
-    owner = current_app.config["OWNER_EMAIL"]
-    mailer = current_app.extensions["mailer"]
-    # Owner alert for real signups only; owner/test requests (admin cookie or remembered owner client) never email.
-    if owner and mailer.enabled and not test:
-        subject, text = prooflab.owner_email(row_id, f["email"], f["company"], f["stack"], current_lang(), public_base())
-        mailer.send(owner, subject, text)
-    return _prooflab_page("ok", 200)
+# ProofLab removed on the crypto-check branch (2026-12-05, Omar): old URLs 301 to the crypto check. Decision for Omar to confirm.
+@bp.route("/prooflab", methods=["GET", "POST"])
+@bp.route("/prooflab/", methods=["GET", "POST"])
+def prooflab_redirect():
+    lang = request.args.get("lang")
+    return redirect(url_for("site.crypto_check_page", **({"lang": lang} if lang in ("ar", "en") else {})), 301)
 
 
 def _audit_page(state=None, status=200, form=None):
@@ -3603,7 +3585,7 @@ def admin():
                            by_source=sales_db.funnel_by_source(conn, (dt.date.today() - dt.timedelta(days=30)).isoformat()),
                            free_alert_counts=dict(conn.execute("SELECT status, COUNT(*) FROM free_alerts GROUP BY status").fetchall()),
                            agent_calls=agent_audit.summary(conn),
-                           audit_orders=audit_checkout.recent(conn), prooflab_stats=prooflab.counts(conn), billing_records=company_billing.recent(conn), audit_msg=request.args.get("audit_msg", "")[:40]))
+                           audit_orders=audit_checkout.recent(conn), billing_records=company_billing.recent(conn), audit_msg=request.args.get("audit_msg", "")[:40]))
     # كوكي دائم لسنة: كل زيارات هذا المتصفح لا تُحسب في الإحصاءات.
     response.set_cookie(ADMIN_COOKIE, admin_cookie_value(), max_age=365 * 24 * 3600, httponly=True,
                         secure=request.is_secure, samesite="Lax")
@@ -5300,7 +5282,6 @@ def _sitemap_pages():
     pages.append(("/pricing", _template_day("commercial.html"), de_langs))
     pages.append(("/agency", _template_day("agency.html"), de_langs))
     pages.append(("/audit", _template_day("audit.html"), de_langs))
-    pages.append(("/prooflab", _template_day("prooflab.html"), de_langs))
     pages += [(f"/banks/{rid}", bank_report.load(rid)["measured_on"], site_langs) for rid in bank_report.ids()]
     for rid in bank_report.ids():
         rep = bank_report.load(rid)
@@ -5333,6 +5314,7 @@ def _sitemap_pages():
     pages.append(("/transparency", _template_day("transparency.html"), site_langs))
     pages.append(("/exposure", _template_day("exposure_index.html"), site_langs))
     pages.append(("/data-license", _template_day("data_license.html"), site_langs))
+    pages.append(("/crypto-check", crypto_check.kb()["version"], site_langs))
     if dach_hosting.load(BASE_DIR):
         pages.append(("/adoption/dach-hosting", dach_hosting.updated(BASE_DIR), de_langs))
     mea = _mea_summary()
@@ -5587,8 +5569,6 @@ def feed():
                     "Version-aware X25519MLKEM768 configuration steps for nginx, Apache, Caddy, HAProxy and other servers."))
     entries.append((f"{base}/audit", _template_day("audit.html"), "Organisation post-quantum TLS audit",
                     "An estate-wide post-quantum TLS review of an organisation's public hosts, delivered as a PDF report."))
-    entries.append((f"{base}/prooflab", _template_day("prooflab.html"), prooflab.COPY["en"]["title"],
-                    prooflab.COPY["en"]["meta"]))
     board = cached_countries()
     if board and board["entries"]:
         top = board["entries"][0]

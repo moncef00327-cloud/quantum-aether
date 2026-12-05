@@ -1,0 +1,40 @@
+/* Crypto check home banner (crypto-check branch, private copy). Every selector is scoped to .qa-crypto-banner. */
+.qa-crypto-banner{position:relative;display:flex;align-items:center;gap:20px;margin:0 0 24px;padding:18px 22px;border-radius:16px;
+  border:1px solid rgba(138,229,247,.45);background:linear-gradient(155deg,rgba(85,229,244,.14),rgba(45,212,191,.06) 55%,rgba(11,25,48,.6));
+  box-shadow:0 10px 28px rgba(3,10,26,.34);color:#eef4ff;overflow:hidden}
+.qa-crypto-banner[hidden]{display:none}
+.qa-crypto-banner__coins{display:flex;flex:0 0 auto;align-items:center}
+.qa-crypto-banner__coin{width:38px;height:38px;border-radius:50%;box-shadow:0 0 0 2px #0b1930,0 4px 10px rgba(3,10,26,.45)}
+.qa-crypto-banner__coin + .qa-crypto-banner__coin{margin-inline-start:-10px}
+.qa-crypto-banner__txt{flex:1 1 auto;min-width:0}
+.qa-crypto-banner__tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:linear-gradient(155deg,#bdffff,#55e5f4 52%,#58c5df);color:#071426;margin-bottom:6px}
+.qa-crypto-banner .qa-crypto-banner__title{margin:0;font-size:clamp(1.05rem,.95rem + .5vw,1.35rem);line-height:1.35;color:#eef4ff}
+.qa-crypto-banner__sub{margin:4px 0 0;font-size:.9rem;color:#c3cee0;line-height:1.6}
+.qa-crypto-banner__cta{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;
+  background:linear-gradient(155deg,#bdffff,#55e5f4 52%,#58c5df);color:#071426;font-weight:700;text-decoration:none;white-space:nowrap}
+.qa-crypto-banner__cta:focus-visible{outline:2px solid #bdffff;outline-offset:3px}
+.qa-crypto-banner__arrow{animation:qa-crypto-nudge 1.6s ease-in-out infinite}
+.qa-crypto-banner[dir="rtl"] .qa-crypto-banner__arrow{transform:scaleX(-1);animation-name:qa-crypto-nudge-rtl}
+@keyframes qa-crypto-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+@keyframes qa-crypto-nudge-rtl{0%,100%{transform:scaleX(-1) translateX(0)}50%{transform:scaleX(-1) translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.qa-crypto-banner__arrow{animation:none}}
+@media (max-width:760px){
+  .qa-crypto-banner{flex-direction:column;align-items:stretch;gap:12px;padding:16px}
+  .qa-crypto-banner__coin{width:32px;height:32px}
+  .qa-crypto-banner__cta{justify-content:center}
+}
+/* Bubble chamber: fixed-size box inside the banner. Static coins show by default (no JS / reduced motion);
+   static/crypto-bubbles.js swaps them for rising bubbles inside the same box, so nothing outside it moves. */
+.qa-crypto-banner__chamber{position:relative;flex:0 0 340px;height:132px;border-radius:12px;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 110%,rgba(85,229,244,.16),rgba(11,25,48,0) 70%);box-shadow:inset 0 0 0 1px rgba(138,229,247,.14)}
+.qa-crypto-banner__chamber .qa-crypto-banner__coins{position:absolute;inset:0;justify-content:center}
+.qa-crypto-banner__chamber.is-live .qa-crypto-banner__coins{visibility:hidden}
+.qa-crypto-bubble{position:absolute;left:0;top:0;border-radius:50%;pointer-events:auto;cursor:pointer;will-change:transform;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),rgba(255,255,255,.08) 34%,rgba(85,229,244,.10) 62%,rgba(85,229,244,.28));
+  box-shadow:inset 0 0 0 1.5px rgba(189,255,255,.55),0 4px 12px rgba(3,10,26,.35);display:grid;place-items:center;touch-action:manipulation}
+.qa-crypto-bubble svg{width:62%;height:62%;border-radius:50%;pointer-events:none}
+.qa-crypto-bubble.is-popped{visibility:hidden}
+.qa-crypto-spark{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;background:#bdffff;pointer-events:none;
+  animation:qa-crypto-spark .55s ease-out forwards}
+@keyframes qa-crypto-spark{from{opacity:1;transform:translate(var(--x0),var(--y0)) scale(1)}to{opacity:0;transform:translate(var(--x1),var(--y1)) scale(.3)}}
+@media (max-width:760px){.qa-crypto-banner__chamber{flex:0 0 auto;width:100%;height:120px}}

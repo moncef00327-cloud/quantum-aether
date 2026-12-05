@@ -130,8 +130,8 @@ This file is a discovery index, not a certification. For a current result, use t
 ## Tools and services
 
 - {{ base }}/tools/pq-tls-config{{ u }} — configuration generator: version-aware post-quantum TLS steps for nginx, Apache, Caddy, HAProxy and other servers, with copy buttons and a verify command.
+- {{ base }}/crypto-check{{ u }} — crypto quantum-exposure check (educational, free): classifies a coin, ticker, algorithm or public address by signature scheme, Shor exposure and post-quantum migration readiness; JSON at {{ base }}/api/crypto-check?q=BTC.
 - {{ base }}/audit{{ u }} — organisation audit (estate-wide post-quantum TLS review with PDF report), requested by form and paid by invoice.
-- {{ base }}/prooflab{{ u }} — ProofLab (early access, waitlist): tests a minimal X25519MLKEM768 config change for nginx, Caddy or HAProxy in isolated containers before production. Open-source prototype as a GitHub Action: https://github.com/moncef00327-cloud/prooflab-action
 
 ## Ranking by country
 

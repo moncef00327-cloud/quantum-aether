@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% set ar = lang == 'ar' %}
+{% block title %}{{ 'فحص العملات الرقمية: هل عملتك مقاومة للكم؟' if ar else 'Crypto check: is your coin quantum-resistant?' }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ 'فحص تعليمي مجاني يصنّف خوارزمية توقيع العملة الرقمية أو العنوان، ويقدّر التعرّض لخوارزمية شور وجاهزية الهجرة إلى التشفير ما بعد الكم.' if ar else 'Free educational check that classifies a coin or address signature algorithm, estimates exposure to Shor’s algorithm and rates post-quantum migration readiness.' }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='crypto-check.css', v='20261205-crypto1') }}">{% endblock %}
+{% block content %}
+<section class="hero cc-hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> {{ 'فحص العملات الرقمية · ما بعد الكم' if ar else 'Crypto check · post-quantum' }}</p>
+    <h1>{{ 'هل عملتك الرقمية مقاومة للكم؟' if ar else 'Is your crypto quantum-resistant?' }}</h1>
+    <p class="lead">{{ 'أدخل اسم العملة أو رمزها، أو عنوان محفظة أو عقد عاماً. نصنّف خوارزمية التوقيع، ونقدّر التعرّض لخوارزمية شور، ونقيّم جاهزية الهجرة.' if ar else 'Enter a coin name or ticker, or a public wallet or contract address. We classify the signature algorithm, estimate exposure to Shor’s algorithm and rate migration readiness.' }}</p>
+  </div>
+  <div class="scanner-panel cc-panel" id="crypto-scanner">
+    <section class="card scan-box cc-box">
+      <div class="cc-box-head"><h2>{{ 'فحص التعرّض الكمومي' if ar else 'Quantum exposure check' }}</h2><span class="cc-chip-tag" dir="ltr">SHOR · PQC</span></div>
+      <form class="scan-form cc-form" method="get" action="{{ url_for('site.crypto_check_page') }}#cc-result">
+        <input type="hidden" name="lang" value="{{ lang }}">
+        <label for="cc-q">{{ 'العملة أو العنوان' if ar else 'Coin or address' }}</label>
+        <div class="scan-row">
+          <input id="cc-q" name="q" type="text" value="{{ query }}" required maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false"
+                 placeholder="{{ 'BTC أو إيثيريوم أو 0x…' if ar else 'BTC, Ethereum or 0x…' }}" aria-describedby="cc-hint">
+          <button type="submit">{{ 'افحص' if ar else 'Check' }}</button>
+        </div>
+        <p id="cc-hint" class="input-hint">{{ 'عناوين عامة فقط. لا تُدخل مفتاحاً خاصاً أو عبارة استرداد أبداً.' if ar else 'Public addresses only. Never enter a private key or recovery phrase.' }}</p>
+      </form>
+      <div class="cc-examples">
+        <span class="cc-examples-label">{{ 'أمثلة' if ar else 'Examples' }}</span>
+        {% for sym in ['BTC','ETH','SOL','ALGO','QRL'] %}<a class="cc-ex" dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, q=sym) }}#cc-result">{{ sym }}</a>{% endfor %}
+        <a class="cc-ex" dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, q='0x742d35Cc6634C0532925a3b844Bc454e4438f44e') }}#cc-result">0x742d…f44e</a>
+      </div>
+    </section>
+  </div>
+  <div class="hero-secondary">
+    <div class="protocol-rail" dir="ltr"><span>ECDSA secp256k1</span><span>Ed25519</span><span>XMSS</span><span>SLH-DSA</span><span>ML-DSA</span><span>FALCON</span></div>
+  </div>
+</section>
+
+{% if result %}
+<section class="card cc-result" id="cc-result" aria-live="polite">
+{% if result.kind == 'unknown' %}
+  <h2>{{ 'لا توجد نتيجة لـ' if ar else 'No result for' }} <bdi dir="ltr">{{ result.query_display }}</bdi></h2>
+  <p>{{ 'هذه العملة أو صيغة العنوان غير موجودة في قاعدة معرفتنا بعد. لا نخمّن: جرّب رمزاً مثل BTC أو ETH، أو اسم خوارزمية مثل Ed25519 أو ML-DSA.' if ar else 'This coin or address format is not in our knowledge base yet. We do not guess: try a ticker such as BTC or ETH, or an algorithm name such as Ed25519 or ML-DSA.' }}</p>
+  <p class="cc-supported"><strong>{{ 'المغطّى حالياً:' if ar else 'Covered now:' }}</strong> {% for a in assets %}<a dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, q=a.symbol) }}#cc-result">{{ a.symbol }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% else %}
+  <div class="cc-readout-head">
+    <div>
+      <p class="cc-kicker">{{ 'نتيجة التعرّض الكمومي' if ar else 'Quantum exposure readout' }}</p>
+      <h2>{% if result.asset %}{{ result.asset.name }} <span class="cc-sym" dir="ltr">{{ result.asset.symbol }}</span>{% else %}<bdi dir="ltr">{{ result.query_display }}</bdi>{% endif %}</h2>
+      {% if result.kind == 'address' %}<p class="cc-addr"><span>{{ result.address_label }}</span> <code dir="ltr">{{ result.query_display }}</code></p>{% endif %}
+    </div>
+    <span class="cc-badge cc-{{ result.level }}">{{ {'high': 'تعرّض مرتفع', 'medium': 'تعرّض متوسط', 'low': 'تعرّض منخفض'}[result.level] if ar else {'high': 'High exposure', 'medium': 'Medium exposure', 'low': 'Low exposure'}[result.level] }}</span>
+  </div>
+
+  <div class="cc-readout">
+    <div class="cc-score cc-{{ result.level }}" style="--cc-score: {{ result.score }}" role="img" aria-label="{{ ('درجة التعرّض ' if ar else 'Exposure score ') ~ result.score ~ '/100' }}">
+      <div class="cc-score-inner"><strong dir="ltr">{{ result.score }}</strong><span>{{ 'من 100' if ar else '/ 100' }}</span><small>{{ 'درجة التعرّض' if ar else 'Exposure score' }}</small></div>
+    </div>
+    <div class="cc-tiles">
+      <div class="cc-tile">
+        <span class="cc-tile-label">{{ 'مخطط التوقيع' if ar else 'Signature scheme' }}</span>
+        <strong>{{ result.family_label }}</strong>
+        <span class="cc-tile-sub" dir="ltr">{% for s in result.schemes %}{{ s.label }}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+      </div>
+      <div class="cc-tile">
+        <span class="cc-tile-label">{{ 'نوع العنوان والمفتاح' if ar else 'Address / key model' }}</span>
+        <strong>{{ result.key_model_label }}</strong>
+        <span class="cc-tile-sub">{{ ('قراءة صيغة العنوان فقط' if ar else 'From the address format only') if result.kind == 'address' else ('النموذج الافتراضي للشبكة' if ar else 'Network default model') }}</span>
+      </div>
+      <div class="cc-tile cc-tile-{{ 'bad' if result.shor else 'good' }}">
+        <span class="cc-tile-label">{{ 'التعرّض لخوارزمية شور' if ar else 'Shor exposure' }}</span>
+        <strong>{{ ('نعم: قابل للكسر' if ar else 'Yes: breakable') if result.shor else ('لا ينطبق' if ar else 'Not applicable') }}</strong>
+        <span class="cc-tile-sub">{{ ('عند توفّر حاسوب كمومي كبير بما يكفي' if ar else 'Once a large enough quantum computer exists') if result.shor else ('مخطط لا يعتمد على المنحنيات الإهليلجية' if ar else 'Scheme does not rely on elliptic curves') }}</span>
+      </div>
+      <div class="cc-tile">
+        <span class="cc-tile-label">{{ 'جاهزية الهجرة' if ar else 'Migration readiness' }}</span>
+        <strong>{{ result.readiness_label }}</strong>
+        <span class="cc-tile-sub">{% if result.roadmap and not result.roadmap.verified %}{{ 'غير متحقَّق منه' if ar else 'Unverified' }}{% elif result.roadmap %}{{ 'من مصدر عام' if ar else 'From a public source' }}{% else %}{{ 'غير معروف' if ar else 'Unknown' }}{% endif %}</span>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="cc-h3">{{ 'النتائج' if ar else 'Findings' }}</h3>
+  <ul class="cc-findings">
+    {% for f in result.findings %}<li class="cc-f cc-f-{{ f.sev }}"><span class="cc-dot" aria-hidden="true"></span><div>{% if f.title %}<strong>{{ f.title }}</strong>{% endif %}<p>{{ f.text }}</p></div></li>{% endfor %}
+  </ul>
+
+  {% if result.roadmap %}
+  <div class="cc-roadmap">
+    <h3 class="cc-h3">{{ 'خارطة الهجرة المعلنة' if ar else 'Published migration roadmap' }} <span class="cc-ver {{ 'ok' if result.roadmap.verified else 'unv' }}">{{ ('متحقَّق' if ar else 'Verified') if result.roadmap.verified else ('غير متحقَّق' if ar else 'Unverified') }}</span></h3>
+    <p>{{ result.roadmap.text }}</p>
+    {% if result.roadmap.refs %}<p class="cc-refs">{% for r in result.roadmap.refs %}<a href="{{ r }}" rel="noopener nofollow" target="_blank" dir="ltr">{{ r.split('//')[1].split('/')[0] }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+  </div>
+  {% endif %}
+
+  <h3 class="cc-h3">{{ 'دليل الهجرة' if ar else 'Migration playbook' }}</h3>
+  <ol class="cc-playbook">
+    {% for s in result.playbook %}<li><span class="cc-when cc-when-{{ s.when }}">{{ ('الآن' if ar else 'Now') if s.when == 'now' else ('خطة' if ar else 'Plan') }}</span><p>{{ s.text }}</p></li>{% endfor %}
+  </ol>
+{% endif %}
+</section>
+{% endif %}
+
+<section class="card prose cc-method">
+  <h2>{{ 'المنهجية والحدود' if ar else 'Methodology and limits' }}</h2>
+  {% if ar %}
+  <p><strong>تقييم تعليمي، وليس تدقيقاً أمنياً.</strong> النتيجة مبنية على قاعدة معرفة ثابتة نراجعها يدوياً (الإصدار <span dir="ltr">{{ kb_version }}</span>) وعلى صيغة العنوان فقط. لا نتصل بأي سلسلة ولا نطّلع على الأرصدة أو سجل المعاملات.</p>
+  <ul>
+    <li>درجة التعرّض (0–100) = أساس عائلة التوقيع (منحنى إهليلجي 60، هاش أو شبكي 10) + نموذج كشف المفتاح (حتى +25) − خطوات الهجرة المفعَّلة.</li>
+    <li>70 فأكثر مرتفع، 40–69 متوسط، أقل من 40 منخفض.</li>
+    <li>أي معلومة عن خارطة الهجرة لم نتحقق منها من مصدر عام معلَّمة «غير متحقَّق». حين لا نعرف نقول «غير معروف».</li>
+    <li>لا أحد يعرف موعد ظهور حاسوب كمومي قادر على تشغيل خوارزمية شور ضد هذه المنحنيات؛ الدرجة تقيس التعرّض البنيوي لا الخطر الزمني.</li>
+  </ul>
+  {% else %}
+  <p><strong>Educational assessment, not a security audit.</strong> Results come from a fixed, manually reviewed knowledge base (version <span dir="ltr">{{ kb_version }}</span>) and the address format only. We do not query any chain and cannot see balances or transaction history.</p>
+  <ul>
+    <li>Exposure score (0–100) = signature-family base (elliptic curve 60, hash-based or lattice 10) + key-exposure model (up to +25) − activated migration steps.</li>
+    <li>70 or more is high, 40–69 medium, below 40 low.</li>
+    <li>Any roadmap fact we have not confirmed from a public source is labelled “unverified”. When we do not know, we say “unknown”.</li>
+    <li>Nobody knows when a quantum computer able to run Shor’s algorithm against these curves will exist; the score measures structural exposure, not timing.</li>
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}

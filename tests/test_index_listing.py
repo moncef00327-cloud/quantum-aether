@@ -32,7 +32,7 @@ class IndexListingTest(unittest.TestCase):
         root = ET.fromstring(r.data)
         links = [e.find(ATOM + "link").get("href") for e in root.findall(ATOM + "entry")]
         for path in ("/banks/arab-banks-2026-11", "/adoption/dach-hosting", "/exposure", "/tools/pq-tls-config",
-                     "/audit", "/prooflab"):
+                     "/audit"):
             self.assertIn("https://ather-quantum.com" + path + "?lang=en", links)
         self.assertEqual(len(links), len(set(links)))
         for e in root.findall(ATOM + "entry"):
@@ -46,7 +46,7 @@ class IndexListingTest(unittest.TestCase):
         for slug in guides.GUIDES:
             self.assertIn(f"https://ather-quantum.com/guides/{slug}?", text)
         for path in ("/banks/arab-banks-2026-11?", "/banks/arab-banks-2026-11.json", "/adoption/dach-hosting?",
-                     "/tools/pq-tls-config?", "/audit?", "/prooflab?", "/press?", "/exposure?"):
+                     "/tools/pq-tls-config?", "/audit?", "/press?", "/exposure?"):
             self.assertIn("https://ather-quantum.com" + path, text)
         self.assertNotIn("{{", text)
         self.assertIsNone(re.search(r"\n- [^\n]*— \s*\(", text))  # no entry with an empty title

@@ -580,7 +580,7 @@
   const SITE_MAP = {
     home: '/', tls_scan: '/#scanner', ask_agent: '/#ask-agent', pricing: '/pricing', monitoring: '/monitoring',
     agency: '/agency', audit: '/audit', sample_report: '/sample-report', chrome_p256: '/chrome-p256-checker',
-    pq_tls_checker: '/tools/post-quantum-tls-checker', pq_tls_config: '/tools/pq-tls-config', prooflab: '/prooflab',
+    pq_tls_checker: '/tools/post-quantum-tls-checker', pq_tls_config: '/tools/pq-tls-config',
     methodology: '/study/top-1000-post-quantum-tls', grade_definitions: '/grade-definitions', adoption: '/adoption',
     pq_index: '/index', monthly_report: '/reports/2026-11', arab_banks: '/banks/arab-banks-2026-11',
     deadlines: '/deadlines', compliance: '/compliance', guides: '/guides', business: '/business',

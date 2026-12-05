@@ -2366,8 +2366,6 @@ TEXTS["ar"].update({
     "guide_nginx_trial_sub": "إعادة فحص يومية، ورسالة إن سقط تبادل المفاتيح المقاوم للكم. تنتهي تلقائياً ما لم تشترك.",
 })
 
-# ProofLab waitlist (2026-11-14): copy lives in prooflab.COPY
-DE_ENDPOINTS |= {"site.prooflab_page", "site.prooflab_join"}
 
 # Conversion offer experiment: factual, grade-aware copy; no urgency or security guarantees.
 TEXTS["en"].update({

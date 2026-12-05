@@ -52,7 +52,7 @@ def is_bot_ip(ip):
 def is_bot_request(ua, ip="", wd=False, is_prefetch=False):
     return (not ua) or bool(BOT_RE.search(ua)) or bool(wd) or bool(is_prefetch) or is_bot_ip(ip)
 TRACKED_PREFIXES = ("/", "/monitoring", "/guides", "/study", "/research", "/scan/", "/deadlines", "/site/", "/adoption", "/compare",
-                    "/pricing", "/business", "/agency", "/sample-report", "/audit", "/prooflab", "/banks", "/reports", "/analytics",
+                    "/pricing", "/business", "/agency", "/sample-report", "/audit", "/banks", "/reports", "/analytics",
                     "/exposure", "/gravity", "/tools", "/agents", "/press", "/transparency", "/scanning", "/data-license",
                     "/executive-brief/", "/verify/", "/partners")
 # Exact pages that cannot be prefixes: "/index" would also match /index.csv, /index.json and /index/panel.csv
@@ -175,8 +175,6 @@ EVENT_NAMES = ("focus", "type", "example", "submit", "result", "lang", "monitori
                "audit_sample_open", "audit_payment_complete",
                # 2026-11-14: trial funnel detail: passed browser checks / blocked in the browser / rejected by the server
                "trial_submit", "trial_invalid", "trial_failed",
-               # 2026-11-14: ProofLab waitlist page view and accepted signup (server-side)
-               "prooflab_view", "prooflab_submit",
                # 2026-12-05: paid-subscription funnel (CTA click -> billing form -> PayPal button render/click/approve/error)
                "sub_cta_click", "billing_form_start", "paypal_render", "paypal_click", "paypal_approve",
                "paypal_cancel", "paypal_error", "fix_unlock_buy", "more_options_open")
