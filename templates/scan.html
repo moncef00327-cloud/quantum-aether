@@ -328,7 +328,19 @@
   {% if paid %}<p>{{ sx.uncertainty }}</p>{% endif %}
   {% if observation == 'observed_classical' and paid %}<p><a href="{{ url_for('site.guide', slug='enable-x25519mlkem768-nginx', lang=lang) }}">nginx / OpenSSL</a> · <a href="{{ url_for('site.guide', slug='post-quantum-tls-apache-caddy-haproxy-cloudflare', lang=lang) }}">Apache / Caddy / HAProxy / Cloudflare</a></p>{% endif %}
   <p class="notice">{{ sx.limitation }}</p>
-  <a class="button-link" href="{{ url_for('site.index', domain=r.domain, lang=lang) }}">{{ sx.retry }}</a>
+  <form method="post" action="{{ url_for('site.scan_form') }}" class="recheck-form" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">
+    <input type="hidden" name="domain" value="{{ r.domain }}">
+    <input type="hidden" name="src" value="recheck">
+    <input type="hidden" name="recheck" value="1">
+    <button type="submit" data-ev="recheck_live">{{ 'أعد الفحص الحيّ الآن (TLS مباشر)' if lang == 'ar' else ('Jetzt live neu prüfen (TLS)' if lang == 'de' else 'Re-verify live TLS now') }}</button>
+    <a class="link-button button-link" href="{{ url_for('site.index', domain=r.domain, lang=lang) }}">{{ sx.retry }}</a>
+  </form>
+  {% if observation != 'observed_pq' %}
+  <details style="margin-top:12px">
+    <summary class="small muted" style="cursor:pointer">{{ 'التحقق من الطرفية بعد تعديل الخادم (API)' if lang == 'ar' else ('CLI-Verifizierung nach Server-Update (API)' if lang == 'de' else 'Verify from terminal after server update (API)') }}</summary>
+    <pre dir="ltr" style="margin-top:8px;padding:10px;border-radius:8px;background:rgba(15,12,28,.75);overflow-x:auto;font-size:12px"><code>curl -sS -X POST {{ abs_url('site.api_v1_scan') if false else 'https://ather-quantum.com/api/v1/scan' }} -H 'Content-Type: application/json' -d '{"domain":"{{ r.domain }}"}'</code></pre>
+  </details>
+  {% endif %}
 </section>
 
 {% set buy_card %}

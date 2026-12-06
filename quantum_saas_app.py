@@ -636,7 +636,7 @@ def is_api_request():
     return request.path.startswith("/api/")
 
 
-SCAN_SOURCES = {"pq-tls-checker", "chrome_p256", "chrome_p256_tracker", "home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt"}
+SCAN_SOURCES = {"pq-tls-checker", "chrome_p256", "chrome_p256_tracker", "home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt", "recheck"}
 
 
 def _recent_scan(conn, raw_domain, seconds):
@@ -651,10 +651,10 @@ def _recent_scan(conn, raw_domain, seconds):
     return sales_db.latest_scan_for_domain(conn, host, since)
 
 
-def perform_scan(raw_domain, source=None):
+def perform_scan(raw_domain, source=None, force_fresh=False):
     conn, chash = db(), client_hash()
     cfg = current_app.config
-    if source != "pack":  # باقة مدفوعة: فحص جديد دائماً
+    if source != "pack" and not force_fresh:  # باقة مدفوعة أو إعادة تحقق حية: فحص جديد دائماً
         recent = _recent_scan(conn, raw_domain, cfg["SCAN_REUSE_SECONDS"])
         if recent:
             return recent["id"], recent["result"]
@@ -901,8 +901,10 @@ def _chatgpt_referred():
 @bp.post("/scan")
 def scan_form():
     raw = request.form.get("domain", "")
+    force_fresh = request.form.get("recheck") == "1"
     try:
-        scan_id, _ = perform_scan(raw, "chatgpt" if _chatgpt_referred() else (request.form.get("src") or "home"))
+        scan_id, _ = perform_scan(raw, "chatgpt" if _chatgpt_referred() else (request.form.get("src") or "home"),
+                                  force_fresh=force_fresh)
     except sqlite3.OperationalError as exc:
         if (getattr(exc, "sqlite_errorcode", 0) & 0xff) not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
             raise
