@@ -38,6 +38,8 @@ class CryptoCheckKbTest(unittest.TestCase):
             self.assertTrue(res["live_check"]["pubkey_exposed"])
             self.assertTrue(res["live_check"]["address_reused"])
             self.assertGreaterEqual(res["score"], 85)
+            self.assertEqual(res["remediation"]["priority"], "critical")
+            self.assertTrue(len(res["remediation"]["steps"]) >= 2)
 
         crypto_check._LIVE_CACHE.clear()
         with patch.object(crypto_check, "_http_json", return_value={
@@ -85,6 +87,26 @@ class CryptoCheckRoutesTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/crypto-check?q=SOL").get_json()["result"]["asset"]["symbol"], "SOL")
         self.assertEqual(self.client.get("/api/crypto-check?q=ORDI").get_json()["result"]["asset"]["symbol"], "ORDI")
         self.assertEqual(self.client.get("/api/crypto-check").status_code, 400)
+        self.assertEqual(self.client.post("/api/crypto-check/audit", json={}).status_code, 400)
+
+    def test_portfolio_audit_route_and_api(self):
+        crypto_check._LIVE_CACHE.clear()
+        with patch.object(crypto_check, "_http_json", side_effect=[
+            {"chain_stats": {"tx_count": 2, "spent_txo_count": 1, "funded_txo_sum": 150000000, "spent_txo_sum": 50000000},
+             "mempool_stats": {"tx_count": 0, "spent_txo_count": 0, "funded_txo_sum": 0, "spent_txo_sum": 0}},
+            [{"id": 1, "result": "0x"}, {"id": 2, "result": "0x0"}, {"id": 3, "result": "0xde0b6b3a7640000"}],
+        ]):
+            r = self.client.post("/api/crypto-check/audit", json={
+                "addresses": ["bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", "0x742d35Cc6634C0532925a3b844Bc454e4438f44e"],
+                "lang": "en",
+            })
+            self.assertEqual(r.status_code, 200)
+            doc = r.get_json()
+            self.assertEqual(doc["count"], 2)
+            self.assertEqual(doc["exposed_count"], 1)
+            self.assertEqual(doc["shielded_count"], 1)
+            self.assertAlmostEqual(doc["totals_by_unit"]["BTC"]["exposed"], 1.0)
+            self.assertAlmostEqual(doc["totals_by_unit"]["ETH"]["shielded"], 1.0)
 
     def test_sidebar_and_prooflab_redirect(self):
         html = self.client.get("/crypto-check?lang=en").get_data(as_text=True)

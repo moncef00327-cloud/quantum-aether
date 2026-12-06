@@ -81,6 +81,16 @@
   </div>
   {% endif %}
 
+  {% if result.remediation %}
+  <div class="cc-roadmap" id="cc-remediation">
+    <h3 class="cc-h3">{{ 'خطة الإصلاح الفعلي لهذا العنوان' if ar else 'Actionable remediation for this address' }} <span class="cc-ver {{ 'ok' if result.remediation.priority == 'ok' else 'unv' }}">{{ result.remediation.priority | upper }}</span></h3>
+    <p><strong>{{ result.remediation.headline }}</strong></p>
+    <ol class="cc-playbook">
+      {% for st in result.remediation.steps %}<li><p>{{ st }}</p></li>{% endfor %}
+    </ol>
+  </div>
+  {% endif %}
+
   <div class="cc-readout">
     <div class="cc-score cc-{{ result.level }}" style="--cc-score: {{ result.score }}" role="img" aria-label="{{ ('درجة التعرّض ' if ar else 'Exposure score ') ~ result.score ~ '/100' }}">
       <div class="cc-score-inner"><strong dir="ltr">{{ result.score }}</strong><span>{{ 'من 100' if ar else '/ 100' }}</span><small>{{ 'درجة التعرّض' if ar else 'Exposure score' }}</small></div>
@@ -146,6 +156,61 @@
   </div>
 </section>
 {% endif %}
+
+<section class="card prose cc-method" id="portfolio-audit">
+  <h2>{{ 'تدقيق محفظة أو خزينة (حتى 10 عناوين عامة)' if ar else 'Multi-address portfolio / treasury audit (up to 10 public addresses)' }}</h2>
+  <p>{{ 'أدخل عدة عناوين عامة (Bitcoin أو Ethereum أو Solana أو Litecoin — سطر لكل عنوان أو مفصولة بفاصلة) لحساب إجمالي الأرصدة المكشوفة فعلياً مقابل المحمية وتحديد أولويات الترحيل.' if ar else 'Enter multiple public addresses (Bitcoin, Ethereum, Solana, or Litecoin — one per line or comma-separated) to measure exposed vs shielded balances and prioritize migration.' }}</p>
+  <form method="post" action="{{ url_for('site.crypto_check_page', lang=lang) }}#portfolio-audit" class="cc-form">
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <textarea name="addrs" rows="4" maxlength="2000" dir="ltr" placeholder="bc1q...&#10;0x742d...&#10;7EcDh..." style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:rgba(15,12,28,.75);color:#f8fafc;font-family:monospace;font-size:13px">{{ addrs or '' }}</textarea>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px">
+      <button type="submit">{{ 'دقّق المحفظة الآن' if ar else 'Audit portfolio now' }}</button>
+      <a class="button-link link-button" href="{{ url_for('site.audit_page', lang=lang) }}">{{ 'طلب تدقيق مؤسسي شامل (PDF موقّع)' if ar else 'Request full institutional audit (signed PDF)' }}</a>
+    </div>
+  </form>
+  {% if portfolio %}
+  <div style="margin-top:16px">
+    <p>
+      <strong>{{ 'النتيجة:' if ar else 'Summary:' }}</strong>
+      {{ portfolio.count }} {{ 'عنواناً مفحوصاً' if ar else 'address(es) checked' }} ·
+      <span style="color:#f87171">{{ portfolio.exposed_count }} {{ 'مكشوف على السلسلة' if ar else 'exposed on-chain' }}</span> ·
+      <span style="color:#4ade80">{{ portfolio.shielded_count }} {{ 'محمي خلف هاش' if ar else 'hash-shielded' }}</span>
+      {% if portfolio.contract_count %} · {{ portfolio.contract_count }} {{ 'عقد ذكي' if ar else 'smart contract(s)' }}{% endif %}
+    </p>
+    {% if portfolio.totals_by_unit %}
+    <ul>
+      {% for unit, tot in portfolio.totals_by_unit.items() %}
+      <li dir="ltr"><strong>{{ unit }}:</strong> {{ tot.exposed }} exposed · {{ tot.shielded }} shielded{% if tot.contract %} · {{ tot.contract }} contract{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if portfolio.items %}
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead>
+          <tr>
+            <th style="text-align:start;padding:8px;border-bottom:1px solid rgba(148,163,184,.25)">{{ 'العنوان' if ar else 'Address' }}</th>
+            <th style="text-align:start;padding:8px;border-bottom:1px solid rgba(148,163,184,.25)">{{ 'الشبكة' if ar else 'Network' }}</th>
+            <th style="text-align:start;padding:8px;border-bottom:1px solid rgba(148,163,184,.25)">{{ 'الرصيد' if ar else 'Balance' }}</th>
+            <th style="text-align:start;padding:8px;border-bottom:1px solid rgba(148,163,184,.25)">{{ 'التعرّض' if ar else 'Exposure' }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in portfolio.items %}
+          <tr>
+            <td dir="ltr" style="padding:8px;border-bottom:1px solid rgba(148,163,184,.12)"><code>{{ it.address[:12] }}…{{ it.address[-6:] }}</code></td>
+            <td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.12)">{{ it.network }}</td>
+            <td dir="ltr" style="padding:8px;border-bottom:1px solid rgba(148,163,184,.12)">{{ it.balance if it.balance is not none else '—' }} {{ it.balance_unit or '' }}</td>
+            <td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.12)">{{ ('عقد ذكي' if ar else 'Contract') if it.is_contract else (('مكشوف' if ar else 'EXPOSED') if it.pubkey_exposed else ('غير مكشوف' if ar else 'Shielded')) }} ({{ it.score }}/100)</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
 
 <section class="card prose cc-method" id="coin-challenge">
   <h2>{{ 'أي عملة نفحص بعدها؟' if ar else 'Which coin should we check next?' }}</h2>

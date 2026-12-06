@@ -6,6 +6,7 @@ Combines:
 2. Curated knowledge base (crypto_check_kb.json) for major coins, tokens, and signature schemes.
 3. Live CoinGecko fallback for any exchange-listed coin/token not yet in the local KB.
 """
+import concurrent.futures as cf
 import json
 import os
 import re
@@ -398,6 +399,84 @@ def _playbook(family, key_model, lang):
     return [{"text": t, "when": w} for t, w in steps]
 
 
+def _build_remediation(live_check: dict, address_kind: str, L: str) -> dict:
+    ar = L == "ar"
+    unit = live_check.get("balance_unit", "")
+    bal = live_check.get("balance", 0)
+    net = live_check.get("network", "")
+    if live_check.get("is_contract"):
+        return {
+            "priority": "medium",
+            "headline": ("خطة تدقيق العقد الذكي" if ar else "Smart-contract audit plan"),
+            "steps": [
+                ("افحص مفاتيح المالك/الإدارة (Owner / Multisig Signers): تأكد أن المفاتيح الموقّعة لم يُعاد استخدامها كحسابات EOA عادية." if ar else
+                 "Audit owner/multisig signer keys: ensure signer EOAs are not overloaded with unrelated high-nonce activity."),
+                ("تحقّق من قابلية الترقية (Crypto-Agility / ERC-4337) لدعم مخططات توقيع ما بعد الكم عند توفرها." if ar else
+                 "Verify upgradeability / ERC-4337 validator modularity so signature verification can migrate to post-quantum schemes later."),
+            ],
+        }
+    if live_check.get("pubkey_exposed") and live_check.get("has_balance"):
+        if address_kind.startswith("btc_") or address_kind == "ltc":
+            target_fmt = "bc1q… (P2WPKH)" if address_kind.startswith("btc_") else "ltc1q… (P2WPKH)"
+            return {
+                "priority": "critical",
+                "headline": (f"ترحيل فوري مطلوب: {bal} {unit} في عنوان مكشوف المفتاح العام" if ar else
+                             f"Immediate sweep recommended: {bal} {unit} sits in an exposed-key address"),
+                "steps": [
+                    (f"أنشئ عنوان {target_fmt} جديداً تماماً في محفظتك الباردة لم يُستخدم في أي معاملة صادرة من قبل." if ar else
+                     f"Generate a brand-new {target_fmt} address in your cold wallet that has never been used in an outgoing spend."),
+                    (f"انقل كامل الرصيد ({bal} {unit}) في معاملة واحدة (Sweep) إلى العنوان الجديد وتجنّب إرجاع أي باقٍ (Change) إلى هذا العنوان." if ar else
+                     f"Sweep the full {bal} {unit} balance in one transaction to the new address, leaving zero balance on this exposed address."),
+                    ("أعد فحص العنوان الجديد هنا للتأكد من أن حالة المفتاح العام أصبحت «غير مكشوف بعد» (0 إنفاق صادر)." if ar else
+                     "Re-check the destination address here to confirm its public key status is NOT exposed yet (0 outgoing spends)."),
+                ],
+            }
+        if address_kind == "evm":
+            return {
+                "priority": "critical",
+                "headline": (f"ترحيل موصى به: {bal} {unit} على حساب وقّع {live_check.get('tx_count')} معاملة" if ar else
+                             f"Migration recommended: {bal} {unit} in an EOA with {live_check.get('tx_count')} signed tx(s)"),
+                "steps": [
+                    (f"للتخزين البارد: أنشئ حساب EVM جديداً (Nonce = 0) وانقل {bal} {unit} إليه، ولا توقّع منه أي معاملة صادرة حتى تحتاج للتحويل." if ar else
+                     f"For cold storage: create a fresh EVM EOA (nonce = 0), transfer {bal} {unit} to it, and do not sign outgoing transactions from it until spending."),
+                    ("للمشاريع والخزائن: انقل الأصول إلى Safe Multisig أو حساب ERC-4337 قابل لترقية التحقق التشفيري." if ar else
+                     "For treasuries/teams: migrate custody to a Safe Multisig or ERC-4337 smart account with upgradeable signature validation."),
+                    ("أعد فحص العنوان الجديد هنا للتأكد من أن Nonce = 0 والمفتاح العام غير مكشوف." if ar else
+                     "Re-check the new address here to verify nonce = 0 and public key unexposed."),
+                ],
+            }
+        return {
+            "priority": "critical",
+            "headline": (f"رصيد نشط ({bal} {unit}) في عنوان مفتاحه العام ظاهر على {net}" if ar else
+                         f"Active balance ({bal} {unit}) in an address-is-key account on {net}"),
+            "steps": [
+                ("وزّع الأرصدة الكبيرة ولا تحتفظ بكل السيولة في حساب واحد مكشوف التوقيع منذ الإنشاء." if ar else
+                 "Split large balances and avoid concentrating long-term treasury funds in a single exposed-key account."),
+                ("استخدم توقيعاً متعدداً (Multisig) ومراقبة مستمرة لمقترحات الترقية الكمومية للشبكة." if ar else
+                 "Use multisig custody where supported and monitor the network's post-quantum upgrade roadmap."),
+            ],
+        }
+    if live_check.get("pubkey_exposed"):
+        return {
+            "priority": "medium",
+            "headline": ("المفتاح العام مكشوف سابقاً (الرصيد حالياً 0) — لا تعد استخدام العنوان" if ar else
+                         "Key previously exposed (balance is 0) — do not reuse this address"),
+            "steps": [
+                ("أزل هذا العنوان من أي فواتير أو دفعات قادمة؛ استخدم عنواناً جديداً غير مكشوف لكل إيداع جديد." if ar else
+                 "Retire this address from future deposits or invoices; generate a fresh unspent address for new funds."),
+            ],
+        }
+    return {
+        "priority": "ok",
+        "headline": ("وضع الحماية جيد حالياً: المفتاح العام غير مكشوف على السلسلة" if ar else
+                     "Good posture today: public key is not exposed on-chain"),
+        "steps": [
+            ("حافظ على بقاء الإنفاق الصادر = 0 لهذا العنوان؛ عند أول إنفاق مستقبلي انقل كامل الرصيد الباقي لعنوان جديد." if ar else
+             "Keep outgoing spends at 0 for this address; whenever you spend from it later, sweep all remaining change to a fresh address."),
+        ],
+    }
+
+
 def _append_live_findings(findings: list, live_check: dict, address_kind: str, L: str, score: int) -> int:
     ar = L == "ar"
     if live_check.get("is_contract"):
@@ -506,9 +585,95 @@ def _asset_result(asset, lang, key_model=None, address_kind=None, address=None, 
     }
     if live_check:
         out["live_check"] = live_check
+        out["remediation"] = _build_remediation(live_check, address_kind, L)
     if asset.get("live_coin_lookup"):
         out["live_coin_lookup"] = asset["live_coin_lookup"]
     return out
+
+
+def audit_portfolio(raw_addresses, lang="ar", live=True, max_items=10):
+    """Audit up to 10 public wallet/contract addresses concurrently and summarize exposed vs shielded balances."""
+    L = "ar" if lang == "ar" else "en"
+    if isinstance(raw_addresses, str):
+        tokens = [t.strip() for t in re.split(r"[\s,;]+", raw_addresses) if t.strip()]
+    else:
+        tokens = [str(t).strip() for t in (raw_addresses or []) if str(t).strip()]
+    seen = []
+    for t in tokens:
+        if t not in seen:
+            seen.append(t[:MAX_QUERY])
+        if len(seen) >= max_items:
+            break
+
+    items = []
+    invalid = []
+    valid_addrs = []
+    for addr in seen:
+        if detect_address(addr):
+            valid_addrs.append(addr)
+        else:
+            invalid.append(addr)
+
+    def _scan_one(addr):
+        return analyze(addr, L, live=live)
+
+    results = []
+    if valid_addrs:
+        with cf.ThreadPoolExecutor(max_workers=min(5, len(valid_addrs))) as pool:
+            results = list(pool.map(_scan_one, valid_addrs))
+
+    exposed_count = 0
+    shielded_count = 0
+    contract_count = 0
+    totals: dict[str, dict[str, float]] = {}
+
+    for r in results:
+        lc = r.get("live_check") or {}
+        is_c = bool(lc.get("is_contract"))
+        exposed = bool(lc.get("pubkey_exposed")) if lc else (r.get("key_model") == "address_is_key")
+        if is_c:
+            contract_count += 1
+        elif exposed:
+            exposed_count += 1
+        else:
+            shielded_count += 1
+
+        unit = lc.get("balance_unit")
+        bal = float(lc.get("balance") or 0.0) if lc else 0.0
+        if unit:
+            bucket = totals.setdefault(unit, {"exposed": 0.0, "shielded": 0.0, "contract": 0.0})
+            if is_c:
+                bucket["contract"] = round(bucket["contract"] + bal, 8)
+            elif exposed:
+                bucket["exposed"] = round(bucket["exposed"] + bal, 8)
+            else:
+                bucket["shielded"] = round(bucket["shielded"] + bal, 8)
+
+        rem = r.get("remediation") or {}
+        items.append({
+            "address": r["query_display"],
+            "address_label": r.get("address_label"),
+            "network": lc.get("network") or (r.get("asset") or {}).get("symbol"),
+            "score": r["score"],
+            "level": r["level"],
+            "pubkey_exposed": exposed,
+            "is_contract": is_c,
+            "balance": lc.get("balance"),
+            "balance_unit": unit,
+            "tx_count": lc.get("tx_count"),
+            "priority": rem.get("priority") or ("critical" if exposed else "ok"),
+            "headline": rem.get("headline") or "",
+        })
+
+    return {
+        "count": len(items),
+        "invalid": invalid,
+        "exposed_count": exposed_count,
+        "shielded_count": shielded_count,
+        "contract_count": contract_count,
+        "totals_by_unit": totals,
+        "items": items,
+    }
 
 
 def analyze(query, lang="ar", live=True):

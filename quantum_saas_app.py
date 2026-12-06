@@ -1502,17 +1502,20 @@ def chrome_p256_checker_page():
         jsonld=chrome_p256_checker.jsonld(lang, public_base(), org_jsonld()))
 
 
-@bp.get("/crypto-check")
+@bp.route("/crypto-check", methods=["GET", "POST"])
 def crypto_check_page():
-    """Educational crypto quantum-exposure check (private copy, crypto-check branch). Deterministic, no network calls."""
+    """Live crypto quantum-exposure check + multi-address portfolio audit."""
     lang = current_lang()
-    query = (request.args.get("q") or "").strip()[:crypto_check.MAX_QUERY]
+    query = (request.values.get("q") or "").strip()[:crypto_check.MAX_QUERY]
+    addrs = (request.values.get("addrs") or "").strip()[:2000]
     result = crypto_check.analyze(query, lang) if query else None
+    portfolio = crypto_check.audit_portfolio(addrs, lang) if addrs else None
     if result and request.args.get("via") in ("form", "example"):
         kind = result["kind"]
         detail = f"asset:{result['asset']['symbol']}" if kind == "asset" else kind
         record_conversion_event("result", page="/crypto-check", detail=detail)
     return render_template("crypto_check.html", query=query, result=result,
+                           addrs=addrs, portfolio=portfolio,
                            assets=crypto_check.asset_list(lang), kb_version=crypto_check.kb()["version"])
 
 
@@ -1523,6 +1526,16 @@ def crypto_check_api():
     if not query:
         return jsonify({"error": "missing q"}), 400
     return jsonify(crypto_check.api_payload(query, lang))
+
+
+@bp.post("/api/crypto-check/audit")
+def crypto_check_portfolio_api():
+    data = json_object()
+    raw = data.get("addresses")
+    if not raw:
+        return jsonify({"error": "missing addresses"}), 400
+    lang = "ar" if data.get("lang") == "ar" else "en"
+    return jsonify(crypto_check.audit_portfolio(raw, lang))
 
 
 @bp.get("/adoption/chrome-2027")
