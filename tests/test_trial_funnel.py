@@ -23,6 +23,8 @@ class FakeMailer:
 
 class TrialFunnelTests(unittest.TestCase):
     def setUp(self):
+        self._old_limit = quantum_saas_app.FREE_TRIAL_LIMIT
+        quantum_saas_app.FREE_TRIAL_LIMIT = 0
         self.tmp = tempfile.mkdtemp()
         self.app = quantum_saas_app.create_app(
             {"TESTING": True, "DATA_DIR": self.tmp, "PUBLIC_URL": "https://ather-quantum.com", "HASH_SALT": "s"},
@@ -35,6 +37,7 @@ class TrialFunnelTests(unittest.TestCase):
         conn.close()
 
     def tearDown(self):
+        quantum_saas_app.FREE_TRIAL_LIMIT = self._old_limit
         shutil.rmtree(self.tmp)
 
     def conn(self):

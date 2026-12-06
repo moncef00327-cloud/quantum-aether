@@ -77,6 +77,7 @@ table.mcp-table th{font-size:.82rem;letter-spacing:.02em;color:#b7c8dc;white-spa
   </p>
   <div class="commercial-actions">
     <a class="button-link" href="#mcp-index-scan">{{ d.cta_scan }}</a>
+    <a href="{{ url_for('site.mcp_audit_page', lang=lang_code) }}">{{ 'اطلب عرض سعر لتدقيق MCP' if lang_code == 'ar' else ('Angebot für ein MCP-Audit anfordern' if lang_code == 'de' else 'Request an MCP audit quote') }}</a>
     <a href="{{ url_for('site.mcp_index_json') }}">{{ d.json_link }} ↗</a>
     <a href="{{ url_for('site.agents_page', lang=lang_code) }}">{{ d.cta_agents }} ↗</a>
   </div>

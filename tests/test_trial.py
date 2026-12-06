@@ -22,6 +22,8 @@ def shift_trial(conn, account_id, days_left):
 
 class TrialTest(unittest.TestCase):
     def setUp(self):
+        self._old_limit = quantum_saas_app.FREE_TRIAL_LIMIT
+        quantum_saas_app.FREE_TRIAL_LIMIT = 0
         self.tmp = tempfile.mkdtemp()
         self.scanner, self.paypal, self.mailer = FakeScanner(), FakePayPal(), FakeMailer()
         self.app = quantum_saas_app.create_app(
@@ -31,6 +33,7 @@ class TrialTest(unittest.TestCase):
         self.client = self.app.test_client()
 
     def tearDown(self):
+        quantum_saas_app.FREE_TRIAL_LIMIT = self._old_limit
         shutil.rmtree(self.tmp)
 
     def conn(self):
@@ -59,7 +62,7 @@ class TrialTest(unittest.TestCase):
     def test_monitoring_page_offers_trial_first(self):
         body = self.client.get("/monitoring?domain=acme.org&lang=en").get_data(as_text=True)
         self.assertIn('action="/monitoring/trial', body)
-        self.assertIn("14 days free", body)
+        self.assertIn("80% off first month", body)
         self.assertLess(body.index('action="/monitoring/trial'), body.index('class="paypal-sub"'))
         for lang in ("ar", "de"):
             self.assertIn('action="/monitoring/trial', self.client.get(f"/monitoring?lang={lang}").get_data(as_text=True))

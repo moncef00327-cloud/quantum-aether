@@ -63,7 +63,7 @@ class AgentLiveBoardTests(unittest.TestCase):
         self.assertIn("timers", doc)
         self.assertIn("active_agents", doc["kpis"])
         self.assertGreaterEqual(doc["kpis"]["live_protocols"], 9)
-        self.assertEqual(doc["kpis"]["mcp_tools_total"], 20)
+        self.assertEqual(doc["kpis"]["mcp_tools_total"], 21)
         self.assertEqual(doc["kpis"]["ucp_skus_total"], 9)
         self.assertEqual(len(doc["protocols"]), 10)
         proto_ids = {p["id"] for p in doc["protocols"]}
@@ -78,7 +78,7 @@ class AgentLiveBoardTests(unittest.TestCase):
         self.assertIn("pdf_reports", doc["a2a_activity"]["totals_14d"])
         self.assertIn("inbound_mail", doc["a2a_activity"]["totals_14d"])
         self.assertIn("scans", doc["a2a_activity"]["totals_14d"])
-        self.assertEqual(len(doc["mcp_tools"]), 20)
+        self.assertEqual(len(doc["mcp_tools"]), 21)
         self.assertEqual(len(doc["ucp_catalog"]), 9)
         self.assertEqual(doc["a2ui"]["version"], "0.8")
         channels = {e["channel"] for e in doc["events"]}

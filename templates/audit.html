@@ -1,8 +1,15 @@
 {% extends "base.html" %}
 {% from "_countries.html" import country_options with context %}
-{% block title %}{{ c.title }} · {{ t.brand }}{% endblock %}
-{% block description %}{{ c.meta }}{% endblock %}
+{% set mcp_title = 'تدقيق TLS لخوادم MCP' if lang == 'ar' else ('TLS-Audit für MCP-Server' if lang == 'de' else 'Remote MCP TLS audit') %}
+{% set mcp_description = 'نراجع اتصال TLS لنقاط MCP العامة، ونوثّق دعم التشفير ما بعد الكم وإعدادات التفاوض وأولويات الإصلاح.' if lang == 'ar' else ('Wir prüfen TLS an öffentlichen MCP-Endpunkten und dokumentieren Post-Quanten-Unterstützung, Aushandlung und Maßnahmenprioritäten.' if lang == 'de' else 'We review TLS on public MCP endpoints and document post-quantum support, negotiation settings, and remediation priorities.') %}
+{% block title %}{{ mcp_title if mcp_audit else c.title }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ mcp_description if mcp_audit else c.meta }}{% endblock %}
 {% block head %}{% if state %}<meta name="robots" content="noindex, follow">{% endif %}
+{% if mcp_audit %}
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "Service",
+  "name": mcp_title, "description": mcp_description, "provider": org_jsonld(),
+  "url": metadata_url(lang)} | tojson }}</script>
+{% else %}
 <script type="application/ld+json">{{ {
   "@context": "https://schema.org",
   "@type": "Product",
@@ -19,9 +26,17 @@
     "url": metadata_url(lang)
   }
 } | tojson }}</script>
+{% endif %}
 {% endblock %}
 {% block content %}
-{% set invoice_request = request.args.get('request') == 'invoice' %}
+{% set invoice_request = not mcp_audit and request.args.get('request') == 'invoice' %}
+{% if mcp_audit %}
+{% set mcp_quote = 'اطلب عرض سعر' if lang == 'ar' else ('Angebot anfordern' if lang == 'de' else 'Request a quote') %}
+<section class="hero commercial-hero">
+  <h1>{{ mcp_title }}</h1>
+  <p class="lead">{{ mcp_description }} {{ 'يُحدَّد السعر حسب عدد النقاط ونطاق التدقيق.' if lang == 'ar' else ('Der Preis hängt von Anzahl und Prüfumfang ab.' if lang == 'de' else 'Pricing depends on the number of endpoints and audit scope.') }}</p>
+</section>
+{% else %}
 {% set invoice_label = 'اطلب فاتورة مسبقة' if lang == 'ar' else ('PayPal-Rechnung vorab anfordern' if lang == 'de' else 'Request a PayPal invoice') %}
 {% set invoice_url = url_for('site.audit_page', lang=lang, request='invoice', domain=request.args.get('domain')) ~ '#enterprise-quote' %}
 {% set sample_label = 'عاين تقريرًا فعليًا متعدد النطاقات (PDF)' if lang == 'ar' else ('Beispielbericht für mehrere Hosts (PDF)' if lang == 'de' else 'See a multi-host audit report (PDF)') %}
@@ -101,8 +116,11 @@
   </form>
 </section>
 
+{% endif %}
 <section class="card" id="enterprise-quote">
-  {% if invoice_request %}
+  {% if mcp_audit %}
+  <h2>{{ mcp_quote }}</h2>
+  {% elif invoice_request %}
   <h2>{{ invoice_label }} · <bdi>{{ c.checkout.price.format(price=price, currency=currency) }}</bdi></h2>
   {% else %}
   <h2>{{ c.checkout.enterprise_title }}</h2>
@@ -123,23 +141,23 @@
     <h2>{{ c.sent_title }}</h2>
     <p role="status">{{ c.sent.format(email=form.email) }}</p>
   {% else %}
-    {% if not invoice_request %}<h2>{{ c.form_title }}</h2>{% endif %}
+    {% if not invoice_request and not mcp_audit %}<h2>{{ c.form_title }}</h2>{% endif %}
     {% if state %}<p class="form-error" role="alert">{{ c[state] }}</p>{% endif %}
-    <form method="post" action="{{ url_for('site.audit_request', lang=lang, request='invoice' if invoice_request else none) }}#enterprise-quote" class="audit-form">
+    <form method="post" action="{{ url_for('site.mcp_audit_request' if mcp_audit else 'site.audit_request', lang=lang, request='invoice' if invoice_request else none) }}#enterprise-quote" class="audit-form">
       <p><label>{{ c.org }}<br><input name="org" required maxlength="200" autocomplete="organization" value="{{ form.org or '' }}"></label></p>
       <p><label>{{ c.domain }}<br><input name="domain" required maxlength="253" dir="ltr" inputmode="url" value="{{ form.domain or request.args.get('domain', '') }}"></label></p>
       <p><label>{{ c.email }}<br><input name="email" type="email" required maxlength="254" dir="ltr" autocomplete="email" value="{{ form.email or '' }}"></label></p>
       <p><label>{{ c.name }}<br><input name="name" maxlength="120" autocomplete="name" value="{{ form.name or '' }}"></label></p>
-      <p><label>{{ c.message }}<br><textarea name="message" rows="4" maxlength="2000">{{ form.message or '' }}</textarea></label></p>
+      <p><label>{{ ('مسارات نقاط MCP العامة ونطاق التدقيق' if lang == 'ar' else ('Öffentliche MCP-Endpunkte und Prüfumfang' if lang == 'de' else 'Public MCP endpoint paths and audit scope')) if mcp_audit else c.message }}<br><textarea name="message" rows="4" maxlength="2000">{{ form.message or '' }}</textarea></label></p>
       <p class="consent"><label><input type="checkbox" name="consent" value="1" required>
         <span>{{ c.consent }} (<a href="{{ url_for('site.legal_page', slug='datenschutz', lang=legal_lang) }}" target="_blank">{{ c.privacy }}</a>)</span></label></p>
-      <p><button type="submit" data-ev="audit_submit">{{ invoice_label if invoice_request else c.submit }}</button></p>
+      <p><button type="submit" data-ev="audit_submit">{{ mcp_quote if mcp_audit else (invoice_label if invoice_request else c.submit) }}</button></p>
     </form>
   {% endif %}
 </section>
 {% endblock %}
 {% block scripts %}
-{% if audit_payments_enabled %}
+{% if audit_payments_enabled and not mcp_audit %}
 <script src="https://www.paypal.com/sdk/js?client-id={{ audit_paypal_client_id | urlencode }}&currency={{ currency }}&intent=capture&enable-funding=card{% if currency == 'EUR' %},sepa,eps{% endif %}&components=buttons"></script>
 <script src="{{ url_for('static', filename='audit-checkout.js') }}"></script>
 {% endif %}

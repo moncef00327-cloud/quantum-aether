@@ -9,6 +9,8 @@ from tests.test_monitor import PLAN_IDS, FakeMailer, FakePayPal
 
 class NginxGuideCtaTest(unittest.TestCase):
     def setUp(self):
+        self._old_limit = quantum_saas_app.FREE_TRIAL_LIMIT
+        quantum_saas_app.FREE_TRIAL_LIMIT = 0
         self.tmp = tempfile.mkdtemp()
         self.mailer = FakeMailer()
         self.app = quantum_saas_app.create_app(
@@ -19,16 +21,17 @@ class NginxGuideCtaTest(unittest.TestCase):
         self.client = self.app.test_client()
 
     def tearDown(self):
+        quantum_saas_app.FREE_TRIAL_LIMIT = self._old_limit
         shutil.rmtree(self.tmp)
 
     def test_cta_and_action_link_present_in_en_de_ar(self):
         cases = {
             "en": ("After you confirm the fix", "Add the Post-Quantum TLS Check GitHub Action",
-                   "Start 14-day free monitoring, no card"),
+                   "Free 14-day trial — no card, ends by itself."),
             "de": ("Wenn die Prüfung erfolgreich ist", "Post-Quantum TLS Check",
-                   "14 Tage kostenlos überwachen, ohne Karte"),
+                   "14 Tage gratis testen — ohne Karte, endet automatisch."),
             "ar": ("بعد أن تتأكد أن الإصلاح نجح", "إجراء GitHub",
-                   "ابدأ مراقبة 14 يوماً مجاناً، بلا بطاقة"),
+                   "تجربة مجانية 14 يوماً — بلا بطاقة، وتنتهي تلقائياً."),
         }
         for lang, needles in cases.items():
             html = self.client.get(f"/guides/enable-x25519mlkem768-nginx?lang={lang}").get_data(as_text=True)
@@ -53,6 +56,8 @@ class TrialTestNotifySkip(unittest.TestCase):
     """Live/owner test requests must not send a 'New free trial' owner alert."""
 
     def setUp(self):
+        self._old_limit = quantum_saas_app.FREE_TRIAL_LIMIT
+        quantum_saas_app.FREE_TRIAL_LIMIT = 0
         self.tmp = tempfile.mkdtemp()
         self.mailer = FakeMailer()
         self.app = quantum_saas_app.create_app(
@@ -63,6 +68,7 @@ class TrialTestNotifySkip(unittest.TestCase):
         self.client = self.app.test_client()
 
     def tearDown(self):
+        quantum_saas_app.FREE_TRIAL_LIMIT = self._old_limit
         shutil.rmtree(self.tmp)
 
     def test_is_test_request_skips_owner_notification_but_still_emails_the_trial(self):

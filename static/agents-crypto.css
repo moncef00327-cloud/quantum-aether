@@ -1,0 +1,123 @@
+.crypto-board #crypto-panels {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.crypto-board #crypto-panels > .panel {
+  min-width: 0;
+}
+
+.crypto-board .topbar h1 {
+  margin: 0;
+}
+
+.crypto-board #crypto-panels a {
+  color: #81eddc;
+  text-underline-offset: .18em;
+  overflow-wrap: anywhere;
+}
+
+.crypto-board .crypto-muted {
+  color: #b9c9e2;
+  font-size: .9rem;
+}
+
+.crypto-board .crypto-empty,
+.crypto-board .crypto-warning {
+  padding: .8rem 1rem;
+  border: 1px solid #3b506f;
+  border-radius: .75rem;
+  background: #101e34;
+}
+
+.crypto-board .crypto-warning {
+  color: #f7d99a;
+  border-color: #79603c;
+}
+
+.crypto-board .chart-svg {
+  min-width: 560px;
+}
+
+.crypto-board .crypto-chart-empty .chart-svg {
+  min-width: 0;
+}
+
+.crypto-board .crypto-chart-empty .chart-axis-text {
+  font-size: 19px;
+}
+
+.crypto-board .chart-grid {
+  stroke: #34496b;
+}
+
+.crypto-board .chart-axis-text {
+  fill: #d3def2;
+}
+
+.crypto-board .item-card + .item-card {
+  margin-top: 8px;
+}
+
+.crypto-board summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.crypto-board .crypto-targets {
+  list-style: none;
+  padding: 0;
+}
+
+.crypto-board .crypto-targets li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: .55rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.crypto-board .crypto-targets li span {
+  color: #b9c9e2;
+  font-size: .85rem;
+}
+
+@media (max-width: 480px) {
+  .crypto-board .wrap {
+    padding-inline: 10px;
+  }
+
+  .crypto-board #crypto-activity .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.crypto-board .crypto-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .65rem;
+}
+
+.crypto-board .crypto-timestamp {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: .85rem;
+}
+
+.crypto-board .crypto-warning > div + div {
+  margin-top: .25rem;
+}
+
+.crypto-board .crypto-draft {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.crypto-board .crypto-draft-actions {
+  align-items: center;
+  gap: .55rem 1rem;
+}

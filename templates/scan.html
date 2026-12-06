@@ -54,6 +54,17 @@
       ✓ {{ 'سلسلة الـ CA خالية من مفاتيح P-256 — آمن قبل حظر Google Chrome في 15 مارس 2027.' if lang == 'ar' else ('CA-Kette frei von P-256-Schlüsseln — sicher vor dem Chrome-Vertrauensentzug am 15. März 2027.' if lang == 'de' else 'CA chain free of P-256 keys — ready ahead of Chrome’s March 15, 2027 distrust.') }}
     </p>
     {% endif %}
+    {% if cert.get('days_left') is number and cert.get('days_left') >= 0 %}
+    {% set d_left = cert.get('days_left') %}
+    {% if d_left <= 30 %}
+    <div role="status" class="cert-alert small" style="margin:.4rem 0;padding:8px 12px;border-radius:10px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.42);color:#fde68a">
+      <strong>{{ 'الشهادة تنتهي بعد ' ~ d_left ~ ' يوماً' if lang == 'ar' else ('Zertifikat läuft in ' ~ d_left ~ ' Tagen ab' if lang == 'de' else 'Certificate expires in ' ~ d_left ~ ' days') }}</strong>{% if cert.get('not_after') %} (<span dir="ltr">{{ cert.get('not_after')[:10] }}</span>){% endif %}.
+      {{ 'هذا الفحص لقطة لحظية فقط — فعّل التنبيه اليومي لتفادي انقطاع الموقع.' if lang == 'ar' else ('Dieser Scan ist nur eine Momentaufnahme — tägliches Monitoring warnt rechtzeitig vor Ablauf.' if lang == 'de' else 'This scan is a single snapshot — daily monitoring alerts you before expiry causes an outage.') }}
+    </div>
+    {% else %}
+    <p class="small muted" style="margin:.25rem 0">{{ 'تبادل المفاتيح:' if lang == 'ar' else ('Schlüsselaustausch:' if lang == 'de' else 'Key exchange:') }} <code dir="ltr">{{ kx.group or '—' }}</code> · {{ 'صلاحية الشهادة:' if lang == 'ar' else ('Zertifikat gültig noch:' if lang == 'de' else 'Certificate valid for:') }} <bdi dir="ltr">{{ d_left }}</bdi> {{ 'يوماً' if lang == 'ar' else ('Tage' if lang == 'de' else 'days') }}</p>
+    {% endif %}
+    {% endif %}
     <p class="observation-status">{{ sx[observation] }}</p>
     {% if observation not in ('observed_pq', 'undetermined') %}
     <p class="pq-urgency small" style="color:#e8c37a;margin-top:.3rem">{{ 'متصفّحا Chrome وFirefox يُفعّلان التبادل الهجين ما بعد الكمّي افتراضيًا. ما دام HTTPS لديك تقليديًا، يمكن التقاط البيانات اليوم وتخزينها وفكّها لاحقًا — «احصد الآن، فُكّ لاحقًا».' if lang == 'ar' else ('Chrome und Firefox aktivieren hybriden Post-Quantum-Schlüsselaustausch bereits standardmäßig. Solange Ihr HTTPS klassisch bleibt, kann heute abgefangener Verkehr gespeichert und später entschlüsselt werden — „Harvest now, decrypt later".' if lang == 'de' else 'Chrome and Firefox already enable hybrid post-quantum key exchange by default. While your HTTPS stays classical, traffic captured today can be stored and decrypted later — “harvest now, decrypt later”.') }}</p>
@@ -416,6 +427,16 @@
 {{ badge_card }}
 {{ buy_card }}
 {% if not paid %}
+<section class="card no-print" id="monitoring-preview">
+  <h2>{{ 'معاينة ما ستحصل عليه في المراقبة اليومية (نموذج توضيحي)' if lang == 'ar' else ('Vorschau auf das tägliche Monitoring (Beispiel)' if lang == 'de' else 'What daily monitoring looks like (illustrative sample)') }}</h2>
+  <p class="muted small">{{ 'عينة توضيحية على example.com — توضح السجل اليومي والتنبيه الفوري عند التراجع أو قرب انتهاء الشهادة، مع إيصال Ed25519 وCSV جاهز للتدقيق.' if lang == 'ar' else ('Beispiel anhand von example.com — tägliche Prüfhistorie, Sofortwarnung bei Rückschritten oder Zertifikatsablauf sowie Ed25519-Beleg & CSV.' if lang == 'de' else 'Illustrative sample using example.com — daily check history, instant regression & cert-expiry alerts, plus signed Ed25519 receipts and audit CSV.') }}</p>
+  <table class="data" dir="ltr">
+    <tr><th>Host (sample)</th><th>Grade</th><th>Key exchange</th><th>Status / Alert</th></tr>
+    <tr><td>example.com</td><td><span class="ok">A</span></td><td><span class="ok">X25519MLKEM768</span></td><td>Daily Ed25519 receipt logged</td></tr>
+    <tr><td>api.example.com</td><td><span class="warn">B</span></td><td><span class="warn">X25519</span></td><td>Alert: silent downgrade detected</td></tr>
+    <tr><td>mail.example.com</td><td><span class="warn">B</span></td><td><span class="warn">X25519</span></td><td>Alert: cert expires in 12 days</td></tr>
+  </table>
+</section>
 {% if conversion_variant == 'treatment' %}
 {% set offer_grade = 'unknown' if observation == 'undetermined' else r.grade|lower %}
 {% set offer_title = t['conversion_offer_title_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_title_c %}

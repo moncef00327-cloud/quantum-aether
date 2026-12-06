@@ -19,8 +19,6 @@
   {{ trial_cta('trial-form', prefill=domain, title='', sub=t.trial_fold_line, source='monitoring', show_title=false, scan_ref=request.args.get('scan_ref', '')) }}
   </details>
   <script>(function(){var d=document.getElementById("trial-optional");function o(){if(/^#trial/.test(location.hash))d.open=true}o();window.addEventListener("hashchange",o)})();</script>
-  {% else %}
-  {{ trial_cta('trial-form', prefill=domain, title='', sub=t.trial_fold_line, source='monitoring', show_title=false, scan_ref=request.args.get('scan_ref', '')) }}
   {% endif %}
 </section>
 
@@ -57,6 +55,7 @@
 
 
 <section class="card" id="subscribe" data-domain="{{ domain or '' }}" data-variant="{{ conversion_variant }}">
+  {% if not free_trial_open %}<span id="trial-form"></span>{% endif %}
   <style>
     #subscribe .sub-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:.75rem 0}
     #subscribe .sub-plan-choice{display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box;text-align:start;padding:16px 18px;margin:0;border-radius:16px!important;border:1.5px solid rgba(148,163,184,.35);background:rgba(15,23,42,.55);color:#f8fafc;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}

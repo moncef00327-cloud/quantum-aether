@@ -116,7 +116,7 @@ def build(c, day, shown_recently=None, out_prospects=None):
     if prospects:
         for v, g, dom, sec in prospects:
             L.append(f"    [{g} · {sec} · {v} تفاعل] {dom}  →  security@{dom}  ·  {SITE}/site/{dom}")
-        L.append("    العرض: ابدأ المراقبة الدائمة (14 يوماً مجاناً). راسِل security@ أو أرفق رابط النتيجة.")
+        L.append("    العرض: ابدأ المراقبة الدائمة (خصم 80% على أول شهر: 5.80 €). راسِل security@ أو أرفق رابط النتيجة.")
     else:
         L.append("    لا عميل محتمل جديد ضمن المعايير أمس.")
     L.append("")

@@ -83,20 +83,21 @@ class AgentDiscoveryTests(unittest.TestCase):
 
  def test_tools_are_discoverable_and_read_only_calls_never_scan(self):
   tools=self.rpc('tools/list').json['result']['tools']
-  expected={'scan_tls','check_chrome_p256_ca','get_chrome_2027_tracker','get_tls_evidence','exposure_window','get_methodology','get_example_result','get_service_info','generate_pq_config','get_mcp_security_index','get_commerce_catalog','get_a2ui_card','batch_scan_tls','get_live_cbom','get_full_report','get_sector_snapshot','get_tls_attestation',
+  expected={'scan_tls','check_chrome_p256_ca','get_chrome_2027_tracker','get_tls_evidence','exposure_window','get_methodology','get_example_result','get_service_info','generate_pq_config','check_crypto_quantum','get_mcp_security_index','get_commerce_catalog','get_a2ui_card','batch_scan_tls','get_live_cbom','get_full_report','get_sector_snapshot','get_tls_attestation',
             'create_full_report_order','verify_full_report_payment','register_agent_affiliate'}
   self.assertEqual({t['name'] for t in tools},expected)
   paid=next(t for t in tools if t['name']=='get_full_report')['description']
   self.assertIn('x402',paid);self.assertIn('$'+str(self.app.config['PRICE'])+' USDC',paid);self.assertNotIn('{price}',paid)
   read_only=[t for t in tools if t.get('annotations',{}).get('readOnlyHint') is True]
   self.assertEqual({t['name'] for t in read_only},
-                   {'get_chrome_2027_tracker','get_tls_evidence','exposure_window','get_methodology','get_example_result','get_service_info','generate_pq_config','get_mcp_security_index','get_commerce_catalog','get_a2ui_card','get_sector_snapshot'})
+                   {'get_chrome_2027_tracker','get_tls_evidence','exposure_window','get_methodology','get_example_result','get_service_info','generate_pq_config','check_crypto_quantum','get_mcp_security_index','get_commerce_catalog','get_a2ui_card','get_sector_snapshot'})
   self.assertEqual({t['name'] for t in tools if not t.get('annotations',{}).get('readOnlyHint')},
                    {'scan_tls','check_chrome_p256_ca','batch_scan_tls','get_live_cbom','get_full_report','get_tls_attestation','create_full_report_order','verify_full_report_payment','register_agent_affiliate'})
   for tool in read_only:
    if tool['name']=='get_sector_snapshot':continue  # paid read-only: returns an x402 challenge (tests/test_x402_sector.py)
    if tool['name'] in ('get_tls_evidence','exposure_window','get_a2ui_card'):arguments={'domain':'example.com'}
    elif tool['name']=='generate_pq_config':arguments={'server':'nginx'}
+   elif tool['name']=='check_crypto_quantum':arguments={'q':'BTC'}
    else:arguments={}
    response=self.rpc('tools/call',{'name':tool['name'],'arguments':arguments})
    self.assertEqual(response.status_code,200)
@@ -242,7 +243,7 @@ class AgentDiscoveryTests(unittest.TestCase):
   aj=self.client.get('/.well-known/agents.json')
   self.assertEqual(aj.status_code,200)
   flows={f['id'] for f in aj.json['flows']}
-  self.assertEqual(flows,{'scan_tls_signed_receipt','read_stored_tls_evidence','register_agent_affiliate'})
+  self.assertEqual(flows,{'scan_tls_signed_receipt','read_stored_tls_evidence','check_crypto_quantum','register_agent_affiliate'})
 
   link=self.client.get('/partners?lang=en').headers.get('Link','')
   self.assertIn('rel="api-catalog"',link)

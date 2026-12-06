@@ -329,10 +329,10 @@ def process_replies(conn):
 
 def draft_reply(lead, lang="en"):
     if lang == "ar":
-        return ("شكرًا على ردكم. يسعدنا إرسال تقرير كامل لنطاقاتكم، أو تفعيل مراقبة مجانية 14 يومًا تنبهكم عند أي تغيير: "
-                f"{SITE}/monitoring?lang=ar\nوإن كان لديكم سؤال عن القياس نفسه فأخبرونا.")
-    return ("Thanks for getting back to us. We can send a full report for your domains, or set up a free 14-day "
-            f"monitoring trial that alerts you on any change: {SITE}/monitoring?lang=en\nHappy to answer questions about the measurement.")
+        return ("شكرًا على ردكم. يسعدنا إرسال تقرير كامل لنطاقاتكم، أو تفعيل المراقبة اليومية بخصم 80% على أول شهر (5.80 € بدل 29 €) لتنبيهكم عند أي تغيير: "
+                f"{SITE}/monitoring?lang=ar#subscribe\nوإن كان لديكم سؤال عن القياس نفسه فأخبرونا.")
+    return ("Thanks for getting back to us. We can send a full report for your domains, or set up daily monitoring "
+            f"(80% off your first month: 5.80 € instead of 29 €) that alerts you on any change: {SITE}/monitoring?lang=en#subscribe\nHappy to answer questions about the measurement.")
 
 
 def check_leads(conn, http=None):

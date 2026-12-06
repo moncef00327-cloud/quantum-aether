@@ -1,0 +1,134 @@
+{% macro utc_stamp(value) -%}
+  <time class="crypto-timestamp" dir="ltr" datetime="{{ value }}">{{ value[:10] }} {{ value[11:16] }} UTC</time>
+{%- endmacro %}
+
+  <section class="panel" id="crypto-activity">
+    <h2>نشاط الفحص خلال 14 يومًا</h2>
+    <p class="crypto-muted">تُحسب نتيجة واحدة لكل زائر يوميًا من كل نوع فحص. تُستبعد زيارات الإدارة والاختبارات.</p>
+    <div class="kpis">
+      {% for kind, label in [('asset', 'فحص عملة'), ('address', 'فحص صيغة عنوان'), ('scheme', 'فحص خوارزمية'), ('unknown', 'بحث بلا نتيجة')] %}
+      <div class="kpi"><div class="kpi-label">{{ label }}</div><div class="kpi-val">{{ totals.get(kind, 0) }}</div></div>
+      {% endfor %}
+      <div class="kpi"><div class="kpi-label">زيارات رابط المشاركة</div><div class="kpi-val">{{ traffic.get('utm:coin-share', 0) }}</div></div>
+      <div class="kpi"><div class="kpi-label">زيارات رابط التحدي</div><div class="kpi-val">{{ traffic.get('utm:coin-challenge', 0) }}</div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="crypto-coin-chart">
+    <h2>العملات المفحوصة خلال 14 يومًا</h2>
+    {% set peak = coin_days | map(attribute=1) | max %}
+    {% if not peak %}
+    <p class="crypto-muted">لا توجد فحوص عملات من زوّار خلال هذه الفترة. تُستبعد فحوص الإدارة والاختبارات من الرسم.</p>
+    {% endif %}
+    <div class="chart-wrap{% if not peak %} crypto-chart-empty{% endif %}" dir="ltr"{% if peak %} tabindex="0" aria-label="يمكن تمرير الرسم أفقيًا"{% endif %}>
+      <svg class="chart-svg" viewBox="{{ '0 0 760 208' if peak else '0 112 760 84' }}" role="img" aria-label="{{ 'عدد الزوار الذين فحصوا عملة يوميًا خلال آخر 14 يومًا' if peak else 'لم تُسجّل فحوص عملات من زوّار خلال آخر 14 يومًا' }}">
+        {% if peak %}
+        {% for y in [28, 54, 80, 106, 132, 158] %}
+        <line x1="20" y1="{{ y }}" x2="740" y2="{{ y }}" stroke="#34496b" class="chart-grid"></line>
+        {% endfor %}
+        {% else %}
+        <line x1="40" y1="158" x2="720" y2="158" stroke="#6984aa"></line>
+        <text x="40" y="146" fill="#b9c9e2" class="chart-axis-text" text-anchor="middle">0</text>
+        {% endif %}
+        {% for day, count in coin_days %}
+          {% set x = 26 + loop.index0 * 51 %}
+          {% if count %}
+          {% set height = (count / peak * 130) | round | int %}
+          <rect x="{{ x }}" y="{{ 158 - height }}" width="30" height="{{ height }}" rx="4" fill="#34d399">
+            <title>{{ day }} · {{ count }}</title>
+          </rect>
+          <text x="{{ x + 15 }}" y="{{ 150 - height }}" fill="#e2ecff" class="chart-axis-text" text-anchor="middle">{{ count }}</text>
+          {% endif %}
+          {% if peak or loop.first or loop.last or loop.index0 % 4 == 0 %}
+          <text x="{{ x + 15 }}" y="180" fill="#b9c9e2" class="chart-axis-text" text-anchor="middle">{{ day[5:] }}</text>
+          {% endif %}
+        {% endfor %}
+      </svg>
+    </div>
+    {% if peak %}
+    <details data-refresh-key="coin-daily-counts">
+      <summary>الأعداد اليومية</summary>
+      <table>
+        <thead><tr><th scope="col">التاريخ</th><th scope="col">الزوار الذين فحصوا عملة</th></tr></thead>
+        <tbody>{% for day, count in coin_days %}
+        <tr><td><time datetime="{{ day }}" dir="ltr">{{ day }}</time></td><td>{{ count }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </details>
+    {% endif %}
+    {% if coins %}
+    <h3>أكثر العملات فحصًا</h3>
+    <table>
+      <thead><tr><th scope="col">العملة</th><th scope="col">الفحوص بعد إزالة التكرار اليومي لكل زائر</th></tr></thead>
+      <tbody>{% for symbol, count in coins %}
+      <tr><td><bdi>{{ symbol }}</bdi></td><td>{{ count }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% elif peak %}
+    <p class="crypto-muted">لم تُسجّل رموز العملات في هذه الفحوص السابقة، لذلك لا يظهر ترتيبها بعد.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" id="crypto-social">
+    <h2>ترشيحات التحدي وفرص التواصل على X</h2>
+    {% set x_timer = timers.get('quantum_crypto_x.timer') %}
+    {% if x_timer %}
+    <p class="crypto-muted crypto-meta"><span>كل 6 ساعات</span>{% if x_timer.next_at != '—' %}<span>التالي</span><bdi class="crypto-timestamp" dir="ltr">{{ x_timer.next_at.split(' ', 1)[-1] }}</bdi>{% endif %}</p>
+    {% endif %}
+    {% if social_error %}
+    <div class="crypto-warning" role="status">
+      <div class="crypto-meta"><strong>{{ 'نفد رصيد واجهة X' if social_error.reason == 'credits_depleted' else 'تعذّر تحديث X' }}</strong><bdi class="crypto-timestamp" dir="ltr">HTTP {{ social_error.http_status }}</bdi></div>
+      <div class="crypto-meta"><span>آخر محاولة</span>{{ utc_stamp(social_error.attempted_at) }}</div>
+      {% if social %}<div>تُعرض بيانات آخر تحديث ناجح.</div>{% endif %}
+    </div>
+    {% endif %}
+    {% if social %}
+      <p class="crypto-muted crypto-meta"><span>آخر فحص ناجح</span>{{ utc_stamp(social.checked_at) }}<span>{{ social.opportunities|length }} فرصة</span></p>
+      {% if social.recent_nominations %}
+      <ul>{% for symbol, count in social.recent_nominations.items() %}<li><bdi>{{ symbol }}</bdi> · {{ count }} ترشيح</li>{% endfor %}</ul>
+      {% else %}
+      <p>لا توجد ترشيحات في عينة آخر فحص.</p>
+      {% endif %}
+      {% for item in social.opportunities %}
+      {% set draft = item.reply_draft.rsplit(' ', 1) %}
+      {% set result_link = draft[-1] if draft|length == 2 and draft[-1].startswith('https://ather-quantum.com/crypto-check?') else '' %}
+      <details class="item-card" data-refresh-key="{{ item.url }}">
+        <summary dir="auto">{{ decode_post(item.question)|truncate(120) }}</summary>
+        <p class="crypto-draft" dir="{{ ('rtl' if '?lang=ar&' in result_link else 'ltr') if result_link else 'auto' }}">{{ draft[0] if result_link else item.reply_draft }}</p>
+        <div class="crypto-meta crypto-draft-actions">
+          {% if result_link %}<a href="{{ result_link }}" rel="noopener" target="_blank">نتيجة فحص العملة</a>{% endif %}
+          <a href="{{ item.url }}" rel="noopener" target="_blank">عرض النقاش على X</a>
+          <button type="button" class="btn sec" data-copy-draft="{{ item.reply_draft }}" hidden>نسخ المسودة</button>
+        </div>
+      </details>
+      {% endfor %}
+    {% else %}
+    <p>بانتظار أول فحص محفوظ من زاحف X.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" id="crypto-seo">
+    <h2>زاحف SEO لصفحة فحص العملات</h2>
+    {% set seo_timer = timers.get('quantum_crypto_seo.timer') %}
+    {% if seo_timer %}
+    <p class="crypto-muted crypto-meta"><span>تحديث يومي</span>{% if seo_timer.next_at != '—' %}<span>التالي</span><bdi class="crypto-timestamp" dir="ltr">{{ seo_timer.next_at.split(' ', 1)[-1] }}</bdi>{% endif %}</p>
+    {% endif %}
+    {% if seo %}
+      <p class="crypto-muted crypto-meta"><span>آخر فحص</span>{{ utc_stamp(seo.checked_at) }}<span>{{ seo.pages_checked }} صفحة · {{ seo.opportunities|length }} فرصة{% if seo.errors %} · {{ seo.errors|length }} خطأ{% endif %}</span></p>
+      <ul class="crypto-targets">
+        {% for check in seo.target_checks %}
+        <li><a href="{{ check.url }}">{{ 'النسخة العربية' if check.url.endswith('lang=ar') else 'النسخة الإنجليزية' }}</a><span>{{ 'مدرجة في خريطة الموقع' if check.in_sitemap else 'غائبة عن خريطة الموقع' }}{% if check.noindex %} · <bdi>noindex</bdi>{% endif %}{% if not check.canonical %} · لا يوجد رابط أساسي{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% if seo.opportunities %}
+      <details data-refresh-key="seo-opportunities">
+        <summary>فرص الربط الداخلي</summary>
+        <ul>{% for item in seo.opportunities %}
+          <li><a href="{{ item.url }}">{{ item.title or item.url }}</a> · {{ item.terms|join('، ') }}</li>
+        {% endfor %}</ul>
+      </details>
+      {% endif %}
+    {% else %}
+      <p>بانتظار أول فحص محفوظ في مجلد بيانات التطبيق.</p>
+    {% endif %}
+  </section>

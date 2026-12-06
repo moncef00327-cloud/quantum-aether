@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>فحوصات العملات · غرفة الوكلاء</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='agents-live.css', v='6') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='agents-crypto.css', v='3') }}">
+</head>
+<body class="crypto-board">
+<main class="wrap">
+  <header class="topbar">
+    <h1 class="brand"><span class="dot" id="crypto-live-dot" aria-hidden="true"></span> فحوصات العملات</h1>
+    <div class="controls">
+      <span id="crypto-countdown" hidden></span>
+      <button type="button" class="btn" id="crypto-refresh" hidden>تحديث الآن</button>
+      <button type="button" class="btn sec" id="crypto-toggle" aria-pressed="false" hidden>إيقاف التحديث</button>
+      <a class="btn sec" href="{{ url_for('site.admin_agents_live') }}">لوحة الوكلاء</a>
+      <a class="btn sec" href="{{ url_for('site.crypto_check_page', lang='ar') }}">صفحة الفحص العامة</a>
+    </div>
+  </header>
+  <p id="crypto-refresh-status" role="status" hidden></p>
+
+  <div id="crypto-panels" data-feed="{{ url_for('site.admin_agents_crypto_feed') }}">
+    {% include '_agents_crypto_panels.html' %}
+  </div>
+</main>
+<script src="{{ url_for('static', filename='agents-crypto.js', v='2') }}" defer></script>
+</body>
+</html>

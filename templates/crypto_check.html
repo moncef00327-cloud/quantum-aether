@@ -1,32 +1,41 @@
 {% extends "base.html" %}
 {% set ar = lang == 'ar' %}
-{% block title %}{{ 'فحص العملات الرقمية: هل عملتك مقاومة للكم؟' if ar else 'Crypto check: is your coin quantum-resistant?' }} · {{ t.brand }}{% endblock %}
-{% block description %}{{ 'فحص تعليمي مجاني يصنّف خوارزمية توقيع العملة الرقمية أو العنوان، ويقدّر التعرّض لخوارزمية شور وجاهزية الهجرة إلى التشفير ما بعد الكم.' if ar else 'Free educational check that classifies a coin or address signature algorithm, estimates exposure to Shor’s algorithm and rates post-quantum migration readiness.' }}{% endblock %}
+{% set share_asset = result.asset if result and result.kind == 'asset' else none %}
+{% set levels = {'high': 'تعرّض مرتفع', 'medium': 'تعرّض متوسط', 'low': 'تعرّض منخفض'} if ar else {'high': 'High exposure', 'medium': 'Medium exposure', 'low': 'Low exposure'} %}
+{% if share_asset %}
+  {% set share_url = abs_url('site.crypto_check_page', lang=lang, q=share_asset.symbol) %}
+  {% set share_text = share_asset.name ~ ' (' ~ share_asset.symbol ~ ') · ' ~ result.family_label ~ ' · ' ~ levels[result.level] ~ '. ' ~ ('أي عملة نفحص بعدها؟' if ar else 'Which coin should we check next?') %}
+{% endif %}
+{% block og_url %}{{ share_url if share_asset else super() }}{% endblock %}
+{% block title %}{{ 'فحص العملات الرقمية: هل عملتك مقاومة للكم؟' if ar else 'Crypto check: is your coin quantum-resistant?' }} · Quantum Aether{% endblock %}
+{% block description %}{{ share_text if share_asset else ('فحص تعليمي مجاني يصنّف خوارزمية توقيع العملة الرقمية أو العنوان، ويقدّر التعرّض لخوارزمية شور وجاهزية الهجرة إلى التشفير ما بعد الكم.' if ar else 'Free educational check that classifies a coin or address signature algorithm, estimates exposure to Shor’s algorithm and rates post-quantum migration readiness.') }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='crypto-check.css', v='20261205-crypto1') }}">{% endblock %}
 {% block content %}
 <section class="hero cc-hero">
   <div class="hero-copy">
     <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> {{ 'فحص العملات الرقمية · ما بعد الكم' if ar else 'Crypto check · post-quantum' }}</p>
     <h1>{{ 'هل عملتك الرقمية مقاومة للكم؟' if ar else 'Is your crypto quantum-resistant?' }}</h1>
-    <p class="lead">{{ 'أدخل اسم العملة أو رمزها، أو عنوان محفظة أو عقد عاماً. نصنّف خوارزمية التوقيع، ونقدّر التعرّض لخوارزمية شور، ونقيّم جاهزية الهجرة.' if ar else 'Enter a coin name or ticker, or a public wallet or contract address. We classify the signature algorithm, estimate exposure to Shor’s algorithm and rate migration readiness.' }}</p>
+    <p class="lead">{{ 'صنّف خوارزمية التوقيع وتعرّف على التعرّض لخوارزمية شور وجاهزية الهجرة.' if ar else 'Identify the signature scheme and understand its exposure to Shor’s algorithm and its migration readiness.' }}</p>
   </div>
   <div class="scanner-panel cc-panel" id="crypto-scanner">
     <section class="card scan-box cc-box">
       <div class="cc-box-head"><h2>{{ 'فحص التعرّض الكمومي' if ar else 'Quantum exposure check' }}</h2><span class="cc-chip-tag" dir="ltr">SHOR · PQC</span></div>
       <form class="scan-form cc-form" method="get" action="{{ url_for('site.crypto_check_page') }}#cc-result">
         <input type="hidden" name="lang" value="{{ lang }}">
+        <input type="hidden" name="via" value="form">
         <label for="cc-q">{{ 'العملة أو العنوان' if ar else 'Coin or address' }}</label>
+        <p id="cc-scope" class="input-hint">{{ 'أدخل اسم العملة أو رمزها، أو عنوان محفظة أو عقد عام. نحلّل صيغة العنوان فقط ونقدّم نتيجة عامة لنوع العنوان. لا نتصل بأي سلسلة ولا نقرأ الأرصدة أو المعاملات.' if ar else 'Enter a coin name or ticker, or a public wallet or contract address. We use only the address format and give a general result for that address type. We do not query any blockchain, balances or transactions.' }}</p>
         <div class="scan-row">
           <input id="cc-q" name="q" type="text" value="{{ query }}" required maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false"
-                 placeholder="{{ 'BTC أو إيثيريوم أو 0x…' if ar else 'BTC, Ethereum or 0x…' }}" aria-describedby="cc-hint">
+                 placeholder="{{ 'BTC أو إيثيريوم أو 0x…' if ar else 'BTC, Ethereum or 0x…' }}" aria-describedby="cc-scope cc-hint">
           <button type="submit">{{ 'افحص' if ar else 'Check' }}</button>
         </div>
         <p id="cc-hint" class="input-hint">{{ 'عناوين عامة فقط. لا تُدخل مفتاحاً خاصاً أو عبارة استرداد أبداً.' if ar else 'Public addresses only. Never enter a private key or recovery phrase.' }}</p>
       </form>
       <div class="cc-examples">
         <span class="cc-examples-label">{{ 'أمثلة' if ar else 'Examples' }}</span>
-        {% for sym in ['BTC','ETH','SOL','ALGO','QRL'] %}<a class="cc-ex" dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, q=sym) }}#cc-result">{{ sym }}</a>{% endfor %}
-        <a class="cc-ex" dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, q='0x742d35Cc6634C0532925a3b844Bc454e4438f44e') }}#cc-result">0x742d…f44e</a>
+        {% for sym in ['BTC','ETH','SOL','ALGO','QRL'] %}<a class="cc-ex" dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, via='example', q=sym) }}#cc-result">{{ sym }}</a>{% endfor %}
+        <a class="cc-ex" dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, via='example', q='0x742d35Cc6634C0532925a3b844Bc454e4438f44e') }}#cc-result">0x742d…f44e</a>
       </div>
     </section>
   </div>
@@ -48,7 +57,7 @@
       <h2>{% if result.asset %}{{ result.asset.name }} <span class="cc-sym" dir="ltr">{{ result.asset.symbol }}</span>{% else %}<bdi dir="ltr">{{ result.query_display }}</bdi>{% endif %}</h2>
       {% if result.kind == 'address' %}<p class="cc-addr"><span>{{ result.address_label }}</span> <code dir="ltr">{{ result.query_display }}</code></p>{% endif %}
     </div>
-    <span class="cc-badge cc-{{ result.level }}">{{ {'high': 'تعرّض مرتفع', 'medium': 'تعرّض متوسط', 'low': 'تعرّض منخفض'}[result.level] if ar else {'high': 'High exposure', 'medium': 'Medium exposure', 'low': 'Low exposure'}[result.level] }}</span>
+    <span class="cc-badge cc-{{ result.level }}">{{ levels[result.level] }}</span>
   </div>
 
   <div class="cc-readout">
@@ -79,6 +88,18 @@
     </div>
   </div>
 
+  {% if share_asset %}
+  <div class="cc-roadmap">
+    <h3>{{ 'شارك نتيجة عملتك' if ar else 'Share your coin result' }}</h3>
+    <p>{{ share_text }}</p>
+    <a class="button-link" href="https://x.com/intent/post?{{ {'text': share_text, 'url': share_url ~ '&utm_source=coin-share#cc-result', 'hashtags': 'QACoinCheck'}|urlencode }}" target="_blank" rel="noopener">{{ 'شارك على X' if ar else 'Share on X' }}</a>
+    <details>
+      <summary>{{ 'رابط المشاركة' if ar else 'Share link' }}</summary>
+      <a dir="ltr" href="{{ share_url }}&amp;utm_source=coin-share#cc-result">{{ share_url }}&amp;utm_source=coin-share#cc-result</a>
+    </details>
+  </div>
+  {% endif %}
+
   <h3 class="cc-h3">{{ 'النتائج' if ar else 'Findings' }}</h3>
   <ul class="cc-findings">
     {% for f in result.findings %}<li class="cc-f cc-f-{{ f.sev }}"><span class="cc-dot" aria-hidden="true"></span><div>{% if f.title %}<strong>{{ f.title }}</strong>{% endif %}<p>{{ f.text }}</p></div></li>{% endfor %}
@@ -97,8 +118,21 @@
     {% for s in result.playbook %}<li><span class="cc-when cc-when-{{ s.when }}">{{ ('الآن' if ar else 'Now') if s.when == 'now' else ('خطة' if ar else 'Plan') }}</span><p>{{ s.text }}</p></li>{% endfor %}
   </ol>
 {% endif %}
+  <div class="cc-roadmap">
+    <p>{{ 'خوارزمية التوقيع جزء من الصورة. إذا كنت تدير موقعاً أو واجهة API، افحص اتصال TLS العام لترى كيف يتفاوض الخادم على التشفير اليوم.' if ar else 'The signature scheme is one part of the picture. If you run a website or API, check its public TLS connection to see what encryption it negotiates today.' }}</p>
+    <a class="button-link" href="{{ url_for('site.monitoring', lang=lang) }}#mon-domain-box">{{ 'افحص اتصال TLS مجاناً' if ar else 'Run a free TLS check' }}</a>
+    <a href="{{ url_for('site.sample_report', lang=lang) }}">{{ 'شاهد نموذج التقرير' if ar else 'View the sample report' }}</a>
+  </div>
 </section>
 {% endif %}
+
+<section class="card prose cc-method" id="coin-challenge">
+  <h2>{{ 'أي عملة نفحص بعدها؟' if ar else 'Which coin should we check next?' }}</h2>
+  <p>{{ 'رشّح عملة بكتابة رمزها مسبوقًا بـ $ في منشور على X مع الوسم #QACoinCheck.' if ar else 'Nominate a coin on X with a $ before its ticker and the hashtag #QACoinCheck.' }}</p>
+  {% set challenge_url = abs_url('site.crypto_check_page', lang=lang, q='BTC', utm_source='coin-challenge') %}
+  {% set nomination = 'ترشيحي لتحدي فحص العملات: $[الرمز]' if ar else 'My nomination for the quantum coin check: $[TICKER]' %}
+  <a class="button-link" href="https://x.com/intent/post?{{ {'text': nomination, 'url': challenge_url ~ '#coin-challenge', 'hashtags': 'QACoinCheck'}|urlencode }}" target="_blank" rel="noopener">{{ 'اكتب ترشيحك على X' if ar else 'Post your nomination on X' }}</a>
+</section>
 
 <section class="card prose cc-method">
   <h2>{{ 'المنهجية والحدود' if ar else 'Methodology and limits' }}</h2>

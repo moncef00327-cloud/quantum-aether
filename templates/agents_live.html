@@ -27,6 +27,7 @@
       <button type="button" class="btn" id="btn-refresh">تحديث الآن</button>
       <button type="button" class="btn sec" id="btn-toggle">إيقاف التحديث</button>
       <a class="btn" href="{{ url_for('site.admin_madar') }}">مدار</a>
+      <a class="btn" href="{{ url_for('site.admin_agents_crypto') }}">فحوصات العملات</a>
       <a class="btn sec" href="/admin">لوحة الإدارة ↗</a>
     </div>
   </header>
@@ -142,6 +143,32 @@
     </div>
   </section>
 
+
+
+  <section class="panel" id="openaeo">
+    <h2>ظهور المنتجات في إجابات الذكاء الاصطناعي</h2>
+    <div class="cards-grid madar-records">
+      {% for product, label in aeo_products.items() %}
+      {% set report = snap.openaeo[product] %}
+      <article class="item-card">
+        <h3>{{ label }}</h3>
+        {% if report %}
+        <p>آخر استيراد <time dir="ltr">{{ report.imported_at }}</time> · {{ report.answers }} إجابة</p>
+        <p>ذُكر <bdi>{{ report.mentioned }}</bdi> · استُشهد بالموقع <bdi>{{ report.cited }}</bdi></p>
+        <p>{% if report.recommended %}أوصت به <bdi>{{ report.recommended }}</bdi> من الإجابات التي روجعت{% else %}بانتظار مراجعة التوصيات{% endif %}</p>
+        {% if report.engines %}
+        <ul>{% for engine, scores in report.engines.items() %}
+          <li><bdi>{{ engine }}</bdi> · الذكر <bdi>{{ scores.mentioned or '—' }}</bdi> · الاستشهاد <bdi>{{ scores.cited or '—' }}</bdi> · التوصية <bdi>{{ scores.recommended or '—' }}</bdi></li>
+        {% endfor %}</ul>
+        {% endif %}
+        {% else %}
+        <p>بانتظار استيراد أول تدقيق OpenAEO.</p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
   <!-- Dedicated Interactive Lists Deck: Protocols · MCP Hub · UCP Catalog · A2UI Flutter -->
   <section class="panel deck-panel">
     <div class="deck-head">
@@ -180,6 +207,7 @@
 
     <!-- Tab 2: MCP Hub (18 Tools + 10 Resources/Templates + 5 Prompts) -->
     <div class="tab-pane is-hidden" id="pane-mcp" data-pane="mcp">
+      <p><a href="{{ url_for('site.mcp_audit_page', lang='ar') }}">خدمة تدقيق TLS لخوادم MCP · طلب عرض سعر</a></p>
       <div class="pills" id="mcp-tier-pills">
         <button type="button" class="pill active" data-tier="all">كل الأدوات ({{ snap.mcp_tools | length }})</button>
         <button type="button" class="pill" data-tier="free">مجانية / /mcp/free ({{ k.mcp_free_tools }})</button>

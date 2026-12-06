@@ -64,7 +64,7 @@
 {% endif %}
 
 {% set cf_urgent = summary and not summary.unsure and summary.grade in ('C', 'F') %}
-{% set domain_cta_title = ('ابدأ مراقبة ' ~ domain ~ ' مجاناً') if lang == 'ar' else (('Überwachung von ' ~ domain ~ ' kostenlos starten') if lang == 'de' else ('Start monitoring ' ~ domain ~ ' free')) %}
+{% set domain_cta_title = ('راقب ' ~ domain ~ ' يومياً — خصم 80% على أول شهر') if lang == 'ar' else ((domain ~ ' täglich überwachen — 80 % Rabatt im 1. Monat') if lang == 'de' else ('Monitor ' ~ domain ~ ' daily — 80% off first month')) %}
 {% if conversion_variant == 'treatment' %}
 {% set offer_grade = 'unknown' if not summary or summary.unsure else summary.grade|lower %}
 {% set offer_body = t['conversion_offer_body_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_body_c %}
@@ -170,7 +170,7 @@
 <section class="card" id="plans">
   <h2>{{ sa.plans_title.format(domain=domain) }}</h2>
   <p>{{ sa.plans_body.format(starter=plan_prices.starter, business=plan_prices.business) }}</p>
-  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang) }}#trial" data-ev="trial_cta">{{ sa.trial_cta }}</a>
+  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=domain, lang=lang, plan='starter') }}#subscribe" data-ev="monitoring_cta">{{ sa.trial_cta }}</a>
     · <a href="{{ url_for('site.pricing_page', lang=lang) }}" data-ev="pricing_cta">{{ sa.plans_cta }} →</a></p>
 </section>
 <section class="card" id="explore">

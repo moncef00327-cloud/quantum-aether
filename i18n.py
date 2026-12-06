@@ -1938,13 +1938,13 @@ TEXTS["de"].update({
 # ---------------------------------------------------------------- تجربة المراقبة المجانية للشركات (14 يوماً)
 DE_ENDPOINTS.add("site.monitor_trial")
 TEXTS["en"].update({
-    "mon_shield_cta": "Monitor {domain} and its subdomains daily, free for 14 days, no card →",
-    "disc_monitor_cta": "Monitor {base} and its subdomains daily, free for 14 days, no card →",
-    "trial_card_title": "Try it for your company: 14 days free",
-    "trial_card_sub": "No payment and no card. Enter your company domain and work email; we email you the dashboard link, scan up to 10 domains daily and alert you the moment anything regresses. When the trial ends, monitoring simply stops unless you subscribe.",
+    "mon_shield_cta": "Monitor {domain} and its subdomains daily — 80% off first month →",
+    "disc_monitor_cta": "Monitor {base} and its subdomains daily — 80% off first month →",
+    "trial_card_title": "Daily monitoring: 80% off your first month",
+    "trial_card_sub": "5.80 € instead of 29 € for the first month (Starter, up to 10 domains), then 29 €/month; cancel any time. Daily checks across all your domains and instant alerts when anything regresses.",
     "trial_domain_label": "Company domain",
     "trial_email_label": "Work email (the dashboard link is sent here)",
-    "trial_button": "Start 14-day free trial",
+    "trial_button": "Start monitoring — 80% off first month",
     "trial_consent": "I agree to the Terms and the Privacy Policy",
     "trial_or_subscribe": "Or subscribe right away",
     "trial_title": "Free monitoring trial",
@@ -1967,13 +1967,13 @@ TEXTS["en"].update({
 TEXTS["en"]["dash_status_names"] = dict(TEXTS["en"]["dash_status_names"], TRIAL="Free trial", TRIAL_ENDED="Trial ended")
 
 TEXTS["ar"].update({
-    "mon_shield_cta": "راقب {domain} ونطاقاته الفرعية يومياً، مجاناً لمدة 14 يوماً وبلا بطاقة ←",
-    "disc_monitor_cta": "راقب {base} ونطاقاته الفرعية يومياً، مجاناً لمدة 14 يوماً وبلا بطاقة ←",
-    "trial_card_title": "جرّبها لشركتك: 14 يوماً مجاناً",
-    "trial_card_sub": "بلا دفع ولا بطاقة. اكتب نطاق شركتك وبريد العمل؛ نرسل لك رابط لوحة التحكم، ونفحص حتى 10 نطاقات يومياً، وننبّهك فور أي تراجع. عند نهاية التجربة تتوقف المراقبة ببساطة ما لم تشترك.",
+    "mon_shield_cta": "راقب {domain} ونطاقاته الفرعية يومياً — خصم 80% على أول شهر ←",
+    "disc_monitor_cta": "راقب {base} ونطاقاته الفرعية يومياً — خصم 80% على أول شهر ←",
+    "trial_card_title": "المراقبة اليومية لشركتك: خصم 80% على أول شهر",
+    "trial_card_sub": "5.80 € بدل 29 € لأول شهر (Starter، حتى 10 نطاقات)، بعدها 29 €/شهر؛ إلغاء في أي وقت. نفحص نطاقاتك يومياً وننبّهك فور أي تراجع.",
     "trial_domain_label": "نطاق الشركة",
     "trial_email_label": "بريد العمل (يصل إليه رابط لوحة التحكم)",
-    "trial_button": "ابدأ تجربة 14 يوماً مجاناً",
+    "trial_button": "ابدأ المراقبة — خصم 80% على أول شهر",
     "trial_consent": "أوافق على الشروط وسياسة الخصوصية",
     "trial_or_subscribe": "أو اشترك مباشرة",
     "trial_title": "تجربة المراقبة المجانية",
@@ -1996,13 +1996,13 @@ TEXTS["ar"].update({
 TEXTS["ar"]["dash_status_names"] = dict(TEXTS["ar"]["dash_status_names"], TRIAL="تجربة مجانية", TRIAL_ENDED="انتهت التجربة")
 
 TEXTS["de"].update({
-    "mon_shield_cta": "Überwachen Sie {domain} und seine Subdomains täglich, 14 Tage kostenlos, ohne Karte →",
-    "disc_monitor_cta": "Überwachen Sie {base} und seine Subdomains täglich, 14 Tage kostenlos, ohne Karte →",
-    "trial_card_title": "Für Ihr Unternehmen testen: 14 Tage kostenlos",
-    "trial_card_sub": "Keine Zahlung, keine Karte. Geben Sie Ihre Unternehmensdomain und Ihre geschäftliche E-Mail-Adresse ein; wir senden Ihnen den Dashboard-Link, prüfen bis zu 10 Domains täglich und warnen Sie sofort bei jedem Rückschritt. Nach dem Test endet die Überwachung einfach, sofern Sie nicht abonnieren.",
+    "mon_shield_cta": "Überwachen Sie {domain} und seine Subdomains täglich — 80 % Rabatt im 1. Monat →",
+    "disc_monitor_cta": "Überwachen Sie {base} und seine Subdomains täglich — 80 % Rabatt im 1. Monat →",
+    "trial_card_title": "Tägliches Monitoring: 80 % Rabatt im ersten Monat",
+    "trial_card_sub": "5,80 € statt 29 € im ersten Monat (Starter, bis zu 10 Domains), danach 29 €/Monat; jederzeit kündbar. Tägliche Prüfung aller Domains und sofortige Warnung bei Rückschritten.",
     "trial_domain_label": "Unternehmensdomain",
     "trial_email_label": "Geschäftliche E-Mail (dorthin senden wir den Dashboard-Link)",
-    "trial_button": "14-Tage-Test kostenlos starten",
+    "trial_button": "Monitoring starten — 80 % Rabatt",
     "trial_consent": "Ich stimme den AGB und der Datenschutzerklärung zu",
     "trial_or_subscribe": "Oder direkt abonnieren",
     "trial_title": "Kostenloser Überwachungstest",
@@ -2047,12 +2047,12 @@ TEXTS["de"].update({"hist_title": "Prüfverlauf", "hist_sub": "Jede tägliche un
                     "hist_when": "Geprüft (UTC)", "hist_addresses": "Adressen PQ", "hist_csv": "Gesamten Verlauf herunterladen (CSV)", "hist_none": "Noch keine Prüfungen. Die erste läuft mit der nächsten täglichen Prüfung, oder klicken Sie auf „Alle jetzt prüfen“."})
 
 # ---------------------------------------------------------------- عنوان ووصف /monitoring في نتائج البحث
-TEXTS["en"].update({"mon_seo_title": "Post-quantum TLS monitoring: 14-day free trial",
-                    "mon_seo_desc": "Daily post-quantum TLS checks of every server of your domains, alerts on changes, audit-ready CSV history. Free for 14 days, no card."})
-TEXTS["ar"].update({"mon_seo_title": "مراقبة TLS لما بعد الكم: 14 يوماً",
-                    "mon_seo_desc": "فحص يومي لكل عناوين خوادم نطاقاتك، وتنبيه عند فقدان التبادل المقاوم للكم أو اختلاف الخوادم، وسجل CSV جاهز للتدقيق. مجاناً 14 يوماً وبلا بطاقة."})
-TEXTS["de"].update({"mon_seo_title": "Post-Quanten-TLS: 14 Tage testen", "site_seo_title": "Post-Quanten-TLS: {domain}",
-                    "mon_seo_desc": "Tägliche Post-Quanten-TLS-Prüfung jedes Servers Ihrer Domains, Warnung bei Änderungen, prüfbarer CSV-Verlauf. 14 Tage kostenlos, ohne Karte."})
+TEXTS["en"].update({"mon_seo_title": "Post-quantum TLS monitoring: 80% off first month",
+                    "mon_seo_desc": "Daily post-quantum TLS checks of every server of your domains, alerts on changes, audit-ready CSV history. First month 5.80 € (80% off), then 29 €/month."})
+TEXTS["ar"].update({"mon_seo_title": "مراقبة TLS لما بعد الكم: خصم 80% على أول شهر",
+                    "mon_seo_desc": "فحص يومي لكل عناوين خوادم نطاقاتك، وتنبيه عند فقدان التبادل المقاوم للكم أو اختلاف الخوادم، وسجل CSV جاهز للتدقيق. أول شهر بـ 5.80 € (خصم 80%) ثم 29 €/شهر."})
+TEXTS["de"].update({"mon_seo_title": "Post-Quanten-TLS-Monitoring: 80 % Rabatt im 1. Monat", "site_seo_title": "Post-Quanten-TLS: {domain}",
+                    "mon_seo_desc": "Tägliche Post-Quanten-TLS-Prüfung jedes Servers Ihrer Domains, Warnung bei Änderungen, prüfbarer CSV-Verlauf. Erster Monat 5,80 € (80 % Rabatt), danach 29 €/Monat."})
 
 # ---------------------------------------------------------------- جرد الأصول في لوحة المراقبة
 _AS = {
@@ -2103,23 +2103,23 @@ if "mon_features" in TEXTS["de"]:
         "Datierter Verlauf jeder Prüfung, als CSV für Audits exportierbar"]
 
 # ---------------------------------------------------------------- بطاقة المراقبة المجانية أعلى نتيجة غير محمية
-TEXTS["en"].update({"scan_trial_title": "Monitor {domain} for 14 days — free",
-                    "scan_trial_sub": "Get a daily TLS re-check, an email when its status changes, and confirmation after a fix. Monitor up to 10 domains with no card or charge. The trial stops automatically unless you subscribe."})
-TEXTS["ar"].update({"scan_trial_title": "راقب {domain} لمدة 14 يوماً مجاناً",
-                    "scan_trial_sub": "إعادة فحص TLS يومياً، وتنبيه بالبريد عند تغيّر الحالة، وتأكيد بعد الإصلاح. راقب حتى 10 نطاقات بلا بطاقة أو رسوم؛ وتتوقف التجربة تلقائياً ما لم تشترك."})
-TEXTS["de"].update({"scan_trial_title": "{domain} 14 Tage kostenlos überwachen",
-                    "scan_trial_sub": "Tägliche TLS-Prüfung, eine E-Mail bei Statusänderungen und eine Bestätigung nach der Korrektur. Bis zu 10 Domains, ohne Karte und Kosten. Der Test endet automatisch, wenn Sie kein Abo abschließen."})
+TEXTS["en"].update({"scan_trial_title": "Monitor {domain} daily — 80% off first month",
+                    "scan_trial_sub": "Get a daily TLS re-check, an email when its status changes, and confirmation after a fix. Monitor up to 10 domains from 5.80 € for the first month (80% off), then 29 €/month; cancel any time."})
+TEXTS["ar"].update({"scan_trial_title": "راقب {domain} يومياً — خصم 80% على أول شهر",
+                    "scan_trial_sub": "إعادة فحص TLS يومياً، وتنبيه بالبريد عند تغيّر الحالة، وتأكيد بعد الإصلاح. راقب حتى 10 نطاقات بدءاً من 5.80 € لأول شهر (خصم 80%)، ثم 29 €/شهر؛ إلغاء في أي وقت."})
+TEXTS["de"].update({"scan_trial_title": "{domain} täglich überwachen — 80 % Rabatt im 1. Monat",
+                    "scan_trial_sub": "Tägliche TLS-Prüfung, eine E-Mail bei Statusänderungen und eine Bestätigung nach der Korrektur. Bis zu 10 Domains ab 5,80 € im ersten Monat (80 % Rabatt), danach 29 €/Monat; jederzeit kündbar."})
 
-# ---------------------------------------------------------------- 2026-11-14: trial-first conversion copy (home, pricing, business, scan result)
+# ---------------------------------------------------------------- 2026-11-14 / 2026-12-05: monitoring conversion copy
 TEXTS["en"].update({
-    "trial_cta_title": "Monitor your company's domains — 14 days free",
-    "trial_cta_sub": "No card, no payment. We re-check your domain and its subdomains every day and email you the moment post-quantum key exchange drops or a certificate nears expiry. After the trial: from {price}/month, only if you subscribe.",
+    "trial_cta_title": "Monitor your company's domains — 80% off first month",
+    "trial_cta_sub": "We re-check your domain and its subdomains every day and email you the moment post-quantum key exchange drops or a certificate nears expiry. First month 5.80 € instead of 29 €, then from {price}/month; cancel any time.",
     "trial_cta_domain": "Company domain (optional with a work email)",
-    "trial_cta_fine": "Ends automatically after 14 days. Company details are only asked when you upgrade.",
+    "trial_cta_fine": "Cancel any time from your dashboard or PayPal.",
     "trial_after": "Plans from",
     "trial_states_need_domain": "We could not take a company domain from \"{email}\". Please enter your company domain (for example company.com).",
-    "scan_trial_title_a": "Keep {domain} at grade A — monitor it daily, 14 days free",
-    "scan_trial_sub_a": "An A today can silently drop tomorrow: a CDN setting, an OpenSSL or load-balancer update can switch key exchange back to classical without anyone noticing. Subdomains such as api., mail. or auth. often bypass the CDN and were not part of this check. Daily monitoring re-checks them all and emails you on any regression. No card; ends automatically.",
+    "scan_trial_title_a": "Keep {domain} at grade A — 80% off first month",
+    "scan_trial_sub_a": "An A today can silently drop tomorrow: a CDN setting, an OpenSSL or load-balancer update can switch key exchange back to classical without anyone noticing. Subdomains such as api., mail. or auth. often bypass the CDN and were not part of this check. Daily monitoring re-checks them all and emails you on any regression.",
     "home_h1": "Scan your company's domain",
     "home_hndl": "Attackers can record encrypted traffic today and decrypt it once quantum computers arrive (harvest now, decrypt later). Check whether your domain already uses quantum-safe key exchange.",
     "home_target": "Built for mid-size companies and agencies in the EU, DACH and the Arab world that need daily NIS2/DORA evidence.",
@@ -2127,14 +2127,14 @@ TEXTS["en"].update({
     "sample_excerpt_body": "The full report adds every finding with its explanation, the exact configuration for nginx, Apache, Caddy, HAProxy and Cloudflare, and the complete certificate and connection details.",
 })
 TEXTS["ar"].update({
-    "trial_cta_title": "راقب نطاقات شركتك — 14 يومًا مجانًا",
-    "trial_cta_sub": "بلا بطاقة ولا دفع. نعيد فحص نطاقك ونطاقاته الفرعية كل يوم، ونراسلك فور سقوط تبادل المفاتيح المقاوم للكم أو اقتراب انتهاء شهادة. بعد التجربة: ابتداءً من {price} شهريًا، فقط إن اشتركت.",
+    "trial_cta_title": "راقب نطاقات شركتك — خصم 80% على أول شهر",
+    "trial_cta_sub": "نعيد فحص نطاقك ونطاقاته الفرعية كل يوم، ونراسلك فور سقوط تبادل المفاتيح المقاوم للكم أو اقتراب انتهاء شهادة. أول شهر بـ 5.80 € بدل 29 €، بعدها من {price} شهريًا؛ إلغاء في أي وقت.",
     "trial_cta_domain": "نطاق الشركة (اختياري مع بريد العمل)",
-    "trial_cta_fine": "تنتهي التجربة تلقائيًا بعد 14 يومًا. لا نطلب بيانات الشركة إلا عند الترقية.",
+    "trial_cta_fine": "إلغاء في أي وقت من لوحتك أو عبر PayPal.",
     "trial_after": "الخطط ابتداءً من",
     "trial_states_need_domain": "لم نستطع معرفة نطاق الشركة من «{email}». اكتب نطاق شركتك (مثل company.com).",
-    "scan_trial_title_a": "حافظ على درجة A لـ {domain} — راقبه يوميًا، 14 يومًا مجانًا",
-    "scan_trial_sub_a": "درجة A اليوم قد تسقط غدًا دون أن يلاحظ أحد: إعداد في CDN أو تحديث لـ OpenSSL أو لموزّع الأحمال قد يعيد تبادل المفاتيح إلى التقليدي. والنطاقات الفرعية مثل api. وmail. وauth. كثيرًا ما تتجاوز الـ CDN ولم يشملها هذا الفحص. المراقبة اليومية تعيد فحصها كلها وتراسلك عند أي تراجع. بلا بطاقة، وتنتهي تلقائيًا.",
+    "scan_trial_title_a": "حافظ على درجة A لـ {domain} — خصم 80% على أول شهر",
+    "scan_trial_sub_a": "درجة A اليوم قد تسقط غدًا دون أن يلاحظ أحد: إعداد في CDN أو تحديث لـ OpenSSL أو لموزّع الأحمال قد يعيد تبادل المفاتيح إلى التقليدي. والنطاقات الفرعية مثل api. وmail. وauth. كثيرًا ما تتجاوز الـ CDN ولم يشملها هذا الفحص. المراقبة اليومية تعيد فحصها كلها وتراسلك عند أي تراجع.",
     "home_h1": "افحص نطاق شركتك",
     "home_hndl": "يستطيع المهاجمون تسجيل الاتصالات المشفّرة اليوم وفكّها حين تتوفر الحواسيب الكمومية («اجمع الآن، فكّ لاحقًا»). تحقّق هل يستخدم نطاقك تبادل مفاتيح مقاومًا للكم.",
     "home_target": "مصمَّم للشركات والوكالات المتوسطة في الاتحاد الأوروبي ومنطقة DACH والعالم العربي التي تحتاج دليلًا يوميًا لمتطلبات NIS2 وDORA.",
@@ -2142,14 +2142,14 @@ TEXTS["ar"].update({
     "sample_excerpt_body": "التقرير الكامل يضيف كل نتيجة مع شرحها، والإعداد الدقيق لـ nginx وApache وCaddy وHAProxy وCloudflare، وكل تفاصيل الشهادة والاتصال.",
 })
 TEXTS["de"].update({
-    "trial_cta_title": "Domains Ihres Unternehmens überwachen — 14 Tage kostenlos",
-    "trial_cta_sub": "Keine Karte, keine Zahlung. Wir prüfen Ihre Domain und ihre Subdomains täglich und mailen Ihnen sofort, wenn der Post-Quanten-Schlüsselaustausch wegfällt oder ein Zertifikat bald abläuft. Nach dem Test: ab {price}/Monat, nur wenn Sie abonnieren.",
+    "trial_cta_title": "Domains Ihres Unternehmens überwachen — 80 % Rabatt im 1. Monat",
+    "trial_cta_sub": "Wir prüfen Ihre Domain und ihre Subdomains täglich und mailen Ihnen sofort, wenn der Post-Quanten-Schlüsselaustausch wegfällt oder ein Zertifikat bald abläuft. Erster Monat 5,80 € statt 29 €, danach ab {price}/Monat; jederzeit kündbar.",
     "trial_cta_domain": "Unternehmensdomain (optional bei geschäftlicher E-Mail)",
-    "trial_cta_fine": "Endet automatisch nach 14 Tagen. Firmendaten fragen wir erst beim Upgrade ab.",
+    "trial_cta_fine": "Jederzeit im Dashboard oder in PayPal kündbar.",
     "trial_after": "Pläne ab",
     "trial_states_need_domain": "Aus „{email}“ konnten wir keine Unternehmensdomain ableiten. Bitte geben Sie Ihre Unternehmensdomain ein (z. B. firma.at).",
-    "scan_trial_title_a": "{domain} auf Note A halten — täglich überwachen, 14 Tage kostenlos",
-    "scan_trial_sub_a": "Ein A heute kann morgen unbemerkt verschwinden: eine CDN-Einstellung, ein OpenSSL- oder Load-Balancer-Update schaltet den Schlüsselaustausch zurück auf klassisch. Subdomains wie api., mail. oder auth. umgehen oft das CDN und waren nicht Teil dieser Prüfung. Die tägliche Überwachung prüft alle und meldet jeden Rückschritt. Ohne Karte; endet automatisch.",
+    "scan_trial_title_a": "{domain} auf Note A halten — 80 % Rabatt im 1. Monat",
+    "scan_trial_sub_a": "Ein A heute kann morgen unbemerkt verschwinden: eine CDN-Einstellung, ein OpenSSL- oder Load-Balancer-Update schaltet den Schlüsselaustausch zurück auf klassisch. Subdomains wie api., mail. oder auth. umgehen oft das CDN und waren nicht Teil dieser Prüfung. Die tägliche Überwachung prüft alle und meldet jeden Rückschritt.",
     "home_h1": "Prüfen Sie die Domain Ihres Unternehmens",
     "home_hndl": "Angreifer können verschlüsselten Verkehr heute aufzeichnen und entschlüsseln, sobald Quantencomputer verfügbar sind (Harvest now, decrypt later). Prüfen Sie, ob Ihre Domain bereits quantensicheren Schlüsselaustausch nutzt.",
     "home_target": "Für mittelständische Unternehmen und Agenturen in der EU, im DACH-Raum und in der arabischen Welt, die täglich Nachweise für NIS2 und DORA brauchen.",
@@ -2328,16 +2328,16 @@ DE_ENDPOINTS |= {"site.recover_access", "site.pack_recovery"}
 
 # Funnel round 4 (2026-11-14): shorter monitoring line, one-click button wording, German on result pages
 TEXTS["en"].update({
-    "trial_button_nocard": "Start 14-day free monitoring, no card",
-    "trial_fold_line": "14 days free, no card required.",
+    "trial_button_nocard": "Start monitoring — 80% off first month",
+    "trial_fold_line": "80% off your first month (5.80 € instead of 29 €), cancel any time.",
 })
 TEXTS["de"].update({
-    "trial_button_nocard": "14 Tage kostenlos überwachen, ohne Karte",
-    "trial_fold_line": "14 Tage, kostenlos, keine Karte nötig.",
+    "trial_button_nocard": "Monitoring starten — 80 % Rabatt im 1. Monat",
+    "trial_fold_line": "80 % Rabatt im ersten Monat (5,80 € statt 29 €), jederzeit kündbar.",
 })
 TEXTS["ar"].update({
-    "trial_button_nocard": "ابدأ مراقبة 14 يوماً مجاناً، بلا بطاقة",
-    "trial_fold_line": "14 يوماً مجاناً، بلا بطاقة.",
+    "trial_button_nocard": "ابدأ المراقبة — خصم 80% على أول شهر",
+    "trial_fold_line": "خصم 80% على أول شهر (5.80 € بدل 29 €)، إلغاء في أي وقت.",
 })
 DE_ENDPOINTS |= {"site.scan_page", "site.scan_summary_email"}
 # /site/ is only partially translated (nav/labels; titles and tables often stay English).
@@ -2346,24 +2346,24 @@ DE_ENDPOINTS |= {"site.scan_page", "site.scan_summary_email"}
 # Nginx guide next-step CTA (2026-11-14)
 TEXTS["en"].update({
     "guide_nginx_next_title": "After you confirm the fix",
-    "guide_nginx_next_sub": "Re-scan the domain with the box above. When it negotiates X25519MLKEM768, keep it that way: fail CI if it drops, and watch it daily for 14 days, free, no card.",
+    "guide_nginx_next_sub": "Re-scan the domain with the box above. When it negotiates X25519MLKEM768, keep it that way: fail CI if it drops, and monitor it daily (80% off your first month).",
     "guide_nginx_action": "Add the Post-Quantum TLS Check GitHub Action to your CI",
-    "guide_nginx_trial_title": "Watch this domain for 14 days — free, no card",
-    "guide_nginx_trial_sub": "Daily re-checks and an email if post-quantum key exchange drops. Ends automatically unless you subscribe.",
+    "guide_nginx_trial_title": "Watch this domain daily — 80% off first month",
+    "guide_nginx_trial_sub": "Daily re-checks and an email if post-quantum key exchange drops. 5.80 € for the first month, then 29 €/month; cancel any time.",
 })
 TEXTS["de"].update({
     "guide_nginx_next_title": "Wenn die Prüfung erfolgreich ist",
-    "guide_nginx_next_sub": "Prüfen Sie die Domain oben erneut. Wenn sie X25519MLKEM768 aushandelt, behalten Sie das bei: lassen Sie die CI fehlschlagen, sobald es wegfällt, und überwachen Sie sie 14 Tage kostenlos, ohne Karte.",
+    "guide_nginx_next_sub": "Prüfen Sie die Domain oben erneut. Wenn sie X25519MLKEM768 aushandelt, behalten Sie das bei: lassen Sie die CI fehlschlagen, sobald es wegfällt, und überwachen Sie sie täglich (80 % Rabatt im ersten Monat).",
     "guide_nginx_action": "Die GitHub Action „Post-Quantum TLS Check“ in Ihre CI einbinden",
-    "guide_nginx_trial_title": "Diese Domain 14 Tage kostenlos überwachen, ohne Karte",
-    "guide_nginx_trial_sub": "Tägliche Prüfung und eine E-Mail, wenn der Post-Quanten-Schlüsselaustausch wegfällt. Endet automatisch, sofern Sie nicht abonnieren.",
+    "guide_nginx_trial_title": "Diese Domain täglich überwachen — 80 % Rabatt im 1. Monat",
+    "guide_nginx_trial_sub": "Tägliche Prüfung und eine E-Mail, wenn der Post-Quanten-Schlüsselaustausch wegfällt. 5,80 € im ersten Monat, danach 29 €/Monat; jederzeit kündbar.",
 })
 TEXTS["ar"].update({
     "guide_nginx_next_title": "بعد أن تتأكد أن الإصلاح نجح",
-    "guide_nginx_next_sub": "أعد فحص النطاق من المربع أعلاه. إذا فاوض على X25519MLKEM768، حافظ عليه: اجعل التكامل المستمر يفشل إن سقط، وراقبه يومياً 14 يوماً مجاناً بلا بطاقة.",
+    "guide_nginx_next_sub": "أعد فحص النطاق من المربع أعلاه. إذا فاوض على X25519MLKEM768، حافظ عليه: اجعل التكامل المستمر يفشل إن سقط، وراقبه يومياً (خصم 80% على أول شهر).",
     "guide_nginx_action": "أضف إجراء GitHub لفحص TLS المقاوم للكم إلى التكامل المستمر",
-    "guide_nginx_trial_title": "راقب هذا النطاق 14 يوماً مجاناً، بلا بطاقة",
-    "guide_nginx_trial_sub": "إعادة فحص يومية، ورسالة إن سقط تبادل المفاتيح المقاوم للكم. تنتهي تلقائياً ما لم تشترك.",
+    "guide_nginx_trial_title": "راقب هذا النطاق يومياً — خصم 80% على أول شهر",
+    "guide_nginx_trial_sub": "إعادة فحص يومية، ورسالة إن سقط تبادل المفاتيح المقاوم للكم. 5.80 € لأول شهر، ثم 29 €/شهر؛ إلغاء في أي وقت.",
 })
 
 
@@ -2379,8 +2379,8 @@ TEXTS["en"].update({
     "conversion_offer_body_c": "This scan observed a C grade. Use the findings and setup guides to plan improvements, then track later handshakes over time.",
     "conversion_offer_body_f": "This scan returned an F grade. Review the listed observations and measurement limits, then use setup guides and later checks to evaluate changes.",
     "conversion_offer_body_unknown": "The probe could not determine the negotiated key exchange. A new measurement may clarify it; monitoring records future observable changes.",
-    "conversion_offer_trial": "Daily TLS checks · email change alerts · up to 10 domains · 14 days free, no card; ends without a paid plan",
-    "conversion_offer_cta": "Start free monitoring",
+    "conversion_offer_trial": "Daily TLS checks · email change alerts · up to 10 domains · 80% off first month (5.80 € instead of 29 €), cancel any time",
+    "conversion_offer_cta": "Start daily monitoring — 80% off first month",
     "conversion_offer_scan": "Scan your own domain",
     "conversion_offer_manage_domain": "Enter a domain you manage; this public result is not proof of ownership. You can replace it below.",
     "site_offer_title": "Are you responsible for {domain}?",
@@ -2398,8 +2398,8 @@ TEXTS["ar"].update({
     "conversion_offer_body_c": "رصد هذا الفحص الدرجة C. استخدم الملاحظات وأدلة الإعداد لتخطيط التحسين، ثم تابع المصافحات اللاحقة مع الوقت.",
     "conversion_offer_body_f": "أعطى هذا الفحص الدرجة F. راجع الملاحظات المرصودة وحدود القياس، ثم استخدم أدلة الإعداد والفحوص اللاحقة لتقييم التغييرات.",
     "conversion_offer_body_unknown": "لم يتمكن الفحص من تحديد تبادل المفاتيح المتفاوض عليه. قد يوضحه قياس جديد؛ وتسجّل المراقبة التغيّرات المستقبلية المرصودة.",
-    "conversion_offer_trial": "فحص TLS يومي · تنبيهات تغيّر بالبريد · حتى 10 نطاقات · 14 يوماً مجاناً بلا بطاقة، وتنتهي دون اشتراك مدفوع",
-    "conversion_offer_cta": "ابدأ المراقبة المجانية",
+    "conversion_offer_trial": "فحص TLS يومي · تنبيهات تغيّر بالبريد · حتى 10 نطاقات · خصم 80% على أول شهر (5.80 € بدل 29 €)، إلغاء في أي وقت",
+    "conversion_offer_cta": "ابدأ المراقبة اليومية — خصم 80% على أول شهر",
     "conversion_offer_scan": "افحص نطاقك أنت",
     "conversion_offer_manage_domain": "أدخل نطاقاً تديره؛ فالنتيجة العامة لا تثبت الملكية. يمكنك استبداله أدناه.",
     "site_offer_title": "هل أنت مسؤول عن {domain}؟",
@@ -2417,8 +2417,8 @@ TEXTS["de"].update({
     "conversion_offer_body_c": "Dieser Scan hat Note C ergeben. Nutzen Sie Befunde und Anleitungen für Verbesserungen und verfolgen Sie spätere Handshakes.",
     "conversion_offer_body_f": "Dieser Scan hat Note F ergeben. Prüfen Sie die Befunde und Messgrenzen und bewerten Sie Änderungen mit Anleitungen und späteren Prüfungen.",
     "conversion_offer_body_unknown": "Der Probe konnte den ausgehandelten Schlüsselaustausch nicht bestimmen. Eine neue Messung kann Klarheit schaffen; die Überwachung hält spätere beobachtbare Änderungen fest.",
-    "conversion_offer_trial": "Tägliche TLS-Prüfungen · E-Mail bei Änderungen · bis zu 10 Domains · 14 Tage kostenlos, ohne Karte; endet ohne kostenpflichtigen Tarif",
-    "conversion_offer_cta": "Kostenlose Überwachung starten",
+    "conversion_offer_trial": "Tägliche TLS-Prüfungen · E-Mail bei Änderungen · bis zu 10 Domains · 80 % Rabatt im 1. Monat (5,80 € statt 29 €), jederzeit kündbar",
+    "conversion_offer_cta": "Monitoring starten — 80 % Rabatt",
     "conversion_offer_scan": "Eigene Domain prüfen",
     "conversion_offer_manage_domain": "Geben Sie eine von Ihnen verwaltete Domain ein; dieses öffentliche Ergebnis ist kein Eigentumsnachweis. Sie können die Domain unten ändern.",
     "site_offer_title": "Sind Sie für {domain} verantwortlich?",

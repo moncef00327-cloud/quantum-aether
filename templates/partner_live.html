@@ -133,6 +133,9 @@
     {% if free_trial_open %}
     <div class="muted" style="margin-top:10px">{{ 'تجربة مجانية 14 يوماً بلا بطاقة:' if lang == 'ar' else 'Free 14-day trial, no card:' }}</div>
     <div class="linkbox">{{ base }}/monitoring?ref={{ partner.code }}#trial-form</div>
+    {% else %}
+    <div class="muted" style="margin-top:10px">{{ 'المراقبة اليومية (خصم 80% على أول شهر):' if lang == 'ar' else 'Daily monitoring (80% off first month):' }}</div>
+    <div class="linkbox">{{ base }}/monitoring?ref={{ partner.code }}#subscribe</div>
     {% endif %}
     <div class="muted" style="margin-top:10px">{{ 'تغذية JSON الأسبوعية للوكلاء والأتمتة:' if lang == 'ar' else 'Weekly JSON brief feed (for AI agents & automation):' }}</div>
     <div class="linkbox">{{ brief.poll_url }}</div>

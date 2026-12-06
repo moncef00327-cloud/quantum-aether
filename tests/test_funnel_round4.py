@@ -19,6 +19,8 @@ def result(grade, pq, group, domain="www.acme.org"):
 
 class FunnelRound4Test(unittest.TestCase):
     def setUp(self):
+        self._old_limit = quantum_saas_app.FREE_TRIAL_LIMIT
+        quantum_saas_app.FREE_TRIAL_LIMIT = 0
         self.tmp = tempfile.mkdtemp()
         self.outcome = result("B", False, "x25519")
         self.mailer = FakeMailer()
@@ -31,6 +33,7 @@ class FunnelRound4Test(unittest.TestCase):
         self.ua = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) FunnelRound4"}
 
     def tearDown(self):
+        quantum_saas_app.FREE_TRIAL_LIMIT = self._old_limit
         shutil.rmtree(self.tmp)
 
     def scan(self, domain="www.acme.org"):
@@ -48,7 +51,7 @@ class FunnelRound4Test(unittest.TestCase):
             section = html.split('id="scan-trial"', 1)[1].split('</section>', 1)[0]
             self.assertIn('id="scan-trial-domain"', section, path)
             self.assertIn('value="acme.org"', section, path)
-            self.assertIn("Start 14-day free monitoring, no card", html, path)
+            self.assertIn("Free 14-day trial — no card, ends by itself.", html, path)
             # Prefilled domain is editable; public scan results do not prove ownership.
             self.assertIn('name="consent"', html, path)
             consent, button = html.find('name="consent"'), html.find('data-ev="trial_start"')
@@ -66,9 +69,9 @@ class FunnelRound4Test(unittest.TestCase):
     def test_scan_domain_page_is_translated(self):
         self.scan()
         ar = self.client.get("/scan/www.acme.org?lang=ar", headers=self.ua).get_data(as_text=True)
-        self.assertIn("ابدأ مراقبة 14 يوماً مجاناً، بلا بطاقة", ar)
+        self.assertIn("تجربة مجانية 14 يوماً — بلا بطاقة، وتنتهي تلقائياً.", ar)
         de = self.client.get("/scan/www.acme.org?lang=de", headers=self.ua).get_data(as_text=True)
-        self.assertIn("14 Tage kostenlos überwachen, ohne Karte", de)
+        self.assertIn("14 Tage gratis testen — ohne Karte, endet automatisch.", de)
         self.assertIn('lang="de"', de)
 
     def test_unknown_scan_domain_is_404(self):
@@ -88,9 +91,9 @@ class FunnelRound4Test(unittest.TestCase):
 
     def test_monitoring_form_is_first_and_has_one_line_in_each_language(self):
         cases = {
-            "en": "14 days free, no card required.",
-            "de": "14 Tage, kostenlos, keine Karte nötig.",
-            "ar": "14 يوماً مجاناً، بلا بطاقة.",
+            "en": "80% off your first month (5.80 € instead of 29 €), cancel any time.",
+            "de": "80 % Rabatt im ersten Monat (5,80 € statt 29 €), jederzeit kündbar.",
+            "ar": "خصم 80% على أول شهر (5.80 € بدل 29 €)، إلغاء في أي وقت.",
         }
         for lang, line in cases.items():
             html = self.client.get(f"/monitoring?lang={lang}&domain=acme.org", headers=self.ua).get_data(as_text=True)

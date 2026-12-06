@@ -343,13 +343,13 @@ def build_partner_brief(
                 "url": home_url,
             },
             {
-                "id": "monitoring_trial",
-                "title": "مراقبة مستمرة لمدة 14 يوماً مجاناً لفرق الأمن والامتثال",
+                "id": "monitoring_intro80",
+                "title": "مراقبة مستمرة بخصم 80% على أول شهر لفرق الأمن والامتثال",
                 "text": (
                     "تغيّر إعدادات CDN أو الشهادات قد يعطّل التشفير الهجين ML-KEM دون تنبيه. "
-                    f"فعّل تجربة المراقبة المجانية 14 يوماً من Quantum Aether لمتابعة نطاقاتك تلقائياً مع تقارير امتثال NIS2 و DORA: {trial_url}"
+                    f"ابدأ المراقبة اليومية من Quantum Aether بخصم 80% على أول شهر (5.80 € بدل 29 €، إلغاء في أي وقت) مع تقارير امتثال NIS2 و DORA: {b}/monitoring?ref={clean}#subscribe"
                 ),
-                "url": trial_url,
+                "url": f"{b}/monitoring?ref={clean}#subscribe",
             },
             {
                 "id": "nisg2026_msp",
@@ -377,13 +377,13 @@ def build_partner_brief(
                 "url": home_url,
             },
             {
-                "id": "monitoring_trial",
-                "title": "14-Day Free Post-Quantum TLS Monitoring Trial",
+                "id": "monitoring_intro80",
+                "title": "Daily Post-Quantum TLS Monitoring — 80% Off First Month (5.80 €)",
                 "text": (
                     "CDN and reverse-proxy updates silently drop hybrid X25519MLKEM768 key exchange more often than teams realize. "
-                    f"Start a 14-day free monitoring trial with signed compliance receipts for NIS2/DORA: {trial_url}"
+                    f"Start daily monitoring with signed compliance receipts for NIS2/DORA at 80% off your first month (5.80 € instead of 29 €, cancel any time): {b}/monitoring?ref={clean}#subscribe"
                 ),
-                "url": trial_url,
+                "url": f"{b}/monitoring?ref={clean}#subscribe",
             },
             {
                 "id": "nisg2026_msp",

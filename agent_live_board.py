@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import hmac
+from html import unescape
 import json
 import os
 from pathlib import Path
@@ -22,9 +23,11 @@ from werkzeug.security import check_password_hash
 import a2ui_cards
 import agent_discovery
 import conversion_queue
+import openaeo_bridge
 import partners as partners_mod
 import sales_db
 import ucp_commerce
+from tools.crypto_check_seo import REPORT_NAME as CRYPTO_SEO_REPORT
 
 TIMER_META = {
     "quantum_x_autopost.timer": ("X Autopost (3x/يوم)", "التسويق", "x_autopost.paused"),
@@ -49,6 +52,8 @@ TIMER_META = {
     "quantum_family_dns.timer": ("تنظيف DNS العائلي", "العمليات", ""),
     "quantum_uptime.timer": ("حارس التوفر (5 دقائق)", "العمليات", ""),
     "quantum_indexnow_retry.timer": ("دفع IndexNow", "SEO", ""),
+    "quantum_crypto_seo.timer": ("زاحف SEO لفحص العملات", "SEO", ""),
+    "quantum_crypto_x.timer": ("متابعة تحدي العملات على X", "التسويق", ""),
     "quantum_daily_report.timer": ("التقرير اليومي", "التقارير", ""),
     "quantum_cleanup.timer": ("تنظيف القرص", "العمليات", ""),
     "quantum_backup.timer": ("النسخ الاحتياطي المحلي", "العمليات", ""),
@@ -852,7 +857,17 @@ def collect_snapshot(conn: sqlite3.Connection, data_dir: str, *, base_url: str =
         "events": final_events,
         "conversion": conversion_queue.snapshot(conn),
         "a2a_activity": a2a_activity,
+        "crypto_seo": _crypto_snapshot(data_dir, CRYPTO_SEO_REPORT),
+        "openaeo": {product: openaeo_bridge.latest(data_dir, product) for product in openaeo_bridge.PRODUCTS},
     }
+
+
+def _crypto_snapshot(data_dir, filename):
+    try:
+        report = json.loads((Path(data_dir) / filename).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return report if isinstance(report, dict) else None
 
 
 def register(bp, deps):
@@ -886,7 +901,8 @@ def register(bp, deps):
         if deny is not None:
             return deny
         snap = collect_snapshot(db(), current_app.config["DATA_DIR"])
-        resp = current_app.make_response(render_template("agents_live.html", snap=snap))
+        resp = current_app.make_response(render_template(
+            "agents_live.html", snap=snap, aeo_products=openaeo_bridge.PRODUCTS))
         resp.headers["Cache-Control"] = "no-store"
         resp.headers["X-Robots-Tag"] = "noindex, nofollow"
         if set_cookie:
@@ -899,6 +915,58 @@ def register(bp, deps):
                 samesite="Lax",
             )
         return resp
+
+    @bp.post("/admin/openaeo/mcp")
+    def admin_openaeo_mcp():
+        deny, _ = _require_owner()
+        if deny is not None:
+            return deny
+        response = openaeo_bridge.mcp_response(current_app.config["DATA_DIR"])
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return response
+
+    @bp.get("/admin/agents-live/crypto")
+    @bp.get("/admin/agents-live/crypto/feed", endpoint="admin_agents_crypto_feed")
+    def admin_agents_crypto():
+        deny, _ = _require_owner()
+        if deny is not None:
+            return deny
+        data_dir = current_app.config["DATA_DIR"]
+        conn = db()
+        start = dt.date.today() - dt.timedelta(days=13)
+        since = start.isoformat()
+        rows = _safe_fetchall(conn,
+            "SELECT day, CASE WHEN detail LIKE 'asset:%' THEN 'asset' ELSE detail END AS kind, "
+            "COUNT(DISTINCT visitor) FROM events WHERE page = '/crypto-check' AND name = 'result' "
+            "AND is_bot = 0 AND is_test = 0 AND day >= ? GROUP BY day, kind", (since,))
+        totals = {}
+        daily = {(start + dt.timedelta(days=i)).isoformat(): 0 for i in range(14)}
+        for day, kind, count in rows:
+            totals[kind] = totals.get(kind, 0) + count
+            if kind == "asset" and day in daily:
+                daily[day] = count
+        coins = _safe_fetchall(conn,
+            "SELECT UPPER(SUBSTR(detail, 7)), COUNT(DISTINCT day || ':' || visitor) "
+            "FROM events WHERE page = '/crypto-check' AND name = 'result' "
+            "AND is_bot = 0 AND is_test = 0 AND day >= ? AND detail LIKE 'asset:%' "
+            "GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10", (since,))
+        traffic = dict(_safe_fetchall(conn,
+            "SELECT referrer, COUNT(DISTINCT day || ':' || visitor) FROM pageviews "
+            "WHERE path = '/crypto-check' AND is_bot = 0 AND is_test = 0 AND day >= ? "
+            "AND referrer IN ('utm:coin-share', 'utm:coin-challenge') GROUP BY referrer", (since,)))
+        fragment = request.endpoint == "site.admin_agents_crypto_feed"
+        page = render_template(
+            "_agents_crypto_panels.html" if fragment else "agents_crypto.html",
+            totals=totals, traffic=traffic, coin_days=list(daily.items()), coins=coins,
+            decode_post=unescape,
+            seo=_crypto_snapshot(data_dir, CRYPTO_SEO_REPORT),
+            social=_crypto_snapshot(data_dir, "crypto-check-x.json"),
+            social_error=_crypto_snapshot(data_dir, "crypto-check-x-status.json"),
+            timers={row["unit"]: row for row in _query_systemd_timers(data_dir)
+                    if row["unit"] in {"quantum_crypto_seo.timer", "quantum_crypto_x.timer"}},
+        )
+        return Response(page, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
 
     def _madar_filters():
         intent = request.args.get("intent", "")

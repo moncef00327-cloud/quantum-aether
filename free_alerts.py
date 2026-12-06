@@ -171,15 +171,15 @@ _CONFIRM = {
 _ALERT = {
     "en": ("{domain}: post-quantum TLS status changed",
            "Hello,\n\nour weekly check of {domain} found a change: {change}\n\n"
-           "What changed, why, and the exact fix come with monitoring (daily checks, certificate-expiry warnings, full details of every change):\n{subscribe_url}\n\n"
+           "What changed, why, and the exact fix come with monitoring (daily checks, certificate-expiry warnings, full details of every change — 80% off your first month, 5.80 € instead of 29 €):\n{subscribe_url}\n\n"
            "{founding}Stop these emails (one click, deletes your address): {stop_url}"),
     "ar": ("{domain}: تغيّر وضع TLS ما بعد الكمومي",
            "مرحباً،\n\nوجد فحصنا الأسبوعي لـ {domain} تغييراً: {change}\n\n"
-           "ما الذي تغيّر ولماذا وخطوات الإصلاح الدقيقة ضمن المراقبة (فحص يومي، تحذير قبل انتهاء الشهادة، تفاصيل كاملة لكل تغيير):\n{subscribe_url}\n\n"
+           "ما الذي تغيّر ولماذا وخطوات الإصلاح الدقيقة ضمن المراقبة (فحص يومي، تحذير قبل انتهاء الشهادة، تفاصيل كاملة لكل تغيير — خصم 80% على أول شهر، 5.80 € بدل 29 €):\n{subscribe_url}\n\n"
            "{founding}أوقف هذه الرسائل (نقرة واحدة، يحذف بريدك): {stop_url}"),
     "de": ("{domain}: Post-Quanten-TLS-Status geändert",
            "Guten Tag,\n\nunsere wöchentliche Prüfung von {domain} hat eine Änderung festgestellt: {change}\n\n"
-           "Was sich geändert hat, warum und die genaue Behebung sind Teil des Monitorings (tägliche Prüfung, Warnung vor Zertifikatsablauf, vollständige Details jeder Änderung):\n{subscribe_url}\n\n"
+           "Was sich geändert hat, warum und die genaue Behebung sind Teil des Monitorings (tägliche Prüfung, Warnung vor Zertifikatsablauf, vollständige Details jeder Änderung — 80 % Rabatt im ersten Monat, 5,80 € statt 29 €):\n{subscribe_url}\n\n"
            "{founding}Diese E-Mails abbestellen (ein Klick, löscht Ihre Adresse): {stop_url}"),
 }
 _CHANGE_GRADE = {

@@ -16,6 +16,8 @@ def result(grade, pq, group):
 
 class ScanTrialCardTest(unittest.TestCase):
     def setUp(self):
+        self._old_limit = quantum_saas_app.FREE_TRIAL_LIMIT
+        quantum_saas_app.FREE_TRIAL_LIMIT = 0
         self.tmp = tempfile.mkdtemp()
         self.outcome = result("B", False, "x25519")
         self.mailer = FakeMailer()
@@ -25,6 +27,7 @@ class ScanTrialCardTest(unittest.TestCase):
         self.client = self.app.test_client()
 
     def tearDown(self):
+        quantum_saas_app.FREE_TRIAL_LIMIT = self._old_limit
         shutil.rmtree(self.tmp)
 
     def page(self, domain="www.acme.org", lang="en"):

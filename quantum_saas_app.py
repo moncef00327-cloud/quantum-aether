@@ -391,6 +391,8 @@ i18n.DE_ENDPOINTS.update({"site.weekly_banks_latest", "site.weekly_banks_page"})
 i18n.DE_ENDPOINTS.update({"site.weekly_insurers_latest", "site.weekly_insurers_page"})  # weekly_insurers.COPY has de
 i18n.DE_ENDPOINTS.add("site.badge_verify")  # badge_verify.html has full de localization
 i18n.DE_ENDPOINTS.add("site.grade_definitions")  # grade_definitions.html has full de localization
+i18n.DE_ENDPOINTS.update({"site.mcp_audit_page", "site.mcp_audit_request"})
+DE_PAGES.add("site.mcp_audit_page")
 
 
 def texts():
@@ -1504,6 +1506,10 @@ def crypto_check_page():
     lang = current_lang()
     query = (request.args.get("q") or "").strip()[:crypto_check.MAX_QUERY]
     result = crypto_check.analyze(query, lang) if query else None
+    if result and request.args.get("via") in ("form", "example"):
+        kind = result["kind"]
+        detail = f"asset:{result['asset']['symbol']}" if kind == "asset" else kind
+        record_conversion_event("result", page="/crypto-check", detail=detail)
     return render_template("crypto_check.html", query=query, result=result,
                            assets=crypto_check.asset_list(lang), kb_version=crypto_check.kb()["version"])
 
@@ -1761,6 +1767,7 @@ def _audit_page(state=None, status=200, form=None):
     cfg = current_app.config
     return render_template("audit.html", c=audit.COPY[current_lang()], price=cfg["AUDIT_PRICE"],
                            currency=cfg["AUDIT_CURRENCY"], state=state, form=form or {},
+                           mcp_audit=request.path == "/mcp-audit",
                            audit_payments_enabled=audit_payments_enabled(),
                            audit_paypal_client_id=cfg["AUDIT_PAYPAL_CLIENT_ID"],
                            audit_sandbox=cfg["AUDIT_PAYPAL_ENV"] != "live"), status
@@ -1772,11 +1779,13 @@ def audit_payments_enabled():
 
 
 @bp.get("/audit")
+@bp.get("/mcp-audit", endpoint="mcp_audit_page")
 def audit_page():
     return _audit_page(form={"domain": (request.args.get("domain") or "").strip()[:253]})
 
 
 @bp.post("/audit")
+@bp.post("/mcp-audit", endpoint="mcp_audit_request")
 def audit_request():
     """طلب تدقيق للمؤسسات: يُحفظ ويُرسل للمالك بالبريد. لا دفع هنا؛ المالك يرسل الفاتورة يدوياً."""
     f = {k: (request.form.get(k) or "").strip() for k in ("name", "email", "org", "domain", "message")}
@@ -1799,7 +1808,12 @@ def audit_request():
     if not (mailer.enabled and owner):
         return _audit_page("err_unavailable", 503, f)
     req = dict(f, domain=domain, lang=current_lang())
-    if request.args.get("request") == "invoice":
+    if request.path == "/mcp-audit":
+        req["message"] = (
+            f"Remote MCP post-quantum TLS audit quote requested for {f['domain'][:253]}.\n"
+            + f["message"]
+        )[:2000]
+    elif request.args.get("request") == "invoice":
         req["message"] = ("PayPal invoice requested for the standard audit.\n" + f["message"])[:2000]
     req_id = audit.create(conn, email=f["email"], name=f["name"], org=f["org"], domain=domain, message=req["message"],
                           lang=req["lang"], client_hash=client_hash(), is_test=is_test_request())
@@ -4245,23 +4259,26 @@ def monitoring():
 
 
 TRIALS_PER_CLIENT_PER_DAY = 3
-# Founding free-trial cap (2026-12-03): 0 = open trials (legacy default). 1 = a single founding free trial, for the
-# first NEW subscriber only; accounts created before QS_FREE_TRIAL_OFFER_START (e.g. the old cancelled one) don't count.
-# Reversible: raise QS_FREE_TRIAL_LIMIT to reopen trials.
-FREE_TRIAL_LIMIT = int(os.environ.get("QS_FREE_TRIAL_LIMIT", "0") or "0")
+# Free-trial cap (updated 2026-12-05): -1 = free trials disabled (replaced by the 80% first-month discount);
+# 0 = open trials (legacy); >0 = capped to N trials since QS_FREE_TRIAL_OFFER_START.
+FREE_TRIAL_LIMIT = int(os.environ.get("QS_FREE_TRIAL_LIMIT", "-1") or "-1")
 FREE_TRIAL_OFFER_START = os.environ.get("QS_FREE_TRIAL_OFFER_START", "")
 
 
 def free_trial_open(conn=None):
-    """هل مقعد التجربة التأسيسية المجانية ما زال متاحاً؟ (LIMIT=0 ⇒ تجارب مفتوحة.)"""
-    if not FREE_TRIAL_LIMIT:
+    """True only when new free trials are enabled (FREE_TRIAL_LIMIT >= 0 and under cap)."""
+    if FREE_TRIAL_LIMIT < 0:
+        return False
+    if FREE_TRIAL_LIMIT == 0:
         return True
     return monitor_db.trials_since(conn or db(), FREE_TRIAL_OFFER_START) < FREE_TRIAL_LIMIT
 
 
 def free_trial_remaining(conn=None):
-    """عدد المقاعد المتبقّية في عرض التأسيس (None ⇒ تجارب مفتوحة بلا حدّ)."""
-    if not FREE_TRIAL_LIMIT:
+    """Remaining trial slots (0 when disabled, None when unlimited, else non-negative count)."""
+    if FREE_TRIAL_LIMIT < 0:
+        return 0
+    if FREE_TRIAL_LIMIT == 0:
         return None
     return max(0, FREE_TRIAL_LIMIT - monitor_db.trials_since(conn or db(), FREE_TRIAL_OFFER_START))
 
@@ -5263,6 +5280,7 @@ def _sitemap_pages():
     
     adoption_weeks = adoption.weeks(db())
     pages.append(("/mcp-index", _template_day("mcp_index.html"), de_langs))
+    pages.append(("/mcp-audit", _template_day("audit.html"), de_langs))
     pages.append(("/vs-censys", _template_day("vs_competitor.html"), de_langs))
     pages.append(("/vs-securitytrails", _template_day("vs_competitor.html"), de_langs))
     adoption_day = adoption.week_monday(adoption_weeks[-1]).isoformat() if adoption_weeks else study_data()["scanned_on"]
@@ -5546,9 +5564,9 @@ def feed():
         rep = reports.load(rid)
         entries.append((f"{base}/reports/{rid}", rep["published"], f"State of post-quantum TLS: {_month_name(rid, 'en')}",
                         (reports.findings(rep, "en") or [""])[0]))
-    entries.append((f"{base}/monitoring?lang=en", "2026-11-13",
-                    "New: free 14-day monitoring trial, every-address checks and an audit-ready check history",
-                    "Daily post-quantum TLS monitoring now starts with a free 14-day trial (no card), tests every public IPv4/IPv6 "
+    entries.append((f"{base}/monitoring?lang=en", "2026-12-05",
+                    "Daily monitoring: 80% off your first month, every-address checks and audit-ready CSV history",
+                    "Daily post-quantum TLS monitoring now offers 80% off the first month (Starter 5.80 EUR, Business 19.80 EUR, then 29/99 EUR/mo; cancel any time), tests every public IPv4/IPv6 "
                     "address of a domain and alerts when servers disagree, and keeps a dated log of every check with CSV export."))
     entries.append((f"{base}/deadlines", deadlines.UPDATED, deadlines.TEXT["en"]["title"], deadlines.TEXT["en"]["description"]))
     for b in _bank_summaries():

@@ -1,0 +1,23 @@
+[Unit]
+Description=Quantum Aether Crypto Check X nominations and discovery snapshot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=quantum
+Group=quantum
+WorkingDirectory=/var/www/quantum_saas
+EnvironmentFile=/etc/quantum_saas.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+LoadCredential=x-api.json:/etc/quantum-aether/x_api.json
+Environment=QA_X_CREDS_PATH=%d/x-api.json
+ExecStart=/var/www/quantum_saas/.venv/bin/python -m tools.crypto_check_campaign --data-dir ${QS_DATA_DIR}
+TimeoutStartSec=2min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/quantum_saas
+StandardOutput=null
+StandardError=journal

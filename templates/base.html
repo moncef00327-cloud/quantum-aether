@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="{{ seo_title_text }}">
   <meta property="og:description" content="{{ seo_description_text }}">
-  <meta property="og:url" content="{{ (url_for("site.index", lang=lang, _external=True) if seo_noindex else metadata_url(lang)) }}">
+  <meta property="og:url" content="{% block og_url %}{{ (url_for("site.index", lang=lang, _external=True) if seo_noindex else metadata_url(lang)) }}{% endblock %}">
   <meta property="og:locale" content="{{ 'ar_AR' if lang == 'ar' else 'de_DE' if lang == 'de' else 'en_US' }}">
   {% set og_img %}{% block og_image %}{{ abs_url('site.og_default') }}{% endblock %}{% endset %}
   <meta property="og:image" content="{{ og_img | trim }}">

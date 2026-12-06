@@ -12,10 +12,20 @@
 {% set price_label = bp_label if sel_plan == 'business' else sp_label %}
 {% set price_tag = ('<bdi dir="ltr" data-trial-price>' ~ price_label ~ '</bdi>')|safe %}
 {% if not free_trial_open %}
-<section class="card highlight trial-cta" id="{{ form_id }}">
-  <h2>{{ intro.starter.badge if intro_active else ('ابدأ المراقبة اليومية' if lang == 'ar' else ('Tägliches Monitoring starten' if lang == 'de' else 'Start daily monitoring')) }}</h2>
-  <p>{% if intro_active %}{{ intro.starter.line }}{% else %}{{ 'ابدأ المراقبة مباشرة من' if lang == 'ar' else ('Überwachung direkt ab' if lang == 'de' else 'Start monitoring directly from') }} <bdi dir="ltr">{{ sp_label }}</bdi> {{ t.mon_per_month }}.{% endif %}</p>
-  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=(domain or prefill), lang=lang) }}#subscribe" data-ev="subscribe_cta">{{ 'اشترك الآن' if lang == 'ar' else ('Jetzt abonnieren' if lang == 'de' else 'Subscribe now') }}</a></p>
+<section class="card highlight{% if source in ('scan_result','site_result') %} conversion-offer{% endif %} trial-cta" id="{{ form_id }}"{% if source in ('scan_result','site_result') %} data-ev-impression="offer_impression"{% endif %}>
+  {% if show_title %}<h2>{{ title or (intro.starter.badge if intro_active else ('ابدأ المراقبة اليومية' if lang == 'ar' else ('Tägliches Monitoring starten' if lang == 'de' else 'Start daily monitoring'))) }}</h2>{% endif %}
+  {% if sub %}<p>{{ sub }}</p>{% endif %}
+  <p style="font-weight:600;color:#67e8f9;margin:.3rem 0">{% if intro_active %}{{ intro.starter.line }}{% else %}{{ 'ابدأ المراقبة مباشرة من' if lang == 'ar' else ('Überwachung direkt ab' if lang == 'de' else 'Start monitoring directly from') }} <bdi dir="ltr">{{ sp_label }}</bdi> {{ t.mon_per_month }}.{% endif %}</p>
+  <p class="muted small" style="margin:.25rem 0 .7rem"><span aria-hidden="true">🔒</span> {{ intro.starter.trust }}</p>
+  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=(domain or prefill), lang=lang, plan='starter', scan_ref=(scan_ref or None)) }}#subscribe" data-ev="subscribe_cta" data-ev-alt="sub_cta_click">{{ intro.starter.cta if intro_active else ('اشترك الآن' if lang == 'ar' else ('Jetzt abonnieren' if lang == 'de' else 'Subscribe now')) }}</a></p>
+  {% if source != 'scan_result' %}
+  <p class="muted small" style="margin-top:6px;">
+    {{ 'تريد المعاينة أولاً؟' if lang == 'ar' else ('Erst ein Beispiel ansehen?' if lang == 'de' else 'Want to preview a sample first?') }}
+    <a href="{{ url_for('site.sample_report', lang=lang) }}">{{ 'نموذج تقرير التدقيق ↗' if lang == 'ar' else ('Beispielbericht ansehen ↗' if lang == 'de' else 'Sample audit report ↗') }}</a>
+    · <a href="/static/samples/reference-bmf-gv-at-2026-12-02-qa-grade-2/reference-bmf-gv-at-2026-12-02-qa-grade-2.pdf">{{ 'عيّنة bmf.gv.at (PDF) ↗' if lang == 'ar' else ('Öffentliches Beispiel bmf.gv.at (PDF) ↗' if lang == 'de' else 'Public bmf.gv.at PDF ↗') }}</a>
+    · <a href="{{ url_for('site.partners_page', lang=lang) }}">{{ 'برنامج MSP Pilot (50 نطاقاً · 290 €) ↗' if lang == 'ar' else ('MSP-Pilot (50 Hosts · 290 €) ↗' if lang == 'de' else 'MSP Pilot (50 hosts · 290 €) ↗') }}</a>
+  </p>
+  {% endif %}
 </section>
 {% else %}
 <style>.trial-plan-switch{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin:.6rem 0 1rem}.app .service-content button.trial-plan-pill,.app .qa-trial button.trial-plan-pill,button.trial-plan-pill{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:10px 12px!important;min-height:60px!important;border-radius:16px!important;border:1px solid rgba(148,163,184,.35)!important;background:rgba(15,12,28,.82)!important;color:#cbd5e1!important;box-shadow:none!important;cursor:pointer;text-align:center!important;line-height:1.3!important}button.trial-plan-pill .trial-plan-main{display:block!important;font-size:15px!important;font-weight:700!important;white-space:nowrap!important;direction:ltr!important;unicode-bidi:isolate!important;color:inherit!important}button.trial-plan-pill .trial-plan-sub{display:block!important;font-size:12px!important;font-weight:500!important;white-space:nowrap!important;opacity:.88!important;color:inherit!important}.app .service-content button.trial-plan-pill.is-active,.app .qa-trial button.trial-plan-pill.is-active,button.trial-plan-pill[aria-pressed="true"]{border:1.5px solid #67e8f9!important;background:rgba(103,232,249,.18)!important;color:#ffffff!important;box-shadow:0 0 16px rgba(103,232,249,.24),inset 0 1px 0 rgba(255,255,255,.15)!important}button.trial-plan-pill[aria-pressed="true"] .trial-plan-main::before{content:"✓ ";color:#67e8f9}</style>

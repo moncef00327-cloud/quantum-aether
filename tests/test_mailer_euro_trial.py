@@ -16,12 +16,17 @@ except ImportError:
 
 class MailerEuroTrialFixes(unittest.TestCase):
     def setUp(self):
+        self._old_limit = quantum_saas_app.FREE_TRIAL_LIMIT
+        quantum_saas_app.FREE_TRIAL_LIMIT = 0
         self.tmp = tempfile.mkdtemp()
         self.mailer = FakeMailer()
         self.app = quantum_saas_app.create_app(
             {"TESTING": True, "DATA_DIR": self.tmp, "CURRENCY": "EUR"},
             scanner=FakeScanner(), paypal=FakePayPal(), mailer=self.mailer)
         self.client = self.app.test_client()
+
+    def tearDown(self):
+        quantum_saas_app.FREE_TRIAL_LIMIT = self._old_limit
 
     def test_empty_email_is_rejected_with_visible_required_message(self):
         for lang, needle in (("en", "Email required"), ("ar", "البريد مطلوب"), ("de", "E-Mail-Adresse fehlt")):

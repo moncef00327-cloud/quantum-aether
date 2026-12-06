@@ -37,7 +37,7 @@
     </div>
   </div>
   <div class="brief-actions no-print">
-    <a class="button-link" href="#brief-trial" data-ev="trial_cta">{{ t.trial_button }}</a>
+    <a class="button-link" href="#brief-trial" data-ev="monitoring_cta">{{ intro.starter.cta if (not free_trial_open and intro_active) else t.trial_button }}</a>
     <button type="button" class="secondary" onclick="window.print()">{{ t.print }}</button>
   </div>
 </section>

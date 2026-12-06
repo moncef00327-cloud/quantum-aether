@@ -57,7 +57,7 @@ TRACKED_PREFIXES = ("/", "/monitoring", "/guides", "/study", "/research", "/scan
                     "/executive-brief/", "/verify/", "/partners")
 # Exact pages that cannot be prefixes: "/index" would also match /index.csv, /index.json and /index/panel.csv
 # (downloads, not pages). The PQ-TLS Index /index (en/ar/de via ?lang=) was not counted before 2026-11-21.
-TRACKED_EXACT = frozenset({"/index"})
+TRACKED_EXACT = frozenset({"/index", "/crypto-check"})
 
 
 def init(conn):
