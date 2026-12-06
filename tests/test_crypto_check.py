@@ -1,5 +1,8 @@
-"""Crypto check view (crypto-check branch, private copy): deterministic KB, address detection, routes, ProofLab 301."""
-import os, tempfile, unittest
+"""Crypto check view: KB, live on-chain verification (mocked), live coin lookup (mocked), routes, ProofLab 301."""
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
 import crypto_check
 from quantum_saas_app import create_app
 
@@ -7,7 +10,7 @@ from quantum_saas_app import create_app
 class CryptoCheckKbTest(unittest.TestCase):
     def test_required_assets_present(self):
         syms = {a["symbol"] for a in crypto_check.kb()["assets"]}
-        for s in ("BTC", "ETH", "SOL", "XRP", "ADA", "BNB", "DOGE", "TRX", "DOT", "AVAX", "LTC", "XLM", "ALGO", "QRL", "QANX"):
+        for s in ("BTC", "ETH", "SOL", "XRP", "ADA", "BNB", "DOGE", "TRX", "DOT", "AVAX", "LTC", "XLM", "ALGO", "QRL", "QANX", "ORDI", "TON", "SUI", "PEPE", "CELL"):
             self.assertIn(s, syms)
 
     def test_address_detection(self):
@@ -18,11 +21,55 @@ class CryptoCheckKbTest(unittest.TestCase):
             self.assertEqual(crypto_check.detect_address(addr), kind, addr)
 
     def test_results(self):
-        self.assertEqual(crypto_check.analyze("BTC", "en")["level"], "high")
-        self.assertEqual(crypto_check.analyze("QRL", "ar")["level"], "low")
-        self.assertEqual(crypto_check.analyze("dilithium", "en")["kind"], "scheme")
-        self.assertEqual(crypto_check.analyze("not-a-coin", "en")["kind"], "unknown")
-        self.assertFalse(crypto_check.analyze("QAN", "en")["roadmap"]["verified"])
+        self.assertEqual(crypto_check.analyze("BTC", "en", live=False)["level"], "high")
+        self.assertEqual(crypto_check.analyze("ORDI", "en", live=False)["asset"]["symbol"], "ORDI")
+        self.assertEqual(crypto_check.analyze("QRL", "ar", live=False)["level"], "low")
+        self.assertEqual(crypto_check.analyze("dilithium", "en", live=False)["kind"], "scheme")
+        self.assertEqual(crypto_check.analyze("not-a-coin", "en", live=False)["kind"], "unknown")
+        self.assertFalse(crypto_check.analyze("QAN", "en", live=False)["roadmap"]["verified"])
+
+    def test_live_btc_exposed_and_unspent(self):
+        crypto_check._LIVE_CACHE.clear()
+        with patch.object(crypto_check, "_http_json", return_value={
+            "chain_stats": {"tx_count": 3, "spent_txo_count": 1, "funded_txo_sum": 200000, "spent_txo_sum": 100000},
+            "mempool_stats": {"tx_count": 0, "spent_txo_count": 0, "funded_txo_sum": 0, "spent_txo_sum": 0},
+        }):
+            res = crypto_check.analyze("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", "en", live=True)
+            self.assertTrue(res["live_check"]["pubkey_exposed"])
+            self.assertTrue(res["live_check"]["address_reused"])
+            self.assertGreaterEqual(res["score"], 85)
+
+        crypto_check._LIVE_CACHE.clear()
+        with patch.object(crypto_check, "_http_json", return_value={
+            "chain_stats": {"tx_count": 1, "spent_txo_count": 0, "funded_txo_sum": 50000, "spent_txo_sum": 0},
+            "mempool_stats": {"tx_count": 0, "spent_txo_count": 0, "funded_txo_sum": 0, "spent_txo_sum": 0},
+        }):
+            res2 = crypto_check.analyze("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", "en", live=True)
+            self.assertFalse(res2["live_check"]["pubkey_exposed"])
+            self.assertFalse(res2["live_check"]["address_reused"])
+
+    def test_live_evm_and_coingecko_fallback(self):
+        crypto_check._LIVE_CACHE.clear()
+        with patch.object(crypto_check, "_http_json", return_value=[
+            {"id": 1, "result": "0x"},
+            {"id": 2, "result": "0x5"},
+            {"id": 3, "result": "0xde0b6b3a7640000"},
+        ]):
+            res = crypto_check.analyze("0x742d35Cc6634C0532925a3b844Bc454e4438f44e", "en", live=True)
+            self.assertTrue(res["live_check"]["pubkey_exposed"])
+            self.assertFalse(res["live_check"]["is_contract"])
+            self.assertEqual(res["live_check"]["tx_count"], 5)
+
+        crypto_check._LIVE_CACHE.clear()
+        with patch.object(crypto_check, "_http_json", side_effect=[
+            {"coins": [{"id": "pudgy-penguins", "name": "Pudgy Penguins", "symbol": "PENGU", "market_cap_rank": 90}]},
+            {"id": "pudgy-penguins", "name": "Pudgy Penguins", "symbol": "pengu", "market_cap_rank": 90,
+             "asset_platform_id": "solana", "platforms": {"solana": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv"}},
+        ]):
+            cg = crypto_check.analyze("PENGU", "en", live=True)
+            self.assertEqual(cg["kind"], "asset")
+            self.assertEqual(cg["asset"]["symbol"], "PENGU")
+            self.assertEqual(cg["live_coin_lookup"]["platform"], "Solana (SPL)")
 
 
 class CryptoCheckRoutesTest(unittest.TestCase):
@@ -34,8 +81,9 @@ class CryptoCheckRoutesTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         html = r.get_data(as_text=True)
         self.assertIn('dir="rtl"', html)
-        self.assertIn("تقييم تعليمي، وليس تدقيقاً أمنياً", html)
+        self.assertIn("فحص حيّ للتعرّض الكمومي وجاهزية التشفير", html)
         self.assertEqual(self.client.get("/api/crypto-check?q=SOL").get_json()["result"]["asset"]["symbol"], "SOL")
+        self.assertEqual(self.client.get("/api/crypto-check?q=ORDI").get_json()["result"]["asset"]["symbol"], "ORDI")
         self.assertEqual(self.client.get("/api/crypto-check").status_code, 400)
 
     def test_sidebar_and_prooflab_redirect(self):

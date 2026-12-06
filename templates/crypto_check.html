@@ -8,7 +8,7 @@
 {% endif %}
 {% block og_url %}{{ share_url if share_asset else super() }}{% endblock %}
 {% block title %}{{ 'فحص العملات الرقمية: هل عملتك مقاومة للكم؟' if ar else 'Crypto check: is your coin quantum-resistant?' }} · Quantum Aether{% endblock %}
-{% block description %}{{ share_text if share_asset else ('فحص تعليمي مجاني يصنّف خوارزمية توقيع العملة الرقمية أو العنوان، ويقدّر التعرّض لخوارزمية شور وجاهزية الهجرة إلى التشفير ما بعد الكم.' if ar else 'Free educational check that classifies a coin or address signature algorithm, estimates exposure to Shor’s algorithm and rates post-quantum migration readiness.') }}{% endblock %}
+{% block description %}{{ share_text if share_asset else ('فحص حيّ ومجاني لتعرّض العملات الرقمية وعناوين المحافظ لخوارزمية شور: يتحقق مباشرة على السلسلة من كشف المفتاح العام (بيتكوين، إيثيريوم، سولانا، لايتكوين) ويدعم العملات المدرجة.' if ar else 'Free live quantum-exposure check for coins and wallet addresses: verifies on-chain public-key exposure (Bitcoin, Ethereum, Solana, Litecoin) and covers exchange-listed coins.') }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='crypto-check.css', v='20261205-crypto1') }}">{% endblock %}
 {% block content %}
 <section class="hero cc-hero">
@@ -24,7 +24,7 @@
         <input type="hidden" name="lang" value="{{ lang }}">
         <input type="hidden" name="via" value="form">
         <label for="cc-q">{{ 'العملة أو العنوان' if ar else 'Coin or address' }}</label>
-        <p id="cc-scope" class="input-hint">{{ 'أدخل اسم العملة أو رمزها، أو عنوان محفظة أو عقد عام. نحلّل صيغة العنوان فقط ونقدّم نتيجة عامة لنوع العنوان. لا نتصل بأي سلسلة ولا نقرأ الأرصدة أو المعاملات.' if ar else 'Enter a coin name or ticker, or a public wallet or contract address. We use only the address format and give a general result for that address type. We do not query any blockchain, balances or transactions.' }}</p>
+        <p id="cc-scope" class="input-hint">{{ 'أدخل اسم أي عملة مدرجة أو رمزها (مثل BTC أو ORDI أو SOL)، أو عنوان محفظة/عقد عام. نجري فحصاً حياً على البلوكتشين (Bitcoin وEthereum وSolana وLitecoin) لمعرفة هل انكشف المفتاح العام فعلياً أم لا.' if ar else 'Enter any listed coin name or ticker (e.g. BTC, ORDI, SOL), or a public wallet/contract address. We run a live on-chain check (Bitcoin, Ethereum, Solana, Litecoin) to see whether the public key is already exposed.' }}</p>
         <div class="scan-row">
           <input id="cc-q" name="q" type="text" value="{{ query }}" required maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false"
                  placeholder="{{ 'BTC أو إيثيريوم أو 0x…' if ar else 'BTC, Ethereum or 0x…' }}" aria-describedby="cc-scope cc-hint">
@@ -34,7 +34,7 @@
       </form>
       <div class="cc-examples">
         <span class="cc-examples-label">{{ 'أمثلة' if ar else 'Examples' }}</span>
-        {% for sym in ['BTC','ETH','SOL','ALGO','QRL'] %}<a class="cc-ex" dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, via='example', q=sym) }}#cc-result">{{ sym }}</a>{% endfor %}
+        {% for sym in ['BTC','ETH','SOL','ORDI','QRL'] %}<a class="cc-ex" dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, via='example', q=sym) }}#cc-result">{{ sym }}</a>{% endfor %}
         <a class="cc-ex" dir="ltr" href="{{ url_for('site.crypto_check_page', lang=lang, via='example', q='0x742d35Cc6634C0532925a3b844Bc454e4438f44e') }}#cc-result">0x742d…f44e</a>
       </div>
     </section>
@@ -59,6 +59,27 @@
     </div>
     <span class="cc-badge cc-{{ result.level }}">{{ levels[result.level] }}</span>
   </div>
+
+  {% if result.live_check %}
+  <div class="cc-roadmap" id="cc-live-onchain">
+    <h3 class="cc-h3">{{ 'نتيجة الفحص الحيّ على السلسلة' if ar else 'Live on-chain verification' }} <span class="cc-ver ok" dir="ltr">{{ result.live_check.network }}</span></h3>
+    <p>
+      <strong>{{ 'حالة المفتاح العام:' if ar else 'Public key status:' }}</strong>
+      {% if result.live_check.is_contract %}
+        {{ 'عقد ذكي (لا يملك مفتاحاً خاصاً واحداً؛ مفاتيح الإدارة غالباً ECDSA)' if ar else 'Smart contract (no single EOA private key; admin keys are usually ECDSA)' }}
+      {% elif result.live_check.pubkey_exposed %}
+        {{ 'مكشوف فعلياً على البلوكتشين' if ar else 'EXPOSED on-chain' }}
+      {% else %}
+        {{ 'غير مكشوف على السلسلة بعد' if ar else 'NOT exposed on-chain yet' }}
+      {% endif %}
+      · <strong>{{ 'الرصيد:' if ar else 'Balance:' }}</strong> <span dir="ltr">{{ result.live_check.balance }} {{ result.live_check.balance_unit }}</span>
+      {% if result.live_check.tx_count is not none %}
+        · <strong>{{ 'المعاملات / Nonce:' if ar else 'Txs / Nonce:' }}</strong> <span dir="ltr">{{ result.live_check.tx_count }}</span>
+      {% endif %}
+    </p>
+    <p class="input-hint" dir="ltr">Source: {{ result.live_check.source }} · Checked: {{ result.live_check.checked_at }}</p>
+  </div>
+  {% endif %}
 
   <div class="cc-readout">
     <div class="cc-score cc-{{ result.level }}" style="--cc-score: {{ result.score }}" role="img" aria-label="{{ ('درجة التعرّض ' if ar else 'Exposure score ') ~ result.score ~ '/100' }}">
@@ -137,20 +158,20 @@
 <section class="card prose cc-method">
   <h2>{{ 'المنهجية والحدود' if ar else 'Methodology and limits' }}</h2>
   {% if ar %}
-  <p><strong>تقييم تعليمي، وليس تدقيقاً أمنياً.</strong> النتيجة مبنية على قاعدة معرفة ثابتة نراجعها يدوياً (الإصدار <span dir="ltr">{{ kb_version }}</span>) وعلى صيغة العنوان فقط. لا نتصل بأي سلسلة ولا نطّلع على الأرصدة أو سجل المعاملات.</p>
+  <p><strong>فحص حيّ للتعرّض الكمومي وجاهزية التشفير، وليس تدقيقاً كاملاً للعقود الذكية.</strong> يجمع الفحص بين قاعدة معرفة محدثة (الإصدار <span dir="ltr">{{ kb_version }}</span>)، والتعرّف الحيّ على العملات المدرجة، والاستعلام المباشر من البلوكتشين لعناوين Bitcoin وLitecoin وEthereum وSolana للتحقق من انكشاف المفتاح العام فعلياً على السلسلة.</p>
   <ul>
-    <li>درجة التعرّض (0–100) = أساس عائلة التوقيع (منحنى إهليلجي 60، هاش أو شبكي 10) + نموذج كشف المفتاح (حتى +25) − خطوات الهجرة المفعَّلة.</li>
+    <li>درجة التعرّض (0–100) = أساس عائلة التوقيع (منحنى إهليلجي 60، هاش أو شبكي 10) + نموذج كشف المفتاح وحالته الحية على السلسلة − خطوات الهجرة المفعَّلة.</li>
     <li>70 فأكثر مرتفع، 40–69 متوسط، أقل من 40 منخفض.</li>
     <li>أي معلومة عن خارطة الهجرة لم نتحقق منها من مصدر عام معلَّمة «غير متحقَّق». حين لا نعرف نقول «غير معروف».</li>
-    <li>لا أحد يعرف موعد ظهور حاسوب كمومي قادر على تشغيل خوارزمية شور ضد هذه المنحنيات؛ الدرجة تقيس التعرّض البنيوي لا الخطر الزمني.</li>
+    <li>لا أحد يعرف موعد ظهور حاسوب كمومي قادر على تشغيل خوارزمية شور ضد هذه المنحنيات؛ الدرجة تقيس التعرّض البنيوي والفعلي على السلسلة.</li>
   </ul>
   {% else %}
-  <p><strong>Educational assessment, not a security audit.</strong> Results come from a fixed, manually reviewed knowledge base (version <span dir="ltr">{{ kb_version }}</span>) and the address format only. We do not query any chain and cannot see balances or transaction history.</p>
+  <p><strong>Live quantum-exposure &amp; cryptographic readiness check, not a full smart-contract audit.</strong> Combines a curated knowledge base (version <span dir="ltr">{{ kb_version }}</span>), live resolution for exchange-listed coins, and live on-chain queries for Bitcoin, Litecoin, Ethereum, and Solana addresses to verify whether the public key is already exposed on-chain.</p>
   <ul>
-    <li>Exposure score (0–100) = signature-family base (elliptic curve 60, hash-based or lattice 10) + key-exposure model (up to +25) − activated migration steps.</li>
+    <li>Exposure score (0–100) = signature-family base (elliptic curve 60, hash-based or lattice 10) + key-exposure model &amp; live on-chain state − activated migration steps.</li>
     <li>70 or more is high, 40–69 medium, below 40 low.</li>
     <li>Any roadmap fact we have not confirmed from a public source is labelled “unverified”. When we do not know, we say “unknown”.</li>
-    <li>Nobody knows when a quantum computer able to run Shor’s algorithm against these curves will exist; the score measures structural exposure, not timing.</li>
+    <li>Nobody knows when a quantum computer able to run Shor’s algorithm against these curves will exist; the score measures structural and live on-chain exposure.</li>
   </ul>
   {% endif %}
 </section>

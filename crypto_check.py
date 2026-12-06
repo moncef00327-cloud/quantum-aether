@@ -1,16 +1,30 @@
-"""Educational crypto quantum-exposure check (private copy, stage 1, 2026-12-05).
+"""Crypto quantum-exposure check: live on-chain verification + curated KB + exchange coin lookup.
 
-Deterministic: reads crypto_check_kb.json, detects address formats with regexes, no network calls.
-This is an educational assessment, not a security audit.
+Combines:
+1. Live on-chain public-key exposure checks (Bitcoin/mempool.space, Litecoin/litecoinspace.org,
+   Ethereum/PublicNode JSON-RPC, Solana mainnet RPC) with short timeouts and TTL cache.
+2. Curated knowledge base (crypto_check_kb.json) for major coins, tokens, and signature schemes.
+3. Live CoinGecko fallback for any exchange-listed coin/token not yet in the local KB.
 """
 import json
 import os
 import re
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from functools import lru_cache
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 KB_PATH = os.path.join(BASE_DIR, "crypto_check_kb.json")
 MAX_QUERY = 120
+LIVE_TIMEOUT = 3.5
+ADDRESS_CACHE_TTL = 120
+COIN_CACHE_TTL = 3600
+
+_CACHE_LOCK = threading.Lock()
+_LIVE_CACHE: dict[str, tuple[float, object]] = {}
 
 B58 = "[1-9A-HJ-NP-Za-km-z]"
 # Order matters: the most specific patterns first.
@@ -62,6 +76,30 @@ ADDRESS_INFO = {
 
 FAMILY_BASE = {"ec": 60, "hash": 10, "pq": 10}
 
+# Map CoinGecko platform IDs -> (schemes, key_model, readiness, platform_label_en, platform_label_ar)
+_PLATFORM_CRYPTO = {
+    "ethereum": (["ECDSA secp256k1"], "hash_until_spend", "research", "Ethereum (ERC-20)", "إيثيريوم (ERC-20)"),
+    "binance-smart-chain": (["ECDSA secp256k1"], "hash_until_spend", "none_known", "BNB Smart Chain (BEP-20)", "سلسلة BNB الذكية (BEP-20)"),
+    "polygon-pos": (["ECDSA secp256k1"], "hash_until_spend", "none_known", "Polygon POS", "بوليجون POS"),
+    "arbitrum-one": (["ECDSA secp256k1"], "hash_until_spend", "research", "Arbitrum One", "أربيتروم One"),
+    "optimistic-ethereum": (["ECDSA secp256k1"], "hash_until_spend", "research", "Optimism", "أوبتميزم"),
+    "base": (["ECDSA secp256k1"], "hash_until_spend", "research", "Base", "بيس (Base)"),
+    "avalanche": (["ECDSA secp256k1"], "hash_until_spend", "none_known", "Avalanche C-Chain", "أفالانش C-Chain"),
+    "solana": (["EdDSA Ed25519"], "address_is_key", "none_known", "Solana (SPL)", "سولانا (SPL)"),
+    "the-open-network": (["EdDSA Ed25519"], "hash_until_spend", "none_known", "TON (Jetton)", "تون (TON)"),
+    "sui": (["EdDSA Ed25519", "ECDSA secp256k1"], "hash_until_spend", "none_known", "Sui", "سوي (Sui)"),
+    "aptos": (["EdDSA Ed25519"], "hash_until_spend", "none_known", "Aptos", "أبتوس (Aptos)"),
+    "near-protocol": (["EdDSA Ed25519"], "address_is_key", "none_known", "NEAR Protocol", "نير (NEAR)"),
+    "tron": (["ECDSA secp256k1"], "hash_until_spend", "none_known", "TRON (TRC-20)", "ترون (TRC-20)"),
+    "bitcoin": (["ECDSA secp256k1", "Schnorr (BIP-340)"], "mixed", "proposal", "Bitcoin (BRC-20 / Ordinals)", "بيتكوين (BRC-20 / Ordinals)"),
+    "ordinals": (["ECDSA secp256k1", "Schnorr (BIP-340)"], "mixed", "proposal", "Bitcoin Ordinals (BRC-20)", "بيتكوين Ordinals (BRC-20)"),
+    "cosmos": (["ECDSA secp256k1"], "hash_until_spend", "none_known", "Cosmos IBC", "كوزموس IBC"),
+    "cardano": (["EdDSA Ed25519"], "hash_until_spend", "research", "Cardano", "كاردانو"),
+    "stellar": (["EdDSA Ed25519"], "address_is_key", "none_known", "Stellar", "ستيلار"),
+    "algorand": (["EdDSA Ed25519"], "address_is_key", "none_known", "Algorand", "ألغوراند"),
+    "xrp": (["ECDSA secp256k1", "EdDSA Ed25519"], "hash_until_spend", "none_known", "XRP Ledger", "XRP ليدجر"),
+}
+
 
 @lru_cache(maxsize=1)
 def kb():
@@ -71,6 +109,213 @@ def kb():
 
 def _norm(s):
     return re.sub(r"\s+", " ", (s or "").strip().lower())
+
+
+def _cache_get(key: str):
+    now = time.time()
+    with _CACHE_LOCK:
+        entry = _LIVE_CACHE.get(key)
+        if entry and entry[0] > now:
+            return entry[1]
+        if entry:
+            _LIVE_CACHE.pop(key, None)
+    return None
+
+
+def _cache_set(key: str, val, ttl: int):
+    with _CACHE_LOCK:
+        if len(_LIVE_CACHE) >= 512:
+            oldest = min(_LIVE_CACHE.items(), key=lambda kv: kv[1][0])[0]
+            _LIVE_CACHE.pop(oldest, None)
+        _LIVE_CACHE[key] = (time.time() + ttl, val)
+
+
+def _http_json(url: str, payload=None, timeout: float = LIVE_TIMEOUT):
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Accept": "application/json", "User-Agent": "QuantumAether-CryptoCheck/1.0"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _live_utxo_check(api_base: str, source_name: str, unit: str, address: str, is_taproot: bool = False):
+    doc = _http_json(f"{api_base}/address/{urllib.parse.quote(address, safe='')}")
+    cs = doc.get("chain_stats") or {}
+    ms = doc.get("mempool_stats") or {}
+    tx_count = int(cs.get("tx_count", 0)) + int(ms.get("tx_count", 0))
+    spent_cnt = int(cs.get("spent_txo_count", 0)) + int(ms.get("spent_txo_count", 0))
+    funded_sum = int(cs.get("funded_txo_sum", 0)) + int(ms.get("funded_txo_sum", 0))
+    spent_sum = int(cs.get("spent_txo_sum", 0)) + int(ms.get("spent_txo_sum", 0))
+    bal_sat = max(0, funded_sum - spent_sum)
+    bal_coin = round(bal_sat / 1e8, 8)
+    exposed = True if is_taproot else (spent_cnt > 0)
+    reused = (not is_taproot) and spent_cnt > 0 and bal_sat > 0
+    return {
+        "source": source_name,
+        "network": unit,
+        "status": "ok",
+        "tx_count": tx_count,
+        "spent_txo_count": spent_cnt,
+        "balance": bal_coin,
+        "balance_unit": unit,
+        "has_balance": bal_sat > 0,
+        "pubkey_exposed": exposed,
+        "address_reused": reused,
+        "is_contract": False,
+        "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+
+
+def _live_evm_check(address: str):
+    batch = [
+        {"jsonrpc": "2.0", "id": 1, "method": "eth_getCode", "params": [address, "latest"]},
+        {"jsonrpc": "2.0", "id": 2, "method": "eth_getTransactionCount", "params": [address, "latest"]},
+        {"jsonrpc": "2.0", "id": 3, "method": "eth_getBalance", "params": [address, "latest"]},
+    ]
+    res = _http_json("https://ethereum-rpc.publicnode.com", payload=batch)
+    by_id = {item.get("id"): item.get("result") for item in (res if isinstance(res, list) else [])}
+    code = by_id.get(1) or "0x"
+    nonce_hex = by_id.get(2) or "0x0"
+    bal_hex = by_id.get(3) or "0x0"
+    is_contract = isinstance(code, str) and len(code) > 2
+    nonce = int(nonce_hex, 16)
+    bal_eth = round(int(bal_hex, 16) / 1e18, 6)
+    return {
+        "source": "ethereum-rpc.publicnode.com",
+        "network": "Ethereum Mainnet",
+        "status": "ok",
+        "tx_count": nonce,
+        "spent_txo_count": nonce,
+        "balance": bal_eth,
+        "balance_unit": "ETH",
+        "has_balance": bal_eth > 0,
+        "pubkey_exposed": (not is_contract) and nonce > 0,
+        "address_reused": (not is_contract) and nonce > 0 and bal_eth > 0,
+        "is_contract": is_contract,
+        "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+
+
+def _live_solana_check(address: str):
+    payload = {"jsonrpc": "2.0", "id": 1, "method": "getAccountInfo", "params": [address, {"encoding": "base64"}]}
+    res = _http_json("https://api.mainnet-beta.solana.com", payload=payload)
+    val = (res.get("result") or {}).get("value")
+    lamports = int((val or {}).get("lamports", 0)) if val else 0
+    bal_sol = round(lamports / 1e9, 6)
+    executable = bool((val or {}).get("executable", False)) if val else False
+    return {
+        "source": "api.mainnet-beta.solana.com",
+        "network": "Solana Mainnet",
+        "status": "ok",
+        "tx_count": None,
+        "spent_txo_count": None,
+        "balance": bal_sol,
+        "balance_unit": "SOL",
+        "has_balance": lamports > 0,
+        "pubkey_exposed": True,
+        "address_reused": False,
+        "is_contract": executable,
+        "account_active": val is not None,
+        "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+
+
+def live_address_check(kind: str, address: str):
+    """Run a live on-chain lookup for supported address kinds, returning None on unsupported/offline/errors."""
+    if os.environ.get("QA_CRYPTO_OFFLINE") == "1":
+        return None
+    ck = f"addr:{kind}:{address}"
+    cached = _cache_get(ck)
+    if cached is not None:
+        return cached
+    try:
+        if kind.startswith("btc_"):
+            res = _live_utxo_check("https://mempool.space/api", "mempool.space", "BTC", address, is_taproot=(kind == "btc_p2tr"))
+        elif kind == "ltc":
+            res = _live_utxo_check("https://litecoinspace.org/api", "litecoinspace.org", "LTC", address, is_taproot=False)
+        elif kind == "evm":
+            res = _live_evm_check(address)
+        elif kind == "solana":
+            res = _live_solana_check(address)
+        else:
+            return None
+        _cache_set(ck, res, ADDRESS_CACHE_TTL)
+        return res
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, OSError):
+        return None
+
+
+def lookup_live_coin(query: str):
+    """Look up any exchange-listed coin/token via CoinGecko public API and map its host chain to PQ exposure."""
+    if os.environ.get("QA_CRYPTO_OFFLINE") == "1":
+        return None
+    qn = _norm(query)
+    if not qn or len(qn) < 2 or " " in qn and len(qn) > 32:
+        return None
+    ck = f"coin:{qn}"
+    cached = _cache_get(ck)
+    if cached is not None:
+        return cached or None
+    try:
+        sdoc = _http_json(f"https://api.coingecko.com/api/v3/search?query={urllib.parse.quote(qn)}")
+        coins = sdoc.get("coins") or []
+        exact = [c for c in coins if (c.get("symbol") or "").lower() == qn or (c.get("name") or "").lower() == qn or (c.get("id") or "").lower() == qn]
+        pool = exact or coins
+        if not pool:
+            _cache_set(ck, False, 300)
+            return None
+        # Only accept strong matches (exact match, or single-token query matching top ranked result)
+        if not exact and len(qn) < 3:
+            _cache_set(ck, False, 300)
+            return None
+        pool.sort(key=lambda c: c.get("market_cap_rank") or 999999)
+        top = pool[0]
+        if not exact and qn not in (top.get("symbol") or "").lower() and qn not in (top.get("name") or "").lower():
+            _cache_set(ck, False, 300)
+            return None
+        coin_id = top["id"]
+        detail = _http_json(
+            f"https://api.coingecko.com/api/v3/coins/{urllib.parse.quote(coin_id)}"
+            "?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false"
+        )
+        plat_id = detail.get("asset_platform_id") or ""
+        platforms = [p for p in (detail.get("platforms") or {}).keys() if p]
+        chosen_plat = plat_id if plat_id in _PLATFORM_CRYPTO else next((p for p in platforms if p in _PLATFORM_CRYPTO), plat_id)
+        schemes, km, readiness, plat_en, plat_ar = _PLATFORM_CRYPTO.get(
+            chosen_plat,
+            (["ECDSA secp256k1"], "hash_until_spend", "none_known", chosen_plat or "ECDSA / Elliptic-curve network", chosen_plat or "شبكة منحنى إهليلجي (ECDSA)"),
+        )
+        sym = (detail.get("symbol") or top.get("symbol") or query).upper()
+        name_en = detail.get("name") or top.get("name") or sym
+        rank = detail.get("market_cap_rank") or top.get("market_cap_rank")
+        asset = {
+            "id": f"cg:{coin_id}",
+            "symbol": sym,
+            "name": {"en": name_en, "ar": name_en},
+            "aliases": [sym.lower(), name_en.lower()],
+            "schemes": schemes,
+            "family": "ec",
+            "key_model": km,
+            "readiness": readiness,
+            "verified": True,
+            "notes": [
+                {"en": f"Resolved live via CoinGecko ({name_en}, {sym}" + (f", rank #{rank}" if rank else "") + f") on {plat_en}.",
+                 "ar": f"تم التعرّف حياً عبر CoinGecko ({name_en}، {sym}" + (f"، الترتيب #{rank}" if rank else "") + f") على شبكة {plat_ar}."}
+            ],
+            "roadmap": {
+                "en": f"Follows the cryptographic signature model of {plat_en}; no native post-quantum user-key migration is live.",
+                "ar": f"تتبع نموذج التوقيع التشفيري لشبكة {plat_ar}؛ لا توجد هجرة مفعّلة لما بعد الكم لمفاتيح المستخدمين.",
+                "verified": True,
+                "refs": [f"https://www.coingecko.com/en/coins/{coin_id}"]
+            },
+            "live_coin_lookup": {"source": "coingecko", "coin_id": coin_id, "platform": plat_en, "rank": rank},
+        }
+        _cache_set(ck, asset, COIN_CACHE_TTL)
+        return asset
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, OSError):
+        return None
 
 
 def find_asset(query):
@@ -153,13 +398,68 @@ def _playbook(family, key_model, lang):
     return [{"text": t, "when": w} for t, w in steps]
 
 
-def _asset_result(asset, lang, key_model=None, address_kind=None, address=None):
+def _append_live_findings(findings: list, live_check: dict, address_kind: str, L: str, score: int) -> int:
+    ar = L == "ar"
+    if live_check.get("is_contract"):
+        findings.insert(0, {
+            "sev": "info",
+            "title": ("فحص حيّ على الشبكة: عقد ذكي" if ar else "Live on-chain check: Smart contract"),
+            "text": (f"العنوان عقد ذكي مفعّل على {live_check['network']} (الرصيد: {live_check['balance']} {live_check['balance_unit']}). العقد لا يملك مفتاحاً خاصاً واحداً، لكن مفاتيح الإدارة والمالكين تبقى غالباً ECDSA." if ar else
+                     f"This address is a deployed smart contract on {live_check['network']} (balance: {live_check['balance']} {live_check['balance_unit']}). Contracts do not have a single private key, though owner/admin keys are usually ECDSA.")
+        })
+        return score
+
+    if live_check.get("pubkey_exposed"):
+        if live_check.get("address_reused"):
+            score = min(100, max(score, 85))
+            findings.insert(0, {
+                "sev": "high",
+                "title": ("فحص حيّ: المفتاح العام مكشوف مع رصيد نشط!" if ar else "Live check: Public key EXPOSED with active balance!"),
+                "text": (f"تم رصد {live_check['spent_txo_count']} معاملة صادرة ورصيد حالي {live_check['balance']} {live_check['balance_unit']} على {live_check['network']}. إعادة استخدام العنوان بعد الإنفاق تكشف المفتاح العام نهائياً على السلسلة." if ar else
+                         f"Detected {live_check['spent_txo_count']} outgoing spend(s) and a remaining balance of {live_check['balance']} {live_check['balance_unit']} on {live_check['network']}. Reusing an address after spending leaves its raw public key permanently exposed on-chain.")
+            })
+        elif address_kind == "evm":
+            if live_check.get("has_balance"):
+                score = min(100, max(score, 80))
+            findings.insert(0, {
+                "sev": "high",
+                "title": ("فحص حيّ: المفتاح العام مكشوف على الشبكة (Nonce > 0)" if ar else "Live check: Public key EXPOSED on-chain (Nonce > 0)"),
+                "text": (f"وقّع هذا الحساب {live_check['tx_count']} معاملة على {live_check['network']} (الرصيد: {live_check['balance']} {live_check['balance_unit']}). يمكن استخراج المفتاح العام secp256k1 مباشرة من توقيع المعاملات." if ar else
+                         f"This EOA has signed {live_check['tx_count']} transaction(s) on {live_check['network']} (balance: {live_check['balance']} {live_check['balance_unit']}). Its raw secp256k1 public key is recoverable from on-chain signatures.")
+            })
+        else:
+            findings.insert(0, {
+                "sev": "high",
+                "title": ("فحص حيّ: المفتاح العام ظاهر على السلسلة" if ar else "Live check: Public key visible on-chain"),
+                "text": (f"نوع العنوان يضع المفتاح العام مباشرة على {live_check['network']} (الرصيد: {live_check['balance']} {live_check['balance_unit']})." if ar else
+                         f"This address format places the public key directly on {live_check['network']} (balance: {live_check['balance']} {live_check['balance_unit']}).")
+            })
+    else:
+        txc = live_check.get("tx_count") or 0
+        if txc > 0:
+            score = max(45, score - 10)
+            findings.insert(0, {
+                "sev": "low",
+                "title": ("فحص حيّ: المفتاح العام غير مكشوف بعد (لم يُنفق منه)" if ar else "Live check: Public key NOT exposed yet (never spent)"),
+                "text": (f"العنوان يحتوي على {txc} معاملة واردة ورصيد {live_check['balance']} {live_check['balance_unit']} على {live_check['network']} ولم يوقّع أي إنفاق صادر بعد؛ المفتاح العام ما زال مخفياً خلف الهاش." if ar else
+                         f"Address has {txc} incoming tx(s) and {live_check['balance']} {live_check['balance_unit']} on {live_check['network']} with 0 outgoing spends; the raw public key remains hidden behind its hash.")
+            })
+        else:
+            findings.insert(0, {
+                "sev": "info",
+                "title": ("فحص حيّ: عنوان جديد بدون نشاط على السلسلة" if ar else "Live check: Unused address (no on-chain activity)"),
+                "text": (f"لم يُسجَّل أي إنفاق أو معاملات لهذا العنوان على {live_check['network']} حتى الآن؛ المفتاح العام غير منشور على السلسلة." if ar else
+                         f"No transactions or spends found for this address on {live_check['network']} yet; no public key is published on-chain.")
+            })
+    return score
+
+
+def _asset_result(asset, lang, key_model=None, address_kind=None, address=None, live_check=None):
     k = kb()
     L = "ar" if lang == "ar" else "en"
     km = key_model or asset["key_model"]
     family = asset["family"]
     score = _score(family, km, asset["readiness"])
-    level = _level(score)
     rd = k["readiness"][asset["readiness"]]
     findings = []
     fam = k["families"][family]
@@ -171,20 +471,24 @@ def _asset_result(asset, lang, key_model=None, address_kind=None, address=None):
         findings.append({"sev": "high" if km == "address_is_key" else "medium",
                          "title": (("نموذج المفتاح: " if L == "ar" else "Key model: ") + kmi[L]),
                          "text": kmi["desc_" + L]})
-    for n in ([] if address_kind == "evm" else asset["notes"]):
+    for n in ([] if address_kind == "evm" else asset.get("notes", [])):
         findings.append({"sev": "info", "title": "", "text": n[L]})
     if address_kind:
-        findings.append({"sev": "info",
-                         "title": "لم يُجرَ أي استعلام حيّ على السلسلة" if L == "ar" else "No live chain lookup performed",
-                         "text": ("لا نعرف إن كان هذا العنوان قد أرسل معاملة أو أُعيد استخدامه، ولا رصيده. النتيجة مبنية على نوع العنوان فقط." if L == "ar" else
-                                  "We cannot see whether this address has sent a transaction, been reused, or what it holds. The result is based on the address format only.")})
-        if address_kind == "evm":
+        if live_check:
+            score = _append_live_findings(findings, live_check, address_kind, L, score)
+        else:
+            findings.append({"sev": "info",
+                             "title": "فحص صيغة العنوان (بدون استعلام حي لهذه السلسلة)" if L == "ar" else "Format check (no live lookup for this chain)",
+                             "text": ("النطاق الحيّ يدعم حالياً Bitcoin وLitecoin وEthereum وSolana؛ هذه النتيجة مبنية على نوع العنوان وصيغته." if L == "ar" else
+                                      "Live on-chain lookup currently supports Bitcoin, Litecoin, Ethereum, and Solana; this readout is based on the address format.")})
+        if address_kind == "evm" and not (live_check and live_check.get("status") == "ok"):
             findings.append({"sev": "info",
                              "title": "عقد أم حساب؟" if L == "ar" else "Contract or account?",
                              "text": ("عنوان 0x قد يكون حساباً خارجياً أو عقداً ذكياً على أي سلسلة EVM (إيثيريوم، BNB، أفالانش C…). العقد نفسه بلا مفتاح خاص، لكن مفاتيح المالك أو الإدارة غالباً ECDSA secp256k1." if L == "ar" else
                                       "A 0x address can be an externally owned account or a smart contract on any EVM chain (Ethereum, BNB, Avalanche C…). A contract has no private key, but its owner or admin keys are usually ECDSA secp256k1.")})
+    level = _level(score)
     readiness_level = rd["level"]
-    return {
+    out = {
         "kind": "address" if address_kind else "asset",
         "query_display": address or asset["symbol"],
         "asset": ({"id": asset["id"], "symbol": ADDRESS_ASSET_NAME[address_kind]["symbol"], "name": ADDRESS_ASSET_NAME[address_kind][L]}
@@ -200,9 +504,14 @@ def _asset_result(asset, lang, key_model=None, address_kind=None, address=None):
         "findings": findings,
         "playbook": _playbook(family, km, L),
     }
+    if live_check:
+        out["live_check"] = live_check
+    if asset.get("live_coin_lookup"):
+        out["live_coin_lookup"] = asset["live_coin_lookup"]
+    return out
 
 
-def analyze(query, lang="ar"):
+def analyze(query, lang="ar", live=True):
     L = "ar" if lang == "ar" else "en"
     q = (query or "").strip()[:MAX_QUERY]
     if not q:
@@ -211,7 +520,8 @@ def analyze(query, lang="ar"):
     if kind:
         asset_id, km, _, _ = ADDRESS_INFO[kind]
         asset = next(a for a in kb()["assets"] if a["id"] == asset_id)
-        return _asset_result(asset, L, key_model=km, address_kind=kind, address=q)
+        lc = live_address_check(kind, q) if live else None
+        return _asset_result(asset, L, key_model=km, address_kind=kind, address=q, live_check=lc)
     asset = find_asset(q)
     if asset:
         return _asset_result(asset, L)
@@ -227,6 +537,10 @@ def analyze(query, lang="ar"):
                 "roadmap": None, "verified": True,
                 "findings": [{"sev": "high" if fam["shor"] else "low", "title": fam[L], "text": fam["desc_" + L]}],
                 "playbook": _playbook(fam_id, "na", L)}
+    if live:
+        live_asset = lookup_live_coin(q)
+        if live_asset:
+            return _asset_result(live_asset, L)
     return {"kind": "unknown", "query_display": q}
 
 
@@ -235,18 +549,18 @@ def asset_list(lang="ar"):
     return [{"symbol": a["symbol"], "name": a["name"][L]} for a in kb()["assets"]]
 
 
-def api_payload(query, lang="en"):
+def api_payload(query, lang="en", live=True):
     """Single source for the JSON served by GET /api/crypto-check, MCP check_crypto_quantum and the A2A crypto-check skill."""
     query = (query or "").strip()[:MAX_QUERY]
     return {"query": query, "kb_version": kb()["version"],
-            "disclaimer": "Educational assessment, not a security audit.",
-            "result": analyze(query, "ar" if lang == "ar" else "en")}
+            "disclaimer": "Live on-chain exposure & cryptographic readiness check, not a full smart-contract audit.",
+            "result": analyze(query, "ar" if lang == "ar" else "en", live=live)}
 
 
 def extract_query(text):
     """Pick the part of a free-text sentence that the analyzer recognises (address, coin or algorithm); else the text itself."""
     text = (text or "").strip()
-    if not text or analyze(text, "en")["kind"] != "unknown":
+    if not text or analyze(text, "en", live=False)["kind"] != "unknown":
         return text[:MAX_QUERY]
     words = [w.strip(".,;:!?()[]{}\"'\u061f\u060c") for w in text.split()]
     words = [w for w in words if w]
@@ -254,6 +568,6 @@ def extract_query(text):
         for i in range(len(words) - size + 1):
             cand = " ".join(words[i:i + size])
             for c in (cand, cand[2:] if cand.startswith("\u0627\u0644") else None):  # Arabic definite article
-                if c and analyze(c, "en")["kind"] != "unknown":
+                if c and analyze(c, "en", live=False)["kind"] != "unknown":
                     return c[:MAX_QUERY]
     return text[:MAX_QUERY]

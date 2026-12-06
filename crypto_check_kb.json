@@ -1,124 +1,2310 @@
 {
-  "version": "2026-12-05",
-  "note": "Deterministic knowledge base for the educational crypto quantum-exposure check. Facts marked verified=false must be re-checked before any public claim. No live chain lookups.",
+  "version": "2026-12-06",
+  "note": "Crypto quantum-exposure knowledge base + live on-chain verification and exchange-listed coin lookup.",
   "families": {
-    "ec": {"en": "Elliptic curve", "ar": "منحنى إهليلجي", "shor": true,
-           "desc_en": "Breakable by Shor's algorithm on a large fault-tolerant quantum computer: the private key can be derived from the public key.",
-           "desc_ar": "قابل للكسر بخوارزمية شور على حاسوب كمومي كبير ومصحَّح الأخطاء: يمكن استخراج المفتاح الخاص من المفتاح العام."},
-    "hash": {"en": "Hash-based", "ar": "قائم على الهاش", "shor": false,
-             "desc_en": "Security rests on hash functions. Shor's algorithm does not apply; Grover's only halves the effective security margin.",
-             "desc_ar": "أمانه يعتمد على دوال الهاش. خوارزمية شور لا تنطبق عليه، وخوارزمية غروفر تقلّل هامش الأمان إلى النصف فقط."},
-    "pq": {"en": "Post-quantum (lattice)", "ar": "ما بعد الكم (شبكي)", "shor": false,
-           "desc_en": "Lattice-based schemes such as ML-DSA (FIPS 204) and Falcon are designed to resist known quantum attacks, including Shor's algorithm.",
-           "desc_ar": "مخططات شبكية مثل ML-DSA (FIPS 204) وFalcon مصمَّمة لمقاومة الهجمات الكمومية المعروفة، ومنها خوارزمية شور."}
+    "ec": {
+      "en": "Elliptic curve",
+      "ar": "منحنى إهليلجي",
+      "shor": true,
+      "desc_en": "Breakable by Shor's algorithm on a large fault-tolerant quantum computer: the private key can be derived from the public key.",
+      "desc_ar": "قابل للكسر بخوارزمية شور على حاسوب كمومي كبير ومصحَّح الأخطاء: يمكن استخراج المفتاح الخاص من المفتاح العام."
+    },
+    "hash": {
+      "en": "Hash-based",
+      "ar": "قائم على الهاش",
+      "shor": false,
+      "desc_en": "Security rests on hash functions. Shor's algorithm does not apply; Grover's only halves the effective security margin.",
+      "desc_ar": "أمانه يعتمد على دوال الهاش. خوارزمية شور لا تنطبق عليه، وخوارزمية غروفر تقلّل هامش الأمان إلى النصف فقط."
+    },
+    "pq": {
+      "en": "Post-quantum (lattice)",
+      "ar": "ما بعد الكم (شبكي)",
+      "shor": false,
+      "desc_en": "Lattice-based schemes such as ML-DSA (FIPS 204) and Falcon are designed to resist known quantum attacks, including Shor's algorithm.",
+      "desc_ar": "مخططات شبكية مثل ML-DSA (FIPS 204) وFalcon مصمَّمة لمقاومة الهجمات الكمومية المعروفة، ومنها خوارزمية شور."
+    }
   },
   "schemes": [
-    {"match": ["ecdsa", "secp256k1"], "label": "ECDSA secp256k1", "family": "ec"},
-    {"match": ["schnorr", "bip-340", "bip340"], "label": "Schnorr (BIP-340)", "family": "ec"},
-    {"match": ["ed25519", "eddsa"], "label": "EdDSA Ed25519", "family": "ec"},
-    {"match": ["sr25519"], "label": "Sr25519 (Schnorr / Ristretto25519)", "family": "ec"},
-    {"match": ["bls", "bls12-381"], "label": "BLS12-381", "family": "ec"},
-    {"match": ["p-256", "p256", "secp256r1"], "label": "ECDSA P-256", "family": "ec"},
-    {"match": ["xmss"], "label": "XMSS (RFC 8391)", "family": "hash"},
-    {"match": ["sphincs", "slh-dsa", "slhdsa"], "label": "SPHINCS+ / SLH-DSA (FIPS 205)", "family": "hash"},
-    {"match": ["wots", "winternitz", "lamport"], "label": "Winternitz / WOTS one-time signatures", "family": "hash"},
-    {"match": ["ml-dsa", "mldsa", "dilithium"], "label": "ML-DSA / CRYSTALS-Dilithium (FIPS 204)", "family": "pq"},
-    {"match": ["falcon", "fn-dsa"], "label": "Falcon / FN-DSA", "family": "pq"},
-    {"match": ["lattice"], "label": "Lattice-based signature", "family": "pq"}
+    {
+      "match": [
+        "ecdsa",
+        "secp256k1"
+      ],
+      "label": "ECDSA secp256k1",
+      "family": "ec"
+    },
+    {
+      "match": [
+        "schnorr",
+        "bip-340",
+        "bip340"
+      ],
+      "label": "Schnorr (BIP-340)",
+      "family": "ec"
+    },
+    {
+      "match": [
+        "ed25519",
+        "eddsa"
+      ],
+      "label": "EdDSA Ed25519",
+      "family": "ec"
+    },
+    {
+      "match": [
+        "sr25519"
+      ],
+      "label": "Sr25519 (Schnorr / Ristretto25519)",
+      "family": "ec"
+    },
+    {
+      "match": [
+        "bls",
+        "bls12-381"
+      ],
+      "label": "BLS12-381",
+      "family": "ec"
+    },
+    {
+      "match": [
+        "p-256",
+        "p256",
+        "secp256r1"
+      ],
+      "label": "ECDSA P-256",
+      "family": "ec"
+    },
+    {
+      "match": [
+        "xmss"
+      ],
+      "label": "XMSS (RFC 8391)",
+      "family": "hash"
+    },
+    {
+      "match": [
+        "sphincs",
+        "slh-dsa",
+        "slhdsa"
+      ],
+      "label": "SPHINCS+ / SLH-DSA (FIPS 205)",
+      "family": "hash"
+    },
+    {
+      "match": [
+        "wots",
+        "winternitz",
+        "lamport"
+      ],
+      "label": "Winternitz / WOTS one-time signatures",
+      "family": "hash"
+    },
+    {
+      "match": [
+        "ml-dsa",
+        "mldsa",
+        "dilithium"
+      ],
+      "label": "ML-DSA / CRYSTALS-Dilithium (FIPS 204)",
+      "family": "pq"
+    },
+    {
+      "match": [
+        "falcon",
+        "fn-dsa"
+      ],
+      "label": "Falcon / FN-DSA",
+      "family": "pq"
+    },
+    {
+      "match": [
+        "lattice"
+      ],
+      "label": "Lattice-based signature",
+      "family": "pq"
+    }
   ],
   "key_models": {
-    "address_is_key": {"en": "Address is the public key", "ar": "العنوان هو المفتاح العام", "score": 25,
+    "address_is_key": {
+      "en": "Address is the public key",
+      "ar": "العنوان هو المفتاح العام",
+      "score": 25,
       "desc_en": "The public key is visible from the address itself, before any transaction. Every funded address is exposed.",
-      "desc_ar": "المفتاح العام ظاهر من العنوان نفسه قبل أي معاملة، فكل عنوان فيه رصيد مكشوف."},
-    "mixed": {"en": "Mixed: hashed and key-revealing address types", "ar": "مختلط: عناوين مُهشَّرة وأخرى تكشف المفتاح", "score": 15,
+      "desc_ar": "المفتاح العام ظاهر من العنوان نفسه قبل أي معاملة، فكل عنوان فيه رصيد مكشوف."
+    },
+    "mixed": {
+      "en": "Mixed: hashed and key-revealing address types",
+      "ar": "مختلط: عناوين مُهشَّرة وأخرى تكشف المفتاح",
+      "score": 15,
       "desc_en": "Some address types hide the key behind a hash until spending; others (e.g. P2PK, Taproot) put the key on-chain.",
-      "desc_ar": "بعض أنواع العناوين تخفي المفتاح خلف هاش حتى الإنفاق، وأنواع أخرى (مثل P2PK وTaproot) تضع المفتاح على السلسلة."},
-    "hash_until_spend": {"en": "Hashed until the first spend", "ar": "مُهشَّر حتى أول إنفاق", "score": 10,
+      "desc_ar": "بعض أنواع العناوين تخفي المفتاح خلف هاش حتى الإنفاق، وأنواع أخرى (مثل P2PK وTaproot) تضع المفتاح على السلسلة."
+    },
+    "hash_until_spend": {
+      "en": "Hashed until the first spend",
+      "ar": "مُهشَّر حتى أول إنفاق",
+      "score": 10,
       "desc_en": "The address is a hash of the key. The public key becomes visible once the account signs its first outgoing transaction; reuse keeps it exposed.",
-      "desc_ar": "العنوان هاش للمفتاح. يظهر المفتاح العام بمجرد توقيع أول معاملة صادرة، وإعادة استخدام العنوان تُبقيه مكشوفاً."},
-    "na": {"en": "Not applicable", "ar": "لا ينطبق", "score": 0, "desc_en": "", "desc_ar": ""}
+      "desc_ar": "العنوان هاش للمفتاح. يظهر المفتاح العام بمجرد توقيع أول معاملة صادرة، وإعادة استخدام العنوان تُبقيه مكشوفاً."
+    },
+    "na": {
+      "en": "Not applicable",
+      "ar": "لا ينطبق",
+      "score": 0,
+      "desc_en": "",
+      "desc_ar": ""
+    }
   },
   "readiness": {
-    "none_known": {"en": "No public PQ roadmap found", "ar": "لا توجد خارطة هجرة معلنة وجدناها", "score": 0, "level": "unknown"},
-    "research": {"en": "Research stage", "ar": "مرحلة بحث", "score": 0, "level": "early"},
-    "proposal": {"en": "Formal proposal (not activated)", "ar": "مقترح رسمي (غير مفعَّل)", "score": -5, "level": "early"},
-    "opt_in": {"en": "Opt-in tooling exists", "ar": "توجد أدوات اختيارية", "score": -5, "level": "partial"},
-    "partial": {"en": "Partially deployed", "ar": "مطبَّق جزئياً", "score": -10, "level": "partial"},
-    "native": {"en": "PQ-native signatures", "ar": "توقيعات مقاومة للكم أصلاً", "score": 0, "level": "native"}
+    "none_known": {
+      "en": "No public PQ roadmap found",
+      "ar": "لا توجد خارطة هجرة معلنة وجدناها",
+      "score": 0,
+      "level": "unknown"
+    },
+    "research": {
+      "en": "Research stage",
+      "ar": "مرحلة بحث",
+      "score": 0,
+      "level": "early"
+    },
+    "proposal": {
+      "en": "Formal proposal (not activated)",
+      "ar": "مقترح رسمي (غير مفعَّل)",
+      "score": -5,
+      "level": "early"
+    },
+    "opt_in": {
+      "en": "Opt-in tooling exists",
+      "ar": "توجد أدوات اختيارية",
+      "score": -5,
+      "level": "partial"
+    },
+    "partial": {
+      "en": "Partially deployed",
+      "ar": "مطبَّق جزئياً",
+      "score": -10,
+      "level": "partial"
+    },
+    "native": {
+      "en": "PQ-native signatures",
+      "ar": "توقيعات مقاومة للكم أصلاً",
+      "score": 0,
+      "level": "native"
+    }
   },
   "assets": [
-    {"id": "btc", "symbol": "BTC", "name": {"en": "Bitcoin", "ar": "بيتكوين"}, "aliases": ["bitcoin", "btc", "بيتكوين", "بتكوين", "xbt"],
-     "schemes": ["ECDSA secp256k1", "Schnorr (BIP-340)"], "family": "ec", "key_model": "mixed", "readiness": "proposal", "verified": true,
-     "notes": [
-       {"en": "Legacy P2PK outputs and Taproot (P2TR) outputs place a public key on-chain; P2PKH/P2WPKH hide it until spending.", "ar": "مخرجات P2PK القديمة ومخرجات Taproot (P2TR) تضع المفتاح العام على السلسلة، بينما P2PKH وP2WPKH تخفيه حتى الإنفاق."},
-       {"en": "Address reuse after a spend keeps the public key exposed for the remaining balance.", "ar": "إعادة استخدام العنوان بعد الإنفاق تُبقي المفتاح العام مكشوفاً على الرصيد المتبقي."}],
-     "roadmap": {"en": "BIP-360 (Pay-to-Merkle-Root, first published as P2QRH) is a draft proposal for a quantum-resistant output type. It is not activated.", "ar": "BIP-360 (Pay-to-Merkle-Root، نُشر أولاً باسم P2QRH) مقترح مسودة لنوع مخرجات مقاوم للكم، وهو غير مفعَّل.", "verified": true,
-                 "refs": ["https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki"]}},
-    {"id": "eth", "symbol": "ETH", "name": {"en": "Ethereum", "ar": "إيثيريوم"}, "aliases": ["ethereum", "eth", "ether", "إيثيريوم", "ايثيريوم", "إيثريوم", "ايثريوم"],
-     "schemes": ["ECDSA secp256k1", "BLS12-381"], "family": "ec", "key_model": "hash_until_spend", "readiness": "research", "verified": true,
-     "notes": [
-       {"en": "Externally owned accounts (EOAs) sign with ECDSA secp256k1; the public key is recoverable from any signed transaction.", "ar": "الحسابات الخارجية (EOA) توقّع بـ ECDSA secp256k1، والمفتاح العام يُستخرج من أي معاملة موقَّعة."},
-       {"en": "Proof-of-stake validators sign with BLS12-381, also an elliptic-curve scheme.", "ar": "مدقّقو إثبات الحصة يوقّعون بـ BLS12-381، وهو أيضاً مخطط منحنى إهليلجي."},
-       {"en": "Smart-contract accounts (account abstraction, ERC-4337) can verify other signature schemes, which gives a migration path for wallets that adopt them.", "ar": "حسابات العقود الذكية (تجريد الحسابات، ERC-4337) تستطيع التحقق من مخططات توقيع أخرى، وهذا يفتح طريق هجرة للمحافظ التي تتبنّاها."}],
-     "roadmap": {"en": "Quantum resistance is listed as a future-proofing research goal on ethereum.org. No post-quantum signature for EOAs is live on mainnet.", "ar": "مقاومة الكم مذكورة كهدف بحثي ضمن «التحصين للمستقبل» في ethereum.org، ولا يوجد توقيع ما بعد الكم مفعَّل للحسابات الخارجية على الشبكة الرئيسية.", "verified": true,
-                 "refs": ["https://ethereum.org/en/roadmap/future-proofing/"]}},
-    {"id": "sol", "symbol": "SOL", "name": {"en": "Solana", "ar": "سولانا"}, "aliases": ["solana", "sol", "سولانا"],
-     "schemes": ["EdDSA Ed25519"], "family": "ec", "key_model": "address_is_key", "readiness": "opt_in", "verified": true,
-     "notes": [{"en": "A Solana address is the base58-encoded Ed25519 public key, so every funded account exposes its key.", "ar": "عنوان سولانا هو المفتاح العام Ed25519 مرمَّزاً بـ base58، فكل حساب فيه رصيد يكشف مفتاحه."}],
-     "roadmap": {"en": "An opt-in hash-based vault program (Winternitz one-time signatures) has been published by community developers. Not a protocol-level migration. Details unverified.", "ar": "نُشر برنامج خزنة اختياري قائم على الهاش (توقيعات Winternitz لمرة واحدة) من مطوّرين في المجتمع، وليس هجرة على مستوى البروتوكول. التفاصيل غير متحقَّق منها.", "verified": false, "refs": []}},
-    {"id": "xrp", "symbol": "XRP", "name": {"en": "XRP Ledger", "ar": "XRP ليدجر"}, "aliases": ["xrp", "ripple", "xrpl", "ريبل", "إكس آر بي"],
-     "schemes": ["ECDSA secp256k1", "EdDSA Ed25519"], "family": "ec", "key_model": "hash_until_spend", "readiness": "none_known", "verified": true,
-     "notes": [{"en": "Classic r-addresses are derived from a hash of the public key; the key is revealed when the account signs a transaction.", "ar": "عناوين r الكلاسيكية مشتقّة من هاش المفتاح العام، ويُكشف المفتاح عند توقيع الحساب أي معاملة."},
-               {"en": "Accounts can rotate to a different key pair (regular key), which helps future migration.", "ar": "يمكن للحسابات تعيين مفتاح توقيع بديل (Regular Key)، وهذا يسهّل الهجرة مستقبلاً."}],
-     "roadmap": {"en": "Unknown: no activated post-quantum amendment found in our sources.", "ar": "غير معروف: لم نجد في مصادرنا تعديلاً مفعَّلاً لما بعد الكم.", "verified": false, "refs": []}},
-    {"id": "ada", "symbol": "ADA", "name": {"en": "Cardano", "ar": "كاردانو"}, "aliases": ["cardano", "ada", "كاردانو"],
-     "schemes": ["EdDSA Ed25519"], "family": "ec", "key_model": "hash_until_spend", "readiness": "research", "verified": true,
-     "notes": [{"en": "Shelley addresses commit to a hash of the payment key; the key appears on-chain when funds are spent.", "ar": "عناوين Shelley تحمل هاش مفتاح الدفع، ويظهر المفتاح على السلسلة عند إنفاق الأموال."}],
-     "roadmap": {"en": "Post-quantum work is discussed in research; no activated PQ signature scheme found. Unverified.", "ar": "تُناقَش أعمال ما بعد الكم في الأبحاث، ولم نجد مخطط توقيع مقاوماً مفعَّلاً. غير متحقَّق منه.", "verified": false, "refs": []}},
-    {"id": "bnb", "symbol": "BNB", "name": {"en": "BNB Smart Chain", "ar": "سلسلة BNB الذكية"}, "aliases": ["bnb", "binance coin", "bsc", "bnb chain", "بينانس"],
-     "schemes": ["ECDSA secp256k1"], "family": "ec", "key_model": "hash_until_spend", "readiness": "none_known", "verified": true,
-     "notes": [{"en": "EVM-compatible: same account model and key exposure as Ethereum EOAs.", "ar": "متوافقة مع EVM: نفس نموذج الحسابات وكشف المفتاح كما في حسابات إيثيريوم الخارجية."}],
-     "roadmap": {"en": "Unknown: no public PQ migration roadmap found.", "ar": "غير معروف: لم نجد خارطة هجرة معلنة.", "verified": false, "refs": []}},
-    {"id": "doge", "symbol": "DOGE", "name": {"en": "Dogecoin", "ar": "دوجكوين"}, "aliases": ["dogecoin", "doge", "دوجكوين", "دوج"],
-     "schemes": ["ECDSA secp256k1"], "family": "ec", "key_model": "hash_until_spend", "readiness": "none_known", "verified": true,
-     "notes": [{"en": "Bitcoin-derived P2PKH addresses: the key is hidden until spending, then exposed if the address is reused.", "ar": "عناوين P2PKH مشتقّة من بيتكوين: المفتاح مخفي حتى الإنفاق، ثم يبقى مكشوفاً إذا أُعيد استخدام العنوان."}],
-     "roadmap": {"en": "Unknown: no public PQ migration roadmap found.", "ar": "غير معروف: لم نجد خارطة هجرة معلنة.", "verified": false, "refs": []}},
-    {"id": "trx", "symbol": "TRX", "name": {"en": "TRON", "ar": "ترون"}, "aliases": ["tron", "trx", "ترون"],
-     "schemes": ["ECDSA secp256k1"], "family": "ec", "key_model": "hash_until_spend", "readiness": "none_known", "verified": true,
-     "notes": [{"en": "T-addresses are derived from a Keccak hash of the public key; signing a transaction reveals the key.", "ar": "عناوين T مشتقّة من هاش Keccak للمفتاح العام، وتوقيع أي معاملة يكشف المفتاح."}],
-     "roadmap": {"en": "Unknown: no public PQ migration roadmap found.", "ar": "غير معروف: لم نجد خارطة هجرة معلنة.", "verified": false, "refs": []}},
-    {"id": "dot", "symbol": "DOT", "name": {"en": "Polkadot", "ar": "بولكادوت"}, "aliases": ["polkadot", "dot", "بولكادوت"],
-     "schemes": ["Sr25519 (Schnorr / Ristretto25519)", "EdDSA Ed25519", "ECDSA secp256k1"], "family": "ec", "key_model": "address_is_key", "readiness": "none_known", "verified": true,
-     "notes": [{"en": "SS58 addresses for Sr25519/Ed25519 accounts encode the public key itself.", "ar": "عناوين SS58 لحسابات Sr25519 وEd25519 ترمّز المفتاح العام نفسه."}],
-     "roadmap": {"en": "Unknown: runtime upgrades could add new schemes, but no activated PQ scheme found.", "ar": "غير معروف: ترقيات الشبكة قد تضيف مخططات جديدة، لكن لم نجد مخططاً مقاوماً مفعَّلاً.", "verified": false, "refs": []}},
-    {"id": "avax", "symbol": "AVAX", "name": {"en": "Avalanche", "ar": "أفالانش"}, "aliases": ["avalanche", "avax", "أفالانش", "افالانش"],
-     "schemes": ["ECDSA secp256k1"], "family": "ec", "key_model": "hash_until_spend", "readiness": "none_known", "verified": true,
-     "notes": [{"en": "The C-Chain is EVM-compatible; X/P-chain addresses are also hashes of secp256k1 keys.", "ar": "سلسلة C متوافقة مع EVM، وعناوين سلسلتي X وP أيضاً هاش لمفاتيح secp256k1."}],
-     "roadmap": {"en": "Unknown: no public PQ migration roadmap found.", "ar": "غير معروف: لم نجد خارطة هجرة معلنة.", "verified": false, "refs": []}},
-    {"id": "ltc", "symbol": "LTC", "name": {"en": "Litecoin", "ar": "لايتكوين"}, "aliases": ["litecoin", "ltc", "لايتكوين"],
-     "schemes": ["ECDSA secp256k1"], "family": "ec", "key_model": "hash_until_spend", "readiness": "none_known", "verified": true,
-     "notes": [{"en": "Bitcoin-derived address types (P2PKH, P2SH, bech32 ltc1); the key is exposed after spending or reuse.", "ar": "أنواع عناوين مشتقّة من بيتكوين (P2PKH وP2SH وbech32 ltc1)، ويُكشف المفتاح بعد الإنفاق أو إعادة الاستخدام."}],
-     "roadmap": {"en": "Unknown: no public PQ migration roadmap found.", "ar": "غير معروف: لم نجد خارطة هجرة معلنة.", "verified": false, "refs": []}},
-    {"id": "xlm", "symbol": "XLM", "name": {"en": "Stellar", "ar": "ستيلار"}, "aliases": ["stellar", "xlm", "lumens", "ستيلار"],
-     "schemes": ["EdDSA Ed25519"], "family": "ec", "key_model": "address_is_key", "readiness": "none_known", "verified": true,
-     "notes": [{"en": "A G-address is the strkey encoding of the Ed25519 public key.", "ar": "عنوان G هو ترميز strkey للمفتاح العام Ed25519."},
-               {"en": "Accounts support multiple signers, which can ease a future key migration.", "ar": "الحسابات تدعم عدة موقّعين، وهذا قد يسهّل هجرة المفاتيح مستقبلاً."}],
-     "roadmap": {"en": "Unknown: no activated PQ scheme found.", "ar": "غير معروف: لم نجد مخططاً مقاوماً مفعَّلاً.", "verified": false, "refs": []}},
-    {"id": "algo", "symbol": "ALGO", "name": {"en": "Algorand", "ar": "ألغوراند"}, "aliases": ["algorand", "algo", "ألغوراند", "الغوراند"],
-     "schemes": ["EdDSA Ed25519", "Falcon / FN-DSA"], "family": "ec", "key_model": "address_is_key", "readiness": "partial", "verified": true,
-     "notes": [{"en": "Account addresses encode the Ed25519 public key plus a checksum.", "ar": "عناوين الحسابات ترمّز المفتاح العام Ed25519 مع مجموع تحقق."},
-               {"en": "State proofs are signed with Falcon, a post-quantum scheme; user accounts still sign with Ed25519.", "ar": "إثباتات الحالة (State Proofs) موقَّعة بـ Falcon المقاوم للكم، بينما ما زالت حسابات المستخدمين توقّع بـ Ed25519."}],
-     "roadmap": {"en": "Partial: Falcon-based state proofs are live; account-level PQ signatures are not the default.", "ar": "جزئي: إثباتات الحالة بـ Falcon مفعَّلة، والتوقيعات المقاومة على مستوى الحسابات ليست الافتراضية.", "verified": true,
-                 "refs": ["https://developer.algorand.org/docs/get-details/stateproofs/"]}},
-    {"id": "qrl", "symbol": "QRL", "name": {"en": "Quantum Resistant Ledger", "ar": "Quantum Resistant Ledger (QRL)"}, "aliases": ["qrl", "quantum resistant ledger"],
-     "schemes": ["XMSS (RFC 8391)"], "family": "hash", "key_model": "na", "readiness": "native", "verified": true,
-     "notes": [{"en": "XMSS is a stateful hash-based scheme: each one-time key may sign only once, so wallets must track signature state.", "ar": "XMSS مخطط قائم على الهاش ذو حالة: كل مفتاح لمرة واحدة يوقّع مرة واحدة فقط، فيجب على المحفظة تتبّع حالة التوقيع."}],
-     "roadmap": {"en": "PQ-native since launch. Plans for later network versions are not assessed here.", "ar": "مقاوم للكم منذ الإطلاق. خطط الإصدارات اللاحقة للشبكة غير مقيَّمة هنا.", "verified": true,
-                 "refs": ["https://docs.theqrl.org/what-is-qrl/", "https://www.rfc-editor.org/rfc/rfc8391"]}},
-    {"id": "qanx", "symbol": "QANX", "name": {"en": "QANplatform", "ar": "QANplatform"}, "aliases": ["qan", "qanx", "qanplatform"],
-     "schemes": ["Lattice-based signature"], "family": "pq", "key_model": "na", "readiness": "native", "verified": false,
-     "notes": [{"en": "The project markets its own chain as using lattice-based post-quantum signatures (vendor claim, not independently verified here).", "ar": "المشروع يسوّق سلسلته على أنها تستخدم توقيعات شبكية ما بعد الكم (ادعاء المشروع، غير متحقَّق منه بشكل مستقل هنا)."},
-               {"en": "The QANX token also circulates as ERC-20/BEP-20 on Ethereum and BNB Chain, where holders' keys are ECDSA secp256k1.", "ar": "رمز QANX يتداول أيضاً كـ ERC-20/BEP-20 على إيثيريوم وسلسلة BNB، وهناك مفاتيح الحاملين ECDSA secp256k1."}],
-     "roadmap": {"en": "Vendor claim of PQ-native design. Unverified; token copies on EVM chains are not quantum-resistant.", "ar": "ادعاء من المشروع بتصميم مقاوم للكم أصلاً. غير متحقَّق منه، ونسخ الرمز على سلاسل EVM غير مقاومة للكم.", "verified": false, "refs": []}}
+    {
+      "id": "btc",
+      "symbol": "BTC",
+      "name": {
+        "en": "Bitcoin",
+        "ar": "بيتكوين"
+      },
+      "aliases": [
+        "bitcoin",
+        "btc",
+        "بيتكوين",
+        "بتكوين",
+        "xbt"
+      ],
+      "schemes": [
+        "ECDSA secp256k1",
+        "Schnorr (BIP-340)"
+      ],
+      "family": "ec",
+      "key_model": "mixed",
+      "readiness": "proposal",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Legacy P2PK outputs and Taproot (P2TR) outputs place a public key on-chain; P2PKH/P2WPKH hide it until spending.",
+          "ar": "مخرجات P2PK القديمة ومخرجات Taproot (P2TR) تضع المفتاح العام على السلسلة، بينما P2PKH وP2WPKH تخفيه حتى الإنفاق."
+        },
+        {
+          "en": "Address reuse after a spend keeps the public key exposed for the remaining balance.",
+          "ar": "إعادة استخدام العنوان بعد الإنفاق تُبقي المفتاح العام مكشوفاً على الرصيد المتبقي."
+        }
+      ],
+      "roadmap": {
+        "en": "BIP-360 (Pay-to-Merkle-Root, first published as P2QRH) is a draft proposal for a quantum-resistant output type. It is not activated.",
+        "ar": "BIP-360 (Pay-to-Merkle-Root، نُشر أولاً باسم P2QRH) مقترح مسودة لنوع مخرجات مقاوم للكم، وهو غير مفعَّل.",
+        "verified": true,
+        "refs": [
+          "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki"
+        ]
+      }
+    },
+    {
+      "id": "eth",
+      "symbol": "ETH",
+      "name": {
+        "en": "Ethereum",
+        "ar": "إيثيريوم"
+      },
+      "aliases": [
+        "ethereum",
+        "eth",
+        "ether",
+        "إيثيريوم",
+        "ايثيريوم",
+        "إيثريوم",
+        "ايثريوم"
+      ],
+      "schemes": [
+        "ECDSA secp256k1",
+        "BLS12-381"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Externally owned accounts (EOAs) sign with ECDSA secp256k1; the public key is recoverable from any signed transaction.",
+          "ar": "الحسابات الخارجية (EOA) توقّع بـ ECDSA secp256k1، والمفتاح العام يُستخرج من أي معاملة موقَّعة."
+        },
+        {
+          "en": "Proof-of-stake validators sign with BLS12-381, also an elliptic-curve scheme.",
+          "ar": "مدقّقو إثبات الحصة يوقّعون بـ BLS12-381، وهو أيضاً مخطط منحنى إهليلجي."
+        },
+        {
+          "en": "Smart-contract accounts (account abstraction, ERC-4337) can verify other signature schemes, which gives a migration path for wallets that adopt them.",
+          "ar": "حسابات العقود الذكية (تجريد الحسابات، ERC-4337) تستطيع التحقق من مخططات توقيع أخرى، وهذا يفتح طريق هجرة للمحافظ التي تتبنّاها."
+        }
+      ],
+      "roadmap": {
+        "en": "Quantum resistance is listed as a future-proofing research goal on ethereum.org. No post-quantum signature for EOAs is live on mainnet.",
+        "ar": "مقاومة الكم مذكورة كهدف بحثي ضمن «التحصين للمستقبل» في ethereum.org، ولا يوجد توقيع ما بعد الكم مفعَّل للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "sol",
+      "symbol": "SOL",
+      "name": {
+        "en": "Solana",
+        "ar": "سولانا"
+      },
+      "aliases": [
+        "solana",
+        "sol",
+        "سولانا"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "opt_in",
+      "verified": true,
+      "notes": [
+        {
+          "en": "A Solana address is the base58-encoded Ed25519 public key, so every funded account exposes its key.",
+          "ar": "عنوان سولانا هو المفتاح العام Ed25519 مرمَّزاً بـ base58، فكل حساب فيه رصيد يكشف مفتاحه."
+        }
+      ],
+      "roadmap": {
+        "en": "An opt-in hash-based vault program (Winternitz one-time signatures) has been published by community developers. Not a protocol-level migration. Details unverified.",
+        "ar": "نُشر برنامج خزنة اختياري قائم على الهاش (توقيعات Winternitz لمرة واحدة) من مطوّرين في المجتمع، وليس هجرة على مستوى البروتوكول. التفاصيل غير متحقَّق منها.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "xrp",
+      "symbol": "XRP",
+      "name": {
+        "en": "XRP Ledger",
+        "ar": "XRP ليدجر"
+      },
+      "aliases": [
+        "xrp",
+        "ripple",
+        "xrpl",
+        "ريبل",
+        "إكس آر بي"
+      ],
+      "schemes": [
+        "ECDSA secp256k1",
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Classic r-addresses are derived from a hash of the public key; the key is revealed when the account signs a transaction.",
+          "ar": "عناوين r الكلاسيكية مشتقّة من هاش المفتاح العام، ويُكشف المفتاح عند توقيع الحساب أي معاملة."
+        },
+        {
+          "en": "Accounts can rotate to a different key pair (regular key), which helps future migration.",
+          "ar": "يمكن للحسابات تعيين مفتاح توقيع بديل (Regular Key)، وهذا يسهّل الهجرة مستقبلاً."
+        }
+      ],
+      "roadmap": {
+        "en": "Unknown: no activated post-quantum amendment found in our sources.",
+        "ar": "غير معروف: لم نجد في مصادرنا تعديلاً مفعَّلاً لما بعد الكم.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "ada",
+      "symbol": "ADA",
+      "name": {
+        "en": "Cardano",
+        "ar": "كاردانو"
+      },
+      "aliases": [
+        "cardano",
+        "ada",
+        "كاردانو"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Shelley addresses commit to a hash of the payment key; the key appears on-chain when funds are spent.",
+          "ar": "عناوين Shelley تحمل هاش مفتاح الدفع، ويظهر المفتاح على السلسلة عند إنفاق الأموال."
+        }
+      ],
+      "roadmap": {
+        "en": "Post-quantum work is discussed in research; no activated PQ signature scheme found. Unverified.",
+        "ar": "تُناقَش أعمال ما بعد الكم في الأبحاث، ولم نجد مخطط توقيع مقاوماً مفعَّلاً. غير متحقَّق منه.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "bnb",
+      "symbol": "BNB",
+      "name": {
+        "en": "BNB Smart Chain",
+        "ar": "سلسلة BNB الذكية"
+      },
+      "aliases": [
+        "bnb",
+        "binance coin",
+        "bsc",
+        "bnb chain",
+        "بينانس"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "EVM-compatible: same account model and key exposure as Ethereum EOAs.",
+          "ar": "متوافقة مع EVM: نفس نموذج الحسابات وكشف المفتاح كما في حسابات إيثيريوم الخارجية."
+        }
+      ],
+      "roadmap": {
+        "en": "Unknown: no public PQ migration roadmap found.",
+        "ar": "غير معروف: لم نجد خارطة هجرة معلنة.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "doge",
+      "symbol": "DOGE",
+      "name": {
+        "en": "Dogecoin",
+        "ar": "دوجكوين"
+      },
+      "aliases": [
+        "dogecoin",
+        "doge",
+        "دوجكوين",
+        "دوج"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Bitcoin-derived P2PKH addresses: the key is hidden until spending, then exposed if the address is reused.",
+          "ar": "عناوين P2PKH مشتقّة من بيتكوين: المفتاح مخفي حتى الإنفاق، ثم يبقى مكشوفاً إذا أُعيد استخدام العنوان."
+        }
+      ],
+      "roadmap": {
+        "en": "Unknown: no public PQ migration roadmap found.",
+        "ar": "غير معروف: لم نجد خارطة هجرة معلنة.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "trx",
+      "symbol": "TRX",
+      "name": {
+        "en": "TRON",
+        "ar": "ترون"
+      },
+      "aliases": [
+        "tron",
+        "trx",
+        "ترون"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "T-addresses are derived from a Keccak hash of the public key; signing a transaction reveals the key.",
+          "ar": "عناوين T مشتقّة من هاش Keccak للمفتاح العام، وتوقيع أي معاملة يكشف المفتاح."
+        }
+      ],
+      "roadmap": {
+        "en": "Unknown: no public PQ migration roadmap found.",
+        "ar": "غير معروف: لم نجد خارطة هجرة معلنة.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "dot",
+      "symbol": "DOT",
+      "name": {
+        "en": "Polkadot",
+        "ar": "بولكادوت"
+      },
+      "aliases": [
+        "polkadot",
+        "dot",
+        "بولكادوت"
+      ],
+      "schemes": [
+        "Sr25519 (Schnorr / Ristretto25519)",
+        "EdDSA Ed25519",
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "SS58 addresses for Sr25519/Ed25519 accounts encode the public key itself.",
+          "ar": "عناوين SS58 لحسابات Sr25519 وEd25519 ترمّز المفتاح العام نفسه."
+        }
+      ],
+      "roadmap": {
+        "en": "Unknown: runtime upgrades could add new schemes, but no activated PQ scheme found.",
+        "ar": "غير معروف: ترقيات الشبكة قد تضيف مخططات جديدة، لكن لم نجد مخططاً مقاوماً مفعَّلاً.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "avax",
+      "symbol": "AVAX",
+      "name": {
+        "en": "Avalanche",
+        "ar": "أفالانش"
+      },
+      "aliases": [
+        "avalanche",
+        "avax",
+        "أفالانش",
+        "افالانش"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "The C-Chain is EVM-compatible; X/P-chain addresses are also hashes of secp256k1 keys.",
+          "ar": "سلسلة C متوافقة مع EVM، وعناوين سلسلتي X وP أيضاً هاش لمفاتيح secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "Unknown: no public PQ migration roadmap found.",
+        "ar": "غير معروف: لم نجد خارطة هجرة معلنة.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "ltc",
+      "symbol": "LTC",
+      "name": {
+        "en": "Litecoin",
+        "ar": "لايتكوين"
+      },
+      "aliases": [
+        "litecoin",
+        "ltc",
+        "لايتكوين"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Bitcoin-derived address types (P2PKH, P2SH, bech32 ltc1); the key is exposed after spending or reuse.",
+          "ar": "أنواع عناوين مشتقّة من بيتكوين (P2PKH وP2SH وbech32 ltc1)، ويُكشف المفتاح بعد الإنفاق أو إعادة الاستخدام."
+        }
+      ],
+      "roadmap": {
+        "en": "Unknown: no public PQ migration roadmap found.",
+        "ar": "غير معروف: لم نجد خارطة هجرة معلنة.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "xlm",
+      "symbol": "XLM",
+      "name": {
+        "en": "Stellar",
+        "ar": "ستيلار"
+      },
+      "aliases": [
+        "stellar",
+        "xlm",
+        "lumens",
+        "ستيلار"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "A G-address is the strkey encoding of the Ed25519 public key.",
+          "ar": "عنوان G هو ترميز strkey للمفتاح العام Ed25519."
+        },
+        {
+          "en": "Accounts support multiple signers, which can ease a future key migration.",
+          "ar": "الحسابات تدعم عدة موقّعين، وهذا قد يسهّل هجرة المفاتيح مستقبلاً."
+        }
+      ],
+      "roadmap": {
+        "en": "Unknown: no activated PQ scheme found.",
+        "ar": "غير معروف: لم نجد مخططاً مقاوماً مفعَّلاً.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "algo",
+      "symbol": "ALGO",
+      "name": {
+        "en": "Algorand",
+        "ar": "ألغوراند"
+      },
+      "aliases": [
+        "algorand",
+        "algo",
+        "ألغوراند",
+        "الغوراند"
+      ],
+      "schemes": [
+        "EdDSA Ed25519",
+        "Falcon / FN-DSA"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "partial",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Account addresses encode the Ed25519 public key plus a checksum.",
+          "ar": "عناوين الحسابات ترمّز المفتاح العام Ed25519 مع مجموع تحقق."
+        },
+        {
+          "en": "State proofs are signed with Falcon, a post-quantum scheme; user accounts still sign with Ed25519.",
+          "ar": "إثباتات الحالة (State Proofs) موقَّعة بـ Falcon المقاوم للكم، بينما ما زالت حسابات المستخدمين توقّع بـ Ed25519."
+        }
+      ],
+      "roadmap": {
+        "en": "Partial: Falcon-based state proofs are live; account-level PQ signatures are not the default.",
+        "ar": "جزئي: إثباتات الحالة بـ Falcon مفعَّلة، والتوقيعات المقاومة على مستوى الحسابات ليست الافتراضية.",
+        "verified": true,
+        "refs": [
+          "https://developer.algorand.org/docs/get-details/stateproofs/"
+        ]
+      }
+    },
+    {
+      "id": "qrl",
+      "symbol": "QRL",
+      "name": {
+        "en": "Quantum Resistant Ledger",
+        "ar": "Quantum Resistant Ledger (QRL)"
+      },
+      "aliases": [
+        "qrl",
+        "quantum resistant ledger"
+      ],
+      "schemes": [
+        "XMSS (RFC 8391)"
+      ],
+      "family": "hash",
+      "key_model": "na",
+      "readiness": "native",
+      "verified": true,
+      "notes": [
+        {
+          "en": "XMSS is a stateful hash-based scheme: each one-time key may sign only once, so wallets must track signature state.",
+          "ar": "XMSS مخطط قائم على الهاش ذو حالة: كل مفتاح لمرة واحدة يوقّع مرة واحدة فقط، فيجب على المحفظة تتبّع حالة التوقيع."
+        }
+      ],
+      "roadmap": {
+        "en": "PQ-native since launch. Plans for later network versions are not assessed here.",
+        "ar": "مقاوم للكم منذ الإطلاق. خطط الإصدارات اللاحقة للشبكة غير مقيَّمة هنا.",
+        "verified": true,
+        "refs": [
+          "https://docs.theqrl.org/what-is-qrl/",
+          "https://www.rfc-editor.org/rfc/rfc8391"
+        ]
+      }
+    },
+    {
+      "id": "qanx",
+      "symbol": "QANX",
+      "name": {
+        "en": "QANplatform",
+        "ar": "QANplatform"
+      },
+      "aliases": [
+        "qan",
+        "qanx",
+        "qanplatform"
+      ],
+      "schemes": [
+        "Lattice-based signature"
+      ],
+      "family": "pq",
+      "key_model": "na",
+      "readiness": "native",
+      "verified": false,
+      "notes": [
+        {
+          "en": "The project markets its own chain as using lattice-based post-quantum signatures (vendor claim, not independently verified here).",
+          "ar": "المشروع يسوّق سلسلته على أنها تستخدم توقيعات شبكية ما بعد الكم (ادعاء المشروع، غير متحقَّق منه بشكل مستقل هنا)."
+        },
+        {
+          "en": "The QANX token also circulates as ERC-20/BEP-20 on Ethereum and BNB Chain, where holders' keys are ECDSA secp256k1.",
+          "ar": "رمز QANX يتداول أيضاً كـ ERC-20/BEP-20 على إيثيريوم وسلسلة BNB، وهناك مفاتيح الحاملين ECDSA secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "Vendor claim of PQ-native design. Unverified; token copies on EVM chains are not quantum-resistant.",
+        "ar": "ادعاء من المشروع بتصميم مقاوم للكم أصلاً. غير متحقَّق منه، ونسخ الرمز على سلاسل EVM غير مقاومة للكم.",
+        "verified": false,
+        "refs": []
+      }
+    },
+    {
+      "id": "ordi",
+      "symbol": "ORDI",
+      "name": {
+        "en": "Ordinals (ORDI)",
+        "ar": "أوردينالز (ORDI)"
+      },
+      "aliases": [
+        "ordi",
+        "ordinals",
+        "أوردينالز"
+      ],
+      "schemes": [
+        "ECDSA secp256k1",
+        "Schnorr (BIP-340)"
+      ],
+      "family": "ec",
+      "key_model": "mixed",
+      "readiness": "proposal",
+      "verified": true,
+      "notes": [
+        {
+          "en": "ORDI is a BRC-20 token inscribed on Bitcoin. Custody and transfers rely on Bitcoin Taproot (Schnorr BIP-340) and SegWit (ECDSA secp256k1) keys.",
+          "ar": "ORDI رمز BRC-20 مسجّل على شبكة بيتكوين. الحفظ والتحويل يعتمدان على مفاتيح بيتكوين Taproot (Schnorr BIP-340) وSegWit (ECDSA secp256k1)."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits Bitcoin's signature model and BIP-360 draft proposal (not activated).",
+        "ar": "ترث نموذج توقيع بيتكوين ومقترح مسودة BIP-360 (غير مفعّل).",
+        "verified": true,
+        "refs": [
+          "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki"
+        ]
+      }
+    },
+    {
+      "id": "sats",
+      "symbol": "SATS",
+      "name": {
+        "en": "1000SATS (Ordinals)",
+        "ar": "ساتس (SATS)"
+      },
+      "aliases": [
+        "sats",
+        "1000sats"
+      ],
+      "schemes": [
+        "ECDSA secp256k1",
+        "Schnorr (BIP-340)"
+      ],
+      "family": "ec",
+      "key_model": "mixed",
+      "readiness": "proposal",
+      "verified": true,
+      "notes": [
+        {
+          "en": "BRC-20 token on Bitcoin relying on Taproot Schnorr (BIP-340) and ECDSA secp256k1 keys.",
+          "ar": "رمز BRC-20 على بيتكوين يعتمد على مفاتيح Taproot Schnorr (BIP-340) وECDSA secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "stx",
+      "symbol": "STX",
+      "name": {
+        "en": "Stacks",
+        "ar": "ستاكس (Stacks)"
+      },
+      "aliases": [
+        "stx",
+        "stacks"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Stacks accounts use ECDSA secp256k1 keys anchored to Bitcoin.",
+          "ar": "حسابات Stacks تستخدم مفاتيح ECDSA secp256k1 مرتبطة بشبكة بيتكوين."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "ton",
+      "symbol": "TON",
+      "name": {
+        "en": "Toncoin",
+        "ar": "تون كوين (TON)"
+      },
+      "aliases": [
+        "ton",
+        "toncoin",
+        "the open network",
+        "تون"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "TON wallets sign with EdDSA Ed25519.",
+          "ar": "محافظ TON توقّع بخوارزمية EdDSA Ed25519."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "sui",
+      "symbol": "SUI",
+      "name": {
+        "en": "Sui",
+        "ar": "سوي (Sui)"
+      },
+      "aliases": [
+        "sui"
+      ],
+      "schemes": [
+        "EdDSA Ed25519",
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Sui accounts support Ed25519 and secp256k1/secp256r1 elliptic-curve signatures.",
+          "ar": "حسابات Sui تدعم توقيعات Ed25519 وsecp256k1/secp256r1 الإهليلجية."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "apt",
+      "symbol": "APT",
+      "name": {
+        "en": "Aptos",
+        "ar": "أبتوس (Aptos)"
+      },
+      "aliases": [
+        "apt",
+        "aptos"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Aptos accounts primarily use EdDSA Ed25519.",
+          "ar": "حسابات Aptos تعتمد أساساً على EdDSA Ed25519."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "near",
+      "symbol": "NEAR",
+      "name": {
+        "en": "NEAR Protocol",
+        "ar": "نير (NEAR)"
+      },
+      "aliases": [
+        "near",
+        "near protocol"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "NEAR implicit accounts use Ed25519 public keys directly; named accounts bind Ed25519 access keys.",
+          "ar": "حسابات NEAR الضمنية تستخدم مفاتيح Ed25519 مباشرة، والحسابات المسماة ترتبط بمفاتيح Ed25519."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "atom",
+      "symbol": "ATOM",
+      "name": {
+        "en": "Cosmos Hub",
+        "ar": "كوزموس (ATOM)"
+      },
+      "aliases": [
+        "atom",
+        "cosmos",
+        "cosmos hub"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Cosmos SDK chains sign transactions with ECDSA secp256k1.",
+          "ar": "سلاسل Cosmos SDK توقّع المعاملات بخوارزمية ECDSA secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "inj",
+      "symbol": "INJ",
+      "name": {
+        "en": "Injective",
+        "ar": "إنجكتيف (INJ)"
+      },
+      "aliases": [
+        "inj",
+        "injective"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Injective uses ECDSA secp256k1 (EVM/Cosmos-compatible keys).",
+          "ar": "Injective تستخدم مفاتيح ECDSA secp256k1 المتوافقة مع EVM وCosmos."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "tia",
+      "symbol": "TIA",
+      "name": {
+        "en": "Celestia",
+        "ar": "سيليستيا (TIA)"
+      },
+      "aliases": [
+        "tia",
+        "celestia"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Celestia uses Cosmos SDK ECDSA secp256k1 account keys.",
+          "ar": "Celestia تستخدم مفاتيح ECDSA secp256k1 على نموذج Cosmos SDK."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "sei",
+      "symbol": "SEI",
+      "name": {
+        "en": "Sei",
+        "ar": "ساي (Sei)"
+      },
+      "aliases": [
+        "sei"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Sei accounts use ECDSA secp256k1 signatures.",
+          "ar": "حسابات Sei تستخدم توقيعات ECDSA secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "kas",
+      "symbol": "KAS",
+      "name": {
+        "en": "Kaspa",
+        "ar": "كاسبا (Kaspa)"
+      },
+      "aliases": [
+        "kas",
+        "kaspa"
+      ],
+      "schemes": [
+        "Schnorr (BIP-340)"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Kaspa P2PK addresses embed the Schnorr secp256k1 public key directly.",
+          "ar": "عناوين Kaspa من نوع P2PK تضع المفتاح العام Schnorr secp256k1 مباشرة في العنوان."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "hbar",
+      "symbol": "HBAR",
+      "name": {
+        "en": "Hedera",
+        "ar": "هيديرا (HBAR)"
+      },
+      "aliases": [
+        "hbar",
+        "hedera",
+        "hedera hashgraph"
+      ],
+      "schemes": [
+        "EdDSA Ed25519",
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Hedera accounts use Ed25519 or ECDSA secp256k1 keys.",
+          "ar": "حسابات Hedera تستخدم مفاتيح Ed25519 أو ECDSA secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "vet",
+      "symbol": "VET",
+      "name": {
+        "en": "VeChain",
+        "ar": "فيتشين (VET)"
+      },
+      "aliases": [
+        "vet",
+        "vechain"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "VeChainThor accounts sign with ECDSA secp256k1.",
+          "ar": "حسابات VeChainThor توقّع بخوارزمية ECDSA secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "fil",
+      "symbol": "FIL",
+      "name": {
+        "en": "Filecoin",
+        "ar": "فايل كوين (FIL)"
+      },
+      "aliases": [
+        "fil",
+        "filecoin"
+      ],
+      "schemes": [
+        "ECDSA secp256k1",
+        "BLS12-381"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Filecoin f1 addresses use ECDSA secp256k1 and f3 addresses use BLS12-381.",
+          "ar": "عناوين Filecoin من نوع f1 تستخدم ECDSA secp256k1 وf3 تستخدم BLS12-381."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "icp",
+      "symbol": "ICP",
+      "name": {
+        "en": "Internet Computer",
+        "ar": "إنترنت كمبيوتر (ICP)"
+      },
+      "aliases": [
+        "icp",
+        "internet computer",
+        "dfinity"
+      ],
+      "schemes": [
+        "ECDSA secp256k1",
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "ICP principals and chain-key signatures rely on Ed25519, ECDSA secp256k1, and BLS.",
+          "ar": "هويات ICP وتوقيعاتها تعتمد على Ed25519 وECDSA secp256k1 وBLS."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "tao",
+      "symbol": "TAO",
+      "name": {
+        "en": "Bittensor",
+        "ar": "بيتينسور (TAO)"
+      },
+      "aliases": [
+        "tao",
+        "bittensor"
+      ],
+      "schemes": [
+        "Sr25519 (Schnorr / Ristretto25519)"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Bittensor Substrate accounts use Sr25519/Ed25519 public keys directly in SS58 addresses.",
+          "ar": "حسابات Bittensor المبنية على Substrate تضع المفتاح العام Sr25519/Ed25519 مباشرة في عنوان SS58."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "bch",
+      "symbol": "BCH",
+      "name": {
+        "en": "Bitcoin Cash",
+        "ar": "بيتكوين كاش (BCH)"
+      },
+      "aliases": [
+        "bch",
+        "bitcoin cash"
+      ],
+      "schemes": [
+        "ECDSA secp256k1",
+        "Schnorr (BIP-340)"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Bitcoin Cash uses ECDSA secp256k1 and Schnorr signatures on secp256k1.",
+          "ar": "بيتكوين كاش تستخدم ECDSA secp256k1 وتوقيعات Schnorr على نفس المنحنى."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "etc",
+      "symbol": "ETC",
+      "name": {
+        "en": "Ethereum Classic",
+        "ar": "إيثيريوم كلاسيك (ETC)"
+      },
+      "aliases": [
+        "etc",
+        "ethereum classic"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Ethereum Classic accounts use ECDSA secp256k1.",
+          "ar": "حسابات Ethereum Classic تستخدم ECDSA secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "xmr",
+      "symbol": "XMR",
+      "name": {
+        "en": "Monero",
+        "ar": "مونيرو (XMR)"
+      },
+      "aliases": [
+        "xmr",
+        "monero"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Monero stealth addresses and ring signatures rely on Curve25519/Ed25519.",
+          "ar": "عناوين Monero المخفية وتوقيعاتها الحلقية تعتمد على Curve25519/Ed25519."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "zec",
+      "symbol": "ZEC",
+      "name": {
+        "en": "Zcash",
+        "ar": "زيكاش (ZEC)"
+      },
+      "aliases": [
+        "zec",
+        "zcash"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Zcash transparent addresses use ECDSA secp256k1; shielded pools use Jubjub/Pallas elliptic curves.",
+          "ar": "عناوين Zcash الشفافة تستخدم ECDSA secp256k1، والمجمّعات المحمية تستخدم منحنيات إهليلجية."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "hype",
+      "symbol": "HYPE",
+      "name": {
+        "en": "Hyperliquid",
+        "ar": "هايبرليكويد (HYPE)"
+      },
+      "aliases": [
+        "hype",
+        "hyperliquid"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Hyperliquid accounts sign orders and transfers with ECDSA secp256k1.",
+          "ar": "حسابات Hyperliquid توقّع الأوامر والتحويلات بخوارزمية ECDSA secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "No activated post-quantum signature migration found on mainnet.",
+        "ar": "لم نجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "usdt",
+      "symbol": "USDT",
+      "name": {
+        "en": "Tether (USDT)",
+        "ar": "تيثر (USDT)"
+      },
+      "aliases": [
+        "usdt",
+        "tether",
+        "تيثر"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Tether (USDT) (USDT) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة تيثر (USDT) (USDT) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "usdc",
+      "symbol": "USDC",
+      "name": {
+        "en": "USD Coin (USDC)",
+        "ar": "يو إس دي كوين (USDC)"
+      },
+      "aliases": [
+        "usdc",
+        "usd coin"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "USD Coin (USDC) (USDC) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة يو إس دي كوين (USDC) (USDC) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "link",
+      "symbol": "LINK",
+      "name": {
+        "en": "Chainlink",
+        "ar": "تشين لينك (LINK)"
+      },
+      "aliases": [
+        "link",
+        "chainlink"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Chainlink (LINK) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة تشين لينك (LINK) (LINK) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "uni",
+      "symbol": "UNI",
+      "name": {
+        "en": "Uniswap",
+        "ar": "يونيسواب (UNI)"
+      },
+      "aliases": [
+        "uni",
+        "uniswap"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Uniswap (UNI) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة يونيسواب (UNI) (UNI) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "aave",
+      "symbol": "AAVE",
+      "name": {
+        "en": "Aave",
+        "ar": "آفي (AAVE)"
+      },
+      "aliases": [
+        "aave"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Aave (AAVE) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة آفي (AAVE) (AAVE) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "mkr",
+      "symbol": "MKR",
+      "name": {
+        "en": "Maker",
+        "ar": "ميكر (MKR)"
+      },
+      "aliases": [
+        "mkr",
+        "maker",
+        "sky"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Maker (MKR) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة ميكر (MKR) (MKR) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "ldo",
+      "symbol": "LDO",
+      "name": {
+        "en": "Lido DAO",
+        "ar": "ليدو (LDO)"
+      },
+      "aliases": [
+        "ldo",
+        "lido"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Lido DAO (LDO) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة ليدو (LDO) (LDO) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "pol",
+      "symbol": "POL",
+      "name": {
+        "en": "Polygon (POL / MATIC)",
+        "ar": "بوليجون (POL)"
+      },
+      "aliases": [
+        "pol",
+        "matic",
+        "polygon",
+        "بوليجون"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Polygon (POL / MATIC) (POL) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة بوليجون (POL) (POL) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "arb",
+      "symbol": "ARB",
+      "name": {
+        "en": "Arbitrum",
+        "ar": "أربيتروم (ARB)"
+      },
+      "aliases": [
+        "arb",
+        "arbitrum"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Arbitrum (ARB) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة أربيتروم (ARB) (ARB) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "op",
+      "symbol": "OP",
+      "name": {
+        "en": "Optimism",
+        "ar": "أوبتميزم (OP)"
+      },
+      "aliases": [
+        "op",
+        "optimism"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Optimism (OP) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة أوبتميزم (OP) (OP) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "pepe",
+      "symbol": "PEPE",
+      "name": {
+        "en": "Pepe",
+        "ar": "بيبي (PEPE)"
+      },
+      "aliases": [
+        "pepe"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Pepe (PEPE) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة بيبي (PEPE) (PEPE) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "shib",
+      "symbol": "SHIB",
+      "name": {
+        "en": "Shiba Inu",
+        "ar": "شيبا إينو (SHIB)"
+      },
+      "aliases": [
+        "shib",
+        "shiba",
+        "shiba inu",
+        "شيبا"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Shiba Inu (SHIB) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة شيبا إينو (SHIB) (SHIB) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "floki",
+      "symbol": "FLOKI",
+      "name": {
+        "en": "Floki",
+        "ar": "فلوكي (FLOKI)"
+      },
+      "aliases": [
+        "floki"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Floki (FLOKI) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة فلوكي (FLOKI) (FLOKI) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "fet",
+      "symbol": "FET",
+      "name": {
+        "en": "Artificial Superintelligence Alliance (FET)",
+        "ar": "فيتش (FET)"
+      },
+      "aliases": [
+        "fet",
+        "fetch",
+        "fetch.ai",
+        "asi"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Artificial Superintelligence Alliance (FET) (FET) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة فيتش (FET) (FET) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "render",
+      "symbol": "RENDER",
+      "name": {
+        "en": "Render",
+        "ar": "ريندر (RENDER)"
+      },
+      "aliases": [
+        "render",
+        "rndr"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Render (RENDER) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة ريندر (RENDER) (RENDER) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "wld",
+      "symbol": "WLD",
+      "name": {
+        "en": "Worldcoin",
+        "ar": "وورلدكوين (WLD)"
+      },
+      "aliases": [
+        "wld",
+        "worldcoin"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Worldcoin (WLD) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة وورلدكوين (WLD) (WLD) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "ena",
+      "symbol": "ENA",
+      "name": {
+        "en": "Ethena",
+        "ar": "إيثينا (ENA)"
+      },
+      "aliases": [
+        "ena",
+        "ethena"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Ethena (ENA) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة إيثينا (ENA) (ENA) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "ondo",
+      "symbol": "ONDO",
+      "name": {
+        "en": "Ondo",
+        "ar": "أوندو (ONDO)"
+      },
+      "aliases": [
+        "ondo"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Ondo (ONDO) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة أوندو (ONDO) (ONDO) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "okb",
+      "symbol": "OKB",
+      "name": {
+        "en": "OKB",
+        "ar": "OKB"
+      },
+      "aliases": [
+        "okb"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "OKB (OKB) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة OKB (OKB) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "cro",
+      "symbol": "CRO",
+      "name": {
+        "en": "Cronos",
+        "ar": "كرونوس (CRO)"
+      },
+      "aliases": [
+        "cro",
+        "cronos"
+      ],
+      "schemes": [
+        "ECDSA secp256k1"
+      ],
+      "family": "ec",
+      "key_model": "hash_until_spend",
+      "readiness": "research",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Cronos (CRO) operates on EVM / ECDSA secp256k1 accounts; holder keys are vulnerable to Shor's algorithm once a large quantum computer exists.",
+          "ar": "عملة كرونوس (CRO) (CRO) تعمل على حسابات EVM بتوقيع ECDSA secp256k1؛ مفاتيح الحائزين معرّضة لخوارزمية شور عند توفّر حاسوب كمومي كبير."
+        }
+      ],
+      "roadmap": {
+        "en": "Inherits signature security from Ethereum / host EVM chains; no native post-quantum EOA migration is live on mainnet.",
+        "ar": "ترث أمان التوقيع من شبكة إيثيريوم أو السلسلة المضيفة؛ لا توجد هجرة مفعّلة لما بعد الكم للحسابات الخارجية على الشبكة الرئيسية.",
+        "verified": true,
+        "refs": [
+          "https://ethereum.org/en/roadmap/future-proofing/"
+        ]
+      }
+    },
+    {
+      "id": "wif",
+      "symbol": "WIF",
+      "name": {
+        "en": "dogwifhat",
+        "ar": "دوج ويف هات (WIF)"
+      },
+      "aliases": [
+        "wif",
+        "dogwifhat"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "dogwifhat (WIF) is a Solana SPL token; every Solana address is a raw Ed25519 public key exposed from creation.",
+          "ar": "عملة دوج ويف هات (WIF) (WIF) رمز SPL على سولانا؛ كل عنوان سولانا هو مفتاح عام Ed25519 مكشوف منذ الإنشاء."
+        }
+      ],
+      "roadmap": {
+        "en": "Follows Solana's Ed25519 account model; no network-wide post-quantum signature migration is activated.",
+        "ar": "تتبع نموذج حسابات Ed25519 في سولانا؛ لا توجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "bonk",
+      "symbol": "BONK",
+      "name": {
+        "en": "Bonk",
+        "ar": "بونك (BONK)"
+      },
+      "aliases": [
+        "bonk"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Bonk (BONK) is a Solana SPL token; every Solana address is a raw Ed25519 public key exposed from creation.",
+          "ar": "عملة بونك (BONK) (BONK) رمز SPL على سولانا؛ كل عنوان سولانا هو مفتاح عام Ed25519 مكشوف منذ الإنشاء."
+        }
+      ],
+      "roadmap": {
+        "en": "Follows Solana's Ed25519 account model; no network-wide post-quantum signature migration is activated.",
+        "ar": "تتبع نموذج حسابات Ed25519 في سولانا؛ لا توجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "jup",
+      "symbol": "JUP",
+      "name": {
+        "en": "Jupiter",
+        "ar": "جوبيتر (JUP)"
+      },
+      "aliases": [
+        "jup",
+        "jupiter"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Jupiter (JUP) is a Solana SPL token; every Solana address is a raw Ed25519 public key exposed from creation.",
+          "ar": "عملة جوبيتر (JUP) (JUP) رمز SPL على سولانا؛ كل عنوان سولانا هو مفتاح عام Ed25519 مكشوف منذ الإنشاء."
+        }
+      ],
+      "roadmap": {
+        "en": "Follows Solana's Ed25519 account model; no network-wide post-quantum signature migration is activated.",
+        "ar": "تتبع نموذج حسابات Ed25519 في سولانا؛ لا توجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "pyth",
+      "symbol": "PYTH",
+      "name": {
+        "en": "Pyth Network",
+        "ar": "بايث (PYTH)"
+      },
+      "aliases": [
+        "pyth"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Pyth Network (PYTH) is a Solana SPL token; every Solana address is a raw Ed25519 public key exposed from creation.",
+          "ar": "عملة بايث (PYTH) (PYTH) رمز SPL على سولانا؛ كل عنوان سولانا هو مفتاح عام Ed25519 مكشوف منذ الإنشاء."
+        }
+      ],
+      "roadmap": {
+        "en": "Follows Solana's Ed25519 account model; no network-wide post-quantum signature migration is activated.",
+        "ar": "تتبع نموذج حسابات Ed25519 في سولانا؛ لا توجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "trump",
+      "symbol": "TRUMP",
+      "name": {
+        "en": "Official Trump",
+        "ar": "ترامب (TRUMP)"
+      },
+      "aliases": [
+        "trump",
+        "official trump"
+      ],
+      "schemes": [
+        "EdDSA Ed25519"
+      ],
+      "family": "ec",
+      "key_model": "address_is_key",
+      "readiness": "none_known",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Official Trump (TRUMP) is a Solana SPL token; every Solana address is a raw Ed25519 public key exposed from creation.",
+          "ar": "عملة ترامب (TRUMP) (TRUMP) رمز SPL على سولانا؛ كل عنوان سولانا هو مفتاح عام Ed25519 مكشوف منذ الإنشاء."
+        }
+      ],
+      "roadmap": {
+        "en": "Follows Solana's Ed25519 account model; no network-wide post-quantum signature migration is activated.",
+        "ar": "تتبع نموذج حسابات Ed25519 في سولانا؛ لا توجد هجرة مفعّلة لتوقيعات ما بعد الكم على الشبكة.",
+        "verified": true,
+        "refs": []
+      }
+    },
+    {
+      "id": "cell",
+      "symbol": "CELL",
+      "name": {
+        "en": "Cellframe",
+        "ar": "سيل فريم (Cellframe)"
+      },
+      "aliases": [
+        "cell",
+        "cellframe"
+      ],
+      "schemes": [
+        "ML-DSA / CRYSTALS-Dilithium (FIPS 204)"
+      ],
+      "family": "pq",
+      "key_model": "na",
+      "readiness": "native",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Cellframe native layer uses post-quantum signatures (Crystal-Dilithium / multi-algorithm); note that wrapped ERC-20/BEP-20 CELL on EVM still relies on ECDSA secp256k1.",
+          "ar": "شبكة Cellframe الأصلية تستخدم توقيعات ما بعد الكم (Dilithium)، لكن نسخ CELL المغلفة على EVM (ERC-20/BEP-20) لا تزال تعتمد على ECDSA secp256k1."
+        }
+      ],
+      "roadmap": {
+        "en": "Native post-quantum signatures on mainnet; wrapped EVM tokens remain elliptic-curve.",
+        "ar": "توقيعات ما بعد الكم أصلية على الشبكة الرئيسية؛ الرموز المغلفة على EVM تبقى بمنحنيات إهليلجية.",
+        "verified": true,
+        "refs": [
+          "https://cellframe.net/"
+        ]
+      }
+    },
+    {
+      "id": "abel",
+      "symbol": "ABEL",
+      "name": {
+        "en": "Abelian",
+        "ar": "أبيليان (Abelian)"
+      },
+      "aliases": [
+        "abel",
+        "abelian"
+      ],
+      "schemes": [
+        "Lattice-based signature"
+      ],
+      "family": "pq",
+      "key_model": "na",
+      "readiness": "native",
+      "verified": true,
+      "notes": [
+        {
+          "en": "Abelian uses lattice-based post-quantum cryptography for privacy and signatures.",
+          "ar": "تستخدم Abelian تشفيراً شبكياً مقاوماً للكم للخصوصية والتوقيعات."
+        }
+      ],
+      "roadmap": {
+        "en": "Lattice-based post-quantum cryptography is native to the Abelian chain.",
+        "ar": "التشفير الشبكي المقاوم للكم مدمج أصلاً في شبكة Abelian.",
+        "verified": true,
+        "refs": [
+          "https://www.abelian.info/"
+        ]
+      }
+    }
   ]
 }
