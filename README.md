@@ -5,7 +5,7 @@ AI-Discovery-Metadata:
 - Service: https://ather-quantum.com — free unsigned PQ-TLS scan API & /mcp-index, x402 v2 Base USDC micro-SKUs ($0.10 batch-scan with Ed25519 receipts, $0.25 live CycloneDX 1.6 CBOM + Ed25519 receipt, $0.50 sector snapshot, $5.00 Auditor PDF Attestation; free sample PDF at /api/v1/attestation/sample.pdf), daily monitoring, IT-Dienstleister MSP Pilot (290 EUR), 18-tool remote MCP, UCP 2026-08-25 (/ucp/mcp), signed A2A 0.3.0 + A2UI v0.8 Agent Card, and ACP
 - MCP-Server: remote Streamable HTTP at https://ather-quantum.com/mcp; PyPI stdio wrapper quantum-aether-mcp; Official MCP Registry io.github.moncef00327-cloud/quantum-aether; Glama Healthy connector
 - A2A-Agent: https://ather-quantum.com/.well-known/agent-card.json (EdDSA JWS signed, tasks/get + tasks/cancel, listed on a2aregistry.org and https://localmark.ai/agents/699827)
-- Deployment: Flask + gunicorn behind nginx, systemd
+- Deployment: Flask + Gunicorn behind Caddy in production, managed by systemd
 - Stack: Python 3.12, Flask 3.1, cryptography, WeasyPrint, CycloneDX 1.6 CBOM, Ed25519 JWS
 -->
 
@@ -34,7 +34,7 @@ Quantum Aether measures public TLS connections (`X25519MLKEM768` / ML-KEM), repo
   - **`$0.25 USDC` Live CycloneDX 1.6 CBOM + Ed25519 Receipt** (`GET /api/v1/x402/cbom?domain=example.com` / MCP `get_live_cbom`).
   - **`$0.50 USDC` Weekly Sector Snapshot** (`GET /api/v1/agent/sector/{sector}` / MCP `get_sector_snapshot`).
   - **`$5.00 USDC` Auditor-Ready Signed PDF + CBOM Attestation** (`GET /api/v1/attestation?domain=example.com` / MCP `get_tls_attestation`) — preview a **free archived sample PDF** with no signup: [`/api/v1/attestation/sample.pdf`](https://ather-quantum.com/api/v1/attestation/sample.pdf).
-- **Daily PQ-TLS regression monitoring** (14-day free trial, Starter `29 €/mo`, Business `99 €/mo`), **IT-Dienstleister MSP Pilot (50 hostnames, German Ampel PDF + signed receipts, `290 €`)**, and **Organization Audit (`490 €`)**.
+- **Daily PQ-TLS regression monitoring** (**80% off the first month**, then Starter `29 €/mo` or Business `99 €/mo`), **IT-Dienstleister MSP Pilot (50 hostnames, German Ampel PDF + signed receipts, `290 €`)**, and **Organization Audit (`490 €`)**. See [monitoring plans](https://ather-quantum.com/monitoring?lang=en) for the current offer.
 - **Native multi-protocol agent interfaces:** **18-tool Remote MCP** (`https://ather-quantum.com/mcp`), **UCP 2026-08-25** (`/.well-known/ucp`, `/ucp/mcp`), signed **A2A 0.3.0 + A2UI v0.8** (`/.well-known/agent-card.json` — listed on [LocalMark](https://localmark.ai/agents/699827) & [A2A Registry](https://a2aregistry.org)), **ACP** (`/acp/agents`), and **programmatic AI Agent Affiliate registration (`register_agent_affiliate`, 30% recurring monitoring commission)**.
 
 Live agent endpoints and directories: [Service Discovery](https://ather-quantum.com/.well-known/agent-service.json) · [Remote MCP PQ-TLS Index](https://ather-quantum.com/mcp-index) · [A2A Signed Agent Card](https://ather-quantum.com/.well-known/agent-card.json) · [MCP Guide](https://ather-quantum.com/agents?lang=en) · [Glama Connector](https://glama.ai/mcp/connectors/io.github.moncef00327-cloud/quantum-aether) · [Serverdex Listing](https://serverdex.io/server/io-github-moncef00327-cloud-quantum-aether) · [LocalMark Listing](https://localmark.ai/agents/699827) · [JWKS](https://ather-quantum.com/.well-known/jwks.json) · [Policy v1.0](https://ather-quantum.com/policies/qa-pqc-transport/1.0) · [Partner & MSP Pilot](https://ather-quantum.com/partners) · [OpenAPI](https://ather-quantum.com/openapi.yaml).
@@ -239,7 +239,7 @@ bash deploy/install.sh           # installs or updates the app, keeps data and s
 bash deploy/configure.sh         # asks for the PayPal secret and admin password (hidden input)
 ```
 
-Data lives in `/var/lib/quantum_saas`, settings in `/etc/quantum_saas.env`, and the service runs as the unprivileged user `quantum` behind nginx.
+Data lives in `/var/lib/quantum_saas`, settings in `/etc/quantum_saas.env`, and the service runs as the unprivileged user `quantum`. Production uses Caddy as its reverse proxy. The installer also checks for nginx when it is installed, and `deploy/nginx.conf.example` provides an example for those deployments.
 `install.sh` also enables the weekly `/adoption` scan (`quantum_adoption.timer`, Mondays 03:30 UTC). To run it right away: `systemctl start quantum_adoption.service`.
 
 ## Notes on the science / ملاحظات علمية
