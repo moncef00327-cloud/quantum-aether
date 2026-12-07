@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T15:06:09Z",
+  "updated_at": "2026-12-07T18:16:05Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,15 +31,99 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 0
+      "entries": 171
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 0
+      "entries": 76
     }
   ],
   "items": [
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.06368",
+      "title": "Succinct Post-Quantum Zero-Knowledge Proofs of Floating-Point Language-Model Inference",
+      "published_at": "2026-12-07T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "d096b49351173ea2"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.06380",
+      "title": "Robust Post-Quantum Watermarking for Diffusion Models Using Tree-Ring Latent Embedding",
+      "published_at": "2026-12-07T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "0e418c0bfd02c939"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.06716",
+      "title": "Beyond Signature Speed:Post-Quantum Attestation for Large-Scale PLC Deployments",
+      "published_at": "2026-12-07T05:00:00Z",
+      "category": "vulnerability",
+      "importance": "high",
+      "takeaway": {
+        "en": "Editorial takeaway: read the original advisory and verify affected products and versions; this headline alone does not show that X25519MLKEM768 is affected.",
+        "ar": "قراءة تحريرية: راجع التنبيه الأصلي وتحقق من المنتجات والإصدارات المتأثرة؛ العنوان وحده لا يثبت تأثر X25519MLKEM768.",
+        "de": "Redaktionelle Einordnung: Lesen Sie die Originalwarnung und prüfen Sie betroffene Produkte und Versionen; diese Meldung belegt allein keine Betroffenheit von X25519MLKEM768."
+      },
+      "id": "8fd6f3e6a343b77d"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.06728",
+      "title": "Benchmarking Stateful Post-Quantum Signatures Under Failover in Redundant Industrial Controllers",
+      "published_at": "2026-12-07T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "44a6955e3e803a6b"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.07544",
+      "title": "Exploring The Industry Transition To Post-Quantum Cryptography",
+      "published_at": "2026-12-07T05:00:00Z",
+      "category": "standards",
+      "importance": "high",
+      "takeaway": {
+        "en": "Editorial takeaway: compare your cryptographic inventory and migration plan with the linked guidance; scope and deadlines depend on the organization.",
+        "ar": "قراءة تحريرية: قارن جرد التشفير وخطة الانتقال لديك بالإرشادات المرتبطة؛ يختلف النطاق والجدول حسب المؤسسة.",
+        "de": "Redaktionelle Einordnung: Gleichen Sie Kryptoinventar und Migrationsplan mit den verlinkten Leitlinien ab; Umfang und Fristen hängen von der Organisation ab."
+      },
+      "id": "9fca8908dcd7146f"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.05462",
+      "title": "A Ground-Truth Lab Dataset for Testing How TLS Scanners Report ML-KEM Key Exchange",
+      "published_at": "2026-12-07T05:00:00Z",
+      "category": "implementation",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: check relevant TLS library, proxy and CDN release notes, then retest the public endpoint after changes.",
+        "ar": "قراءة تحريرية: راجع ملاحظات إصدار مكتبات TLS والوكيل وCDN ذات الصلة، ثم أعد فحص نقطة الاتصال العامة بعد التغييرات.",
+        "de": "Redaktionelle Einordnung: Prüfen Sie relevante TLS-Bibliotheken, Proxy- und CDN-Änderungen und testen Sie den öffentlichen Endpunkt anschließend erneut."
+      },
+      "id": "d50fa9cb2b2e2728"
+    },
     {
       "source": "Google Blog",
       "url": "https://blog.google/innovation-and-ai/technology/safety-security/post-quantum-cryptography-statement/",
