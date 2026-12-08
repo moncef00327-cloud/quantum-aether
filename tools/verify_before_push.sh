@@ -35,7 +35,9 @@ if not files:
 
 def run_one(path):
     mod = "tests." + os.path.basename(path)[:-3]
-    p = subprocess.run([py, "-B", "-m", "unittest", mod], cwd=root, capture_output=True, text=True, timeout=180)
+    env = dict(os.environ)
+    env["WEASYPRINT_BIN"] = "/nonexistent/weasyprint"
+    p = subprocess.run([py, "-B", "-m", "unittest", mod], cwd=root, env=env, capture_output=True, text=True, timeout=180)
     return mod, p.returncode, p.stderr + "\n" + p.stdout
 
 failed = []

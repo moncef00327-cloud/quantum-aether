@@ -59,6 +59,9 @@ curl -sS -X POST https://ather-quantum.com/api/v1/scan \
 
 <section class="card highlight">
   <h2>{{ page.cta_h }}</h2>
+  <p class="small muted" style="margin-top:-.25rem;margin-bottom:.85rem">
+    {{ 'الفحص المجاني يختبر نطاقاً واحداً فقط — النطاقات الفرعية المنسية مثل api. وportal. وmail. غالباً ما تبقى على شهادات P-256 قديمة.' if lang == 'ar' else ('Der kostenlose Check prüft nur eine Domain — vergessene Subdomains wie api., portal. oder mail. bleiben oft auf älteren P-256-Ketten.' if lang == 'de' else 'The free checker tests one hostname at a time — forgotten subdomains like api., portal., or mail. often stay on older P-256 CA chains.') }}
+  </p>
   <div class="grid-2">
     <div class="price-box">
       <p>{{ page.cta_mon | safe }}</p>
@@ -66,7 +69,10 @@ curl -sS -X POST https://ather-quantum.com/api/v1/scan \
     </div>
     <div class="price-box highlight">
       <p>{{ page.cta_audit | safe }}</p>
-      <p><a class="button-link" href="{{ url_for('site.audit_page', lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ page.cta_audit_btn }}</a></p>
+      <p style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center">
+        <a class="button-link" href="{{ url_for('site.audit_page', lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ page.cta_audit_btn }}</a>
+        <a class="small" href="{{ url_for('site.partners_page', lang=lang) }}" data-ev="msp_pilot_cta" style="text-decoration:underline;font-weight:600">{{ 'باقة MSP لـ 50 نطاقاً (290 €) ←' if lang == 'ar' else ('50-Host MSP-Pilot (290 €) →' if lang == 'de' else '50-Host MSP Pilot (290 €) →') }}</a>
+      </p>
     </div>
   </div>
 </section>

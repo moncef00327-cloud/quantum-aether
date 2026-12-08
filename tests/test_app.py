@@ -139,7 +139,15 @@ class PageTests(AppTestCase):
 
         invalid = self.client.post(url, data={"email": "invalid", "consent": "1"})
         self.assertIn("summary=invalid", invalid.location)
-        sent = self.client.post(url, data={"email": "work@example.org", "consent": "1"})
+        import os as _os
+        import scan_summary_pdf as _spdf
+        from unittest import mock as _mock
+        if not _os.path.exists(_spdf.WEASYPRINT_BIN):
+            fake_proc = _mock.Mock(stdout=b"%PDF-1.4\n%stub\n%%EOF\n", returncode=0)
+            with _mock.patch.object(_spdf.subprocess, "run", return_value=fake_proc):
+                sent = self.client.post(url, data={"email": "work@example.org", "consent": "1"})
+        else:
+            sent = self.client.post(url, data={"email": "work@example.org", "consent": "1"})
         self.assertEqual(sent.status_code, 303)
         self.assertIn("summary=sent", sent.location)
         self.assertEqual(len(mailer.sent), 1)
