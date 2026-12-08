@@ -9,11 +9,11 @@
 {% block content %}
 <section class="hero trial-fold" id="trial">
   <h1>{{ t.mon_title }}</h1>
-  <p class="mon-agents-badge" style="margin:.45rem 0 .7rem;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 12px;border-radius:999px;border:1px solid rgba(103,232,249,.35);background:rgba(15,23,42,.55);font-size:.88rem;line-height:1.45">
+  <p class="mon-agents-badge" style="margin:.45rem 0 .7rem;display:inline-flex;flex-wrap:wrap;align-items:flex-start;gap:4px 10px;padding:11px 15px;border-radius:14px;border:1px solid rgba(103,232,249,.35);background:rgba(15,23,42,.55);font-size:.88rem;line-height:1.6">
     <span>{{ 'يعمل مع وكلاء الذكاء الاصطناعي عبر MCP و A2A و ACP — بدون مفتاح API · إيصالات موقعة بـ Ed25519' if lang == 'ar' else ('Funktioniert mit KI-Agenten über MCP, A2A & ACP — ohne API-Key · Ed25519-signierte Belege' if lang == 'de' else 'Works with AI agents via MCP, A2A & ACP — no API key · Ed25519-signed receipts') }}</span>
     <a href="{{ url_for('site.agents_page', lang='ar' if lang == 'ar' else 'en') }}" data-ev="agents_cta" style="font-weight:700;color:#67e8f9;white-space:nowrap">{{ 'اعرف المزيد ←' if lang == 'ar' else ('Mehr erfahren →' if lang == 'de' else 'Learn more →') }}</a>
   </p>
-  <p><a class="button-link" href="#subscribe" data-ev="monitor_plans_click" data-ev-alt="sub_cta_click">{{ intro.starter.cta if intro_active else t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
+  <p><a class="button-link" href="#subscribe" data-ev="monitor_plans_click" data-ev-alt="sub_cta_click">{{ ('ابدأ المراقبة اليومية' if lang == 'ar' else ('Tägliches Monitoring starten' if lang == 'de' else 'Start daily monitoring')) if intro_active else t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
   {% if intro_active %}<p class="small mon-intro-line" style="margin:.2rem 0">{{ intro.starter.line }}</p>{% endif %}
   <p class="muted small mon-trust-line" style="margin:.2rem 0 .6rem"><span aria-hidden="true">🔒</span> {{ intro.starter.trust }}</p>
   <p class="lead">{{ 'شاهد نتيجتك الحقيقية أولاً — فحص فوري مجاني بلا تسجيل، ثم راقب نطاقاتك يومياً لاكتشاف أي تراجع في X25519MLKEM768 أو قرب انتهاء الشهادات.' if lang == 'ar' else ('Sehen Sie zuerst Ihr echtes Ergebnis — sofortiger Scan, kostenlos, ohne Anmeldung. Danach überwachen wir Ihre Domains täglich auf PQ-TLS-Regressionen und Zertifikatsabläufe.' if lang == 'de' else 'See your real result first — instant scan, free, no signup. Then monitor your domains daily for X25519MLKEM768 regressions and upcoming certificate expiry.') }}</p>
