@@ -54,6 +54,26 @@ class DailyReportJobTests(unittest.TestCase):
         self.assertIn("استدعاءات أدوات الوكلاء الحقيقية أمس: 1 (mcp/scan_tls=1)", text)
         self.assertIn("فحوصات صحة أدلّة (initialize): 2", text)
 
+    def test_prospects_skip_automated_scans_and_never_suggest_security_at(self):
+        c = self._base_db()
+        c.executescript(
+            """
+            DROP TABLE scans;
+            CREATE TABLE scans (created_at TEXT, domain TEXT, grade TEXT, source TEXT, is_test INTEGER DEFAULT 0);
+            CREATE TABLE adoption_results (week TEXT, domain TEXT, grade TEXT, sector TEXT, pq INTEGER);
+            INSERT INTO adoption_results VALUES ('2026-W49', 'auto-only.fr', 'B', 'banks-europe', 0);
+            INSERT INTO adoption_results VALUES ('2026-W49', 'human-bank.at', 'B', 'banks-dach', 0);
+            INSERT INTO scans VALUES ('2026-12-07T21:00:00Z', 'auto-only.fr', 'B', NULL, 0);
+            INSERT INTO scans VALUES ('2026-12-07T21:05:00Z', 'human-bank.at', 'B', 'home', 0);
+            INSERT INTO pageviews VALUES ('2026-12-07', '/site/auto-only.fr', '(direct)', 'bot1', 1, 0);
+            """
+        )
+        text = daily_report_job.build(c, "2026-12-07")
+        self.assertNotIn("auto-only.fr", text)
+        self.assertIn("human-bank.at", text)
+        self.assertNotIn("security@human-bank.at", text)
+        self.assertIn("https://ather-quantum.com/verify/human-bank.at", text)
+
 
 if __name__ == "__main__":
     unittest.main()

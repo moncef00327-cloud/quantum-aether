@@ -86,8 +86,14 @@ def prospects_today(c, day, shown_recently=None):
                 dom = dom[4:]
             if dom and "." in dom:
                 views[dom] = views.get(dom, 0) + n
-    for dom, n in c.execute("SELECT domain,COUNT(*) FROM scans WHERE substr(created_at,1,10)=? AND is_test=0 "
-                            "GROUP BY domain", (day,)):
+    scan_cols = {r[1] for r in c.execute("PRAGMA table_info(scans)")}
+    if "source" in scan_cols:
+        scan_sql = ("SELECT domain,COUNT(*) FROM scans WHERE substr(created_at,1,10)=? AND is_test=0 "
+                    "AND COALESCE(source,'') NOT IN ('','adoption','weekly','cron','benchmark','mcp_index') "
+                    "GROUP BY domain")
+    else:
+        scan_sql = "SELECT domain,COUNT(*) FROM scans WHERE substr(created_at,1,10)=? AND is_test=0 GROUP BY domain"
+    for dom, n in c.execute(scan_sql, (day,)):
         d = (dom or "").strip().lower()
         if d.startswith("www."):
             d = d[4:]
@@ -115,8 +121,8 @@ def build(c, day, shown_recently=None, out_prospects=None):
     L.append("🎯 عملاء محتملون اليوم (مؤسسة تدفع · B/C/F غير جاهزة · أظهرت اهتماماً · لم نراسلها):")
     if prospects:
         for v, g, dom, sec in prospects:
-            L.append(f"    [{g} · {sec} · {v} تفاعل] {dom}  →  security@{dom}  ·  {SITE}/site/{dom}")
-        L.append("    العرض: ابدأ المراقبة الدائمة (خصم 80% على أول شهر: 5.80 €). راسِل security@ أو أرفق رابط النتيجة.")
+            L.append(f"    [{g} · {sec} · {v} تفاعل] {dom}  ·  {SITE}/verify/{dom}  ·  {SITE}/site/{dom}")
+        L.append("    العرض: ابدأ المراقبة الدائمة أو الفحص الشامل — تواصل عبر Impressum / بريد الأعمال الرسمي أو LinkedIn فقط (يُمنع مراسلة security@).")
     else:
         L.append("    لا عميل محتمل جديد ضمن المعايير أمس.")
     L.append("")
