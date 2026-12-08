@@ -202,6 +202,32 @@ class ProtocolUpgrades202612Tests(unittest.TestCase):
         self.assertEqual(len(sent_msgs), 1)
         self.assertIn("v2.0.0", sent_msgs[0])
 
+    def test_mcp_directory_probe_defaults_and_a2a_chrome_2027_skill(self):
+        # Empty-arg probe calls to generate_pq_config and get_a2ui_card should return 200 with clean defaults
+        r1 = self.rpc("tools/call", {"name": "generate_pq_config", "arguments": {}})
+        self.assertEqual(r1.status_code, 200)
+        self.assertFalse(r1.get_json()["result"]["isError"])
+        r2 = self.rpc("tools/call", {"name": "get_a2ui_card", "arguments": {}})
+        self.assertEqual(r2.status_code, 200)
+        self.assertFalse(r2.get_json()["result"]["isError"])
+        # Invalid server still rejected cleanly
+        r_bad = self.rpc("tools/call", {"name": "generate_pq_config", "arguments": {"server": "invalid-srv"}})
+        self.assertEqual(r_bad.get_json()["error"]["code"], -32602)
+
+        # A2A 1.0.0 card advertises chrome-2027-p256 and handles it
+        card = self.client.get("/.well-known/agent-card.json").get_json()
+        skill_ids = [s["id"] for s in card["skills"]]
+        self.assertIn("chrome-2027-p256", skill_ids)
+        resp = self.client.post("/a2a", json={
+            "jsonrpc": "2.0", "id": 7, "method": "SendMessage",
+            "params": {"message": {"role": "user", "parts": [{"kind": "data", "data": {"skill": "chrome-2027-p256"}}]}},
+        })
+        self.assertEqual(resp.status_code, 200)
+        parts = resp.get_json()["result"]["parts"]
+        data_part = next(p["data"] for p in parts if p.get("kind") == "data")
+        self.assertEqual(data_part["skill"], "chrome-2027-p256")
+        self.assertEqual(data_part["chrome_cutoff_date"], "2027-03-15")
+
 
 if __name__ == "__main__":
     unittest.main()

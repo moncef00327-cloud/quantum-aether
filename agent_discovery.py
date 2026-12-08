@@ -1384,7 +1384,9 @@ def register(bp, services):
      return rpc_error(-32602,'lang must be one of: en, ar',request_id)
    elif name=='generate_pq_config':
     allowed={'server','variant','lang'}
-    if not set(args)<=allowed or args.get('server') not in CONFIG_SERVERS:
+    if not set(args)<=allowed:
+     return rpc_error(-32602,'Requires server, one of: '+', '.join(CONFIG_SERVERS),request_id)
+    if 'server' in args and args.get('server') not in CONFIG_SERVERS:
      return rpc_error(-32602,'Requires server, one of: '+', '.join(CONFIG_SERVERS),request_id)
     if 'variant' in args and (not isinstance(args['variant'],str) or not 1<=len(args['variant'])<=64):
      return rpc_error(-32602,'variant must be a non-empty string',request_id)
@@ -1412,7 +1414,9 @@ def register(bp, services):
      return rpc_error(-32602,'category must be one of: all, micro_x402, reports, subscriptions, enterprise',request_id)
    elif name=='get_a2ui_card':
     allowed={'domain','lang'}
-    if not set(args)<=allowed or not isinstance(args.get('domain'),str) or not 1<=len(args['domain'])<=253:
+    if not set(args)<=allowed:
+     return rpc_error(-32602,'Requires domain string (1..253 chars) and optional lang (en, ar, de)',request_id)
+    if 'domain' in args and (not isinstance(args.get('domain'),str) or not 1<=len(args['domain'])<=253):
      return rpc_error(-32602,'Requires domain string (1..253 chars) and optional lang (en, ar, de)',request_id)
     if 'lang' in args and args['lang'] not in ('en','ar','de'):
      return rpc_error(-32602,'lang must be one of: en, ar, de',request_id)
@@ -1496,14 +1500,14 @@ def register(bp, services):
     elif name=='get_methodology':value=methodology(base())
     elif name=='get_example_result':value=example()
     elif name=='check_crypto_quantum':value=crypto_check.api_payload(args['q'],args.get('lang','en'))
-    elif name=='generate_pq_config':value=build_pq_config(args['server'],args.get('variant'),args.get('lang','en'),base_url=base(),free_only=free)
+    elif name=='generate_pq_config':value=build_pq_config(args.get('server') or 'nginx',args.get('variant'),args.get('lang','en'),base_url=base(),free_only=free)
     elif name=='get_mcp_security_index':
      ddir=services['data_dir']() if services.get('data_dir') else ''
      value=build_mcp_index_data(base(),ddir,status=args.get('status','all'),limit=args.get('limit',20))
     elif name=='get_commerce_catalog':
      value=ucp_commerce.catalog_payload(base(),current_app.config,category=args.get('category','all'))
     elif name=='get_a2ui_card':
-     domain=quantum_vuln_scanner.normalize_domain(args['domain'])
+     domain=quantum_vuln_scanner.normalize_domain(args.get('domain') or 'example.com')
      lang_arg=args.get('lang','en')
      ev=dict(badge_evidence.for_domain(services['db'](),domain),verification_url=base()+'/verify/'+domain)
      value={

@@ -36,7 +36,7 @@ class A2ATests(unittest.TestCase):
         self.assertEqual(c["securitySchemes"], {})
         self.assertEqual(
             {s["id"] for s in c["skills"]},
-            {"tls-evidence", "tls-scan", "tls-attestation", "crypto-check", "msp-pilot", "paid-data", "agent-affiliate", "qa-assistant"},
+            {"tls-evidence", "tls-scan", "chrome-2027-p256", "tls-attestation", "crypto-check", "msp-pilot", "paid-data", "agent-affiliate", "qa-assistant"},
         )
         self.assertFalse(c["capabilities"]["streaming"])
         alias = self.client.get("/.well-known/agent.json")

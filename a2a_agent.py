@@ -68,7 +68,11 @@ QA_CONCEPT_WORDS = re.compile(r"\b(what\s+is|how\s+does|explain|hndl|harvest\s+n
 QA_NAV_WORDS = re.compile(r"\b(study|banks?|insurers?|countries|hosting|exposure|adoption|tracker)\b|" + AR_PREFIX + r"(?:دراس(?:ه|ات)|بنوك|مصارف|تامين|دول|استضافه|تتبع|مؤشر)", re.I)
 ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
 GERMAN_RE = re.compile(r"\b(welche|preise?|kosten|überwachung|frist\w*|konfigur\w*|prüf\w*|hilfe|pakete?|was\s+ist|wie\s+funktioniert|beinhaltet|gibt\s+es|kontakt)\b", re.I)
-VALID_SKILLS = ("tls-evidence", "tls-scan", "tls-attestation", "msp-pilot", "paid-data", "agent-affiliate", "qa-assistant", "crypto-check")
+VALID_SKILLS = ("tls-evidence", "tls-scan", "chrome-2027-p256", "tls-attestation", "msp-pilot", "paid-data", "agent-affiliate", "qa-assistant", "crypto-check")
+CHROME_P256_WORDS = re.compile(
+    r"\b(?:chrome\s*2027|p-?256\s*ca|secp256r1\s*ca|chrome\s*164|march\s+15,?\s*2027|p-?256\s+distrust)\b"
+    r"|حظر\s+chrome|شهاد(?:ه|ة|ات)\s+p-?256",
+    re.I)
 CRYPTO_CHECK_WORDS = re.compile(
     r"\b(?:crypto(?:currenc(?:y|ies))?|bitcoin|ethereum|btc|solana|dogecoin|litecoin|ripple|wallet|blockchain)\b"
     r"|\b0x[0-9a-fA-F]{40}\b|\bbc1[0-9a-z]{20,}\b|عملة\s+رقمية|عملات\s+رقمية|بيتكوين|إيثيريوم|ايثيريوم|كريبتو|محفظة",
@@ -228,6 +232,12 @@ def card(base, version):
                             "accessible unsigned result with the grade and observed key exchange. Free.",
              "tags": ["post-quantum", "tls", "scan", "signed-receipt", "ed25519"],
              "examples": ["scan example.com", '{"skill":"tls-scan","domain":"example.com"}']},
+            {"id": "chrome-2027-p256", "name": "Chrome March 15, 2027 P-256 CA distrust tracker & check",
+             "description": "Read Quantum Aether's live Chrome March 15, 2027 P-256 CA Readiness Tracker (390+ live-scanned "
+                            "domains, top affected P-256 CAs such as WE1/WE2/Amazon Root CA 3, countdown, and CC BY 4.0 "
+                            "JSON/CSV datasets) or look up a specific domain's P-256 CA chain status without starting a scan. Free.",
+             "tags": ["chrome-2027", "p256", "ca-distrust", "tls", "certificate-chain", "security", "tracker"],
+             "examples": ["Chrome 2027 P-256 CA readiness tracker", '{"skill":"chrome-2027-p256","domain":"example.com"}']},
             {"id": "tls-attestation", "name": "Auditor-ready signed PDF + CycloneDX CBOM attestation (5.00 USDC)",
              "description": "Returns specifications and free archived sample links (/api/v1/attestation/sample and "
                             "/api/v1/attestation/sample.pdf) for the paid Auditor-Ready TLS Attestation bundle: fresh "
@@ -542,6 +552,8 @@ def _read_request(message):
     if not skill:
         if MSP_PILOT_WORDS.search(norm):
             skill = "msp-pilot"
+        elif CHROME_P256_WORDS.search(joined):
+            skill = "chrome-2027-p256"
         elif ATTESTATION_WORDS.search(norm):
             skill = "tls-attestation"
         elif CRYPTO_CHECK_WORDS.search(joined) and not domain:
@@ -823,6 +835,67 @@ def register(bp, services, version):
             fn = services.get("audit")
             if fn:
                 fn("a2a", action, agent_audit.client_label(request.headers), dom or "", status)
+
+        if skill == "chrome-2027-p256":
+            import chrome_p256_tracker
+            conn = services["db"]()
+            chrome_p256_tracker.ensure_schema(conn)
+            days_left = chrome_p256_tracker.days_until_deadline()
+            if domain:
+                try:
+                    clean_dom = quantum_vuln_scanner.normalize_domain(domain)
+                except ValueError:
+                    return err(-32602, "Invalid public hostname.", rid)
+                entry = chrome_p256_tracker.lookup_domain(conn, clean_dom) if hasattr(chrome_p256_tracker, "lookup_domain") else None
+                if entry is None:
+                    row = conn.execute("SELECT * FROM chrome_p256_tracker WHERE domain = ?", (clean_dom,)).fetchone()
+                    entry = dict(row) if row else None
+                payload = {
+                    "skill": "chrome-2027-p256",
+                    "domain": clean_dom,
+                    "chrome_cutoff_date": chrome_p256_tracker.DEADLINE.isoformat(),
+                    "days_left": days_left,
+                    "tracked": entry is not None,
+                    "record": entry,
+                    "checker_url": f"{b}/chrome-p256-checker?domain={clean_dom}",
+                    "tracker_url": f"{b}{chrome_p256_tracker.PATH}",
+                    "mcp_tool": "check_chrome_p256_ca",
+                }
+                if entry:
+                    at_risk = bool(entry.get("p256_ca_in_chain"))
+                    text_out = (
+                        f"{clean_dom}: {'AT RISK (P-256 CA in chain)' if at_risk else 'READY (no P-256 CA in chain)'} "
+                        f"ahead of Chrome's March 15, 2027 distrust ({days_left} days left). "
+                        f"Live check: {b}/chrome-p256-checker?domain={clean_dom}"
+                    )
+                else:
+                    text_out = (
+                        f"{clean_dom} is not yet in the Chrome 2027 P-256 CA tracker ({days_left} days left). "
+                        f"Run a live check via MCP check_chrome_p256_ca or {b}/chrome-p256-checker?domain={clean_dom}"
+                    )
+                _audit("chrome-2027-p256", clean_dom, "ok")
+                return _reply(text_out, payload)
+            stats = chrome_p256_tracker.summary(conn, lang="en")
+            total = stats.get("total", 0)
+            at_risk = stats.get("at_risk", 0)
+            pct = stats.get("at_risk_pct", 0)
+            payload = {
+                "skill": "chrome-2027-p256",
+                "chrome_cutoff_date": chrome_p256_tracker.DEADLINE.isoformat(),
+                "days_left": days_left,
+                "summary": stats,
+                "checker_url": f"{b}/chrome-p256-checker",
+                "tracker_url": f"{b}{chrome_p256_tracker.PATH}",
+                "dataset_json": f"{b}/api/v1/chrome-2027-tracker.json",
+                "mcp_tool": "get_chrome_2027_tracker",
+            }
+            text_out = (
+                f"Chrome March 15, 2027 P-256 CA Readiness Tracker ({days_left} days left): "
+                f"{total} live-scanned domains, {at_risk} ({pct}%) currently chain to a P-256 CA. "
+                f"Tracker: {b}{chrome_p256_tracker.PATH} | Checker: {b}/chrome-p256-checker"
+            )
+            _audit("chrome-2027-p256", "", "ok")
+            return _reply(text_out, payload)
 
         if skill == "crypto-check":
             q_raw = req_data.get("q") if isinstance(req_data.get("q"), str) else (req_data.get("query") if isinstance(req_data.get("query"), str) else joined)
