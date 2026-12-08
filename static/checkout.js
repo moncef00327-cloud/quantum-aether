@@ -7,6 +7,9 @@
   var consent = document.getElementById("consent");
 
   function fail(text) { message.textContent = text || container.dataset.msgError; }
+  // Funnel analytics only (no PII, no payment-logic change): mirror the subscription checkout so the
+  // one-time $49 report exposes render -> click -> approve / cancel / error, not just "started".
+  function track(name) { if (window.qaTrackEvent) window.qaTrackEvent(name); }
   // خانة الموافقة فوق أزرار الدفع وقد تكون خارج الشاشة على الجوال: نمرّر إليها ونبرزها بدل رسالة لا يُعرف مكانها.
   function showConsent(el) {
     if (!el) return;
@@ -24,7 +27,8 @@
     onClick: function (_data, actions) {
       // الموافقة الصريحة على التسليم الفوري شرط قبل فتح نافذة الدفع.
       if (!consent || !consent.checked) { fail(container.dataset.msgConsent); showConsent(consent); return actions.reject(); }
-      if (window.qaTrackEvent) window.qaTrackEvent("checkout_started");
+      track("paypal_click");
+      track("checkout_started");
       message.textContent = "";
       return actions.resolve();
     },
@@ -46,10 +50,11 @@
         .then(function (response) { return response.json(); })
         .then(function (result) {
           if (result.error === "INSTRUMENT_DECLINED") return actions.restart();
-          if (result.report_url) { window.location.assign(result.report_url); return; }
+          if (result.report_url) { track("paypal_approve"); window.location.assign(result.report_url); return; }
           fail(result.status === "PENDING" ? container.dataset.msgPending : null);
         });
     },
-    onError: function () { fail(); }
-  }).render("#paypal-button-container");
+    onCancel: function () { track("paypal_cancel"); },
+    onError: function () { track("paypal_error"); fail(); }
+  }).render("#paypal-button-container").then(function () { track("paypal_render"); }, function () { track("paypal_error"); });
 })();
