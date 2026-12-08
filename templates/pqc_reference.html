@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ page.description }}{% endblock %}
+{% block head %}
+<script type="application/ld+json">{{ {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": page.title,
+  "description": page.description,
+  "url": page.url,
+  "dateModified": "2026-12-07",
+  "inLanguage": lang,
+  "isPartOf": {"@type": "WebSite", "name": "Quantum Aether", "url": abs_url('site.index')}
+} | tojson }}</script>
+<style>
+.pqc-reference-items{display:grid;gap:14px}.pqc-reference-item{padding:16px;border:1px solid rgba(148,163,184,.24);border-radius:14px;background:rgba(15,34,64,.38)}
+.pqc-matrix-wrap{overflow-x:auto}.pqc-matrix{width:100%;border-collapse:collapse;min-width:760px}.pqc-matrix th,.pqc-matrix td{padding:12px;border-bottom:1px solid rgba(148,163,184,.2);text-align:start;vertical-align:top}.pqc-matrix th{color:#b8cce4}.pqc-reference-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+</style>
+{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">{{ page.reviewed }}</p>
+  <h1>{{ page.h1 }}</h1>
+  <p class="lead">{{ page.lead }}</p>
+</section>
+
+{% if kind == 'briefing' %}
+<section class="card prose">
+  <div class="pqc-reference-items">
+    {% for heading, summary, source_url, source_name in page['items'] %}
+    <article class="pqc-reference-item">
+      <h2>{{ heading }}</h2>
+      <p>{{ summary }}</p>
+      <p class="small">{% if '<a ' in source_name %}{{ source_name | safe }}{% else %}<a href="{{ source_url }}" rel="noopener">{{ source_name }} ↗</a>{% endif %}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+<section class="card prose">
+  <h2>{{ page.action_h }}</h2>
+  <p>{{ page.action_intro }}</p>
+  <div class="pqc-reference-actions">
+    <a class="button-link" href="{{ url_for('site.pq_tls_checker_page', lang=lang) }}">{{ page.cta_scan }}</a>
+    <a href="{{ url_for('site.chrome_p256_checker_page', lang=lang) }}">{{ page.cta_chain }}</a>
+    <a href="{{ url_for('site.pq_config', lang=lang) }}">{{ page.cta_fix }}</a>
+  </div>
+  <p class="muted small">{{ page.note }}</p>
+</section>
+{% else %}
+<section class="card">
+  <div class="pqc-matrix-wrap"><table class="pqc-matrix">
+    <thead><tr>{% for heading in page.heads %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in page.rows %}<tr>
+      <th scope="row">{{ row[0] }}</th><td>{{ row[1] }}</td><td>{{ row[2] }}</td><td>{{ row[3] | safe }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">{{ page.reviewed }}. {{ page.sources }}</p>
+</section>
+<section class="card prose">
+  <h2>{{ page.caveat_h }}</h2>
+  <p>{{ page.caveat }}</p>
+  <div class="pqc-reference-actions">
+    <a class="button-link" href="{{ url_for('site.pq_tls_checker_page', lang=lang) }}">{{ page.cta_check }}</a>
+    <a href="{{ url_for('site.pq_config', lang=lang) }}">{{ page.cta_fix }}</a>
+    <a href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ 'شرح قواعد الدرجة' if lang == 'ar' else ('Erklärung der Bewertungsregeln' if lang == 'de' else 'How the grade is assigned') }}</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

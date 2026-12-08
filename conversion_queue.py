@@ -1,4 +1,8 @@
 """Durable scan-to-conversion events and internal follow-up."""
+import datetime as dt
+import time
+
+import outreach_suppress
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS conversion_queue (
@@ -184,7 +188,151 @@ def snapshot(conn):
             "recent": recent}
 
 
-def run(conn, stop, interval=2, *, webhook=False, deliver=None):
+def _utc_iso(now=None, *, offset_hours=0):
+    if now is None:
+        base = dt.datetime.now(dt.timezone.utc)
+    elif isinstance(now, str):
+        base = dt.datetime.strptime(now, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+    elif now.tzinfo is None:
+        base = now.replace(tzinfo=dt.timezone.utc)
+    else:
+        base = now.astimezone(dt.timezone.utc)
+    if offset_hours:
+        base = base + dt.timedelta(hours=offset_hours)
+    return base.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def summary_followup_track(grade):
+    g = (grade or "").strip().upper()
+    if g == "A":
+        return "A"
+    if g == "F":
+        return "F"
+    return "BC"
+
+
+def lead_stop_reason(conn, lead, *, now=None):
+    """Evaluate all stop conditions right before sending a Day 1/3/6 follow-up."""
+    if int(lead["consent"] or 0) != 1:
+        return "no_consent"
+    if lead["superseded_at"]:
+        return "superseded"
+    ts = _utc_iso(now)
+    if lead["unsubscribed_at"] or outreach_suppress.is_suppressed(conn, email=lead["email"]):
+        if not lead["unsubscribed_at"]:
+            with conn:
+                conn.execute(
+                    "UPDATE scan_summary_leads SET unsubscribed_at = ? WHERE id = ? AND unsubscribed_at IS NULL",
+                    (ts, lead["id"]),
+                )
+        return "unsubscribed"
+    purchased = lead["report_purchased_at"] or conn.execute(
+        """
+        SELECT 1 FROM orders o
+        LEFT JOIN scans s ON s.id = o.scan_id
+        WHERE o.status = 'COMPLETED'
+          AND (
+            o.scan_id = ?
+            OR lower(COALESCE(s.domain, '')) = lower(?)
+          )
+        LIMIT 1
+        """,
+        (lead["scan_id"], lead["domain"]),
+    ).fetchone()
+    if purchased:
+        if not lead["report_purchased_at"]:
+            with conn:
+                conn.execute(
+                    "UPDATE scan_summary_leads SET report_purchased_at = ? WHERE id = ? AND report_purchased_at IS NULL",
+                    (ts, lead["id"]),
+                )
+        return "purchased"
+    trial_started = lead["trial_started_at"] or conn.execute(
+        "SELECT 1 FROM monitor_accounts WHERE lower(email) = lower(?) AND status IN ('TRIAL', 'ACTIVE') LIMIT 1",
+        (lead["email"],),
+    ).fetchone()
+    if trial_started:
+        if not lead["trial_started_at"]:
+            with conn:
+                conn.execute(
+                    "UPDATE scan_summary_leads SET trial_started_at = ? WHERE id = ? AND trial_started_at IS NULL",
+                    (ts, lead["id"]),
+                )
+        return "trial_started"
+    return None
+
+
+def next_due_summary_followups(conn, *, now=None, limit=50):
+    """Return due (lead_dict, day) pairs from scan_summary_leads ordered oldest-first."""
+    cut24 = _utc_iso(now, offset_hours=-24)
+    cut72 = _utc_iso(now, offset_hours=-72)
+    cut144 = _utc_iso(now, offset_hours=-144)
+    rows = conn.execute(
+        """
+        SELECT *,
+               CASE
+                 WHEN day1_sent = 0 AND created_at <= ? THEN 1
+                 WHEN day1_sent = 1 AND day3_sent = 0 AND created_at <= ?
+                      AND (day1_sent_at IS NULL OR day1_sent_at <= ?) THEN 3
+                 WHEN upper(grade) != 'A' AND day3_sent = 1 AND day6_sent = 0 AND created_at <= ?
+                      AND (day3_sent_at IS NULL OR day3_sent_at <= ?) THEN 6
+                 ELSE NULL
+               END AS due_day
+        FROM scan_summary_leads
+        WHERE consent = 1
+          AND superseded_at IS NULL
+          AND unsubscribed_at IS NULL
+          AND report_purchased_at IS NULL
+          AND trial_started_at IS NULL
+          AND (
+            (day1_sent = 0 AND created_at <= ?)
+            OR (day1_sent = 1 AND day3_sent = 0 AND created_at <= ?
+                AND (day1_sent_at IS NULL OR day1_sent_at <= ?))
+            OR (upper(grade) != 'A' AND day3_sent = 1 AND day6_sent = 0 AND created_at <= ?
+                AND (day3_sent_at IS NULL OR day3_sent_at <= ?))
+          )
+        ORDER BY created_at ASC, id ASC
+        LIMIT ?
+        """,
+        (cut24, cut72, cut24, cut144, cut24, cut24, cut72, cut24, cut144, cut24, limit),
+    ).fetchall()
+    out = []
+    for row in rows:
+        item = dict(row)
+        due_day = item.pop("due_day", None)
+        if due_day in (1, 3, 6):
+            out.append((item, due_day))
+    return out
+
+
+def mark_summary_followup_sent(conn, lead_id, day, *, now=None):
+    if day not in (1, 3, 6):
+        raise ValueError(f"Unsupported follow-up day: {day}")
+    ts = _utc_iso(now)
+    with conn:
+        conn.execute(
+            f"UPDATE scan_summary_leads SET day{day}_sent = 1, day{day}_sent_at = ? "
+            f"WHERE id = ? AND day{day}_sent = 0",
+            (ts, lead_id),
+        )
+
+
+def summary_sent_today(conn, *, now=None):
+    day_prefix = _utc_iso(now)[:10]
+    row = conn.execute(
+        """
+        SELECT
+          (SELECT COUNT(*) FROM scan_summary_leads WHERE day1_sent = 1 AND substr(day1_sent_at, 1, 10) = ?)
+          + (SELECT COUNT(*) FROM scan_summary_leads WHERE day3_sent = 1 AND substr(day3_sent_at, 1, 10) = ?)
+          + (SELECT COUNT(*) FROM scan_summary_leads WHERE day6_sent = 1 AND substr(day6_sent_at, 1, 10) = ?)
+        """,
+        (day_prefix, day_prefix, day_prefix),
+    ).fetchone()
+    return int(row[0] or 0) if row else 0
+
+
+def run(conn, stop, interval=2, *, webhook=False, deliver=None, on_tick=None, tick_interval=3600):
+    last_tick = None
     while not stop.is_set():
         try:
             count = process_batch(conn, webhook=webhook)
@@ -193,6 +341,11 @@ def run(conn, stop, interval=2, *, webhook=False, deliver=None):
                 state = "failed" if job["expired"] else deliver(job)
                 finish_delivery(conn, job, state)
                 count += 1
+            if on_tick:
+                now_mono = time.monotonic()
+                if last_tick is None or (now_mono - last_tick) >= tick_interval:
+                    last_tick = now_mono
+                    on_tick()
         except Exception:
             conn.rollback()
             raise  # systemd restarts the worker; pending rows remain durable

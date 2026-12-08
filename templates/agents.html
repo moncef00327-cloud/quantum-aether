@@ -174,10 +174,17 @@ python3 tools/qa_cli.py --schema</code></pre>
  <pre dir="ltr"><code># 1. Inspect the x402 v2 Base USDC challenge (free, returns HTTP 402 + PAYMENT-REQUIRED)
 curl -i "https://ather-quantum.com/api/v1/x402/cbom?domain=cloudflare.com"
 
-# 2. Autonomous buyer call with @x402/fetch (Node/TypeScript)
-import { wrapFetchWithPayment } from "@x402/fetch";
-const fetchWithPay = wrapFetchWithPayment(fetch, signer); // Base USDC wallet
+# 2. Paid buyer call (Node/TypeScript)
+# npm install @x402/fetch @x402/evm viem
+import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { ExactEvmScheme } from "@x402/evm/exact/client";
+import { privateKeyToAccount } from "viem/accounts";
+const key = process.env.X402_BUYER_PRIVATE_KEY;
+if (!key?.startsWith("0x")) throw new Error("Configure a funded Base buyer wallet");
+const client = new x402Client().register("eip155:8453", new ExactEvmScheme(privateKeyToAccount(key as `0x${string}`)));
+const fetchWithPay = wrapFetchWithPayment(fetch, client);
 const res = await fetchWithPay("https://ather-quantum.com/api/v1/x402/cbom?domain=cloudflare.com");
+if (!res.ok) throw new Error(`CBOM request returned HTTP ${res.status}`);
 const { cbom, signed_receipt } = await res.json();</code></pre>
  <p><a href="/.well-known/x402">{{ 'بيان اكتشاف x402 v2' if ar else 'x402 v2 discovery manifest' }} ↗</a> · <a href="https://www.x402scan.com/server/1971d91a-95c3-432b-86a4-d275a40bb6c7" target="_blank" rel="noopener">{{ 'قائمة x402scan الموثّقة' if ar else 'Verified on x402scan' }} ↗</a> · <a href="/.well-known/jwks.json">JWKS</a></p>
 </section>

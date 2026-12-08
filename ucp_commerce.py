@@ -49,7 +49,7 @@ import x402_pay
 
 UCP_VERSION = "2026-08-25"
 UCP_SPEC_BASE = f"https://ucp.dev/{UCP_VERSION}"
-UCP_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26")
+UCP_PROTOCOLS = ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26")
 
 CAP_SEARCH = "dev.ucp.shopping.catalog.search"
 CAP_LOOKUP = "dev.ucp.shopping.catalog.lookup"

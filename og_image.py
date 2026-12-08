@@ -16,9 +16,22 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FONT_BOLD = os.path.join(BASE_DIR, "data", "fonts", "DejaVuSans-Bold.ttf")
 FONT_REGULAR = os.path.join(BASE_DIR, "data", "fonts", "DejaVuSans.ttf")
 W, H = 1200, 630
-# Brand palette matches the site theme and favicon.svg (deep violet + lavender accent), not generic slate-blue.
-BG, CARD, LINE, TEXT, MUTED, ACCENT = "#191426", "#261e39", "#3b2d57", "#f6f1fe", "#a797c9", "#c68efa"
-GRADE_COLORS = {"A": "#4ade80", "B": "#f59e0b", "C": "#f87171", "F": "#ef4444"}
+# Brand palette matches the site's current deep navy & cyan identity.
+BG, CARD, GRID_LINE, LINE, TEXT, MUTED, ACCENT = (
+    "#091529", "#112240", "#0f203d", "#27406b", "#f8fafc", "#94a3b8", "#67e8f9"
+)
+GRADE_COLORS = {"A": "#4ade80", "B": "#fbbf24", "C": "#f87171", "F": "#f87171"}
+PRODUCT_CARDS = {
+    "crypto": ("CRYPTO QUANTUM EXPOSURE", "Coin & Wallet Risk Check", "Signature schemes, public-key exposure & PQ readiness", "#c4b5fd"),
+    "tls-checker": ("FREE PORT-443 CHECK", "SSL & Post-Quantum TLS Checker", "Live X25519MLKEM768, TLS 1.3 & certificate chain verification", "#67e8f9"),
+    "chrome-checker": ("CHROME ROOT PROGRAM", "Chrome P-256 CA Readiness Check", "Verify your certificate chain ahead of legacy CA distrust deadlines", "#fbbf24"),
+    "monitoring": ("DAILY AUTOMATED CHECKS", "Continuous PQ-TLS Monitoring", "Regression alerts, cert expiry tracking & Ed25519 signed receipts", "#4ade80"),
+    "audit": ("NIS2 · DORA · €490 ONE-TIME", "Organization & Subdomain Audit", "All public hosts & MX · Auditor PDF · CycloneDX 1.6 CBOM · Ed25519", "#67e8f9"),
+    "agency": ("FOR IT TEAMS & AGENCIES", "Client TLS Report Pack", "White-label remediation reports and CBOM bundles for your clients", "#93c5fd"),
+    "pricing": ("TRANSPARENT PRICING", "Quantum Aether Plans", "Compare free check, $49 fix report, €490 audit & €29/mo monitoring", "#a5b4fc"),
+    "partners": ("FOR MSPs · €290 PILOT", "IT-Dienstleister MSP Partner Pilot", "Up to 50 client hostnames · German Ampel PDF · signed Ed25519 receipts", "#5eead4"),
+    "business": ("FOR SECURITY & COMPLIANCE", "TLS Evidence for Business", "Check, monitor & document public HTTPS for NIS2 and DORA audits", "#c4b5fd"),
+}
 
 
 def available():
@@ -39,26 +52,36 @@ def _fit(draw, text, path, size, max_width):
     return _font(path, size)
 
 
-def _logo(draw, ox, oy, size=84):
-    """The real Quantum Aether mark from favicon.svg: a shield with an 'A' monogram, in brand violet.
-    (Replaces the old three-orbit atom, which read as the React logo.)"""
+def _logo(draw, ox, oy, size=78):
+    """The Quantum Aether mark from favicon.svg: a shield with an 'A' monogram in deep navy + cyan."""
     s = size / 64.0
     def P(px, py):
         return (ox + px * s, oy + py * s)
-    draw.rounded_rectangle([ox, oy, ox + size, oy + size], radius=size * 0.22, fill="#20172e", outline=LINE, width=2)
+    draw.rounded_rectangle([ox, oy, ox + size, oy + size], radius=size * 0.22, fill="#0f223d", outline=LINE, width=2)
     shield = [P(32, 7), P(53, 14.5), P(53, 31), P(43.5, 46), P(32, 56.5), P(20.5, 46), P(11, 31), P(11, 14.5)]
     draw.polygon(shield, fill=CARD)
     draw.line(shield + [shield[0]], fill=ACCENT, width=max(2, round(3.2 * s)), joint="curve")
     aw = max(3, round(5 * s))
-    draw.line([P(22, 45), P(32, 18), P(42, 45)], fill=ACCENT, width=aw, joint="curve")   # the A's legs
-    draw.line([P(25.5, 36), P(38.5, 36)], fill=ACCENT, width=aw)                          # the A's crossbar
+    draw.line([P(22, 45), P(32, 18), P(42, 45)], fill=ACCENT, width=aw, joint="curve")
+    draw.line([P(25.5, 36), P(38.5, 36)], fill=ACCENT, width=aw)
 
 
 def _frame(draw):
-    draw.rectangle([0, 0, W, 8], fill=ACCENT)
-    _logo(draw, 56, 52, 84)
-    draw.text((166, 72), "Quantum Aether", font=_font(FONT_BOLD, 40), fill=TEXT)
-    draw.text((60, H - 70), "ather-quantum.com", font=_font(FONT_REGULAR, 30), fill=MUTED)
+    for gx in range(48, W, 48):
+        draw.line([(gx, 0), (gx, H)], fill=GRID_LINE, width=1)
+    for gy in range(48, H, 48):
+        draw.line([(0, gy), (W, gy)], fill=GRID_LINE, width=1)
+    draw.rectangle([0, 0, W, 10], fill=ACCENT)
+    _logo(draw, 56, 46, 78)
+    draw.text((154, 64), "Quantum Aether", font=_font(FONT_BOLD, 38), fill=TEXT)
+    tag = "POST-QUANTUM TLS EVIDENCE"
+    tag_font = _font(FONT_BOLD, 18)
+    tw = draw.textlength(tag, font=tag_font)
+    px = W - 56 - tw - 32
+    draw.rounded_rectangle([px, 58, W - 56, 102], radius=22, fill=CARD, outline=LINE, width=2)
+    draw.text((px + 16, 69), tag, font=tag_font, fill=ACCENT)
+    draw.line([(56, H - 86), (W - 56, H - 86)], fill=LINE, width=1)
+    draw.text((56, H - 64), "ather-quantum.com", font=_font(FONT_REGULAR, 28), fill=MUTED)
 
 
 def render_result(domain, grade, pq, unsure=False, day=""):
@@ -162,11 +185,56 @@ def render_default():
     image = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(image)
     _frame(draw)
-    draw.text((60, 190), "Is your website ready", font=_font(FONT_BOLD, 72), fill=TEXT)
-    draw.text((60, 280), "for quantum computers?", font=_font(FONT_BOLD, 72), fill=TEXT)
-    draw.text((60, 400), "Free 10-second check for post-quantum TLS (X25519MLKEM768)", font=_font(FONT_REGULAR, 32), fill=MUTED)
-    draw.text((W - 60 - draw.textlength("Scan free →", font=_font(FONT_BOLD, 30)), H - 70),
-              "Scan free →", font=_font(FONT_BOLD, 30), fill=ACCENT)
+    draw.text((56, 164), "POST-QUANTUM TLS & AUDIT CHECKER", font=_font(FONT_BOLD, 21), fill=ACCENT)
+    draw.text((56, 206), "Is your site ready", font=_fit(draw, "Is your site ready", FONT_BOLD, 54, 610), fill=TEXT)
+    draw.text((56, 272), "for quantum & audits?", font=_fit(draw, "for quantum & audits?", FONT_BOLD, 54, 610), fill=ACCENT)
+    draw.text((56, 366), "Free check · TLS 1.3 · X25519MLKEM768", font=_fit(draw, "Free check · TLS 1.3 · X25519MLKEM768", FONT_REGULAR, 26, 610), fill=TEXT)
+    draw.text((56, 408), "CycloneDX 1.6 CBOM · Ed25519 signed receipts", font=_fit(draw, "CycloneDX 1.6 CBOM · Ed25519 signed receipts", FONT_REGULAR, 24, 610), fill=MUTED)
+
+    # Right summary panel illustrating A / B / F grading
+    px1, py1, px2, py2 = 696, 158, W - 56, 504
+    draw.rounded_rectangle([px1, py1, px2, py2], radius=22, fill=CARD, outline=LINE, width=2)
+    draw.text((px1 + 22, py1 + 20), "LIVE HANDSHAKE CHECKS", font=_font(FONT_BOLD, 19), fill=MUTED)
+    rows = [
+        ("Grade A", "TLS 1.3 · X25519MLKEM768", GRADE_COLORS["A"], "#0f3329"),
+        ("Grade B", "Classical KX · No ML-KEM", GRADE_COLORS["B"], "#332611"),
+        ("Grade F", "Cert fault · Broken chain", GRADE_COLORS["F"], "#3b1720"),
+    ]
+    ry = py1 + 64
+    for badge, desc, col, fill_bg in rows:
+        draw.rounded_rectangle([px1 + 20, ry, px2 - 20, ry + 78], radius=14, fill="#0c1a33", outline=LINE, width=1)
+        draw.rounded_rectangle([px1 + 32, ry + 18, px1 + 138, ry + 60], radius=10, fill=fill_bg, outline=col, width=2)
+        bfont = _font(FONT_BOLD, 20)
+        bbox = draw.textbbox((0, 0), badge, font=bfont)
+        draw.text((px1 + 85 - (bbox[2] - bbox[0]) / 2 - bbox[0], ry + 39 - (bbox[3] - bbox[1]) / 2 - bbox[1]), badge, font=bfont, fill=col)
+        draw.text((px1 + 152, ry + 28), desc, font=_fit(draw, desc, FONT_REGULAR, 18, (px2 - 34) - (px1 + 152)), fill=TEXT)
+        ry += 92
+
+    cta = "Scan free →"
+    draw.text((W - 56 - draw.textlength(cta, font=_font(FONT_BOLD, 28)), H - 64),
+              cta, font=_font(FONT_BOLD, 28), fill=ACCENT)
+    return image
+
+
+def render_product(product, coin=None):
+    eyebrow, headline, description, accent = PRODUCT_CARDS[product]
+    if coin:
+        asset = coin["asset"]
+        headline = f"{asset['name']} ({asset['symbol']})"
+        description = f"{coin['family_label']} · {coin['level'].capitalize()} exposure"
+    image = Image.new("RGB", (W, H), BG)
+    draw = ImageDraw.Draw(image)
+    _frame(draw)
+    draw.rectangle((0, 0, W, 10), fill=accent)
+    draw.rounded_rectangle((56, 154, W - 56, 514), radius=26, fill=CARD, outline=accent, width=2)
+    draw.text((92, 192), eyebrow, font=_font(FONT_BOLD, 26), fill=accent)
+    draw.text((92, 246), headline, font=_fit(draw, headline, FONT_BOLD, 60, 1016), fill=TEXT)
+    draw.text((92, 344), description, font=_fit(draw, description, FONT_REGULAR, 32, 1016), fill=MUTED)
+    draw.line([(92, 434), (W - 92, 434)], fill=LINE, width=1)
+    draw.text((92, 456), "Passive Port-443 measurement · Offline-verifiable evidence", font=_font(FONT_REGULAR, 23), fill=TEXT)
+    cta = "Open on ather-quantum.com →"
+    draw.text((W - 56 - draw.textlength(cta, font=_font(FONT_BOLD, 26)), H - 64),
+              cta, font=_font(FONT_BOLD, 26), fill=accent)
     return image
 
 

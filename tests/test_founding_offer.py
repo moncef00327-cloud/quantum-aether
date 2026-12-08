@@ -4,6 +4,7 @@ primary CTA goes straight to the existing Starter checkout."""
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import quantum_saas_app
 from tests.test_app import RESULT
@@ -53,17 +54,52 @@ class FoundingOfferTest(unittest.TestCase):
         self.assertEqual(r2.status_code, 403)
 
     def test_primary_button_goes_to_starter_checkout(self):
-        page = self.scan_page("en")
-        self.assertRegex(page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*plan=starter[^"]*#subscribe"')
-        self.assertIn(">Start daily monitoring<", page)
-        self.assertIn(">Tägliches Monitoring starten<", self.scan_page("de"))
-        self.assertIn(">ابدأ المراقبة اليومية<", self.scan_page("ar"))
+        # Grade A stays unchanged (monitoring is the primary CTA).
+        self.grade = "A"
+        kx_pq = dict(RESULT["key_exchange"], pq=True, group="X25519MLKEM768")
+        with patch.dict(RESULT, key_exchange=kx_pq):
+            page = self.scan_page("en")
+            self.assertRegex(page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*plan=starter[^"]*#subscribe"')
+            self.assertIn(">Start daily monitoring<", page)
+            self.assertIn(">Tägliches Monitoring starten<", self.scan_page("de"))
+            arabic_page = self.scan_page("ar")
+            self.assertRegex(arabic_page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*domain=www\.acme\.org[^"]*plan=starter[^"]*#subscribe"')
+            self.assertIn(">راقب هذا النطاق<", arabic_page)
+
+        # Grades B & C show the $49 report (#buy) as primary CTA and monitoring secondary.
+        self.grade = "B"
+        b_en = self.scan_page("en")
+        self.assertIn('class="button-link scan-buy-report" href="#buy"', b_en)
+        self.assertIn("Get the full fix report — $49 one-time", b_en)
+        self.assertIn("Or monitor this domain daily instead", b_en)
 
     def test_grade_specific_copy(self):
         self.grade = "C"
-        self.assertIn("Fix it and get dated proof for NIS2/DORA.", self.scan_page("en"))
-        self.assertIn("Beheben Sie es und erhalten Sie datierte Nachweise für NIS2/DORA.", self.scan_page("de"))
-        self.assertNotIn("Prove it to your auditor", self.scan_page("en"))
+        c_en = self.scan_page("en")
+        self.assertIn("You are close — but not audit-ready yet", c_en)
+        self.assertIn("Get the full fix report — $49 one-time", c_en)
+        self.assertNotIn("Prove it to your auditor", c_en)
+        self.assertIn("Sie sind nah dran — aber noch nicht auditbereit", self.scan_page("de"))
+
+        self.grade = "F"
+        f_en = self.scan_page("en")
+        self.assertIn("Urgent — immediate HTTPS certificate or encryption fault", f_en)
+        self.assertIn('href="mailto:sales@ather-quantum.com?subject=Urgent%20F-grade%20fix', f_en)
+        self.assertIn('/business?lang=en#contact', f_en)
+
+    def test_certificate_failure_with_no_key_exchange_result(self):
+        self.grade = "F"
+        certificate = dict(RESULT["certificate"], verified=False, verify_error="unable to get local issuer certificate")
+        key_exchange = dict(RESULT["key_exchange"], group=None)
+        with patch.dict(RESULT, certificate=certificate, key_exchange=key_exchange):
+            page = self.scan_page("ar")
+        header = page.split('class="card result-head"', 1)[1].split("</section>", 1)[0]
+        self.assertIn('class="grade grade-F"', header)
+        self.assertIn('تعذّر على الفاحص التحقق من شهادة HTTPS', header)
+        self.assertIn('<bdi dir="ltr">(unable to get local issuer certificate)</bdi>', header)
+        self.assertIn('تعذّر قياس تبادل المفاتيح في هذا الفحص', header)
+        self.assertNotIn('scan-verdict-line', header)
+        self.assertNotIn('pq-urgency', header)
 
     def test_summary_link_only_when_mail_enabled(self):
         page = self.scan_page("en")

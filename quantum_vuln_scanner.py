@@ -544,7 +544,16 @@ def probe_key_exchange(ip: str, host: str, timeout: float = TIMEOUT, port: int =
     for offer_pq in (True, False):
         try:
             hello = _hello_attempt(ip, host, offer_pq, timeout, port=port)
-        except (TLSAlert, ConnectionError, ValueError, OSError, ScanError) as exc:
+        except ScanError as exc:
+            if exc.code == "connect_failure":
+                raise
+            if offer_pq:
+                result["pq_hello_ok"] = False
+                result["pq_hello_error"] = str(exc)
+                continue
+            result["error"] = str(exc)
+            return result
+        except (TLSAlert, ConnectionError, ValueError, OSError) as exc:
             if offer_pq:
                 result["pq_hello_ok"] = False
                 result["pq_hello_error"] = str(exc)

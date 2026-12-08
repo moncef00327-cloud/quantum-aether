@@ -177,7 +177,7 @@ EVENT_NAMES = ("focus", "type", "example", "submit", "result", "lang", "monitori
                "trial_submit", "trial_invalid", "trial_failed",
                # 2026-12-05: paid-subscription funnel (CTA click -> billing form -> PayPal button render/click/approve/error)
                "sub_cta_click", "billing_form_start", "paypal_render", "paypal_click", "paypal_approve",
-               "paypal_cancel", "paypal_error", "fix_unlock_buy", "more_options_open")
+               "paypal_cancel", "paypal_error", "fix_unlock_buy", "more_options_open", "urgent_f_call_click")
 EVENTS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
     day      TEXT NOT NULL,

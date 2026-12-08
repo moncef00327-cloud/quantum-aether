@@ -120,6 +120,38 @@ class CrawlerTests(unittest.TestCase):
         self.assertTrue(robots.can_fetch("Googlebot", "/exposure/example.com"))
         self.assertTrue(robots.can_fetch("GPTBot", f"/banks/{report_id}/adcb.com"))
 
+    def test_duplicate_domain_query_params_blocked_but_canonical_pages_allowed(self):
+        robots = RobotFileParser()
+        robots.parse(self.client.get("/robots.txt").get_data(as_text=True).splitlines())
+        disallowed = (
+            "/?domain=so.com",
+            "/?lang=ar&domain=so.com",
+            "/audit?domain=census.gov",
+            "/audit?lang=de&domain=census.gov",
+            "/monitoring?domain=so.com&plan=starter",
+            "/monitoring?lang=de&domain=so.com",
+        )
+        allowed = (
+            "/",
+            "/?lang=ar",
+            "/audit",
+            "/audit?lang=en",
+            "/monitoring",
+            "/monitoring?lang=de",
+            "/verify/example.com",
+            "/site/example.com",
+            "/llms.txt",
+            "/llms-full.txt",
+            "/agents",
+            "/partners",
+            "/guides",
+        )
+        for agent in ("GPTBot", "Meta-ExternalAgent", "Googlebot", "*"):
+            for path in disallowed:
+                self.assertFalse(robots.can_fetch(agent, path), f"{agent} should disallow {path}")
+            for path in allowed:
+                self.assertTrue(robots.can_fetch(agent, path), f"{agent} should allow {path}")
+
     def test_security_txt_and_touch_icon(self):
         for path in ("/.well-known/security.txt", "/security.txt"):
             body = self.client.get(path).get_data(as_text=True)

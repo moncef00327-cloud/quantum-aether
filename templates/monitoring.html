@@ -9,6 +9,10 @@
 {% block content %}
 <section class="hero trial-fold" id="trial">
   <h1>{{ t.mon_title }}</h1>
+  <p class="mon-agents-badge" style="margin:.45rem 0 .7rem;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 12px;border-radius:999px;border:1px solid rgba(103,232,249,.35);background:rgba(15,23,42,.55);font-size:.88rem;line-height:1.45">
+    <span>{{ 'يعمل مع وكلاء الذكاء الاصطناعي عبر MCP و A2A و ACP — بدون مفتاح API · إيصالات موقعة بـ Ed25519' if lang == 'ar' else ('Funktioniert mit KI-Agenten über MCP, A2A & ACP — ohne API-Key · Ed25519-signierte Belege' if lang == 'de' else 'Works with AI agents via MCP, A2A & ACP — no API key · Ed25519-signed receipts') }}</span>
+    <a href="{{ url_for('site.agents_page', lang='ar' if lang == 'ar' else 'en') }}" data-ev="agents_cta" style="font-weight:700;color:#67e8f9;white-space:nowrap">{{ 'اعرف المزيد ←' if lang == 'ar' else ('Mehr erfahren →' if lang == 'de' else 'Learn more →') }}</a>
+  </p>
   <p><a class="button-link" href="#subscribe" data-ev="monitor_plans_click" data-ev-alt="sub_cta_click">{{ intro.starter.cta if intro_active else t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
   {% if intro_active %}<p class="small mon-intro-line" style="margin:.2rem 0">{{ intro.starter.line }}</p>{% endif %}
   <p class="muted small mon-trust-line" style="margin:.2rem 0 .6rem"><span aria-hidden="true">🔒</span> {{ intro.starter.trust }}</p>
@@ -151,6 +155,58 @@
       · <a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ t.mon_one_time_alt }}</a>
     </p>
   </div>
+</section>
+
+<section class="card" id="agents-b2b">
+  <style>
+    #agents-b2b .mon-agent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:.75rem 0}
+    #agents-b2b .mon-agent-card{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.52)}
+    #agents-b2b .mon-agent-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #agents-b2b .mon-agent-head h3{margin:0;font-size:1rem;color:#67e8f9}
+    #agents-b2b .mon-agent-meta{margin:0;font-size:.86rem;color:#cbd5e1;line-height:1.45;word-break:break-word}
+    #agents-b2b pre.mon-agent-code{margin:0;padding:10px 12px;border-radius:10px;background:rgba(2,6,23,.65);border:1px solid rgba(148,163,184,.2);font-size:.82rem;line-height:1.45;overflow-x:auto;white-space:pre-wrap;word-break:break-word;color:#e2e8f0}
+    #agents-b2b .mon-agent-actions{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    #agents-b2b .copy-btn{padding:6px 12px;font-size:.84rem;border-radius:8px;cursor:pointer}
+  </style>
+  <h2>{{ 'للفرق التقنية والوكلاء' if lang == 'ar' else ('Für Technik-Teams & KI-Agenten' if lang == 'de' else 'For technical teams & AI agents') }}</h2>
+  <div class="mon-agent-grid">
+    <article class="mon-agent-card">
+      <div class="mon-agent-head">
+        <h3 dir="ltr">MCP</h3>
+      </div>
+      <p class="mon-agent-meta" dir="ltr"><a href="https://ather-quantum.com/mcp">https://ather-quantum.com/mcp</a></p>
+      <p class="mon-agent-meta" dir="ltr"><code>Tools: scan_tls, get_tls_evidence</code></p>
+      <pre class="mon-agent-code" id="mon-agent-mcp" dir="ltr"><code>claude mcp add --transport http quantum-aether https://ather-quantum.com/mcp</code></pre>
+      <div class="mon-agent-actions">
+        <button type="button" class="copy-btn" data-copy="#mon-agent-mcp" data-done="{{ 'تم النسخ ✓' if lang == 'ar' else ('Kopiert ✓' if lang == 'de' else 'Copied ✓') }}" data-ev="cfg_copy">{{ 'نسخ الأمر' if lang == 'ar' else ('Befehl kopieren' if lang == 'de' else 'Copy command') }}</button>
+      </div>
+    </article>
+
+    <article class="mon-agent-card">
+      <div class="mon-agent-head">
+        <h3 dir="ltr">A2A 0.3.0</h3>
+      </div>
+      <p class="mon-agent-meta" dir="ltr"><a href="/.well-known/agent-card.json">/.well-known/agent-card.json</a></p>
+      <pre class="mon-agent-code" id="mon-agent-a2a" dir="ltr"><code>/.well-known/agent-card.json
+POST /a2a</code></pre>
+      <div class="mon-agent-actions">
+        <button type="button" class="copy-btn" data-copy="#mon-agent-a2a" data-done="{{ 'تم النسخ ✓' if lang == 'ar' else ('Kopiert ✓' if lang == 'de' else 'Copied ✓') }}" data-ev="cfg_copy">{{ 'نسخ' if lang == 'ar' else ('Kopieren' if lang == 'de' else 'Copy') }}</button>
+      </div>
+    </article>
+
+    <article class="mon-agent-card">
+      <div class="mon-agent-head">
+        <h3 dir="ltr">ACP</h3>
+      </div>
+      <p class="mon-agent-meta" dir="ltr"><a href="/acp/agents">/acp/agents</a></p>
+      <pre class="mon-agent-code" id="mon-agent-acp" dir="ltr"><code>/acp/agents
+POST /acp/runs</code></pre>
+      <div class="mon-agent-actions">
+        <button type="button" class="copy-btn" data-copy="#mon-agent-acp" data-done="{{ 'تم النسخ ✓' if lang == 'ar' else ('Kopiert ✓' if lang == 'de' else 'Copied ✓') }}" data-ev="cfg_copy">{{ 'نسخ' if lang == 'ar' else ('Kopieren' if lang == 'de' else 'Copy') }}</button>
+      </div>
+    </article>
+  </div>
+  <p class="small" style="margin:.45rem 0 0">{{ 'كل فحص يصدر إيصال Ed25519 قابلاً للتحقق دون اتصال، مع تصدير CSV للتدقيق. للشركاء و MSP: ' if lang == 'ar' else ('Jeder Scan erstellt einen offline prüfbaren Ed25519-Beleg mit CSV-Export für Audits. Für Partner & MSPs: ' if lang == 'de' else 'Every scan issues an offline-verifiable Ed25519 receipt, with CSV export for audit. For partners & MSPs: ') }}<a href="mailto:sales@ather-quantum.com"><bdi dir="ltr">sales@ather-quantum.com</bdi></a></p>
 </section>
 
 <section class="card" id="login">

@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1930">
+  <meta name="theme-color" content="#10203a">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>html,body,.app{background:#10203a!important;background-color:#10203a!important}</style>
   {% if false %}{% block title %}{{ t.brand }}{% endblock %}{% block description %}{{ t.hero_sub }}{% endblock %}{% endif %}
   {% set seo_title_text = seo_title(self.title()|striptags) %}{% set seo_description_text = seo_description(self.description()|striptags) %}
   <title>{{ seo_title_text }}</title>
@@ -16,8 +17,17 @@
   <meta property="og:description" content="{{ seo_description_text }}">
   <meta property="og:url" content="{% block og_url %}{{ (url_for("site.index", lang=lang, _external=True) if seo_noindex else metadata_url(lang)) }}{% endblock %}">
   <meta property="og:locale" content="{{ 'ar_AR' if lang == 'ar' else 'de_DE' if lang == 'de' else 'en_US' }}">
-  {% set og_img %}{% block og_image %}{{ abs_url('site.og_default') }}{% endblock %}{% endset %}
+  {% set og_img %}{% block og_image %}
+  {% set product = {
+    'site.pq_tls_checker_page': 'tls-checker', 'site.chrome_p256_checker_page': 'chrome-checker',
+    'site.monitoring': 'monitoring', 'site.audit_page': 'audit', 'site.agency_page': 'agency',
+    'site.business_page': 'business', 'site.pricing_page': 'pricing',
+    'site.partners_page': 'partners', 'site.partners_msp_offer': 'partners'
+  }.get(request.endpoint) %}
+  {{ abs_url('site.og_product', product=product) if product else abs_url('site.og_default') }}
+  {% endblock %}{% endset %}
   <meta property="og:image" content="{{ og_img | trim }}">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -43,10 +53,11 @@
   <link rel="stylesheet" href="/static/command/pages.css?v=20261206-hidden">
   {% if request.endpoint == 'site.index' %}<link rel="stylesheet" href="/static/a2a-search.css?v=20261126-pill1">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='command/arabic-glass.css', v='20261203-compact') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='9') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='voice-widget-site.css', v='15') }}">
   {% if false %}{% block head %}{% endblock %}{% endif %}{% set head_html = self.head() %}{{ head_html }}
   {% if not seo_noindex and "application/ld+json" not in head_html %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebPage", "@id": metadata_url(lang) ~ "#webpage", "url": metadata_url(lang), "name": seo_title_text, "description": seo_description_text, "inLanguage": lang, "isPartOf": {"@type": "WebSite", "@id": abs_url('site.index') ~ "#website", "name": "Quantum Aether", "url": abs_url('site.index')}, "publisher": org_jsonld()} | tojson }}</script>{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261205-fix4') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='command/identity.css', v='20261207-apple4') }}">
+  {% if request.endpoint == 'site.index' %}<link rel="stylesheet" href="{{ url_for('static', filename='command/home-polish.css', v='20261207-1') }}">{% endif %}
 </head>
 <body data-page="{{ request.endpoint }}" data-conversion-variant="{{ conversion_variant }}">
 {% set command_title = self.title()|striptags %}
@@ -62,6 +73,7 @@
 {% if request.endpoint == 'site.index' %}{% include '_a2a_search_bar.html' %}{% endif %}
 <div class="service-content" id="main-content" tabindex="-1">{% block content %}{% endblock %}</div>
 {% include '_site_footer.html' %}
+<p class="command-footer-links"><a href="{{ url_for('site.pqc_tools_guide_page', lang=lang) }}">{{ 'قارن أدوات فحص TLS ما بعد الكم' if lang == 'ar' else ('Post-Quanten-TLS-Werkzeuge vergleichen' if lang == 'de' else 'Compare post-quantum TLS tools') }}</a> · <a href="{{ url_for('site.pqc_briefing_page', lang=lang) }}">{{ 'موجز ما بعد الكم والمصادر الرسمية' if lang == 'ar' else ('Post-Quanten-Briefing' if lang == 'de' else 'Post-quantum briefing') }}</a> · <a href="{{ url_for('site.pqc_compatibility_page', lang=lang) }}">{{ 'مصفوفة توافق الخوادم والسحابة' if lang == 'ar' else ('Post-Quanten-Kompatibilitätsmatrix' if lang == 'de' else 'Server and cloud compatibility matrix') }}</a> · <a href="{{ url_for('site.grade_definitions', lang=lang) }}">{{ 'منهجية احتساب الدرجة' if lang == 'ar' else ('Bewertungsmethodik' if lang == 'de' else 'Grade methodology') }}</a></p>
 </div></main></div>
 <script src="/static/command/shell.js?v=20261205-crypto1" defer></script>
 <script src="/static/command/identity.js?v=20261205-fix4" defer></script>

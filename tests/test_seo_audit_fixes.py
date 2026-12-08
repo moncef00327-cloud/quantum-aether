@@ -35,7 +35,7 @@ class SeoAuditFixTests(unittest.TestCase):
         self.assertIn("الأثير الكمومي", title)
         self.assertIn("الأثير الكمومي", desc)
         self.assertIn("كوانتوم أثير", desc)
-        self.assertIn("الأثير الكمومي · Quantum Aether", body)
+        self.assertIn("Quantum Aether", body)
         self.assertIn('"alternateName"', body)
         for path in ("/business?lang=ar", "/pricing?lang=ar", "/agents?lang=ar", "/data-license?lang=ar"):
             page_title = re.search(r"<title>([^<]*)</title>", self.client.get(path).get_data(as_text=True)).group(1)

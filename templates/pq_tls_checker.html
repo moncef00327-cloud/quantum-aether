@@ -23,6 +23,11 @@
     <div class="scanner-footnote"><span aria-hidden="true">◇</span> {{ 'الفحص مصافحة TLS على المنفذ 443 فقط.' if lang == 'ar' else ('Die Prüfung ist ein TLS-Handshake ausschließlich auf Port 443.' if lang == 'de' else 'The check is a TLS handshake on port 443 only.') }}</div>
   </div>
   {% if lang == 'ar' %}<p class="small"><a href="{{ url_for('site.pq_index_page', lang=lang) }}">اطّلع على نتائج المؤسسات حسب الدولة والقطاع</a></p>{% endif %}
+  <div class="card prose" style="margin-top:1rem">
+    <p class="eyebrow">{{ 'مثال توضيحي، وليس نتيجة لموقع حقيقي' if lang == 'ar' else ('Illustrative example, not a real site result' if lang == 'en' else 'Illustratives Beispiel, kein echtes Prüfergebnis') }}</p>
+    <h2>{{ 'كيف تبدو النتيجة؟' if lang == 'ar' else ('What does a result show?' if lang == 'en' else 'Wie sieht ein Ergebnis aus?') }}</h2>
+    <p>{{ 'مثال: تفاوض TLS 1.3 على المجموعة الهجينة X25519MLKEM768. تُعرض خوارزمية الشهادة منفصلة؛ قد تكون RSA أو ECDSA تقليدية. هذا يثبت تبادل مفاتيح هجيناً في نقطة الفحص وقت القياس، ولا يعني أن الشهادة نفسها مقاومة للكم.' if lang == 'ar' else ('Example: TLS 1.3 negotiated the hybrid X25519MLKEM768 group. The certificate algorithm is reported separately and may be classical RSA or ECDSA. This describes the observed key exchange at the scanned endpoint and time; it does not mean the certificate is post-quantum.' if lang == 'en' else 'Beispiel: TLS 1.3 handelte die hybride Gruppe X25519MLKEM768 aus. Der Zertifikatsalgorithmus wird separat ausgewiesen und kann klassisches RSA oder ECDSA sein. Das beschreibt den beobachteten Schlüsselaustausch am geprüften Endpunkt zum Messzeitpunkt; es bedeutet nicht, dass das Zertifikat postquantensicher ist.') }}</p>
+  </div>
   <div class="hero-secondary">
     <div class="protocol-rail" dir="ltr"><span>TLS 1.3</span><span>X25519MLKEM768</span><span>ML-KEM-768</span><span>ML-KEM-1024</span><span>PORT 443</span></div>
   </div>
@@ -57,6 +62,7 @@
     <li><a href="{{ url_for('site.guide', slug='ssl-labs-post-quantum-tls-check', lang=lang) }}">{{ 'SSL Labs وفحص TLS المقاوم للكم' if lang == 'ar' else ('SSL Labs und Post-Quanten-TLS' if lang == 'de' else 'SSL Labs and post-quantum TLS') }}</a></li>
     <li><a href="{{ url_for('site.chrome_p256_checker_page', lang=lang) }}">{{ 'فاحص حظر Chrome لشهادات P-256 CA (15 مارس 2027)' if lang == 'ar' else ('Chrome P-256 CA-Checker (15. März 2027)' if lang == 'de' else 'Chrome March 15, 2027 P-256 CA Distrust Checker') }}</a></li>
     <li><a href="{{ url_for('site.guides_index', lang=lang) }}">{{ t.nav_guides }}</a></li>
+    <li><a href="{{ url_for('site.pqc_tools_guide_page', lang=lang) }}">{{ 'قارن أدوات فحص TLS ما بعد الكم' if lang == 'ar' else ('Post-Quanten-TLS-Werkzeuge vergleichen' if lang == 'de' else 'Compare post-quantum TLS tools') }}</a></li>
   </ul>
 </section>
 

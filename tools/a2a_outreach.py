@@ -199,10 +199,10 @@ def sync_targets(
     out_path: str = TARGETS_PATH,
     *,
     getter=_get_json,
-    max_per_registry: int = 800,
+    max_per_registry: int = 2000,
     mcp_cards_path: str | None = None,
 ) -> list[dict]:
-    """Fetch open, healthy, relevant A2A agent candidates from a2aregistry.org and localmark.ai."""
+    """Fetch open, healthy, relevant A2A agent candidates from a2aregistry.org, localmark.ai, and a2a.ac."""
     found: list[dict] = []
     seen_hosts: set[str] = set()
     seen_apex: set[str] = set()
@@ -260,7 +260,13 @@ def sync_targets(
             break
 
     # 2) localmark.ai (targeted queries for B2B security/compliance/IT/MSP/enterprise agents)
-    for q in ("security", "compliance", "tls", "audit", "enterprise", "devops", "msp", "consulting", "agency", "cloud", "fintech", "hosting", "cybersecurity", "nis2"):
+    localmark_queries = (
+        "security", "compliance", "tls", "audit", "enterprise", "devops", "msp", "consulting", "agency",
+        "cloud", "fintech", "hosting", "cybersecurity", "nis2", "pqc", "quantum", "ssl", "certificate",
+        "infrastructure", "monitoring", "banking", "insurance", "telecom", "saas", "ai-agent", "mcp",
+        "a2a", "verification", "secops",
+    )
+    for q in localmark_queries:
         try:
             doc = getter(f"https://localmark.ai/api/v1/search?q={urllib.parse.quote(q)}&limit=50")
         except Exception:
@@ -295,6 +301,40 @@ def sync_targets(
                     add_item(dict(card))
         except Exception:
             pass
+
+    # 4) Public A2A directory feed (a2a.ac) — best-effort optional enrichment
+    try:
+        a2a_ac_doc = getter("https://a2a.ac/api/agents?limit=200")
+        raw_list = (
+            a2a_ac_doc.get("agents") or a2a_ac_doc.get("items") or a2a_ac_doc.get("results")
+            if isinstance(a2a_ac_doc, dict)
+            else a2a_ac_doc
+        )
+        if isinstance(raw_list, list):
+            for it in raw_list:
+                if not isinstance(it, dict):
+                    continue
+                if it.get("security") or it.get("securitySchemes"):
+                    continue
+                ep = (it.get("url") or it.get("endpoint") or it.get("endpoint_url") or "").strip()
+                cu = (it.get("wellKnownURI") or it.get("card_url") or "").strip()
+                if not ep.startswith("https://") and not cu.startswith("https://"):
+                    continue
+                skills_text = " ".join(
+                    f"{s.get('id', '')} {s.get('name', '')} {' '.join(s.get('tags') or [])}"
+                    for s in (it.get("skills") or [])
+                    if isinstance(s, dict)
+                )
+                add_item({
+                    "source": "a2a.ac",
+                    "name": (it.get("name") or "").strip(),
+                    "description": (it.get("description") or "")[:300],
+                    "card_url": cu,
+                    "endpoint": ep,
+                    "skills_text": skills_text[:400],
+                })
+    except Exception:
+        pass
 
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)

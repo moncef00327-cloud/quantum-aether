@@ -403,7 +403,7 @@ class Ucp20260825ConformanceTests(unittest.TestCase):
         # Existing /mcp (18) and /mcp/free (10) untouched!
         mcp_tools = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json["result"]["tools"]
         free_tools = self.client.post("/mcp/free", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).json["result"]["tools"]
-        self.assertEqual(len(mcp_tools), 21)
+        self.assertEqual(len(mcp_tools), 22)
         self.assertEqual(len(free_tools), 13)
 
 

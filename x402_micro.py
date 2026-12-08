@@ -20,6 +20,7 @@ import quantum_vuln_scanner as qs
 import x402_attestation
 import x402_pay
 
+SCAN_PRICE_USD = "0.02"
 BATCH_PRICE_USD = "0.10"
 CBOM_PRICE_USD = "0.25"
 MAX_BATCH_DOMAINS = 10
@@ -234,4 +235,72 @@ def register(bp, deps):
             deferred_writes=deferred_writes,
             discovery=discovery,
             resource_extra={"serviceName": "Quantum Aether Live CycloneDX 1.6 CBOM", "tags": ["cbom", "cyclonedx", "pqc", "tls", "nis2", "dora"]},
+        )
+
+    @bp.route("/api/v1/x402/scan", methods=["GET", "POST"])
+    def api_v1_x402_scan():
+        """Paid micro-SKU ($0.02 USDC on Base): live PQ-TLS & Chrome 2027 P-256 scan + Ed25519 signed receipt."""
+        raw_dom = ""
+        if request.is_json:
+            body = request.get_json(silent=True)
+            if isinstance(body, dict):
+                raw_dom = str(body.get("domain") or body.get("host") or "").strip()
+        if not raw_dom:
+            raw_dom = str(request.args.get("domain") or request.args.get("host") or "").strip()
+
+        has_sig = bool(request.headers.get("PAYMENT-SIGNATURE", ""))
+        if not raw_dom:
+            if has_sig:
+                return jsonify(error="invalid_domain", message='Provide ?domain=example.com or JSON {"domain": "example.com"}'), 400
+            domain = "example.com"
+        else:
+            try:
+                domain = normalize_domain(raw_dom)
+            except ScanError as exc:
+                return jsonify(error=exc.code, message=str(exc)), 400
+
+        conn = db()
+        x402_pay.init(conn)
+        base = public_base()
+        deferred_writes = []
+
+        def deliver():
+            scan_id, result = perform_scan(domain, "pack")
+            _, _, _, signed_receipt = issue_receipt(result, scan_id, deferred_writes)
+            return {
+                "sku": "x402_scan_v1",
+                "issued_at": _now_iso(),
+                "domain": domain,
+                "scan": scan_summary(scan_id, result),
+                "key_exchange": result.get("key_exchange"),
+                "certificate": result.get("certificate"),
+                "findings": result.get("findings") or [],
+                "signed_receipt": signed_receipt,
+                "jwks_uri": f"{base}/.well-known/jwks.json",
+            }
+
+        discovery = {
+            "info": {
+                "input": {"type": "http", "method": "GET", "queryParams": {"domain": "example.com"}},
+                "output": {"type": "json", "example": {"sku": "x402_scan_v1", "domain": "example.com", "scan": {"grade": "A"}}},
+            },
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "input": {
+                        "type": "object",
+                        "properties": {"queryParams": {"type": "object", "properties": {"domain": {"type": "string"}}, "required": ["domain"]}},
+                    }
+                },
+            },
+        }
+        return x402_pay.paywall(
+            conn,
+            SCAN_PRICE_USD,
+            "Quantum Aether live post-quantum TLS & Chrome 2027 P-256 CA scan + offline-verifiable Ed25519 signed receipt (no rate limit).",
+            deliver,
+            deferred_writes=deferred_writes,
+            discovery=discovery,
+            resource_extra={"serviceName": "Quantum Aether Live Signed PQ-TLS Scan", "tags": ["pqc", "tls", "ed25519", "receipt", "chrome-2027", "ml-kem"]},
         )

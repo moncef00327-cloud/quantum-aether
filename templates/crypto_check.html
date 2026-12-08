@@ -7,6 +7,7 @@
   {% set share_text = share_asset.name ~ ' (' ~ share_asset.symbol ~ ') · ' ~ result.family_label ~ ' · ' ~ levels[result.level] ~ '. ' ~ ('أي عملة نفحص بعدها؟' if ar else 'Which coin should we check next?') %}
 {% endif %}
 {% block og_url %}{{ share_url if share_asset else super() }}{% endblock %}
+{% block og_image %}{{ abs_url('site.og_product', product='crypto', coin=share_asset.symbol if share_asset else none) }}{% endblock %}
 {% block title %}{{ 'فحص العملات الرقمية: هل عملتك مقاومة للكم؟' if ar else 'Crypto check: is your coin quantum-resistant?' }} · Quantum Aether{% endblock %}
 {% block description %}{{ share_text if share_asset else ('فحص حيّ ومجاني لتعرّض العملات الرقمية وعناوين المحافظ لخوارزمية شور: يتحقق مباشرة على السلسلة من كشف المفتاح العام (بيتكوين، إيثيريوم، سولانا، لايتكوين) ويدعم العملات المدرجة.' if ar else 'Free live quantum-exposure check for coins and wallet addresses: verifies on-chain public-key exposure (Bitcoin, Ethereum, Solana, Litecoin) and covers exchange-listed coins.') }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='crypto-check.css', v='20261205-crypto1') }}">{% endblock %}

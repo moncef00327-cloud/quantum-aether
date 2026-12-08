@@ -18,9 +18,17 @@ class FakeMailer:
 
     def __init__(self):
         self.sent = []
+        self.sent_full = []
 
-    def send(self, to, subject, text, html=None):
+    def send(self, to, subject, text, html=None, attachments=None, *, message_headers=None, idempotency_key=None):
         self.sent.append((to, subject, text))
+        self.sent_full.append({
+            "to": to,
+            "subject": subject,
+            "text": text,
+            "attachments": attachments or [],
+            "message_headers": message_headers or {},
+        })
         return True
 
 
@@ -113,26 +121,59 @@ class PageTests(AppTestCase):
         result_path = scan["scan_url"].split("?")[0]
         body = self.client.get(f"{result_path}?lang=ar").get_data(as_text=True)
         self.assertIn('id="scan-summary"', body)
+        self.assertIn('name="consent"', body)
+        self.assertLess(body.index('id="scan-summary"'), body.index('id="exposure"'))
+        self.assertIn("أنت قريب — لكن غير جاهز للتدقيق بعد", body)
+        self.assertIn('href="#buy"', body)
         self.assertIn("#buy-audit", body)
         self.assertIn("scan-trial", body)
         self.assertEqual(mailer.sent, [])
 
         url = f"{result_path}/summary?lang=ar"
-        self.assertEqual(self.client.post(url, data={"email": "work@example.org"},
+        self.assertEqual(self.client.post(url, data={"email": "work@example.org", "consent": "1"},
                                           headers={"Sec-Fetch-Site": "cross-site"}).status_code, 403)
-        invalid = self.client.post(url, data={"email": "invalid"})
+        # Without DSGVO consent checkbox: must reject and save nothing
+        no_consent = self.client.post(url, data={"email": "work@example.org"})
+        self.assertIn("summary=consent", no_consent.location)
+        self.assertEqual(mailer.sent, [])
+
+        invalid = self.client.post(url, data={"email": "invalid", "consent": "1"})
         self.assertIn("summary=invalid", invalid.location)
-        sent = self.client.post(url, data={"email": "work@example.org"})
+        sent = self.client.post(url, data={"email": "work@example.org", "consent": "1"})
         self.assertEqual(sent.status_code, 303)
         self.assertIn("summary=sent", sent.location)
         self.assertEqual(len(mailer.sent), 1)
         to, subject, text = mailer.sent[0]
+        full = mailer.sent_full[0]
         self.assertEqual(to, "work@example.org")
         self.assertIn("example.org", subject)
-        self.assertIn("490 EUR", text)
+        self.assertIn("PDF مرفق", subject)
+        self.assertIn("$49", text)
+        self.assertIn("/u/", text)
         self.assertIn("#buy-audit", text)
         self.assertIn("/monitoring", text)
-        self.assertIn("TLS:", text)
+        self.assertEqual(len(full["attachments"]), 1)
+        pdf_bytes = full["attachments"][0]["content"]
+        self.assertTrue(pdf_bytes.startswith(b"%PDF-"))
+        self.assertIn("List-Unsubscribe", full["message_headers"])
+
+        # Persisted in scan_summary_leads with working /u/<token>
+        with self.app.app_context():
+            row = quantum_saas_app.db().execute(
+                "SELECT email, domain, scan_id, grade, lang, consent, unsubscribe_token FROM scan_summary_leads ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            self.assertIsNotNone(row)
+            self.assertEqual(row["email"], "work@example.org")
+            self.assertEqual(row["domain"], "example.org")
+            self.assertEqual(row["grade"], "B")
+            self.assertEqual(row["consent"], 1)
+            tok = row["unsubscribe_token"]
+
+        unsub = self.client.post(f"/u/{tok}", data="List-Unsubscribe=One-Click")
+        self.assertEqual(unsub.status_code, 200)
+        with self.app.app_context():
+            import outreach_suppress as _osup
+            self.assertTrue(_osup.is_suppressed(quantum_saas_app.db(), "work@example.org"))
 
     def test_headless_webdriver_and_crawler_pageviews_marked_as_bot(self):
         import json as _json

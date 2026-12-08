@@ -26,6 +26,9 @@
     </div>
     <p class="small muted">{{ 'نتيجة خلال ثوانٍ، بلا حساب.' if lang == 'ar' else ('Ergebnis in Sekunden, ohne Konto.' if lang == 'de' else 'Result in seconds, no account.') }}</p>
   </form>
+  {% if summary and not indexing_excluded %}
+  <p class="small"><a href="{{ url_for('site.pq_tls_checker_page', lang=lang) }}">{{ 'أداة فحص شهادة SSL وإعدادات TLS' if lang == 'ar' else ('SSL-Zertifikat und Post-Quanten-TLS prüfen' if lang == 'de' else 'SSL certificate and post-quantum TLS checker') }}</a></p>
+  {% endif %}
 </section>
 
 {% if summary %}

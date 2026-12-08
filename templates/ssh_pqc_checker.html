@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ page.description }}{% endblock %}
+{% block head %}
+<style>
+.ssh-probe-form{display:grid;gap:14px;max-width:760px}.ssh-probe-form input[type=text]{width:100%;max-width:520px}.ssh-consent{display:flex;gap:10px;align-items:flex-start;max-width:760px}.ssh-observations{display:grid;gap:14px}.ssh-observation{padding:16px;border:1px solid rgba(148,163,184,.24);border-radius:14px;background:rgba(15,34,64,.38)}.ssh-algorithms{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0}.ssh-algorithms li{padding:5px 8px;border:1px solid rgba(148,163,184,.3);border-radius:8px;font: .9rem ui-monospace,monospace;overflow-wrap:anywhere}.ssh-status{padding:12px;border-radius:10px}.ssh-status.ok{border:1px solid rgba(52,211,153,.5)}.ssh-status.warn{border:1px solid rgba(251,191,36,.5)}
+</style>
+{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">SSH · TCP 22 · {{ page.address_h }}</p>
+  <h1>{{ page.h1 }}</h1>
+  <p class="lead">{{ page.lead }}</p>
+</section>
+
+<section class="card prose">
+  <h2>{{ page.form_h }}</h2>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form class="ssh-probe-form" method="post" action="{{ url_for('site.ssh_pqc_checker_page', lang=lang) }}">
+    <label for="ssh-host">{{ page.domain_label }}</label>
+    <input id="ssh-host" name="domain" type="text" inputmode="url" autocomplete="url" maxlength="253" required
+           placeholder="{{ page.placeholder }}" value="{{ domain }}" dir="ltr">
+    <label class="ssh-consent"><input type="checkbox" name="authorized" value="yes" required>
+      <span>{{ page.consent }}</span></label>
+    <button class="button-link" type="submit">{{ page.submit }}</button>
+  </form>
+</section>
+
+{% if result %}
+<section class="card prose" aria-live="polite">
+  <h2>{{ page.result_h }} · <bdi dir="ltr">{{ result.host }}</bdi></h2>
+  <p><strong>{{ page.observed_h }}:</strong> <time datetime="{{ result.observed_at }}" dir="ltr">{{ result.observed_at }}</time></p>
+  <div class="ssh-observations">
+  {% for observation in result.observations %}
+    <article class="ssh-observation">
+      <p><strong>{{ page.address_h }}:</strong> <bdi dir="ltr">{{ observation.ip }}</bdi></p>
+      <p><strong>{{ page.banner_h }}:</strong> <code dir="ltr">{{ observation.banner }}</code></p>
+      <p class="ssh-status {{ 'ok' if observation.pq_kex_algorithms else 'warn' }}">{{ page.pq_yes if observation.pq_kex_algorithms else page.pq_no }}</p>
+      <h3>{{ page.kex_h }}</h3>
+      {% if observation.kex_algorithms %}<ul class="ssh-algorithms" dir="ltr">{% for name in observation.kex_algorithms[:30] %}<li>{{ name }}</li>{% endfor %}</ul>{% else %}<p>—</p>{% endif %}
+      <p class="ssh-status {{ 'ok' if observation.pq_host_key_algorithms else 'warn' }}">{{ page.pq_host_yes if observation.pq_host_key_algorithms else page.pq_host_no }}</p>
+      <h3>{{ page.hostkey_h }}</h3>
+      {% if observation.host_key_algorithms %}<ul class="ssh-algorithms" dir="ltr">{% for name in observation.host_key_algorithms[:30] %}<li>{{ name }}</li>{% endfor %}</ul>{% else %}<p>—</p>{% endif %}
+    </article>
+  {% endfor %}
+  </div>
+  <p class="muted small">{{ page.not_ssh }}</p>
+  <p class="muted small">{{ page.sig_note }}</p>
+</section>
+{% endif %}
+
+<section class="card prose">
+  <h2>{{ page.scope_h }}</h2>
+  <p>{{ page.scope }}</p>
+  <p><a href="{{ url_for('site.pq_tls_checker_page', lang=lang) }}">{{ 'افحص TLS على المنفذ 443' if lang == 'ar' else ('TLS auf Port 443 prüfen' if lang == 'de' else 'Check TLS on port 443') }}</a> · <a href="{{ url_for('site.pqc_briefing_page', lang=lang) }}">{{ 'موجز PQC ومصادره' if lang == 'ar' else ('PQC-Briefing und Quellen' if lang == 'de' else 'PQC briefing and sources') }}</a></p>
+  <h3>{{ page.sources_h }}</h3>
+  <ul>{% for label, href in page.sources %}<li><a href="{{ href }}" rel="noopener">{{ label }}</a></li>{% endfor %}</ul>
+</section>
+{% endblock %}

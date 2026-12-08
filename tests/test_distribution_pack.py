@@ -89,7 +89,7 @@ class DistributionPackTests(unittest.TestCase):
             self.assertTrue(doc["enabled"])
             self.assertGreaterEqual(len(doc["resources"]), 6)
             ids = {e["id"] for e in doc["endpoints"]}
-            self.assertEqual(ids, {"batch_scan", "live_cbom", "sector_snapshot", "tls_attestation", "full_report"})
+            self.assertEqual(ids, {"live_scan", "batch_scan", "live_cbom", "sector_snapshot", "tls_attestation", "full_report"})
             alias = client.get("/.well-known/x402.json")
             self.assertEqual(alias.status_code, 301)
             self.assertTrue(alias.headers["Location"].endswith("/.well-known/x402"))

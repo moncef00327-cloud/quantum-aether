@@ -197,7 +197,7 @@ def fresh(d):
     return d and d["status"] == "DONE" and (d["finished_at"] or "") >= _now(dt.timedelta(hours=-CACHE_HOURS))
 
 
-def start(conn, base, client_hash):
+def start(conn, base, client_hash, bypass_rate_limit=False):
     """يحجز تشغيلاً. يعيد 'cached' أو 'running' أو 'started' أو 'rate_limited' أو 'busy'."""
     d = get(conn, base)
     if fresh(d):
@@ -205,8 +205,10 @@ def start(conn, base, client_hash):
     if d and d["status"] == "RUNNING":
         return "running"
     day_ago = _now(dt.timedelta(days=-1))
-    if conn.execute("SELECT COUNT(*) FROM discovery_runs WHERE client_hash = ? AND created_at >= ?",
-                    (client_hash, day_ago)).fetchone()[0] >= RUNS_PER_CLIENT_PER_DAY:
+    if not bypass_rate_limit and conn.execute(
+        "SELECT COUNT(*) FROM discovery_runs WHERE client_hash = ? AND created_at >= ?",
+        (client_hash, day_ago),
+    ).fetchone()[0] >= RUNS_PER_CLIENT_PER_DAY:
         return "rate_limited"
     stale = _now(dt.timedelta(minutes=-RUN_STALE_MINUTES))
     if conn.execute("SELECT COUNT(*) FROM discoveries WHERE status = 'RUNNING' AND started_at >= ?",

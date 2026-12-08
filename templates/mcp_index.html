@@ -80,6 +80,7 @@ table.mcp-table th{font-size:.82rem;letter-spacing:.02em;color:#b7c8dc;white-spa
     <a href="{{ url_for('site.mcp_audit_page', lang=lang_code) }}">{{ 'اطلب عرض سعر لتدقيق MCP' if lang_code == 'ar' else ('Angebot für ein MCP-Audit anfordern' if lang_code == 'de' else 'Request an MCP audit quote') }}</a>
     <a href="{{ url_for('site.mcp_index_json') }}">{{ d.json_link }} ↗</a>
     <a href="{{ url_for('site.agents_page', lang=lang_code) }}">{{ d.cta_agents }} ↗</a>
+    {% if lang_code == 'ar' %}<a href="{{ url_for('site.pq_index_page', lang='ar') }}">مؤشر TLS ما بعد الكم للمؤسسات العربية ↗</a>{% endif %}
   </div>
 </section>
 

@@ -83,7 +83,7 @@ class AgentDiscoveryTests(unittest.TestCase):
 
  def test_tools_are_discoverable_and_read_only_calls_never_scan(self):
   tools=self.rpc('tools/list').json['result']['tools']
-  expected={'scan_tls','check_chrome_p256_ca','get_chrome_2027_tracker','get_tls_evidence','exposure_window','get_methodology','get_example_result','get_service_info','generate_pq_config','check_crypto_quantum','get_mcp_security_index','get_commerce_catalog','get_a2ui_card','batch_scan_tls','get_live_cbom','get_full_report','get_sector_snapshot','get_tls_attestation',
+  expected={'scan_tls','check_chrome_p256_ca','get_chrome_2027_tracker','get_tls_evidence','exposure_window','get_methodology','get_example_result','get_service_info','generate_pq_config','check_crypto_quantum','get_mcp_security_index','get_commerce_catalog','get_a2ui_card','scan_tls_signed','batch_scan_tls','get_live_cbom','get_full_report','get_sector_snapshot','get_tls_attestation',
             'create_full_report_order','verify_full_report_payment','register_agent_affiliate'}
   self.assertEqual({t['name'] for t in tools},expected)
   paid=next(t for t in tools if t['name']=='get_full_report')['description']
@@ -92,7 +92,7 @@ class AgentDiscoveryTests(unittest.TestCase):
   self.assertEqual({t['name'] for t in read_only},
                    {'get_chrome_2027_tracker','get_tls_evidence','exposure_window','get_methodology','get_example_result','get_service_info','generate_pq_config','check_crypto_quantum','get_mcp_security_index','get_commerce_catalog','get_a2ui_card','get_sector_snapshot'})
   self.assertEqual({t['name'] for t in tools if not t.get('annotations',{}).get('readOnlyHint')},
-                   {'scan_tls','check_chrome_p256_ca','batch_scan_tls','get_live_cbom','get_full_report','get_tls_attestation','create_full_report_order','verify_full_report_payment','register_agent_affiliate'})
+                   {'scan_tls','check_chrome_p256_ca','scan_tls_signed','batch_scan_tls','get_live_cbom','get_full_report','get_tls_attestation','create_full_report_order','verify_full_report_payment','register_agent_affiliate'})
   for tool in read_only:
    if tool['name']=='get_sector_snapshot':continue  # paid read-only: returns an x402 challenge (tests/test_x402_sector.py)
    if tool['name'] in ('get_tls_evidence','exposure_window','get_a2ui_card'):arguments={'domain':'example.com'}

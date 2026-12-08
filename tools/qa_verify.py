@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = [
+#   "cryptography>=41",
+#   "certifi",
+# ]
+# ///
 """Quantum Aether v1 Signed TLS Receipt verifier for CI/CD and agents (Section 8).
 
 Verifies an Ed25519 compact JWS receipt offline against the pinned issuer and JWKS URL,
@@ -27,14 +34,26 @@ import ssl
 import sys
 import time
 import urllib.request
+import warnings
 
-import certifi
-from cryptography import x509
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from cryptography.x509.oid import NameOID
+try:
+    import certifi
+except ImportError:
+    certifi = None
+
+try:
+    from cryptography import x509
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    from cryptography.x509.oid import NameOID
+except ImportError:
+    sys.stderr.write(
+        "Missing dependency: install with 'pip install cryptography' "
+        "(or run directly with 'uv run qa_verify.py').\n"
+    )
+    sys.exit(2)
 # NOTE: cryptography.x509.verification (DNSName/PolicyBuilder/Store) exists only in
 # cryptography>=42 and is used solely by the optional --check-live-spki chain rebuild.
 # It is imported lazily inside _verify_carried_chain() so that offline receipt
@@ -149,24 +168,68 @@ def fetch_live_spki_sha256(host: str, port: int = 443, timeout: float = 8.0) -> 
 
 
 _VERIFIER_ROOTS = None
+_VERIFIER_ROOT_WARNINGS = []
+
+
+def _root_label(cert) -> str:
+    for oid in (NameOID.COMMON_NAME, NameOID.ORGANIZATIONAL_UNIT_NAME, NameOID.ORGANIZATION_NAME):
+        attrs = cert.subject.get_attributes_for_oid(oid)
+        if attrs and attrs[0].value:
+            return str(attrs[0].value)
+    return cert.subject.rfc4514_string()
+
+
+def _emit_bundle_root_notes(verified_root_sha256: str = None) -> None:
+    for label, fp_hex in _VERIFIER_ROOT_WARNINGS:
+        where = (
+            "this root IS in the chain we verified"
+            if verified_root_sha256 and fp_hex == verified_root_sha256
+            else "it is in the bundle but not in the chain we verified"
+        )
+        print(
+            f"NOTE: trust-bundle root '{label}' (sha256:{fp_hex[:16]}…) uses a legacy RFC 5280 serial/signature; {where}",
+            file=sys.stderr,
+        )
 
 
 def _load_verifier_roots():
-    """Parse THIS verifier's own trusted root store (certifi Mozilla roots), once."""
+    """Parse THIS verifier's own trusted root store (certifi Mozilla roots, or system CA bundle), once."""
     global _VERIFIER_ROOTS
     if _VERIFIER_ROOTS is not None:
         return _VERIFIER_ROOTS
     roots = []
-    try:
-        data = Path(certifi.where()).read_bytes()
-    except OSError:
+    _VERIFIER_ROOT_WARNINGS.clear()
+    ca_candidates = []
+    if certifi is not None:
+        ca_candidates.append(certifi.where())
+    default_ca = ssl.get_default_verify_paths().cafile
+    if default_ca:
+        ca_candidates.append(default_ca)
+    ca_candidates.extend(("/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem"))
+    data = None
+    for candidate in ca_candidates:
+        try:
+            p = Path(candidate)
+            if p.is_file():
+                data = p.read_bytes()
+                break
+        except OSError:
+            continue
+    if data is None:
         _VERIFIER_ROOTS = []
         return _VERIFIER_ROOTS
     for block in data.split(b"-----END CERTIFICATE-----"):
         block = block.strip()
         if b"BEGIN CERTIFICATE" in block:
             try:
-                roots.append(x509.load_pem_x509_certificate(block + b"\n-----END CERTIFICATE-----\n"))
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter("always")
+                    cert = x509.load_pem_x509_certificate(block + b"\n-----END CERTIFICATE-----\n")
+                roots.append(cert)
+                if caught:
+                    _VERIFIER_ROOT_WARNINGS.append(
+                        (_root_label(cert), cert.fingerprint(hashes.SHA256()).hex())
+                    )
             except Exception:
                 continue
     _VERIFIER_ROOTS = roots
@@ -530,6 +593,9 @@ def main(argv=None) -> int:
         print(f"VERIFY FAILED: {exc}", file=sys.stderr)
         return 1
 
+    rc = claims.get("_recomputed_chain")
+    if isinstance(rc, dict) and rc.get("attempted"):
+        _emit_bundle_root_notes(rc.get("recomputed_root_sha256"))
     if args.json:
         print(json.dumps(claims, indent=2, ensure_ascii=False))
     else:
@@ -550,7 +616,6 @@ def main(argv=None) -> int:
             f"OK: {claims['sub']} {verdict_lbl} under {v['policy_id']} {v['policy_version']} "
             f"[{t['tls_version']}, {t['negotiated_group']}]{split}{mode_note} jti={claims['jti']}"
         )
-        rc = claims.get("_recomputed_chain")
         if isinstance(rc, dict) and rc.get("attempted"):
             if rc.get("chain_sound") and rc.get("root_matches_receipt"):
                 print(

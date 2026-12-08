@@ -30,6 +30,23 @@
   <p><strong>{{ 'A هو السقف اليوم؛ A+ يتطلّب شهادة توقيع مقاومة للكم (ML-DSA)، وهي غير متاحة من جهات الإصدار العامة بعد.' if lang == 'ar' else ('A ist heute das Maximum; A+ erfordert ein Post-Quanten-Zertifikat (ML-DSA), das öffentliche CAs noch nicht ausstellen.' if lang == 'de' else 'A is the ceiling today; A+ requires a post-quantum certificate, which public CAs do not yet issue.') }}</strong></p>
 
   {% if lang == 'ar' %}
+  <h2>ما الذي يدخل في الدرجة وما الذي لا يدخل؟</h2>
+  <p>لا نستخدم مجموع نقاط موزوناً من 100. في <code dir="ltr">{{ grade_rule }}</code> ينتج الحرف من تصنيف تبادل المفاتيح وصلاحية الشهادة وتوقيعها فقط: الهجين مع شهادة كلاسيكية صالحة = A؛ تبادل كلاسيكي مع شهادة صالحة = B؛ وتبادل فاشل أو شهادة غير صالحة = F. تتطلب A+ شهادة بتوقيع مقاوم للكم.</p>
+  <p>إصدار TLS، وانتهاء الشهادة قريباً، ومنحنى المفتاح العام في شهادة الموقع مثل ECDSA P-256 أو P-384 تظهر كمعلومات أو تحذيرات منفصلة؛ وليست أوزاناً إضافية في هذه القاعدة. تغيير Chrome المتعلق بمفاتيح P-256 يخص مفاتيح جهات إصدار الشهادات داخل السلسلة، وهو فحص مختلف عن تبادل مفاتيح TLS.</p>
+  <p>لإصلاح تبادل المفاتيح راجع <a href="/tools/pq-tls-config?lang=ar">مولّد الإعدادات</a> أو <a href="/guides?lang=ar">أدلة الخوادم</a>. لفحص سلسلة الشهادات استخدم <a href="/chrome-p256-checker?lang=ar">فاحص Chrome P-256 CA</a>.</p>
+  {% elif lang == 'de' %}
+  <h2>Was fließt in die Note ein – und was nicht?</h2>
+  <p>Wir verwenden keine gewichtete Punktzahl von 100. Unter <code dir="ltr">{{ grade_rule }}</code> ergibt sich der Buchstabe nur aus Schlüsselaustausch sowie Gültigkeit und Signatur des Zertifikats: hybrid mit gültigem klassischem Zertifikat = A; klassischer Austausch mit gültigem Zertifikat = B; fehlgeschlagener Austausch oder ungültiges Zertifikat = F. A+ setzt eine post-quanten-sichere Zertifikatssignatur voraus.</p>
+  <p>TLS-Version, baldiger Ablauf und der Kurventyp des öffentlichen Schlüssels im Serverzertifikat – etwa ECDSA P-256 oder P-384 – werden separat ausgewiesen und sind keine zusätzlichen Gewichte dieser Regel. Chromes Änderung betrifft P-256-Schlüssel von Zertifizierungsstellen in der Kette; das ist eine andere Prüfung als der TLS-Schlüsselaustausch.</p>
+  <p>Für den Schlüsselaustausch: <a href="/tools/pq-tls-config?lang=de">Konfigurationsgenerator</a> oder <a href="/guides?lang=de">Server-Anleitungen</a>. Für die Zertifikatskette: <a href="/chrome-p256-checker?lang=de">Chrome P-256-CA-Check</a>.</p>
+  {% else %}
+  <h2>What affects the grade, and what does not?</h2>
+  <p>We do not use a weighted score out of 100. Under <code dir="ltr">{{ grade_rule }}</code>, the letter comes from key exchange and certificate validity/signature only: hybrid exchange with a valid classical certificate = A; classical exchange with a valid certificate = B; failed exchange or invalid certificate = F. A+ requires a post-quantum certificate signature.</p>
+  <p>TLS version, near-term certificate expiry, and the public-key curve in the server certificate (such as ECDSA P-256 or P-384) are reported separately; they are not extra weights in this rule. Chrome’s P-256 change concerns CA keys in the certificate chain, a separate check from TLS key exchange.</p>
+  <p>For key exchange, see the <a href="/tools/pq-tls-config?lang=en">configuration generator</a> or <a href="/guides?lang=en">server guides</a>. For the certificate chain, use the <a href="/chrome-p256-checker?lang=en">Chrome P-256 CA checker</a>.</p>
+  {% endif %}
+
+  {% if lang == 'ar' %}
   <p class="muted small">هذا الجدول مُرقَّم بالنسخة <code dir="ltr">{{ grade_rule }}</code>. عند تغيّر القاعدة نُنشئ نسخة جديدة ولا نعدّل صفًّا منشوراً؛ أي إيصال صدر تحت نسخة أقدم يحتفظ بحرفه المُسجَّل، فلا يُعاد تصنيف دليل سابق بأثر رجعي.</p>
   {% elif lang == 'de' %}
   <p class="muted small">Diese Tabelle trägt die Version <code dir="ltr">{{ grade_rule }}</code>. Ändert sich die Regel, legen wir eine neue Version an und bearbeiten keine veröffentlichte Zeile; ein unter einer älteren Version ausgestellter Beleg behält seinen festgehaltenen Buchstaben, sodass frühere Nachweise nicht rückwirkend neu bewertet werden.</p>

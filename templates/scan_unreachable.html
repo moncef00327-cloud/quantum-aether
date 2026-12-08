@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}{{ diag.page_title }}{% endblock %}
+{% block description %}{{ diag.subtitle }}{% endblock %}
+{% block head %}
+<style>
+.qa-unreach-wrap{max-width:980px;margin:0 auto;display:grid;gap:20px}
+.qa-unreach-alert{background:linear-gradient(155deg,rgba(127,29,29,.28),rgba(13,27,51,.92));border:1px solid rgba(248,113,113,.45);border-radius:20px;padding:24px;box-shadow:0 18px 45px rgba(4,10,24,.45)}
+.qa-unreach-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:.82rem;font-weight:700;letter-spacing:.02em;background:rgba(239,68,68,.18);border:1px solid rgba(248,113,113,.5);color:#fecaca;margin-bottom:14px}
+.qa-unreach-domain{font-size:clamp(1.35rem,2.6vw,1.95rem);font-weight:700;margin:0 0 8px;color:#f8fafc;line-height:1.25}
+.qa-unreach-sub{color:#cbd5e1;margin:0 0 16px;line-height:1.65;max-width:72ch}
+.qa-unreach-meta{display:flex;flex-wrap:wrap;gap:12px 24px;padding:12px 16px;border-radius:12px;background:rgba(9,21,41,.65);border:1px solid rgba(148,163,184,.18);font-size:.9rem;color:#e2e8f0}
+.qa-unreach-meta strong{color:#94a3b8;font-weight:600;margin-inline-end:6px}
+.qa-unreach-note{margin:14px 0 0;font-size:.84rem;color:#93c5fd}
+.qa-unreach-section{background:rgba(13,27,51,.78);border:1px solid rgba(148,163,184,.2);border-radius:20px;padding:22px}
+.qa-unreach-section h2{margin:0 0 16px;font-size:1.18rem;color:#f1f5f9}
+.qa-unreach-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:720px){.qa-unreach-grid{grid-template-columns:1fr}}
+.qa-unreach-card{background:rgba(9,21,41,.72);border:1px solid rgba(148,163,184,.18);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.qa-unreach-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qa-unreach-card h3{margin:0;font-size:1rem;color:#f8fafc}
+.qa-pill{padding:3px 10px;border-radius:999px;font-size:.76rem;font-weight:700;white-space:nowrap}
+.qa-pill-critical{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(248,113,113,.4)}
+.qa-pill-warn{background:rgba(245,158,11,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)}
+.qa-pill-ok{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)}
+.qa-pill-locked{background:rgba(148,163,184,.18);color:#cbd5e1;border:1px solid rgba(148,163,184,.35)}
+.qa-unreach-verdict{margin:0;font-size:.92rem;color:#cbd5e1;line-height:1.55}
+.qa-unreach-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;color:#93c5fd;background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.16);border-radius:8px;padding:8px 10px;word-break:break-word}
+.qa-unreach-locked{font-size:.82rem;color:#fde68a;background:rgba(15,23,42,.75);border:1px dashed rgba(251,191,36,.35);border-radius:8px;padding:8px 10px}
+.qa-blur-wrap{position:relative;overflow:hidden;border-radius:10px;padding:10px;background:rgba(15,23,42,.65);border:1px dashed rgba(251,191,36,.32)}
+.qa-blur-dummy{filter:blur(6px);user-select:none;pointer-events:none;opacity:.55;display:grid;gap:6px}
+.qa-blur-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 12px;font-size:.82rem;font-weight:700;color:#fde68a;background:rgba(9,21,41,.42);backdrop-filter:blur(3px)}
+.qa-unreach-lock-box{margin:0 0 18px;padding:16px;border-radius:14px;background:rgba(15,23,42,.78);border:1px solid rgba(103,232,249,.3);color:#e2e8f0;line-height:1.65}
+.qa-btn-sub{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none!important;background:linear-gradient(135deg,#0284c7,#0369a1)!important;color:#ffffff!important;border:1px solid rgba(186,230,253,.45)!important;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.qa-unreach-unlocked{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.76rem;font-weight:700;background:rgba(16,185,129,.18);border:1px solid rgba(52,211,153,.4);color:#6ee7b7;margin-inline-start:8px}
+.qa-unreach-list{margin:0 0 18px;padding-inline-start:20px;display:grid;gap:9px;color:#e2e8f0;line-height:1.6}
+.qa-unreach-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.qa-btn-urgent{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none!important;background:linear-gradient(135deg,#dc2626,#b91c1c)!important;color:#ffffff!important;border:1px solid rgba(254,202,202,.4)!important;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.qa-btn-secondary{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:12px;font-weight:600;text-decoration:none!important;background:rgba(14,116,144,.32)!important;color:#f0f9ff!important;border:1px solid rgba(103,232,249,.45)!important}
+.qa-btn-ghost{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;font-weight:600;text-decoration:none!important;background:rgba(30,41,59,.88)!important;color:#f8fafc!important;border:1px solid rgba(148,163,184,.38)!important;cursor:pointer;font-size:.92rem}
+.qa-unreach-quick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;padding-top:16px;border-top:1px solid rgba(148,163,184,.18)}
+.qa-unreach-sugg{margin-top:14px;padding-top:14px;border-top:1px solid rgba(248,113,113,.28)}
+.qa-unreach-sugg-title{margin:0 0 10px;font-size:.9rem;font-weight:600;color:#e0f2fe}
+.qa-unreach-sugg-row{display:flex;flex-wrap:wrap;gap:8px}
+.qa-unreach-input{flex:1 1 220px;min-width:0;padding:11px 14px;border-radius:12px;border:1px solid rgba(148,163,184,.3);background:rgba(9,21,41,.85);color:#f8fafc;font-size:.95rem}
+.qa-unreach-foot{margin-top:14px;font-size:.84rem;color:#94a3b8}
+</style>
+{% endblock %}
+{% block content %}
+<div class="qa-unreach-wrap">
+  <section class="qa-unreach-alert" role="alert">
+    <div>
+      <span class="qa-unreach-badge">{{ diag.badge }}</span>
+      {% if diag.unlocked %}<span class="qa-unreach-unlocked">{{ diag.unlocked_badge }}</span>{% endif %}
+    </div>
+    <h1 class="qa-unreach-domain"><bdi dir="ltr">{{ diag.domain }}</bdi> — {{ diag.headline }}</h1>
+    <p class="qa-unreach-sub">{{ diag.subtitle }}</p>
+    <div class="qa-unreach-meta">
+      <div><strong>{{ diag.ip_label }}:</strong> <bdi dir="ltr">{{ diag.ips|join(', ') if diag.ips else diag.ip_none }}</bdi></div>
+      <div><strong>{{ diag.obs_label }}:</strong> {{ diag.obs_value }}</div>
+    </div>
+    <p class="qa-unreach-note">{{ diag.reassurance }}</p>
+    {% if diag.suggestions %}
+    <div class="qa-unreach-sugg">
+      <p class="qa-unreach-sugg-title">{{ diag.suggestions_title }}</p>
+      <div class="qa-unreach-sugg-row">
+        {% for s in diag.suggestions %}
+        <form method="post" action="{{ url_for('site.scan_form', lang=lang) }}" style="margin:0" onsubmit="var b=this.querySelector('button');if(b){b.disabled=true;b.textContent=document.documentElement.lang==='ar'?'جارٍ الفحص…':'Scanning…';}">
+          <input type="hidden" name="domain" value="{{ s }}">
+          <input type="hidden" name="src" value="scanbox">
+          <button type="submit" class="qa-btn-secondary" style="cursor:pointer;padding:8px 14px"><bdi dir="ltr">{{ s }}</bdi></button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="qa-unreach-section">
+    <h2>{{ diag.section_email_title }}</h2>
+    <div class="qa-unreach-grid">
+      {% for item in diag.checks %}
+      <article class="qa-unreach-card">
+        <div class="qa-unreach-card-top">
+          <h3>{{ item.title }}</h3>
+          <span class="qa-pill qa-pill-{{ item.status }}">{{ item.status_label }}</span>
+        </div>
+        {% if item.blurred %}
+        <div class="qa-blur-wrap" aria-label="{{ item.blur_caption }}">
+          <div class="qa-blur-dummy" aria-hidden="true">
+            <p class="qa-unreach-verdict">{{ item.verdict }}</p>
+            <div class="qa-unreach-code"><bdi dir="ltr">{{ item.detail }}</bdi></div>
+          </div>
+          <div class="qa-blur-overlay">{{ item.blur_caption }}</div>
+        </div>
+        {% elif diag.unlocked %}
+        <p class="qa-unreach-verdict">{{ item.verdict }}</p>
+        <div class="qa-unreach-code"><bdi dir="ltr">{{ item.detail }}</bdi></div>
+        {% else %}
+        <p class="qa-unreach-verdict">{{ item.verdict }}</p>
+        <div class="qa-unreach-locked">{{ item.detail }}</div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="qa-unreach-section">
+    <h2>{{ diag.section_fix_title }}</h2>
+    {% if diag.unlocked %}
+    <ol class="qa-unreach-list">
+      {% for step in diag.urgent_actions %}
+      <li>{{ step }}</li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="qa-unreach-lock-box">{{ diag.locked_fix_notice }}</div>
+    {% endif %}
+    <div class="qa-unreach-actions">
+      {% if not diag.unlocked %}
+      <a class="qa-btn-sub" href="{{ url_for('site.monitoring', domain=diag.domain, lang=lang) }}">{{ diag.cta_subscribe }}</a>
+      {% endif %}
+      <a class="qa-btn-urgent" href="{{ diag.mailto_url }}" data-ev="urgent_f_call_click">{{ diag.cta_urgent }}</a>
+      <a class="qa-btn-secondary" href="{{ url_for('site.audit_page', domain=diag.domain, lang=lang) }}">{{ diag.cta_audit }}</a>
+      <form method="post" action="{{ url_for('site.scan_form', lang=lang) }}" style="margin:0;display:inline-flex" onsubmit="var b=this.querySelector('button');if(b){b.disabled=true;b.textContent=document.documentElement.lang==='ar'?'جارٍ الفحص…':'Scanning…';}">
+        <input type="hidden" name="domain" value="{{ diag.domain }}">
+        <input type="hidden" name="recheck" value="1">
+        <input type="hidden" name="src" value="recheck">
+        <button type="submit" class="qa-btn-ghost">{{ diag.rescan_label }}</button>
+      </form>
+    </div>
+    <form class="qa-unreach-quick" method="post" action="{{ url_for('site.scan_form', lang=lang) }}" onsubmit="var b=this.querySelector('button');if(b){b.disabled=true;b.textContent=document.documentElement.lang==='ar'?'جارٍ الفحص…':'Scanning…';}">
+      <input type="hidden" name="src" value="scanbox">
+      <input class="qa-unreach-input" type="text" name="domain" dir="ltr" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="company.sa / app.io / example.com" required maxlength="253">
+      <button type="submit" class="qa-btn-secondary" style="cursor:pointer">{{ diag.scan_other_label }}</button>
+    </form>
+    <p class="qa-unreach-foot">Quantum Aether Team · <bdi dir="ltr">sales@ather-quantum.com</bdi></p>
+  </section>
+</div>
+{% endblock %}

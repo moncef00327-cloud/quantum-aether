@@ -504,9 +504,9 @@
 
 
 
-  // Keep the 48px FAB in the end-side corner, off the scanner controls, and out of the way while scrolling.
+  // Keep the compact FAB cleanly in the end corner; switch to start only if overlapping a control and start is free (no upward jumps or hiding).
   (function () {
-    const targets = '.qa-scan-card input, .qa-scan-card button[type="submit"], .qa-scan-card .input button, .example-chip, a.qa-paid-monitor-link';
+    const targets = '.qa-scan-card input, .qa-scan-card button[type="submit"], .qa-scan-card .input button, .example-chip, a.qa-paid-monitor-link, .qa-crypto-banner__cta';
     let scrollTimer = 0;
     let ticking = false;
     const overlap = (a, b, pad = 6) =>
@@ -529,21 +529,6 @@
       button.dataset.corner = 'start';
       if (!hits().length) return;
       button.dataset.corner = 'end';
-      const cap = Math.max(120, Math.min(180, window.innerHeight * .28));
-      let lift = 0;
-      for (let step = 0; step < 5; step++) {
-        button.style.setProperty('--qav-fab-lift', lift + 'px');
-        const blocking = hits();
-        if (!blocking.length) return;
-        const top = Math.min(...blocking.map(r => r.top));
-        const fab = button.getBoundingClientRect();
-        lift += fab.bottom - (top - 8);
-        if (lift > cap) {
-          button.style.removeProperty('--qav-fab-lift');
-          button.classList.add('is-tucked');
-          return;
-        }
-      }
     };
     const onScroll = () => {
       if (ticking) return;

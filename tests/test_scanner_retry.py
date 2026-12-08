@@ -117,6 +117,44 @@ class RetryTests(unittest.TestCase):
             with self.subTest(group=hex(group)):
                 self.assertEqual(len(qs.key_share_for(group)), size)
 
+    def test_connect_failure_aborts_immediately_without_classical_retry(self):
+        calls = 0
+
+        def fail_connect(ip, timeout):
+            nonlocal calls
+            calls += 1
+            raise qs.ScanError("connect_failure", "timed out")
+
+        with mock.patch.object(qs, "_connect", side_effect=fail_connect):
+            with self.assertRaises(qs.ScanError) as ctx:
+                qs.probe_key_exchange("192.0.2.1", "example.test", timeout=2)
+        self.assertEqual(ctx.exception.code, "connect_failure")
+        self.assertEqual(calls, 1)
+
+        with mock.patch.object(qs, "resolve_public_ips", return_value=["192.0.2.1"]), \
+             mock.patch.object(qs, "_connect", side_effect=fail_connect), \
+             mock.patch.object(qs, "probe_certificate", side_effect=AssertionError("must not probe certificate")):
+            with self.assertRaises(qs.ScanError) as scan_ctx:
+                qs.scan("example.test", timeout=2)
+        self.assertEqual(scan_ctx.exception.code, "connect_failure")
+
+    def test_post_connect_timeout_still_falls_back_to_classical(self):
+        seen = []
+
+        def fake_attempt(ip, host, offer_pq, timeout, port=qs.PORT):
+            seen.append(offer_pq)
+            if offer_pq:
+                raise TimeoutError("timed out after connect")
+            return {"version": 0x0304, "cipher": 0x1301, "group": qs.X25519, "hrr": False, "kx": "TLS1.3"}
+
+        with mock.patch.object(qs, "_hello_attempt", side_effect=fake_attempt):
+            result = qs.probe_key_exchange("192.0.2.1", "example.test", timeout=2)
+        self.assertEqual(seen, [True, False])
+        self.assertFalse(result["pq_hello_ok"])
+        self.assertEqual(result["version"], "TLSv1.3")
+        self.assertEqual(result["group"], "x25519")
+        self.assertFalse(result["pq"])
+
 
 if __name__ == "__main__":
     unittest.main()

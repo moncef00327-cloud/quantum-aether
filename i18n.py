@@ -732,7 +732,7 @@ TEXTS["ar"].update({
     "copy": "نسخ", "copied": "تم النسخ ✓",
     "nav_compare": "قارن",
     "site_title": "جاهزية TLS لما بعد الكم",
-    "home_title": "فحص تشفير ما بعد الكم (Post-Quantum TLS) مجاناً",
+    "home_title": "فحص TLS لما بعد الكم للمواقع مجاناً",
     "home_meta": "أداة فحص تشفير ما بعد الكم (Post-Quantum TLS) مجاناً من الأثير الكمومي (كوانتوم أثير): تحقق إن كان موقعك يدعم X25519MLKEM768 وجاهزية سلسلتك لـ Chrome 2027.",
     "research_meta": "تجارب كمومية حقيقية على حواسيب IBM: حالات Bell وGHZ ونتائجها الخام.",
     "sample_meta": "مثال حقيقي للتقرير الكامل لـ github.com: تبادل المفاتيح، الشهادة، النتائج وخطوات الإصلاح بالأوامر.",
@@ -2050,7 +2050,7 @@ TEXTS["de"].update({"hist_title": "Prüfverlauf", "hist_sub": "Jede tägliche un
 TEXTS["en"].update({"mon_seo_title": "Post-quantum TLS monitoring: 80% off first month",
                     "mon_seo_desc": "Daily post-quantum TLS checks of every server of your domains, alerts on changes, audit-ready CSV history. First month 5.80 € (80% off), then 29 €/month."})
 TEXTS["ar"].update({"mon_seo_title": "مراقبة TLS لما بعد الكم: خصم 80% على أول شهر",
-                    "mon_seo_desc": "فحص يومي لكل عناوين خوادم نطاقاتك، وتنبيه عند فقدان التبادل المقاوم للكم أو اختلاف الخوادم، وسجل CSV جاهز للتدقيق. أول شهر بـ 5.80 € (خصم 80%) ثم 29 €/شهر."})
+                    "mon_seo_desc": "راقب نطاقاتك يومياً لاكتشاف تراجع X25519MLKEM768 واختلاف الخوادم وانتهاء الشهادات. تنبيهات وسجل CSV؛ 5.80 € للشهر الأول ثم 29 €/شهر.",})
 TEXTS["de"].update({"mon_seo_title": "Post-Quanten-TLS-Monitoring: 80 % Rabatt im 1. Monat", "site_seo_title": "Post-Quanten-TLS: {domain}",
                     "mon_seo_desc": "Tägliche Post-Quanten-TLS-Prüfung jedes Servers Ihrer Domains, Warnung bei Änderungen, prüfbarer CSV-Verlauf. Erster Monat 5,80 € (80 % Rabatt), danach 29 €/Monat."})
 
@@ -2713,7 +2713,7 @@ for _l in ("en", "ar", "de"):
 
 # Paid monitoring entry points use the subscription currency.
 for _lang, _title, _desc, _cta, _subscribe in (
-    ("ar", "مراقبة TLS لما بعد الكم", "فحص يومي للنطاقات وتنبيهات عند تغيّر إعدادات TLS وسجل CSV للتدقيق.",
+    ("ar", "مراقبة TLS لما بعد الكم", "مراقبة يومية لنطاقاتك تكشف تراجع X25519MLKEM768 واختلاف الخوادم وانتهاء الشهادات. تنبيهات بريدية وسجل CSV.",
      "اشترك في المراقبة من {price} شهريًا", "اختر باقة المراقبة"),
     ("en", "Post-quantum TLS monitoring", "Daily TLS checks, email alerts on changes, and audit-ready CSV history.",
      "Subscribe to monitoring from {price}/month", "Choose a monitoring plan"),

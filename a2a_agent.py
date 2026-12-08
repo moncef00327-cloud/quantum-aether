@@ -52,7 +52,7 @@ def _norm_query(text: str) -> str:
     return s
 
 
-PROTOCOL = "0.3.0"
+PROTOCOL = "1.0.0"
 HOST_RE = re.compile(r"(?<![@\w.-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})(?![\w-])", re.I)
 SCAN_WORDS = re.compile(r"\b(scan|rescan|measure|check now|fresh|live\s+scan|prüf(?:en|e)?\s+jetzt)\b|" + AR_PREFIX + r"(?:افحص|فحص\s+مباشر|فحص\s+الان)", re.I)
 AFFILIATE_WORDS = re.compile(r"\b(affiliate|referral|partner\s+program|commission|ref\s*code)\b|" + AR_PREFIX + r"(?:عمول(?:ه|ات)|احال(?:ه|ات)|شراك(?:ه|ات)|شريك|مسوق)", re.I)
@@ -136,6 +136,14 @@ def services_offer(base, domain=None, scan_id=None, price_usd="49", sector_price
             "summary": "Estate-wide subdomain TLS inventory & compliance audit (SAMA / DORA / NIS2) with PDF report",
             "url": f"{base}/audit{q}",
         },
+        "x402_live_scan": {
+            "price_usd": "0.02",
+            "currency": "USDC",
+            "network": "Base",
+            "scheme": "x402 v2 exact",
+            "http": f"{base}/api/v1/x402/scan",
+            "mcp_tool": "scan_tls_signed",
+        },
         "sector_snapshot": {
             "price_usd": str(sector_price_usd),
             "how": "x402 v2 exact USDC on Base",
@@ -178,6 +186,7 @@ def card(base, version):
         "preferredTransport": "JSONRPC",
         "supportedInterfaces": [
             {"url": base + "/a2a", "protocolBinding": "JSONRPC", "protocolVersion": PROTOCOL},
+            {"url": base + "/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "0.3.0"},
         ],
         "version": version,
         "provider": {"organization": "Quantum Aether", "url": base},
@@ -749,6 +758,7 @@ def register(bp, services, version):
         if not isinstance(body, dict) or body.get("jsonrpc") != "2.0":
             return err(-32600, "Invalid JSON-RPC request")
         rid, method, params = body.get("id"), body.get("method"), body.get("params")
+        method = {"SendMessage": "message/send", "GetTask": "tasks/get", "CancelTask": "tasks/cancel"}.get(method, method)
         if params is None:
             params = {}
         if not isinstance(params, dict):

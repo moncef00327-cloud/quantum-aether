@@ -52,6 +52,7 @@ from werkzeug.security import check_password_hash
 import adoption
 import conversion_queue
 import scan_evidence
+import scan_summary_pdf
 import madar_domain
 import bio_archive_report
 import crypto_pay
@@ -63,6 +64,8 @@ import guides
 import guide_faq
 import guide_pages_seo_gap
 import pq_tls_checker
+import ssh_pqc_checker
+import ssh_pqc_probe
 import chrome_p256_checker
 import chrome_p256_tracker
 import bot_page
@@ -79,6 +82,7 @@ import bank_report
 import weekly_banks
 import weekly_insurers
 import discovery
+import unreachable_diagnostics
 import config_gen
 import reports
 import packs
@@ -391,6 +395,8 @@ i18n.DE_ENDPOINTS.update({"site.weekly_banks_latest", "site.weekly_banks_page"})
 i18n.DE_ENDPOINTS.update({"site.weekly_insurers_latest", "site.weekly_insurers_page"})  # weekly_insurers.COPY has de
 i18n.DE_ENDPOINTS.add("site.badge_verify")  # badge_verify.html has full de localization
 i18n.DE_ENDPOINTS.add("site.grade_definitions")  # grade_definitions.html has full de localization
+i18n.DE_ENDPOINTS.update({"site.pqc_briefing_page", "site.pqc_compatibility_page"})  # pqc_reference.COPY has de
+DE_PAGES.update({"site.pqc_briefing_page", "site.pqc_compatibility_page"})
 i18n.DE_ENDPOINTS.update({"site.mcp_audit_page", "site.mcp_audit_request"})
 DE_PAGES.add("site.mcp_audit_page")
 
@@ -405,6 +411,16 @@ def _inject():
     contact_email = contact_email_address()
     sub_currency = subscription_currency()
     sub_symbol = {"EUR": "€", "USD": "$"}.get(sub_currency, sub_currency)
+
+    def domain_discoverable(domain):
+        if search_indexing.is_sensitive(domain):
+            return False
+        optout = getattr(g, "_template_site_optout", None)
+        if optout is None:
+            optout = adoption.load_optout(conn=db())
+            g._template_site_optout = optout
+        return not adoption.opted_out(domain, optout)
+
     return {"t": i18n.TEXTS[lang], "lang": lang, "other_lang": "en" if lang == "ar" else "ar",
             # Legal pages in the visitor's language where a version exists (de, en); Arabic visitors get the binding
             # German text with an Arabic note (legal_page). No Arabic legal text exists, so none is invented.
@@ -436,7 +452,7 @@ def _inject():
             "sx": scan_experience.COPY[lang],
             "why_now": deadlines.why_now(lang),
             "audit_cta": audit.COPY[lang]["cta"], "conversion_variant": conversion_variant(),
-            "domain_discoverable": lambda domain: not search_indexing.is_excluded(domain)}
+            "domain_discoverable": domain_discoverable}
 
 
 @bp.app_template_filter("utm")
@@ -503,6 +519,33 @@ def admin_cookie_value():
 def is_admin_visitor():
     value = request.cookies.get(ADMIN_COOKIE, "")
     return bool(value) and hmac.compare_digest(value, admin_cookie_value())
+
+
+def _is_admin_basic_auth():
+    password_hash = current_app.config.get("ADMIN_PASSWORD_HASH") or ""
+    auth = request.authorization
+    return bool(password_hash and auth and auth.username == "admin"
+                and check_password_hash(password_hash, auth.password or ""))
+
+
+def _is_owner_unlimited():
+    """Authenticated owner (signed admin cookie or verified admin Basic Auth) has no scan/discovery rate limits."""
+    return is_admin_visitor() or _is_admin_basic_auth()
+
+
+def _has_full_diagnostic_access():
+    """Only the authenticated owner or an active/trial monitoring subscriber sees raw DNS/IP/fix records."""
+    if _is_owner_unlimited():
+        return True
+    token = (request.args.get("monitor_token") or request.cookies.get("qa_monitor_token") or "").strip()
+    if not token or len(token) > 128:
+        return False
+    try:
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        row = db().execute("SELECT status FROM monitor_accounts WHERE token_hash = ?", (token_hash,)).fetchone()
+        return bool(row and row[0] in ("ACTIVE", "TRIAL"))
+    except Exception:
+        return False
 
 
 OWNER_CLIENT_HOURS = 24
@@ -660,7 +703,17 @@ def perform_scan(raw_domain, source=None, force_fresh=False):
             return recent["id"], recent["result"]
     _claim_scan_attempt()
     raw_domain = quantum_vuln_scanner.normalize_domain(raw_domain)
-    result = current_app.extensions["scanner"](raw_domain)
+    if not force_fresh and not current_app.config.get("TESTING"):
+        cached_fail = unreachable_diagnostics.get_cached_failure(raw_domain)
+        if cached_fail:
+            raise quantum_vuln_scanner.ScanError(cached_fail[0], cached_fail[1])
+    try:
+        result = current_app.extensions["scanner"](raw_domain)
+    except quantum_vuln_scanner.ScanError as exc:
+        if exc.code in ("connect_failure", "tls_failure", "dns_failure") and not current_app.config.get("TESTING"):
+            unreachable_diagnostics.remember_failure(raw_domain, exc.code, str(exc))
+        raise
+    unreachable_diagnostics.clear_failure(raw_domain)
     scan_id = secrets.token_urlsafe(9)
     tracking_source = source
     origin = getattr(g, "conversion_origin", None)
@@ -918,6 +971,19 @@ def scan_form():
         return response
     except quantum_vuln_scanner.ScanError as exc:
         note_scan_error(exc, raw, request.form.get("src") or "home", "/scan")
+        if exc.code in ("connect_failure", "tls_failure", "dns_failure"):
+            try:
+                norm_dom = quantum_vuln_scanner.normalize_domain(raw)
+            except quantum_vuln_scanner.ScanError:
+                norm_dom = scan_domain_for_log(raw)
+            diag = unreachable_diagnostics.inspect_domain(
+                norm_dom, exc.code, str(exc), lang=current_lang(),
+                skip_network=bool(current_app.config.get("TESTING")),
+            )
+            if not _has_full_diagnostic_access():
+                diag = unreachable_diagnostics.redact_for_free(diag, lang=current_lang())
+            return render_template("scan_unreachable.html", diag=diag, seo_noindex=True,
+                                   seo_robots="noindex, nofollow"), 422
         return render_template("index.html", error=texts()["errors"].get(exc.code, str(exc)), domain=raw,
                                jsonld=home_jsonld(), examples=home_examples(), study_snapshot=study_data(),
                                home_snapshot=home_adoption_metrics()), 400
@@ -976,6 +1042,7 @@ def scan_page(scan_id):
         price=cfg["PRICE"], currency=cfg["CURRENCY"],
         observation=scan_experience.status(scan['result']), next_steps=scan_experience.advice(scan['result']),
         pq_reason=scan_insights.reason(scan['result']), fix_tabs=scan_insights.fix_tabs(lang),
+        fault_detail=scan_summary_pdf.compute_fault_detail(scan['result'], lang),
         common_prefixes=scan_insights.COMMON_PREFIXES,
         exposure=exposure,
         signed_receipt=signed_receipt, evidence_preview=scan_evidence_links(scan["id"], scan["result"]),
@@ -993,6 +1060,9 @@ def scan_summary_email(scan_id):
         abort(404)
     lang = current_lang()
     mailer = current_app.extensions["mailer"]
+    consent_ok = request.form.get("consent") in ("1", "true", "on", "yes")
+    if not consent_ok:
+        return redirect(url_for(".scan_page", scan_id=scan_id, lang=lang, summary="consent", _anchor="scan-summary"), code=303)
     email = clean_email(request.form.get("email"))
     state = "invalid"
     if EMAIL_RE.fullmatch(email):
@@ -1005,70 +1075,88 @@ def scan_summary_email(scan_id):
                     or data_access.hit(cfg["DATA_DIR"], "all", "scan-summary-global", ((3600, 30),))):
                 state = "limited"
             else:
+                from urllib.parse import quote as _urlquote
                 scan_url = public_base() + url_for(".scan_page", scan_id=scan_id, lang=lang)
+                buy_url = scan_url + "#buy"
                 audit_url = public_base() + url_for(".audit_page", domain=domain, lang=lang, _anchor="buy-audit")
                 mon_url = public_base() + url_for(".monitoring", domain=domain, lang=lang)
                 price = f'{cfg["AUDIT_PRICE"]} {cfg["AUDIT_CURRENCY"]}'
                 obs = scan_experience.status(result)
                 grade = "?" if obs == "undetermined" else result["grade"]
-                measured_at = result["scanned_at"]
-                kx = result.get("key_exchange") or {}
-                tls_ver = kx.get("version") or (result.get("certificate") or {}).get("negotiated_version") or "—"
-                kx_group = kx.get("group") or "—"
-                receipt_line = ""
+                jti = None
                 try:
                     sub = receipts.normalize_target(domain, 443)
                     rcpt_row = receipts.get_latest_receipt_for_sub(db(), sub)
                     if rcpt_row and rcpt_row.get("receipt", {}).get("jti"):
                         jti = rcpt_row["receipt"]["jti"]
-                        rcpt_url = public_base() + f"/api/v1/receipts/{jti}"
-                        jwks_url = public_base() + "/.well-known/jwks.json"
-                        receipt_line = f"\nEd25519 Receipt ({jti}): {rcpt_url}\nJWKS: {jwks_url}\n"
                 except Exception:
-                    receipt_line = ""
-                is_grade_a = (obs == "observed_pq" and grade == "A")
-                next_step = {
+                    jti = None
+
+                unsub_token = outreach_suppress.make_token(email, cfg["HASH_SALT"])
+                unsub_url = outreach_suppress.unsubscribe_url(public_base(), email, cfg["HASH_SALT"])
+                msg_headers = outreach_suppress.list_unsubscribe_headers(
+                    public_base(), email, cfg["HASH_SALT"], mailto="sales@ather-quantum.com"
+                )
+                pdf_bytes = scan_summary_pdf.render_summary_pdf(scan, receipt_id=jti, lang=lang)
+                fault_detail = scan_summary_pdf.compute_fault_detail(result, lang)
+                mailto_f = (
+                    f"mailto:sales@ather-quantum.com?subject={_urlquote('Urgent F-grade fix — ' + domain)}"
+                    f"&body={_urlquote(f'Domain: {domain}\\nScan ID: {scan_id}\\nGrade: F\\nFault: {fault_detail}')}"
+                )
+                urgent_prefix = ""
+                if str(grade).upper() == "F":
+                    urgent_prefix = {
+                        "ar": f"هذا خلل HTTPS فوري ({fault_detail} — شهادة منتهية / غير متطابقة / فشل مصافحة) وليس خطراً مستقبلياً.\nاحصل على خطة الإصلاح العاجلة + احجز مكالمة 15 دقيقة: {mailto_f}\n\n",
+                        "de": f"Akuter HTTPS-Fehler ({fault_detail} — abgelaufenes Zertifikat / Hostname-Abweichung / Handshake-Fehler), kein zukünftiges Risiko.\nDringender Fix-Plan + 15-Minuten-Call: {mailto_f}\n\n",
+                        "en": f"Immediate HTTPS fault detected: {fault_detail} (expired certificate / mismatch / failed TLS handshake — not a future quantum risk).\nBook a 15-minute urgent fix call: {mailto_f}\n\n",
+                    }[lang]
+
+                subject, body = {
                     "ar": (
-                        "أثبت ذلك لمدقّقك: تقرير أدلة NIS2/DORA مؤرَّخ من المراقبة، جاهز وقت ما تحتاجه. الدرجة لقطة لليوم، وتجديدات الشهادات أو تغييرات CDN قد تعيد النطاق للوضع التقليدي بصمت."
-                        if is_grade_a else
-                        f"النطاق حالياً على الدرجة {grade}. يمكنك رفع الدرجة إلى A عبر تفعيل X25519MLKEM768 أو تصحيح سلسلة الشهادة ثم توثيق باقي النطاقات الفرعية."
+                        f"تقرير فحص Quantum Aether لنطاقك {domain} — الدرجة {grade} (PDF مرفق)",
+                        f"{urgent_prefix}مرفق تقرير فحصك من صفحة واحدة: درجتك ({grade})، وما الذي فشل، وأول 3 خطوات إصلاح. "
+                        f"تقرير الإصلاح الكامل بأسطر الإعداد الدقيقة لخادمك متاح بـ $49 لمرة واحدة:\n{buy_url}\n\n"
+                        f"• عرض النتيجة الحية: {scan_url}\n"
+                        f"• تدقيق المؤسسة والنطاقات الفرعية ({price}): {audit_url}\n"
+                        f"• المراقبة اليومية لمنع التراجع (من 29 €/شهر): {mon_url}\n\n"
+                        f"وصلك هذا لأنك طلبت تقرير هذا النطاق ووافقت على المتابعة. إلغاء الاشتراك بنقرة واحدة: {unsub_url}",
                     ),
                     "de": (
-                        "Belegen Sie es Ihrem Prüfer: ein datierter NIS2/DORA-Nachweisbericht aus Ihrem Monitoring – jederzeit abrufbar. Die Note ist eine Momentaufnahme; Zertifikatserneuerungen oder CDN-Änderungen können PQ-TLS unbemerkt zurücksetzen."
-                        if is_grade_a else
-                        f"Die Domain steht aktuell auf Note {grade}. Mit X25519MLKEM768 bzw. sauberer Zertifikatskette erreichen Sie Note A und dokumentieren alle Subdomains."
+                        f"Ihr Quantum-Aether-Prüfbericht für {domain} — Note {grade} (PDF im Anhang)",
+                        f"{urgent_prefix}Im Anhang finden Sie Ihren 1-Seiten-Prüfbericht: Ihre Note ({grade}), was fehlgeschlagen ist und die ersten 3 Fix-Schritte. "
+                        f"Der vollständige Fix-Bericht mit den genauen Server-Konfigurationszeilen ist einmalig für $49 verfügbar:\n{buy_url}\n\n"
+                        f"• Live-Ergebnis: {scan_url}\n"
+                        f"• Subdomain- & Organisations-Audit ({price}): {audit_url}\n"
+                        f"• Tägliches Monitoring (ab 29 €/Monat): {mon_url}\n\n"
+                        f"Sie erhalten diese E-Mail, weil Sie den Bericht für diese Domain angefordert und Follow-ups zugestimmt haben. Abmeldung mit einem Klick: {unsub_url}",
                     ),
                     "en": (
-                        "Prove it to your auditor: a dated NIS2/DORA evidence report from your monitoring, whenever you need it. A grade is a snapshot; cert renewals or CDN changes can silently regress PQ-TLS."
-                        if is_grade_a else
-                        f"This host currently scores Grade {grade}. Enabling hybrid X25519MLKEM768 (and fixing any chain issues) moves it to Grade A, alongside checking your public subdomains."
+                        f"Your Quantum Aether scan report for {domain} — grade {grade} (PDF attached)",
+                        f"{urgent_prefix}Attached is your one-page scan report: your grade ({grade}), what failed, and the first 3 fix steps. "
+                        f"The full fix report with the exact configuration lines for your server is available for $49 one-time:\n{buy_url}\n\n"
+                        f"• Live scan card: {scan_url}\n"
+                        f"• Organization & subdomain audit ({price}): {audit_url}\n"
+                        f"• Daily monitoring (from 29 €/mo): {mon_url}\n\n"
+                        f"You received this because you requested the report for this domain and agreed to follow-ups. Unsubscribe with one click: {unsub_url}",
                     ),
                 }[lang]
-                subject, body = {
-                    "ar": (f"ملخّص فحص {domain} (الدرجة {grade})",
-                           f"نتيجة فحص {domain} وقت القياس ({measured_at}): {grade}\n"
-                           f"TLS: {tls_ver} · تبادل المفاتيح: {kx_group}\n"
-                           f"رابط التقرير الحي: {scan_url}{receipt_line}\n"
-                           f"{next_step}\n\n"
-                           f"• تدقيق تشفير ما بعد الكم لكل النطاقات الفرعية + CycloneDX 1.6 CBOM ({price}):\n{audit_url}\n\n"
-                           f"• مراقبة يومية لمنع التراجع (من 29 €/شهر):\n{mon_url}"),
-                    "de": (f"Prüfergebnis für {domain} (Note {grade})",
-                           f"Ergebnis für {domain} zum Messzeitpunkt ({measured_at}): {grade}\n"
-                           f"TLS: {tls_ver} · Schlüsselaustausch: {kx_group}\n"
-                           f"Live-Bericht: {scan_url}{receipt_line}\n"
-                           f"{next_step}\n\n"
-                           f"• Audit mit HTTPS-Inventar, CycloneDX-1.6-CBOM & Maßnahmenprioritäten ({price}):\n{audit_url}\n\n"
-                           f"• Tägliches Regressions-Monitoring (ab 29 €/Monat):\n{mon_url}"),
-                    "en": (f"Scan summary for {domain} (Grade {grade})",
-                           f"Result for {domain} at the time of measurement ({measured_at}): {grade}\n"
-                           f"TLS: {tls_ver} · Key exchange: {kx_group}\n"
-                           f"Live scan card: {scan_url}{receipt_line}\n"
-                           f"{next_step}\n\n"
-                           f"• Full subdomain HTTPS inventory, CycloneDX 1.6 CBOM & prioritized remediation ({price}):\n{audit_url}\n\n"
-                           f"• Daily multi-domain regression monitoring (from 29 €/mo):\n{mon_url}"),
-                }[lang]
-                if mailer.send(email, subject, body):
+                attachments = [{"filename": f"QuantumAether_{domain}_Grade_{grade}.pdf", "content": pdf_bytes}]
+                try:
+                    sent_ok = mailer.send(email, subject, body, attachments=attachments, message_headers=msg_headers)
+                except TypeError:
+                    sent_ok = mailer.send(email, subject, body, attachments=attachments)
+                if sent_ok:
                     state = "sent"
+                    sales_db.save_summary_lead(
+                        db(),
+                        email=email,
+                        domain=domain,
+                        scan_id=scan_id,
+                        grade=str(grade),
+                        lang=lang,
+                        consent=1,
+                        unsubscribe_token=unsub_token,
+                    )
                     record_conversion_event("scan_summary_sent", "/scan/*", is_test=current_app.testing or is_test_request())
                     capture_posthog("scan_summary_sent", properties={"grade": grade, "language": lang})
     return redirect(url_for(".scan_page", scan_id=scan_id, lang=lang, summary=state, _anchor="scan-summary"), code=303)
@@ -1489,6 +1577,32 @@ def pq_tls_checker_page():
     return render_template(
         "pq_tls_checker.html", page=page, updated=pq_tls_checker.UPDATED, from_chatgpt=from_chatgpt,
         jsonld=pq_tls_checker.jsonld(lang, public_base(), org_jsonld()))
+
+
+@bp.route("/tools/post-quantum-ssh-checker", methods=["GET", "POST"])
+def ssh_pqc_checker_page():
+    lang = current_lang()
+    page = ssh_pqc_checker.page(lang)
+    domain = (request.form.get("domain") or "")[:253] if request.method == "POST" else ""
+    result = None
+    error = None
+    if request.method == "POST":
+        if request.form.get("authorized") != "yes":
+            error = page["consent_error"]
+        else:
+            try:
+                # Normalize before charging the existing per-client scan quota; probe() also
+                # resolves and rejects every non-public address to prevent SSRF.
+                domain = quantum_vuln_scanner.normalize_domain(domain)
+            except quantum_vuln_scanner.ScanError as exc:
+                error = page["errors"].get(exc.code, page["errors"]["default"])
+            if not error:
+                _claim_scan_attempt()
+                try:
+                    result = ssh_pqc_probe.probe(domain)
+                except ssh_pqc_probe.ProbeError as exc:
+                    error = page["errors"].get(exc.code, page["errors"]["default"])
+    return render_template("ssh_pqc_checker.html", page=page, domain=domain, result=result, error=error)
 
 
 @bp.get("/chrome-p256-checker")
@@ -2472,7 +2586,7 @@ def discovery_start(scan_id):
     scan, base = _discovery_scan_base(scan_id)
     if _discovery_suppressed(scan, base):
         return jsonify(status="EXCLUDED", base=base)
-    state = discovery.start(db(), base, client_hash())
+    state = discovery.start(db(), base, client_hash(), bypass_rate_limit=_is_owner_unlimited())
     if state == "started":
         path = os.path.join(current_app.config["DATA_DIR"], "quantum_saas.db")
         thread = discovery.run_in_background(lambda: sales_db.connect(path), base,
@@ -5174,7 +5288,7 @@ EOF
     return Response(script, mimetype="text/x-shellscript")
 
 
-OG_VERSION = "3"  # 3: brand redesign — real shield+A logo (was a React-looking atom) + brand violet palette; غيّره حين يتغير تصميم الصورة فتُبنى من جديد
+OG_VERSION = "5"  # 5: deep-navy & cyan brand redesign + fitted default preview panel
 
 
 def _og_response(key, build):
@@ -5189,6 +5303,22 @@ def _og_response(key, build):
 @bp.get("/og/default.png")
 def og_default():
     return _og_response("default", og_image.render_default)
+
+
+@bp.get("/og/product/<product>.png")
+def og_product(product):
+    if product not in og_image.PRODUCT_CARDS:
+        abort(404)
+    coin = None
+    symbol = request.args.get("coin", "")
+    if product == "crypto" and 0 < len(symbol) <= crypto_check.MAX_QUERY:
+        asset = crypto_check.find_asset(symbol)
+        if asset:
+            coin = crypto_check.analyze(asset["id"], "en", live=False)
+    key = f"product:{product}"
+    if coin:
+        key += f":{crypto_check.kb()['version']}:{coin['asset']['symbol']}"
+    return _og_response(key, lambda: og_image.render_product(product, coin))
 
 
 @bp.get("/og/report/<report_id>.png")
@@ -5253,8 +5383,13 @@ def robots():
     # /compare?a=…: one URL per domain, always noindex + canonical to /compare; ~10% of crawler hits
     # (2026-11-22). Only URLs naming a domain (a=/b=) are blocked; /compare?lang=… is the
     # canonical listed in the sitemap and stays crawlable.
+    # /?domain=…, /audit?domain=…, /monitoring?domain=…: duplicate pre-filled form parameters that
+    # waste AI/search crawl budget without adding unique indexable content (2026-12-08).
     body = (agents + "Disallow: /admin\nDisallow: /report/\nDisallow: /api/paypal/\nDisallow: /monitor/\nDisallow: /api/monitor/\n"
-            "Disallow: /badge/\nDisallow: /compare?a=\nDisallow: /compare?b=\nDisallow: /compare?*&a=\nDisallow: /compare?*&b=\n\n"
+            "Disallow: /badge/\nDisallow: /compare?a=\nDisallow: /compare?b=\nDisallow: /compare?*&a=\nDisallow: /compare?*&b=\n"
+            "Disallow: /?domain=\nDisallow: /?lang=en&domain=\nDisallow: /?lang=ar&domain=\nDisallow: /?lang=de&domain=\nDisallow: /?*&domain=\n"
+            "Disallow: /audit?domain=\nDisallow: /audit?lang=en&domain=\nDisallow: /audit?lang=ar&domain=\nDisallow: /audit?lang=de&domain=\nDisallow: /audit?*&domain=\n"
+            "Disallow: /monitoring?domain=\nDisallow: /monitoring?lang=en&domain=\nDisallow: /monitoring?lang=ar&domain=\nDisallow: /monitoring?lang=de&domain=\nDisallow: /monitoring?*&domain=\n\n"
             + audit_agent
             + f"Sitemap: {public_base()}/sitemap.xml\n"
             f"# AI agents: machine-readable summary and API at {public_base()}/llms.txt\n"
@@ -5279,6 +5414,12 @@ def _template_day(name):  # تاريخ آخر تعديل حقيقي لقالب �
     return dt.datetime.fromtimestamp(mtime, dt.timezone.utc).date().isoformat()
 
 
+def _content_day(*paths):
+    """Last-modified date for pages whose rendered copy is assembled from several sources."""
+    mtimes = [os.path.getmtime(os.path.join(BASE_DIR, path)) for path in paths]
+    return dt.datetime.fromtimestamp(max(mtimes), dt.timezone.utc).date().isoformat()
+
+
 def _sitemap_pages():
     site_langs, de_langs, legal_langs = ("en", "ar"), ("en", "ar", "de"), legal.LANGS
     pages = [("/", _template_day("index.html"), de_langs), ("/monitoring", _template_day("monitoring.html"), de_langs),
@@ -5287,6 +5428,10 @@ def _sitemap_pages():
              ("/guides", max(g["updated"] for g in guides.GUIDES.values()), site_langs),
              ("/tools/pq-tls-config", _template_day("pq_config.html"), de_langs),
              ("/tools/post-quantum-tls-checker", pq_tls_checker.UPDATED, de_langs),
+             ("/tools/post-quantum-ssh-checker", _template_day("ssh_pqc_checker.html"), de_langs),
+             ("/tools/post-quantum-tls-tools", _template_day("pqc_tools_guide.html"), site_langs),
+             ("/pqc-briefing", _template_day("pqc_reference.html"), de_langs),
+             ("/pqc-compatibility", _template_day("pqc_reference.html"), de_langs),
              ("/chrome-p256-checker", chrome_p256_checker.UPDATED, de_langs),
              ("/adoption/chrome-2027", chrome_p256_tracker.UPDATED, de_langs),
              ("/press", _template_day("press.html"), de_langs),
@@ -5309,8 +5454,13 @@ def _sitemap_pages():
     pages.append(("/scanning", _template_day("scanning.html"), de_langs))
     pages.append(("/deadlines", deadlines.UPDATED, de_langs))
     pages.append(("/compliance", compliance.UPDATED, de_langs))
-    pages.append(("/business", _template_day("commercial.html"), de_langs))
-    pages.append(("/pricing", _template_day("commercial.html"), de_langs))
+    # Pricing depends on localized copy, plan definitions, subscription logic, and
+    # the Flask route context as well as the template. Include those sources so
+    # crawlers see a fresh sitemap lastmod when the public offer changes.
+    commercial_day = _content_day("templates/commercial.html", "business_pages.py", "monitor.py",
+                                  "i18n.py", "quantum_saas_app.py")
+    pages.append(("/business", commercial_day, de_langs))
+    pages.append(("/pricing", commercial_day, de_langs))
     pages.append(("/agency", _template_day("agency.html"), de_langs))
     pages.append(("/audit", _template_day("audit.html"), de_langs))
     pages += [(f"/banks/{rid}", bank_report.load(rid)["measured_on"], site_langs) for rid in bank_report.ids()]
@@ -6002,6 +6152,8 @@ import signed_receipts
 
 
 def _claim_scan_attempt():
+    if _is_owner_unlimited():
+        return
     conn, chash = db(), client_hash()
     cfg = current_app.config
     now = dt.datetime.now(dt.timezone.utc)
@@ -6071,6 +6223,8 @@ partners.register(bp, {"db": db, "lang": current_lang, "client_hash": client_has
 DE_PAGES.add("site.partners_msp_offer")
 i18n.DE_ENDPOINTS.add("site.pq_tls_checker_page")
 DE_PAGES.add("site.pq_tls_checker_page")
+i18n.DE_ENDPOINTS.add("site.ssh_pqc_checker_page")
+DE_PAGES.add("site.ssh_pqc_checker_page")
 i18n.DE_ENDPOINTS.add("site.chrome_p256_checker_page")
 DE_PAGES.add("site.chrome_p256_checker_page")
 i18n.DE_ENDPOINTS.add("site.chrome_p256_tracker_page")
@@ -6114,9 +6268,18 @@ import competitor_pages  # noqa: E402  Factual comparison pages (/vs-censys, /vs
 competitor_pages.register(bp, {"lang": current_lang, "base": public_base,
                                "de_pages": DE_PAGES, "de_endpoints": i18n.DE_ENDPOINTS})
 
+import pqc_tools_guide  # noqa: E402  Buyer guide to published PQ-TLS tool scopes
+pqc_tools_guide.register(bp, {"lang": current_lang, "base": public_base})
+
+import pqc_reference  # noqa: E402  Source-linked technical briefing and server compatibility matrix
+pqc_reference.register(bp, {"lang": current_lang, "base": public_base})
+
 import agent_live_board  # noqa: E402  Owner-only Real-Time Agent Operations Dashboard (/admin/agents-live, 2026-11-28)
 agent_live_board.register(bp, {"db": db, "is_admin_visitor": is_admin_visitor,
                                "admin_cookie_name": ADMIN_COOKIE, "admin_cookie_value": admin_cookie_value})
+
+import x402_pay  # noqa: E402  Owner-only credit API key monitor (/admin/credit-keys)
+x402_pay.register_admin(bp, {"db": db, "is_admin_visitor": is_admin_visitor})
 
 app = create_app()
 

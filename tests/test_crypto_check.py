@@ -75,6 +75,21 @@ class CryptoCheckKbTest(unittest.TestCase):
 
 
 class CryptoCheckRoutesTest(unittest.TestCase):
+    def test_share_preview_uses_coin_and_product_cards(self):
+        body = self.client.get("/crypto-check?lang=en&q=ALGO").get_data(as_text=True)
+        self.assertIn("/og/product/crypto.png?coin=ALGO", body)
+        monitoring = self.client.get("/monitoring?lang=ar").get_data(as_text=True)
+        self.assertIn("/og/product/monitoring.png", monitoring)
+        import og_image
+        if og_image.available():
+            images = []
+            for path in ("/og/product/crypto.png?coin=ALGO", "/og/product/crypto.png?coin=BTC",
+                         "/og/product/monitoring.png"):
+                with self.client.get(path) as response:
+                    self.assertEqual(response.mimetype, "image/png")
+                    images.append(response.get_data())
+            self.assertEqual(len(set(images)), 3)
+
     def setUp(self):
         self.client = create_app({"TESTING": True, "DATA_DIR": tempfile.mkdtemp()}).test_client()
 

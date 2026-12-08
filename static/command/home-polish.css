@@ -1,0 +1,95 @@
+/* Homepage refinement inspired by DESIGN.md's token, hierarchy and state rules.
+   Keep the existing Quantum Aether palette and shared component language. */
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  gap: clamp(28px, 5vw, 72px);
+  padding-block: clamp(28px, 5vw, 64px);
+}
+.home-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -2vw auto;
+  height: min(560px, 100%);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 82% 18%, rgba(85,229,244,.11), transparent 38%),
+    linear-gradient(90deg, transparent 49.8%, rgba(138,229,247,.035) 50%, transparent 50.2%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 92%);
+}
+.home-hero .hero-copy { max-width: 650px; }
+.home-hero .hero-copy h1 {
+  max-width: 13ch;
+  margin-block: 18px 16px;
+  font-size: clamp(2.35rem, 4.7vw, 4.4rem) !important;
+  line-height: 1.12 !important;
+  letter-spacing: -.035em;
+}
+html[dir="rtl"] .home-hero .hero-copy h1 { letter-spacing: 0; }
+.home-hero .hero-copy .lead { max-width: 58ch; font-size: clamp(1.05rem, 1.3vw, 1.2rem); }
+.home-hero .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid rgba(138,229,247,.2);
+  border-radius: 999px;
+  background: rgba(15,35,60,.62);
+  color: var(--qa-c-accent-ink);
+  font-weight: 650;
+}
+.home-hero .scanner-panel {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(20px, 2.7vw, 32px);
+  border: 1px solid rgba(138,229,247,.28);
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(24,44,72,.96), rgba(11,25,48,.94) 72%);
+  box-shadow: 0 24px 70px rgba(0,0,0,.26), inset 0 1px rgba(255,255,255,.07);
+}
+.home-hero .scanner-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--qa-c-accent), transparent);
+  opacity: .8;
+}
+.home-hero .panel-heading { gap: 14px; margin-block-end: 22px; }
+.home-hero .panel-heading h2 { font-size: clamp(1.2rem, 1.8vw, 1.5rem); }
+.home-hero .panel-heading p { color: var(--qa-c-text-2); }
+.home-hero .scan-row input { min-height: 54px; }
+.home-hero .scan-row button { min-height: 54px; font-weight: 750; }
+.home-hero :is(input,button,a):focus-visible,
+.home-hero .examples:focus-visible { outline: 3px solid rgba(85,229,244,.7); outline-offset: 3px; }
+.home-hero .scanner-footnote { margin-block-start: 18px; color: var(--qa-c-text-3); font-size: var(--qa-fs-xs); }
+.platform-metrics { gap: 14px; }
+.platform-metrics .stat {
+  position: relative;
+  overflow: hidden;
+  min-height: 150px;
+  padding: clamp(18px, 2.2vw, 26px);
+  border-color: rgba(138,229,247,.2);
+  background: linear-gradient(155deg, rgba(25,43,69,.9), rgba(14,29,51,.88));
+}
+.platform-metrics .stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--qa-c-accent); opacity: .55; }
+html[dir="rtl"] .platform-metrics .stat::before { inset-inline: auto 0; }
+.platform-metrics .stat .value { font-size: clamp(2rem, 3.2vw, 2.8rem); font-variant-numeric: tabular-nums; }
+.ladder { padding: clamp(22px, 3vw, 36px); }
+.ladder .steps { gap: 12px; }
+.ladder .steps li { padding: 16px 18px; border: 1px solid rgba(138,229,247,.14); border-radius: 14px; background: rgba(11,25,48,.38); }
+.ladder .steps li.primary { border-color: rgba(85,229,244,.42); background: linear-gradient(100deg, rgba(85,229,244,.11), rgba(11,25,48,.38)); }
+@media (max-width: 760px) {
+  .home-hero { gap: 24px; padding-block: 24px 32px; }
+  .home-hero .hero-copy h1 { max-width: 18ch; font-size: clamp(2rem, 8vw, 3rem) !important; }
+  .home-hero .scanner-panel { border-radius: 18px; }
+  .platform-metrics .stat { min-height: 128px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero .scanner-panel, .platform-metrics .stat { transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+  .home-hero .scanner-panel:hover { border-color: rgba(138,229,247,.48); box-shadow: 0 28px 76px rgba(0,0,0,.3), 0 0 28px rgba(85,229,244,.07); }
+  .platform-metrics .stat:hover { transform: translateY(-2px); border-color: rgba(138,229,247,.38); }
+}

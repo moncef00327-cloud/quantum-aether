@@ -48,7 +48,7 @@ class SeoGapPagesTests(unittest.TestCase):
     def test_checker_http_200_h1_canonical_og_and_jsonld(self):
         for lang, h1_part in (
             ("en", "Post-Quantum TLS Checker"),
-            ("ar", "فحص TLS ما بعد الكم لموقعك"),
+            ("ar", "فحص شهادة SSL وإعدادات TLS لموقعك"),
             ("de", "Post-Quanten-TLS-Checker"),
         ):
             path = f"{CHECKER}?lang={lang}"

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ page.description }}{% endblock %}
+{% block head %}
+{% for item in page.jsonld %}<script type="application/ld+json">{{ item | tojson }}</script>{% endfor %}
+<style>
+.pqc-guide-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.pqc-guide-table{width:100%;border-collapse:collapse;min-width:780px}
+table.pqc-guide-table th,table.pqc-guide-table td{padding:12px;border-bottom:1px solid rgba(186,214,255,.18);text-align:start;vertical-align:top}
+table.pqc-guide-table th{color:#b7c8dc;font-size:.88rem}
+.pqc-guide-table td:first-child{font-weight:700;white-space:nowrap}
+.pqc-guide-note{border-inline-start:3px solid #67e8f9;padding:.75rem 1rem;background:rgba(103,232,249,.06)}
+.pqc-guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.pqc-guide-card{padding:16px;border:1px solid rgba(186,214,255,.18);border-radius:14px;background:rgba(15,34,64,.38)}
+</style>
+{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">{{ page.kicker }}</p>
+  <h1>{{ page.h1 }}</h1>
+  <p class="lead">{{ page.lead }}</p>
+  <div class="commercial-actions">
+    <a class="button-link" href="{{ url_for('site.pq_tls_checker_page', lang=lang) }}">{{ page.cta_checker }}</a>
+    <a href="{{ url_for('site.audit_page', lang=lang) }}">{{ page.cta_audit }}</a>
+    <a href="{{ url_for('site.monitoring', lang=lang) }}">{{ page.cta_monitor }}</a>
+  </div>
+</section>
+
+<section class="card">
+  <p class="pqc-guide-note">{{ page.note }}</p>
+  <h2>{{ page.choose_h }}</h2>
+  <div class="pqc-guide-grid">
+    {% for heading, body in page.steps %}
+    <article class="pqc-guide-card"><h3>{{ heading }}</h3><p>{{ body }}</p></article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{ page.compare_h }}</h2>
+  <div class="pqc-guide-table-wrap">
+    <table class="pqc-guide-table">
+      <thead><tr><th>{{ page.col_provider }}</th><th>{{ page.col_scope }}</th><th>{{ page.col_fit }}</th><th>{{ page.col_caveat }}</th></tr></thead>
+      <tbody>
+        {% for row in page.rows %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td>{{ row.scope }}</td>
+          <td>{{ row.fit }}</td>
+          <td>{{ row.caveat }}<p class="small">{{ row.source | safe }}</p></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{ page.proof_h }}</h2>
+  <div class="pqc-guide-grid">
+    {% for heading, body in page.proof %}
+    <article class="pqc-guide-card"><h3>{{ heading }}</h3><p>{{ body }}</p></article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card faq">
+  <h2>{{ page.faq_h }}</h2>
+  {% for question, answer in page.faq %}<h3>{{ question }}</h3><p>{{ answer }}</p>{% endfor %}
+</section>
+
+<section class="card">
+  <h2>{{ page.links_h }}</h2>
+  <ul>{% for label, href in page.links %}<li><a href="{{ href }}">{{ label }}</a></li>{% endfor %}</ul>
+  <p class="small muted">{{ page.updated }}</p>
+</section>
+{% endblock %}

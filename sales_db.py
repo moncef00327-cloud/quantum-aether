@@ -88,6 +88,31 @@ CREATE TABLE IF NOT EXISTS voice_leads (
     call_time  TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+
+CREATE TABLE IF NOT EXISTS scan_summary_leads (
+    id                  INTEGER PRIMARY KEY,
+    email               TEXT NOT NULL,
+    domain              TEXT NOT NULL,
+    scan_id             TEXT NOT NULL,
+    grade               TEXT NOT NULL,
+    lang                TEXT NOT NULL,
+    created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    consent             INTEGER NOT NULL,
+    unsubscribe_token   TEXT NOT NULL,
+    day1_sent           INTEGER NOT NULL DEFAULT 0,
+    day1_sent_at        TEXT,
+    day3_sent           INTEGER NOT NULL DEFAULT 0,
+    day3_sent_at        TEXT,
+    day6_sent           INTEGER NOT NULL DEFAULT 0,
+    day6_sent_at        TEXT,
+    unsubscribed_at     TEXT,
+    report_purchased_at TEXT,
+    trial_started_at    TEXT,
+    superseded_at       TEXT
+);
+CREATE INDEX IF NOT EXISTS scan_summary_leads_email ON scan_summary_leads (email);
+CREATE INDEX IF NOT EXISTS scan_summary_leads_created ON scan_summary_leads (created_at);
+CREATE INDEX IF NOT EXISTS scan_summary_leads_email_domain ON scan_summary_leads (lower(email), lower(domain));
 """
 
 
@@ -222,6 +247,27 @@ def _migrate(conn):
             conn.executemany("UPDATE voice_leads SET intent = ? WHERE id = ?",
                              [(voice_intent(None, row["need"]), row["id"]) for row in previous_rows])
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS voice_leads_call_id ON voice_leads(call_id)")
+
+    summary_columns = {row[1] for row in conn.execute("PRAGMA table_info(scan_summary_leads)")}
+    with conn:
+        for name, definition in (
+            ("day1_sent", "INTEGER NOT NULL DEFAULT 0"),
+            ("day1_sent_at", "TEXT"),
+            ("day3_sent", "INTEGER NOT NULL DEFAULT 0"),
+            ("day3_sent_at", "TEXT"),
+            ("day6_sent", "INTEGER NOT NULL DEFAULT 0"),
+            ("day6_sent_at", "TEXT"),
+            ("unsubscribed_at", "TEXT"),
+            ("report_purchased_at", "TEXT"),
+            ("trial_started_at", "TEXT"),
+            ("superseded_at", "TEXT"),
+        ):
+            if name not in summary_columns:
+                conn.execute(f"ALTER TABLE scan_summary_leads ADD COLUMN {name} {definition}")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS scan_summary_leads_email_domain "
+            "ON scan_summary_leads (lower(email), lower(domain))"
+        )
 
 
 def create_scan(conn, scan_id, report_token, result, client_hash, is_test=False, source=None):
@@ -556,3 +602,21 @@ def is_owner_client(conn, client_hash, hours):
     row = conn.execute("SELECT 1 FROM owner_clients WHERE client_hash = ? AND last_seen >= ?",
                        (client_hash, _hours_ago(hours))).fetchone()
     return row is not None
+
+
+def save_summary_lead(conn, *, email, domain, scan_id, grade, lang, consent, unsubscribe_token):
+    """Persist an explicitly consented scan-report email request for follow-ups (Day 0/1/3/6)."""
+    with conn:
+        conn.execute(
+            "UPDATE scan_summary_leads "
+            "SET superseded_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
+            "WHERE lower(email) = lower(?) AND lower(domain) = lower(?) AND superseded_at IS NULL",
+            (email, domain),
+        )
+        cur = conn.execute(
+            "INSERT INTO scan_summary_leads "
+            "(email, domain, scan_id, grade, lang, created_at, consent, unsubscribe_token) "
+            "VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), ?, ?)",
+            (email, domain, scan_id, grade, lang, 1 if consent else 0, unsubscribe_token),
+        )
+        return cur.lastrowid
