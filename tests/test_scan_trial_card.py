@@ -62,6 +62,20 @@ class ScanTrialCardTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertIn("it@acme.org", [m[0] for m in self.mailer.sent])
 
+    def test_free_pdf_summary_funnel_is_instrumented(self):
+        """The free 1-page-PDF capture is the entry of the Day 1/3/6 nurture sequence, yet it was the
+        only conversion surface with no analytics: we could not tell whether 0 leads meant nobody saw
+        it, nobody clicked, or submits failed. Instrument impression -> CTA click -> submit, with names
+        the /api/ev allowlist (analytics_db.record_event) actually accepts, or every event is dropped."""
+        import analytics_db
+        for name in ("summary_impression", "summary_cta", "summary_submit"):
+            self.assertIn(name, analytics_db.EVENT_NAMES)
+        html = self.page()  # grade B -> the #scan-summary block renders
+        self.assertIn('id="scan-summary"', html)
+        self.assertIn('data-ev-impression="summary_impression"', html)
+        self.assertIn('data-ev="summary_cta"', html)
+        self.assertIn('data-ev="summary_submit"', html)
+
 
 if __name__ == "__main__":
     unittest.main()

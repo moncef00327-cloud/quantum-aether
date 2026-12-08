@@ -177,7 +177,10 @@ EVENT_NAMES = ("focus", "type", "example", "submit", "result", "lang", "monitori
                "trial_submit", "trial_invalid", "trial_failed",
                # 2026-12-05: paid-subscription funnel (CTA click -> billing form -> PayPal button render/click/approve/error)
                "sub_cta_click", "billing_form_start", "paypal_render", "paypal_click", "paypal_approve",
-               "paypal_cancel", "paypal_error", "fix_unlock_buy", "more_options_open", "urgent_f_call_click")
+               "paypal_cancel", "paypal_error", "fix_unlock_buy", "more_options_open", "urgent_f_call_click",
+               # 2026-12-08: free 1-page-PDF capture funnel (block seen -> CTA click -> submit); the success
+               # event scan_summary_sent already existed, but these earlier stages were never measured.
+               "summary_impression", "summary_cta", "summary_submit")
 EVENTS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
     day      TEXT NOT NULL,
