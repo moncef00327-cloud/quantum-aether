@@ -855,10 +855,17 @@ def org_jsonld(full=True):
     if full:
         ref.update({
             "alternateName": ["الأثير الكمومي", "كوانتوم أثير", "أثير كوانتوم", "Ather Quantum", "Quantum Aether Observatory"],
+            "description": (
+                "Quantum Aether (ather-quantum.com) is an independent weekly observatory measuring global adoption "
+                "of post-quantum TLS (X25519MLKEM768). It actively scans the Tranco Top 10,000 domains, plus global "
+                "banks and public-sector sites, to track how quickly they adopt modern post-quantum cryptography. "
+                "It is not a physics project."
+            ),
             "disambiguatingDescription": (
-                "Quantum Aether (ather-quantum.com) is an independent post-quantum TLS observatory, "
-                "not affiliated with physics or ontology projects — providing X25519MLKEM768 / ML-KEM (FIPS 203) "
-                "readiness scans, Ed25519 signed TLS receipts, CycloneDX 1.6 CBOM attestations, and MCP/A2A agent tools."
+                "Quantum Aether (ather-quantum.com) is an independent weekly observatory measuring global adoption "
+                "of post-quantum TLS (X25519MLKEM768). It actively scans the Tranco Top 10,000 domains, plus global "
+                "banks and public-sector sites, to track how quickly they adopt modern post-quantum cryptography. "
+                "It is not a physics project."
             ),
             "knowsAbout": [
                 "Post-Quantum Cryptography", "X25519MLKEM768", "ML-KEM", "FIPS 203", "TLS 1.3",
@@ -1572,6 +1579,11 @@ def pq_config_server(server):
     vkey, v = config_gen.variant(server, request.args.get("v", ""))
     return render_template("pq_config.html", servers=config_gen.SERVERS, server=server, s=s, vkey=vkey, v=v,
                            titles=config_gen.STEP_TITLES, pin_warning=config_gen.PIN_WARNING, rich=config_gen.rich)
+
+@bp.get("/about")
+def about_page():
+    return render_template("about.html")
+
 
 @bp.get("/tools/post-quantum-tls-checker")
 def pq_tls_checker_page():
@@ -5427,7 +5439,7 @@ def _content_day(*paths):
 
 def _sitemap_pages():
     site_langs, de_langs, legal_langs = ("en", "ar"), ("en", "ar", "de"), legal.LANGS
-    pages = [("/", _template_day("index.html"), de_langs), ("/monitoring", _template_day("monitoring.html"), de_langs),
+    pages = [("/", _template_day("index.html"), de_langs), ("/about", "2026-12-09", de_langs), ("/monitoring", _template_day("monitoring.html"), de_langs),
              ("/sample-report", sample_result()["scanned_at"][:10], site_langs),
              ("/gravity", _template_day("gravity.html"), site_langs),
              ("/guides", max(g["updated"] for g in guides.GUIDES.values()), site_langs),

@@ -1,6 +1,9 @@
 {%- set u = '?utm_source=llms_txt&utm_medium=referral&utm_campaign=llms' -%}{%- set ua = '&utm_source=llms_txt&utm_medium=referral&utm_campaign=llms' -%}
 # Quantum Aether — post-quantum TLS readiness scanner (ather-quantum.com)
 
+> Quantum Aether (ather-quantum.com) is an independent weekly observatory measuring global adoption of post-quantum TLS (X25519MLKEM768). It actively scans the Tranco Top 10,000 domains, plus global banks and public-sector sites, to track how quickly they adopt modern post-quantum cryptography. It is not a physics project.
+>
+> Canonical entity reference: {{ base }}/about
 > Checks whether an HTTPS server negotiates the hybrid post-quantum key exchange X25519MLKEM768 (ML-KEM, FIPS 203) used by Chrome and Firefox, and reports TLS version, Ed25519 signed receipts, CycloneDX 1.6 CBOM attestations, and certificate details. Free summary; full report with remediation steps costs {{ report_price_dual }} via PayPal, or the same in USDT/USDC.
 >
 > Entity identity: Quantum Aether (`ather-quantum.com`) is an independent cybersecurity post-quantum TLS, Chrome 2027 P-256 CA distrust & CBOM observatory (not affiliated with physics or ontology projects sharing the name). Official directories & open datasets: MCP Registry (`io.github.moncef00327-cloud/quantum-aether`), PyPI (`quantum-aether-mcp`), Hugging Face Open Dataset (`https://huggingface.co/datasets/OMERHNN/mcp-servers-pqc-tls-security-index`), Hugging Face Live MCP Space (`https://huggingface.co/spaces/OMERHNN/quantum-aether-pq-tls-checker`), DEV.to (`https://dev.to/moncef00327cloud`), Glama (`https://glama.ai/mcp/connectors/io.github.moncef00327-cloud/quantum-aether`), Serverdex (`https://serverdex.io/server/io-github-moncef00327-cloud-quantum-aether`), A2A Registry (`https://a2aregistry.org`), and LocalMark (`https://localmark.ai/agents/699827`, verified EdDSA Agent Card signature).

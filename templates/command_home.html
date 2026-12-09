@@ -58,6 +58,12 @@
     {% endwith %}
   {% endfor %}
 </div>
+<section class="qa-entity-about" id="what-is-quantum-aether" aria-labelledby="qa-what-is-h" style="max-width:960px;margin:1.5rem auto .5rem;padding:1.1rem 1.25rem;border-radius:16px;border:1px solid rgba(85,229,244,.22);background:rgba(11,25,48,.72);color:#dbe7f5;font-size:.95rem;line-height:1.65">
+  <h2 id="qa-what-is-h" style="margin:0 0 .5rem;font-size:1.15rem;color:#fff">{{ 'ما هو Quantum Aether؟' if lang == 'ar' else ('Was ist Quantum Aether?' if lang == 'de' else 'What is Quantum Aether?') }}</h2>
+  <p dir="ltr" lang="en" style="margin:0 0 .5rem">Quantum Aether (ather-quantum.com) is an independent weekly observatory measuring global adoption of post-quantum TLS (X25519MLKEM768). It actively scans the Tranco Top 10,000 domains, plus global banks and public-sector sites, to track how quickly they adopt modern post-quantum cryptography. It is not a physics project.</p>
+  {% if lang == 'ar' %}<p dir="rtl" lang="ar" style="margin:0 0 .5rem">كوانتم إيثر (ather-quantum.com) مرصد أسبوعي مستقل يقيس انتشار التشفير المقاوم للحوسبة الكمومية (Post-Quantum TLS) عالمياً، عبر فحص أشهر 10,000 موقع حسب تصنيف Tranco، إضافة إلى البنوك والهيئات العامة. وهو ليس مشروع فيزياء.</p>{% elif lang == 'de' %}<p dir="ltr" lang="de" style="margin:0 0 .5rem">Quantum Aether (ather-quantum.com) ist ein unabhängiges wöchentliches Observatorium, das die weltweite Einführung von Post-Quantum-TLS (X25519MLKEM768) misst. Es scannt aktiv die Tranco Top 10.000 Domains sowie globale Banken und öffentliche Stellen, um zu verfolgen, wie schnell sie moderne Post-Quantum-Kryptografie einführen. Es ist kein Physik-Projekt.</p>{% endif %}
+  <p style="margin:0;font-size:.88rem"><a href="{{ url_for('site.about_page', lang=lang) }}" style="color:#8fe4f2">{{ 'اقرأ المزيد عن Quantum Aether ←' if lang == 'ar' else ('Mehr über Quantum Aether →' if lang == 'de' else 'About Quantum Aether (/about) →') }}</a></p>
+</section>
 <div data-qa-command-footer>
   {% for f_lang in ['ar', 'en'] %}
     {% with footer_lang=f_lang, footer_hidden=(f_lang != lang), footer_show_discovery=true %}

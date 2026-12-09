@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ 'ما هو Quantum Aether؟' if lang == 'ar' else ('Was ist Quantum Aether?' if lang == 'de' else 'What is Quantum Aether?') }} · {{ t.brand }}{% endblock %}
+{% block description %}Quantum Aether (ather-quantum.com) is an independent weekly observatory measuring global adoption of post-quantum TLS (X25519MLKEM768). It actively scans the Tranco Top 10,000 domains, plus global banks and public-sector sites, to track how quickly they adopt modern post-quantum cryptography. It is not a physics project.{% endblock %}
+{% block content %}
+<section class="card prose" id="what-is-quantum-aether">
+  <h1>{{ 'ما هو Quantum Aether؟' if lang == 'ar' else ('Was ist Quantum Aether?' if lang == 'de' else 'What is Quantum Aether?') }}</h1>
+
+  <p dir="ltr" lang="en"><strong>Quantum Aether (ather-quantum.com) is an independent weekly observatory measuring global adoption of post-quantum TLS (X25519MLKEM768). It actively scans the Tranco Top 10,000 domains, plus global banks and public-sector sites, to track how quickly they adopt modern post-quantum cryptography. It is not a physics project.</strong></p>
+
+  {% if lang == 'ar' %}
+  <p dir="rtl" lang="ar">كوانتم إيثر (ather-quantum.com) مرصد أسبوعي مستقل يقيس انتشار التشفير المقاوم للحوسبة الكمومية (Post-Quantum TLS) عالمياً، عبر فحص أشهر 10,000 موقع حسب تصنيف Tranco، إضافة إلى البنوك والهيئات العامة. وهو ليس مشروع فيزياء.</p>
+  {% elif lang == 'de' %}
+  <p dir="ltr" lang="de">Quantum Aether (ather-quantum.com) ist ein unabhängiges wöchentliches Observatorium, das die weltweite Einführung von Post-Quantum-TLS (X25519MLKEM768) misst. Es scannt aktiv die Tranco Top 10.000 Domains sowie globale Banken und öffentliche Stellen, um zu verfolgen, wie schnell sie moderne Post-Quantum-Kryptografie einführen. Es ist kein Physik-Projekt.</p>
+  {% else %}
+  <p dir="rtl" lang="ar">كوانتم إيثر (ather-quantum.com) مرصد أسبوعي مستقل يقيس انتشار التشفير المقاوم للحوسبة الكمومية (Post-Quantum TLS) عالمياً، عبر فحص أشهر 10,000 موقع حسب تصنيف Tranco، إضافة إلى البنوك والهيئات العامة. وهو ليس مشروع فيزياء.</p>
+  <p dir="ltr" lang="de">Quantum Aether (ather-quantum.com) ist ein unabhängiges wöchentliches Observatorium, das die weltweite Einführung von Post-Quantum-TLS (X25519MLKEM768) misst. Es scannt aktiv die Tranco Top 10.000 Domains sowie globale Banken und öffentliche Stellen, um zu verfolgen, wie schnell sie moderne Post-Quantum-Kryptografie einführen. Es ist kein Physik-Projekt.</p>
+  {% endif %}
+
+  <h2>{{ 'الروابط والملفات الرسمية' if lang == 'ar' else ('Offizielle Profile & Ressourcen' if lang == 'de' else 'Official Profiles & Resources') }}</h2>
+  <ul>
+    <li><a href="{{ url_for('site.pq_tls_checker_page', lang=lang) }}">post-quantum TLS checker</a> (<code>/tools/post-quantum-tls-checker</code>)</li>
+    <li><a href="{{ url_for('site.adoption_page', lang=lang) }}">{{ 'متتبّع التبنّي الأسبوعي' if lang == 'ar' else ('Wöchentlicher Adoption-Tracker' if lang == 'de' else 'Weekly Adoption Tracker (Tranco Top 10,000)') }}</a> (<code>/adoption</code>)</li>
+    <li><a href="{{ url_for('site.llms_txt') }}">llms.txt</a> (<code>/llms.txt</code>)</li>
+    <li><a href="https://github.com/moncef00327-cloud/quantum-aether" rel="noopener">GitHub — moncef00327-cloud/quantum-aether</a></li>
+    <li><a href="https://brickroad.network/public-index/ather-quantum.com" rel="noopener">Brickroad — Quantum Aether</a></li>
+    <li><a href="https://huggingface.co/datasets/OMERHNN/mcp-servers-pqc-tls-security-index" rel="noopener">Hugging Face Dataset — OMERHNN/mcp-servers-pqc-tls-security-index</a></li>
+  </ul>
+</section>
+{% endblock %}

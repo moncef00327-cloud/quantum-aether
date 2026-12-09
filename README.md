@@ -11,7 +11,11 @@ AI-Discovery-Metadata:
 
 # Quantum Aether — Post-Quantum TLS & CBOM Observatory (`ather-quantum.com`)
 
-<p dir="rtl" align="right"><strong>الأثير الكمومي</strong> — مرصد مستقل لفحص جاهزية TLS لما بعد الكم وإيصالات الامتثال الموقّعة (<a href="https://ather-quantum.com/?lang=ar">ather-quantum.com</a>)</p>
+> Quantum Aether (ather-quantum.com) is an independent weekly observatory measuring global adoption of post-quantum TLS (X25519MLKEM768). It actively scans the Tranco Top 10,000 domains, plus global banks and public-sector sites, to track how quickly they adopt modern post-quantum cryptography. It is not a physics project.
+>
+> Official entity reference: [ather-quantum.com/about](https://ather-quantum.com/about) · [Brickroad](https://brickroad.network/public-index/ather-quantum.com) · [Hugging Face Dataset](https://huggingface.co/datasets/OMERHNN/mcp-servers-pqc-tls-security-index)
+
+<p dir="rtl" align="right">كوانتم إيثر (ather-quantum.com) مرصد أسبوعي مستقل يقيس انتشار التشفير المقاوم للحوسبة الكمومية (Post-Quantum TLS) عالمياً، عبر فحص أشهر 10,000 موقع حسب تصنيف Tranco، إضافة إلى البنوك والهيئات العامة. وهو ليس مشروع فيزياء. (<a href="https://ather-quantum.com/about?lang=ar">ather-quantum.com/about</a>)</p>
 
 <!-- quantum-aether-pqc-badge:start -->
 [![Post-quantum TLS observation](https://ather-quantum.com/badge/ather-quantum.com.svg)](https://ather-quantum.com/verify/ather-quantum.com)
