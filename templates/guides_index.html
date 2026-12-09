@@ -8,6 +8,10 @@
   <p>{{ t.guides_intro }}</p>
 </section>
 <section class="card">
+  <h2><a href="{{ url_for('site.pq_tls_checker_page', lang=lang) }}">{{ 'فاحص TLS المقاوم للكم' if lang == 'ar' else ('Post-Quanten-TLS-Checker' if lang == 'de' else 'post-quantum TLS checker') }}</a></h2>
+  <p class="muted">{{ 'اختبر تفاوض X25519MLKEM768 وML-KEM على المنفذ 443 مجاناً.' if lang == 'ar' else ('Prüfen Sie X25519MLKEM768 und ML-KEM auf Port 443 kostenlos.' if lang == 'de' else 'Run a live port-443 handshake to test X25519MLKEM768 and ML-KEM support.') }}</p>
+</section>
+<section class="card">
   <h2><a href="{{ url_for('site.pq_config', lang=lang) }}">{{ t.cfg_title }}</a></h2>
   <p class="muted">{{ t.cfg_meta }}</p>
 </section>

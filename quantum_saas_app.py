@@ -843,6 +843,8 @@ SAME_AS = (
     "https://huggingface.co/datasets/OMERHNN/mcp-servers-pqc-tls-security-index",
     "https://huggingface.co/spaces/OMERHNN/quantum-aether-pq-tls-checker",
     "https://dev.to/moncef00327cloud",
+    "https://a2aregistry.org",
+    "https://brickroad.network/public-index/ather-quantum.com",
 )
 
 
@@ -854,9 +856,9 @@ def org_jsonld(full=True):
         ref.update({
             "alternateName": ["الأثير الكمومي", "كوانتوم أثير", "أثير كوانتوم", "Ather Quantum", "Quantum Aether Observatory"],
             "disambiguatingDescription": (
-                "Post-quantum TLS readiness scanner (X25519MLKEM768 / ML-KEM, FIPS 203), Ed25519 signed TLS "
-                "receipts, CycloneDX 1.6 CBOM attestation API, and MCP/A2A agent service at ather-quantum.com — "
-                "independent cybersecurity observatory, not affiliated with physics or ontology frameworks."
+                "Quantum Aether (ather-quantum.com) is an independent post-quantum TLS observatory, "
+                "not affiliated with physics or ontology projects — providing X25519MLKEM768 / ML-KEM (FIPS 203) "
+                "readiness scans, Ed25519 signed TLS receipts, CycloneDX 1.6 CBOM attestations, and MCP/A2A agent tools."
             ),
             "knowsAbout": [
                 "Post-Quantum Cryptography", "X25519MLKEM768", "ML-KEM", "FIPS 203", "TLS 1.3",

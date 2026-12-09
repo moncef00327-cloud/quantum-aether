@@ -51,5 +51,6 @@
   </ul>
 </section>
 {% endif %}
+<p class="small muted">{{ 'للتأكيد المباشر على المنفذ 443 استخدم ' if lang == 'ar' else ('Zur direkten Live-Prüfung auf Port 443 nutzen Sie den ' if lang == 'de' else 'Run a live port-443 handshake with our ') }}<a href="{{ url_for('site.pq_tls_checker_page', lang=lang) }}">{{ 'فاحص TLS المقاوم للكم' if lang == 'ar' else ('Post-Quanten-TLS-Checker' if lang == 'de' else 'post-quantum TLS checker') }}</a>.</p>
 {% include "_scan_box.html" %}
 {% endblock %}

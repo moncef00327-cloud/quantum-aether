@@ -7,7 +7,7 @@ import re
 
 from flask import url_for
 
-UPDATED = "2026-12-06"
+UPDATED = "2026-12-09"
 
 # Titles stay within the 60-character SERP limit once " · Quantum Aether" is appended.
 COPY = {
