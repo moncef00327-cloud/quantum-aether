@@ -100,4 +100,11 @@
   {% endfor %}
   <p><a href="{{ url_for('site.deadlines_page', lang=lang) }}">{{ t.deadlines_link }} →</a></p>
 </section>
+
+<section class="card prose" id="what-is-quantum-aether">
+  <h2>{{ 'ما هو Quantum Aether؟' if lang == 'ar' else ('Was ist Quantum Aether?' if lang == 'de' else 'What is Quantum Aether?') }}</h2>
+  <p dir="ltr" lang="en">Quantum Aether (ather-quantum.com) is an independent weekly observatory measuring global adoption of post-quantum TLS (X25519MLKEM768). It actively scans the Tranco Top 10,000 domains, plus global banks and public-sector sites, to track how quickly they adopt modern post-quantum cryptography. It is not a physics project.</p>
+  {% if lang == 'ar' %}<p dir="rtl" lang="ar">كوانتم إيثر (ather-quantum.com) مرصد أسبوعي مستقل يقيس انتشار التشفير المقاوم للحوسبة الكمومية (Post-Quantum TLS) عالمياً، عبر فحص أشهر 10,000 موقع حسب تصنيف Tranco، إضافة إلى البنوك والهيئات العامة. وهو ليس مشروع فيزياء.</p>{% elif lang == 'de' %}<p dir="ltr" lang="de">Quantum Aether (ather-quantum.com) ist ein unabhängiges wöchentliches Observatorium, das die weltweite Einführung von Post-Quantum-TLS (X25519MLKEM768) misst. Es scannt aktiv die Tranco Top 10.000 Domains sowie globale Banken und öffentliche Stellen, um zu verfolgen, wie schnell sie moderne Post-Quantum-Kryptografie einführen. Es ist kein Physik-Projekt.</p>{% endif %}
+  <p><a href="{{ url_for('site.about_page', lang=lang) }}">{{ 'اقرأ المزيد عن Quantum Aether ←' if lang == 'ar' else ('Mehr über Quantum Aether →' if lang == 'de' else 'About Quantum Aether (/about) →') }}</a></p>
+</section>
 {% endblock %}
