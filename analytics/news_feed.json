@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T17:34:35Z",
+  "updated_at": "2026-12-09T19:52:52Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,20 +31,20 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 286
+      "entries": 179
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 171
+      "entries": 83
     }
   ],
   "items": [
     {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.11168",
-      "title": "The complexity of classical shadows and minimal quantum cryptography",
-      "published_at": "2026-12-08T05:00:00Z",
+      "source": "arXiv quant-ph",
+      "url": "https://arxiv.org/abs/2504.12754",
+      "title": "Consecutive Measurement Tradeoffs in Quantum Cryptography",
+      "published_at": "2026-12-09T05:00:00Z",
       "category": "research",
       "importance": "medium",
       "takeaway": {
@@ -52,13 +52,27 @@
         "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
         "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
       },
-      "id": "a721432d2c9ada28"
+      "id": "7a631e4c58d65d5d"
     },
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.09245",
-      "title": "AdaptivePQC: Human-centered adaptive cryptographic discovery for trustworthy post-quantum readiness assessment in cyber-physical systems",
-      "published_at": "2026-12-08T05:00:00Z",
+      "url": "https://arxiv.org/abs/2612.12393",
+      "title": "Topology-Induced Equilibrium-SAT-Based Post-Quantum Cryptography",
+      "published_at": "2026-12-09T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "ae08349fc59e55cb"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.13109",
+      "title": "Towards Post-Quantum Blockchain Migration: Benchmarking ML-DSA, FN-DSA, and SLH-DSA in Polkadot Substrate",
+      "published_at": "2026-12-09T05:00:00Z",
       "category": "vulnerability",
       "importance": "high",
       "takeaway": {
@@ -66,41 +80,41 @@
         "ar": "قراءة تحريرية: راجع التنبيه الأصلي وتحقق من المنتجات والإصدارات المتأثرة؛ العنوان وحده لا يثبت تأثر X25519MLKEM768.",
         "de": "Redaktionelle Einordnung: Lesen Sie die Originalwarnung und prüfen Sie betroffene Produkte und Versionen; diese Meldung belegt allein keine Betroffenheit von X25519MLKEM768."
       },
-      "id": "2e25ae71deafb5f5"
+      "id": "142d1184327e8926"
     },
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.09780",
-      "title": "High-Memory Masked Convolutional Codes with Directed-Graph Decryption: A new Framework for Niederreiter-Type Post-Quantum Cryptography",
-      "published_at": "2026-12-08T05:00:00Z",
-      "category": "research",
+      "url": "https://arxiv.org/abs/2612.12600",
+      "title": "Predicting transport-induced latency thresholds in post-quantum TLS 1.3 and QUIC handshakes",
+      "published_at": "2026-12-09T05:00:00Z",
+      "category": "implementation",
       "importance": "medium",
       "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+        "en": "Editorial takeaway: check relevant TLS library, proxy and CDN release notes, then retest the public endpoint after changes.",
+        "ar": "قراءة تحريرية: راجع ملاحظات إصدار مكتبات TLS والوكيل وCDN ذات الصلة، ثم أعد فحص نقطة الاتصال العامة بعد التغييرات.",
+        "de": "Redaktionelle Einordnung: Prüfen Sie relevante TLS-Bibliotheken, Proxy- und CDN-Änderungen und testen Sie den öffentlichen Endpunkt anschließend erneut."
       },
-      "id": "7ca0ac27cf717bd0"
+      "id": "6688ccb6c95f7505"
     },
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.10400",
-      "title": "PQC Migration: End-to-End Performance Profiling of Quantum Cryptographic Algorithms in QUIC",
-      "published_at": "2026-12-08T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
+      "url": "https://arxiv.org/abs/2512.13333",
+      "title": "Quantum Disruption: An SOK of How Post-Quantum Attackers Reshape Blockchain Security and Performance",
+      "published_at": "2026-12-09T05:00:00Z",
+      "category": "vulnerability",
+      "importance": "high",
       "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+        "en": "Editorial takeaway: read the original advisory and verify affected products and versions; this headline alone does not show that X25519MLKEM768 is affected.",
+        "ar": "قراءة تحريرية: راجع التنبيه الأصلي وتحقق من المنتجات والإصدارات المتأثرة؛ العنوان وحده لا يثبت تأثر X25519MLKEM768.",
+        "de": "Redaktionelle Einordnung: Lesen Sie die Originalwarnung und prüfen Sie betroffene Produkte und Versionen; diese Meldung belegt allein keine Betroffenheit von X25519MLKEM768."
       },
-      "id": "9776ee2cb4bcd38f"
+      "id": "8ce09688ac6bfa38"
     },
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.11211",
-      "title": "Can AI Migrate Us to the Post-Quantum Era? A Survey of Trustworthy Cryptographic Asset Discovery, Migration, and Security Assurance",
-      "published_at": "2026-12-08T05:00:00Z",
+      "url": "https://arxiv.org/abs/2608.25122",
+      "title": "Static Detection of Post-Quantum Cryptographic Algorithms in Stripped Binaries for Digital Forensic Examination and Migration Assurance",
+      "published_at": "2026-12-09T05:00:00Z",
       "category": "research",
       "importance": "medium",
       "takeaway": {
@@ -108,63 +122,7 @@
         "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
         "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
       },
-      "id": "bc040d3547ef8b2e"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.09285",
-      "title": "Post-Quantum Encrypted Databases: The Case for Horizon-Partitioned Secure Data Management",
-      "published_at": "2026-12-08T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "076be4fb6f821a7c"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.10319",
-      "title": "Who Chooses Post-Quantum? Hybrid Key Exchange on Inbound SMTP",
-      "published_at": "2026-12-08T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "92370264f63b35b7"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2608.26777",
-      "title": "A Hybrid Post-Quantum Encryption Architecture with Self-Hosted Key Management for SME Cloud Data Protection",
-      "published_at": "2026-12-08T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "2fa9c8d5fd92e0a8"
-    },
-    {
-      "source": "Google Blog",
-      "url": "https://blog.google/innovation-and-ai/technology/safety-security/post-quantum-cryptography-statement/",
-      "title": "Supporting the U.S. government's guidance on post-quantum cryptography",
-      "published_at": "2026-12-03T12:54:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "84348ed192002314"
+      "id": "101e39eec2f6e7ce"
     },
     {
       "source": "Cloudflare Blog",
@@ -207,20 +165,6 @@
         "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
       },
       "id": "2095bf3e0f1c4325"
-    },
-    {
-      "source": "Cloudflare Blog",
-      "url": "https://blog.cloudflare.com/vole-mole/",
-      "title": "The post-quantum future of web privacy",
-      "published_at": "2026-11-06T14:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "a4dbacf967e62059"
     }
   ]
 }
