@@ -840,6 +840,9 @@ SAME_AS = (
     "https://serverdex.io/server/io-github-moncef00327-cloud-quantum-aether",
     "https://github.com/marketplace/actions/post-quantum-tls-check-quantum-aether",
     "https://github.com/moncef00327-cloud/pq-tls-action",
+    "https://huggingface.co/datasets/OMERHNN/mcp-servers-pqc-tls-security-index",
+    "https://huggingface.co/spaces/OMERHNN/quantum-aether-pq-tls-checker",
+    "https://dev.to/moncef00327cloud",
 )
 
 

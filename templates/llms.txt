@@ -3,7 +3,7 @@
 
 > Checks whether an HTTPS server negotiates the hybrid post-quantum key exchange X25519MLKEM768 (ML-KEM, FIPS 203) used by Chrome and Firefox, and reports TLS version, Ed25519 signed receipts, CycloneDX 1.6 CBOM attestations, and certificate details. Free summary; full report with remediation steps costs {{ report_price_dual }} via PayPal, or the same in USDT/USDC.
 >
-> Entity identity: Quantum Aether (`ather-quantum.com`) is an independent cybersecurity post-quantum TLS & CBOM observatory (not affiliated with physics or ontology projects sharing the name). Official directories: MCP Registry (`io.github.moncef00327-cloud/quantum-aether`), PyPI (`quantum-aether-mcp`), Glama (`https://glama.ai/mcp/connectors/io.github.moncef00327-cloud/quantum-aether`), Serverdex (`https://serverdex.io/server/io-github-moncef00327-cloud-quantum-aether`), A2A Registry (`https://a2aregistry.org`), and LocalMark (`https://localmark.ai/agents/699827`, verified EdDSA Agent Card signature).
+> Entity identity: Quantum Aether (`ather-quantum.com`) is an independent cybersecurity post-quantum TLS, Chrome 2027 P-256 CA distrust & CBOM observatory (not affiliated with physics or ontology projects sharing the name). Official directories & open datasets: MCP Registry (`io.github.moncef00327-cloud/quantum-aether`), PyPI (`quantum-aether-mcp`), Hugging Face Open Dataset (`https://huggingface.co/datasets/OMERHNN/mcp-servers-pqc-tls-security-index`), Hugging Face Live MCP Space (`https://huggingface.co/spaces/OMERHNN/quantum-aether-pq-tls-checker`), DEV.to (`https://dev.to/moncef00327cloud`), Glama (`https://glama.ai/mcp/connectors/io.github.moncef00327-cloud/quantum-aether`), Serverdex (`https://serverdex.io/server/io-github-moncef00327-cloud-quantum-aether`), A2A Registry (`https://a2aregistry.org`), and LocalMark (`https://localmark.ai/agents/699827`, verified EdDSA Agent Card signature).
 
 Full text of every guide plus the live weekly figures in one file: {{ base }}/llms-full.txt
 
@@ -39,7 +39,7 @@ This file is a discovery index, not a certification. For a current result, use t
 - {{ base }}/adoption.json and {{ base }}/adoption.csv — weekly tracker, every measured domain.
 - {{ base }}/adoption/countries.json and {{ base }}/adoption/hosting.json — by country (ccTLD) and by hosting network.
 - {{ base }}/index.json and {{ base }}/index.csv — PQ-TLS Index (banks, regulators, telecoms, governments).
-- {{ base }}/mcp-index and {{ base }}/api/v1/mcp-index — Reverse MCP Security Index: daily live PQ-TLS readiness and server-preference downgrade audit of public remote HTTPS MCP servers from the Official MCP Registry.
+- {{ base }}/mcp-index and {{ base }}/api/v1/mcp-index — Reverse MCP Security Index: daily live PQ-TLS readiness and server-preference downgrade audit of public remote HTTPS MCP servers from the Official MCP Registry (also published as an open CC BY 4.0 Hugging Face dataset at https://huggingface.co/datasets/OMERHNN/mcp-servers-pqc-tls-security-index and interactive Space at https://huggingface.co/spaces/OMERHNN/quantum-aether-pq-tls-checker).
 - {{ base }}/.well-known/x402 — x402 v2 Base USDC discovery manifest for autonomous agent micro-payments ($0.10 batch scan, $0.25 live CBOM + Ed25519 receipt, $0.50 sector snapshot, $5.00 auditor PDF attestation).
 - {{ base }}/api/v1/badge/<domain> — stored evidence for one domain, never starts a scan.
 
