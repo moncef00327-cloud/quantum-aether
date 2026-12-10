@@ -132,6 +132,31 @@ T = {
     },
 }
 
+# Free-trial-mode CTA copy, used when the 80% first-month discount is off (QS_MONITOR_INTRO_OFFER=0).
+_TRIAL_CTA = {
+    "en": {
+        "cta_body": "Check any host live for TLS 1.3 and X25519MLKEM768 (free unsigned scan; fresh Ed25519 receipt + CycloneDX CBOM via x402 for $0.25 USDC), connect our remote MCP server (100/100 on mcptry), or start daily regression monitoring (free 14-day trial, no card; then 29 €/mo).",
+        "cta_monitor": "Daily monitoring (free 14-day trial)",
+    },
+    "ar": {
+        "cta_body": "افحص أي مضيف مجاناً للتحقق من TLS 1.3 وX25519MLKEM768 (إيصال Ed25519 موقّع + CycloneDX CBOM عبر x402 مقابل 0.25 USDC)، أو اربط وكيلك بخادم Quantum Aether MCP (تقييم 100/100 على mcptry)، أو ابدأ المراقبة اليومية بتجربة مجانية 14 يوماً بلا بطاقة (ثم 29 € شهرياً).",
+        "cta_monitor": "المراقبة اليومية (تجربة مجانية 14 يوماً)",
+    },
+    "de": {
+        "cta_body": "Prüfen Sie jeden Host kostenlos live auf TLS 1.3 und X25519MLKEM768 (signierter Ed25519-Beleg + CycloneDX CBOM via x402 für 0,25 USDC), verbinden Sie unseren Remote-MCP-Server (100/100 auf mcptry) oder starten Sie das tägliche Monitoring (14 Tage kostenlos testen, ohne Karte; danach 29 €/Monat).",
+        "cta_monitor": "Tägliches Monitoring (14 Tage gratis)",
+    },
+}
+
+
+def _intro_on():
+    """True only while the 80% first-month discount is actually offered (QS_MONITOR_INTRO_OFFER)."""
+    try:
+        import quantum_saas_app
+        return bool(quantum_saas_app.intro_active())
+    except Exception:
+        return os.environ.get("QS_MONITOR_INTRO_OFFER", "1").strip() != "0"
+
 
 def load_snapshot(data_dir: str) -> dict | None:
     path = os.path.join(data_dir, "mcp_index.json")
@@ -151,6 +176,8 @@ def register(bp, deps):
     def mcp_index_page():
         lang = deps["lang"]()
         d = T.get(lang, T["en"])
+        if not _intro_on():
+            d = {**d, **_TRIAL_CTA.get(lang, _TRIAL_CTA["en"])}
         snap = load_snapshot(deps["data_dir"]()) or {
             "summary": {
                 "updated_at": "", "registry_entries_checked": 0, "total_hosts": 0,

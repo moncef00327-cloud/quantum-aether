@@ -5790,10 +5790,16 @@ def feed():
         rep = reports.load(rid)
         entries.append((f"{base}/reports/{rid}", rep["published"], f"State of post-quantum TLS: {_month_name(rid, 'en')}",
                         (reports.findings(rep, "en") or [""])[0]))
-    entries.append((f"{base}/monitoring?lang=en", "2026-12-05",
-                    "Daily monitoring: 80% off your first month, every-address checks and audit-ready CSV history",
-                    "Daily post-quantum TLS monitoring now offers 80% off the first month (Starter 5.80 EUR, Business 19.80 EUR, then 29/99 EUR/mo; cancel any time), tests every public IPv4/IPv6 "
-                    "address of a domain and alerts when servers disagree, and keeps a dated log of every check with CSV export."))
+    if intro_active():
+        entries.append((f"{base}/monitoring?lang=en", "2026-12-05",
+                        "Daily monitoring: 80% off your first month, every-address checks and audit-ready CSV history",
+                        "Daily post-quantum TLS monitoring now offers 80% off the first month (Starter 5.80 EUR, Business 19.80 EUR, then 29/99 EUR/mo; cancel any time), tests every public IPv4/IPv6 "
+                        "address of a domain and alerts when servers disagree, and keeps a dated log of every check with CSV export."))
+    else:
+        entries.append((f"{base}/monitoring?lang=en", "2026-12-05",
+                        "Daily monitoring: free 14-day trial, every-address checks and audit-ready CSV history",
+                        "Daily post-quantum TLS monitoring offers a free 14-day trial (no card; Starter up to 10 domains, Business up to 100, then 29/99 EUR/mo; cancel any time), tests every public IPv4/IPv6 "
+                        "address of a domain and alerts when servers disagree, and keeps a dated log of every check with CSV export."))
     entries.append((f"{base}/deadlines", deadlines.UPDATED, deadlines.TEXT["en"]["title"], deadlines.TEXT["en"]["description"]))
     for b in _bank_summaries():
         entries.append((f"{base}/banks/{b['id']}", b["measured_on"], b["title"], b["summary"]))

@@ -79,12 +79,22 @@ CRYPTO_CHECK_WORDS = re.compile(
     re.I)
 
 
+def _intro_on():
+    """True only while the 80% first-month discount is actually offered (QS_MONITOR_INTRO_OFFER)."""
+    try:
+        import quantum_saas_app
+        return bool(quantum_saas_app.intro_active())
+    except Exception:
+        import os
+        return os.environ.get("QS_MONITOR_INTRO_OFFER", "1").strip() != "0"
+
+
 def services_offer(base, domain=None, scan_id=None, price_usd="49", sector_price_usd="0.50", attestation_price_usd="5.00"):
     q = f"?domain={domain}" if domain else ""
     return {
         "monitoring": {
-            "summary": "Daily post-quantum TLS regression & certificate monitoring (80% off first month: 5.80 EUR, then 29 EUR/mo; up to 10 domains)",
-            "plans": {"starter": "29 EUR/month (up to 10 domains); first month 5.80 EUR (80% off)", "business": "99 EUR/month (up to 100 domains); first month 19.80 EUR (80% off)"},
+            "summary": ("Daily post-quantum TLS regression & certificate monitoring (80% off first month: 5.80 EUR, then 29 EUR/mo; up to 10 domains)" if _intro_on() else "Daily post-quantum TLS regression & certificate monitoring (14-day free trial, no card; then 29 EUR/mo; up to 10 domains)"),
+            "plans": ({"starter": "29 EUR/month (up to 10 domains); first month 5.80 EUR (80% off)", "business": "99 EUR/month (up to 100 domains); first month 19.80 EUR (80% off)"} if _intro_on() else {"starter": "29 EUR/month (up to 10 domains); 14-day free trial, no card", "business": "99 EUR/month (up to 100 domains); 14-day free trial, no card"}),
             "trial_url": f"{base}/monitoring{q}#trial-form",
             "pricing_url": f"{base}/pricing",
         },
@@ -179,7 +189,7 @@ def card(base, version):
                         "exchange (X25519MLKEM768)? Free stored evidence and free rate-limited scans with Ed25519 JWS "
                         "signed receipts (/.well-known/jwks.json); Auditor-Ready Signed PDF + CycloneDX 1.6 CBOM "
                         "Attestation (5.00 USDC on Base via x402; free read-only sample at /api/v1/attestation/sample.pdf); "
-                        "daily monitoring (80% off first month: 5.80 EUR then 29 EUR/mo Starter, 19.80 EUR then 99 EUR/mo Business), MSP Partner Pilot "
+                        f"daily monitoring ({'80% off first month: 5.80 EUR then 29 EUR/mo Starter, 19.80 EUR then 99 EUR/mo Business' if _intro_on() else '14-day free trial, no card; then 29 EUR/mo Starter, 99 EUR/mo Business'}), MSP Partner Pilot "
                         "(290 EUR, up to 50 hostnames), organization compliance audits (490 EUR), paid full reports / "
                         "weekly sector snapshots via x402, and a programmatic AI Agent Affiliate Programme (30% monitoring "
                         "12m / 20% one-time, monthly manual owner payout via POST /api/v1/agent/affiliate/register or MCP "
@@ -418,32 +428,32 @@ def _qa_answer(joined: str, base: str, lang: str, offer: dict, domain: str | Non
         pts = {
             "ar": [
                 "الفحص الفوري + الإيصال الموقّع Ed25519: مجاني (0 €).",
-                "المراقبة اليومية الآلية: خصم 80% على أول شهر (Starter بـ 5.80 € بدل 29 €/شهر حتى 10 نطاقات، أو Business بـ 19.80 € بدل 99 €/شهر حتى 100 نطاق)، إلغاء في أي وقت.",
+                f"المراقبة اليومية الآلية: {'خصم 80% على أول شهر (Starter بـ 5.80 € بدل 29 €/شهر حتى 10 نطاقات، أو Business بـ 19.80 € بدل 99 €/شهر حتى 100 نطاق)' if _intro_on() else 'تجربة مجانية 14 يوماً بلا بطاقة (Starter حتى 10 نطاقات، Business حتى 100 نطاق، ثم 29 €/99 € شهرياً)'}، إلغاء في أي وقت.",
                 "MSP Pilot لمزودي خدمات IT: حتى 50 نطاقاً مع تقرير PDF Ampel ألماني وإيصالات موقّعة بـ 290 € مرة واحدة.",
                 "التقرير الكامل: 49 $ · حزمة المدقّق (PDF + CycloneDX CBOM عبر x402): 5.00 USDC · تدقيق المؤسسة الكامل: 490 €.",
             ],
             "de": [
                 "Sofort-Check + signierte Ed25519-Quittung: kostenlos (0 €).",
-                "Tägliches Monitoring: 80 % Rabatt im ersten Monat (Starter 5,80 € statt 29 €/Monat für bis zu 10 Domains, Business 19,80 € statt 99 €/Monat für bis zu 100 Domains), jederzeit kündbar.",
+                f"Tägliches Monitoring: {'80 % Rabatt im ersten Monat (Starter 5,80 € statt 29 €/Monat für bis zu 10 Domains, Business 19,80 € statt 99 €/Monat für bis zu 100 Domains)' if _intro_on() else '14 Tage kostenlos testen, ohne Karte (Starter bis 10 Domains, Business bis 100 Domains, danach 29 €/99 €/Monat)'}, jederzeit kündbar.",
                 "IT-Dienstleister / MSP Pilot: bis 50 Hostnamen, deutsches Ampel-PDF + signierte Quittungen + optionales Logo für 290 € einmalig.",
                 "Vollbericht: 49 $ · Auditor-PDF + CycloneDX CBOM (x402): 5,00 USDC · Organisations-Audit: 490 €.",
             ],
             "en": [
                 "Instant TLS check: free. Fresh CBOM and signed receipt: $0.25 USDC via x402.",
-                "Daily PQ-TLS monitoring: 80% off your first month (Starter 5.80 € then 29 €/mo for up to 10 domains, or Business 19.80 € then 99 €/mo for up to 100 domains), cancel any time.",
+                f"Daily PQ-TLS monitoring: {'80% off your first month (Starter 5.80 € then 29 €/mo for up to 10 domains, or Business 19.80 € then 99 €/mo for up to 100 domains)' if _intro_on() else 'free 14-day trial, no card (Starter up to 10 domains, or Business up to 100 domains, then 29/99 €/mo)'}, cancel any time.",
                 "IT-Dienstleister / MSP Pilot: up to 50 hostnames, German Ampel PDF + signed receipts + optional logo for 290 € one-time.",
                 "Full remediation report: $49 · Auditor PDF + CycloneDX CBOM (x402): 5.00 USDC · Organization audit: 490 €.",
             ],
         }[l]
         text = {
-            "ar": "ملخص الاشتراكات والأسعار المتوفرة حالياً في Quantum Aether (المراقبة اليومية بخصم 80% على أول شهر):",
-            "de": "Übersicht der aktuellen Quantum-Aether-Tarife und Abos (80 % Rabatt im ersten Monat):",
-            "en": "Here is the current Quantum Aether pricing and subscription overview (80% off the first month on daily monitoring):",
+            "ar": f"ملخص الاشتراكات والأسعار المتوفرة حالياً في Quantum Aether (المراقبة اليومية {'بخصم 80% على أول شهر' if _intro_on() else 'بتجربة مجانية 14 يوماً بلا بطاقة'}):",
+            "de": f"Übersicht der aktuellen Quantum-Aether-Tarife und Abos ({'80 % Rabatt im ersten Monat' if _intro_on() else '14 Tage kostenlos, ohne Karte'}):",
+            "en": f"Here is the current Quantum Aether pricing and subscription overview ({'80% off the first month on daily monitoring' if _intro_on() else 'free 14-day trial on daily monitoring, no card'}):",
         }[l]
         return text, {
             "topic": "pricing", "lang": l, "points": pts,
             "actions": [
-                {"label": {"ar": "ابدأ المراقبة — خصم 80% على أول شهر ↗", "de": "Monitoring starten — 80 % Rabatt ↗", "en": "Start monitoring — 80% off first month ↗"}[l], "url": f"{b}/monitoring{lq}#subscribe"},
+                {"label": {"ar": ("ابدأ المراقبة — خصم 80% على أول شهر ↗" if _intro_on() else "ابدأ التجربة المجانية ↗"), "de": ("Monitoring starten — 80 % Rabatt ↗" if _intro_on() else "Kostenlos testen ↗"), "en": ("Start monitoring — 80% off first month ↗" if _intro_on() else "Start the free 14-day trial ↗")}[l], "url": f"{b}/monitoring{lq}{'#subscribe' if _intro_on() else '#trial-form'}"},
                 {"label": {"ar": "عرض MSP Pilot (290 €) ↗", "de": "MSP Pilot (290 €) ↗", "en": "MSP Pilot (290 €) ↗"}[l], "url": f"{b}/partners{lq}#msp-pilot"},
                 {"label": {"ar": "صفحة الأسعار الكاملة ↗", "de": "Alle Preise ansehen ↗", "en": "Full pricing page ↗"}[l], "url": f"{b}/pricing{lq}"},
             ],
@@ -984,7 +994,7 @@ def register(bp, services, version):
                 "Paid data is bought per call with x402 (USDC on Base) over HTTP or MCP (unpaid calls return the price "
                 "challenge and never charge): Auditor-Ready PDF + CycloneDX CBOM attestation (5.00 USDC; free sample "
                 f"PDF at {offer['tls_attestation']['sample_pdf']}), full report, or weekly sector snapshot. Also "
-                f"available: daily monitoring with 80% off the first month (Starter 5.80 EUR then 29 EUR/mo, Business 19.80 EUR then 99 EUR/mo at "
+                f"available: daily monitoring with {'80% off the first month (Starter 5.80 EUR then 29 EUR/mo, Business 19.80 EUR then 99 EUR/mo' if _intro_on() else 'a free 14-day trial, no card (then 29 EUR/mo Starter up to 10 domains, 99 EUR/mo Business up to 100 domains'} at "
                 f"{offer['monitoring']['trial_url']}), MSP Partner Pilot (290 EUR at {offer['msp_pilot']['url']}), and "
                 f"organization compliance audit (490 EUR at {offer['organization_audit']['url']}).", data)
         if skill == "qa-assistant" or not domain:
@@ -1004,7 +1014,7 @@ def register(bp, services, version):
                      "url": offer["tls_attestation"]["sample_pdf"]},
                     {"label": {"ar": "تدقيق المؤسسة (490 €) ↗", "de": "Organisations-Audit (490 €) ↗", "en": "Organization audit (490 €) ↗"}[lang],
                      "url": f"{b}/audit?domain={domain}&lang={lang}#buy-audit"},
-                    {"label": {"ar": "المراقبة اليومية (خصم 80% على أول شهر) ↗", "de": "Tägliches Monitoring (80 % Rabatt) ↗", "en": "Daily monitoring (80% off 1st month) ↗"}[lang],
+                    {"label": {"ar": ("المراقبة اليومية (خصم 80% على أول شهر) ↗" if _intro_on() else "المراقبة اليومية (تجربة مجانية 14 يوماً) ↗"), "de": ("Tägliches Monitoring (80 % Rabatt) ↗" if _intro_on() else "Tägliches Monitoring (14 Tage gratis) ↗"), "en": ("Daily monitoring (80% off 1st month) ↗" if _intro_on() else "Daily monitoring (free 14-day trial) ↗")}[lang],
                      "url": offer["monitoring"]["trial_url"]},
                 ])
                 pq = data.get("post_quantum_key_exchange")
@@ -1024,7 +1034,7 @@ def register(bp, services, version):
                             f"{' (post-quantum)' if pq else ''}. Full report via x402: use scan_id {scan_id}. "
                             f"Live scan card: {scan_page_url} | Sample PDF: {sample_pdf_url} | "
                             f"Organization audit (490 EUR): {audit_page_url} | "
-                            f"Daily monitoring (80% off first month: 5.80 EUR, then 29 EUR/mo): {offer['monitoring']['trial_url']}")
+                            f"Daily monitoring ({'80% off first month: 5.80 EUR, then 29 EUR/mo' if _intro_on() else '14-day free trial, no card, then 29 EUR/mo'}): {offer['monitoring']['trial_url']}")
                 _audit("tls-scan", domain, "ok")
             else:
                 offer = services_offer(b, domain=domain, price_usd=price_usd, sector_price_usd=sector_price_usd)
@@ -1048,7 +1058,7 @@ def register(bp, services, version):
                         {"label": {"ar": "صفحة التحقق والأدلة ↗", "de": "Verifizierungsseite ↗", "en": "Verification page ↗"}[lang], "url": verify_page_url},
                         {"label": {"ar": "عينة تقرير PDF للمدقق ↗", "de": "Kostenlose Auditor-PDF-Probe ↗", "en": "Free sample Auditor PDF ↗"}[lang], "url": sample_pdf_url},
                         {"label": {"ar": "تدقيق المؤسسة (490 €) ↗", "de": "Organisations-Audit (490 €) ↗", "en": "Organization audit (490 €) ↗"}[lang], "url": audit_page_url},
-                        {"label": {"ar": "المراقبة اليومية (خصم 80% على أول شهر) ↗", "de": "Tägliches Monitoring (80 % Rabatt) ↗", "en": "Daily monitoring (80% off 1st month) ↗"}[lang], "url": offer["monitoring"]["trial_url"]},
+                        {"label": {"ar": ("المراقبة اليومية (خصم 80% على أول شهر) ↗" if _intro_on() else "المراقبة اليومية (تجربة مجانية 14 يوماً) ↗"), "de": ("Tägliches Monitoring (80 % Rabatt) ↗" if _intro_on() else "Tägliches Monitoring (14 Tage gratis) ↗"), "en": ("Daily monitoring (80% off 1st month) ↗" if _intro_on() else "Daily monitoring (free 14-day trial) ↗")}[lang], "url": offer["monitoring"]["trial_url"]},
                     ]
                     if lang == "ar":
                         obs = {"observed_pq": "يدعم تبادل المفاتيح لما بعد الكم ✓", "observed_classical": "تبادل مفاتيح تقليدي فقط",
@@ -1066,7 +1076,7 @@ def register(bp, services, version):
                         text = (f"{domain}: {obs} (group {data.get('group') or 'unknown'}, grade {data.get('grade')}), "
                                 f"checked {data.get('checked_at')}, evidence {data.get('state')}. Ask to 'scan' for a fresh measurement. "
                                 f"Verify: {verify_page_url} | Sample PDF: {sample_pdf_url} | Audit (490 EUR): {audit_page_url} | "
-                                f"Daily monitoring (80% off first month): {offer['monitoring']['trial_url']}")
+                                f"Daily monitoring ({'80% off first month' if _intro_on() else '14-day free trial, no card'}): {offer['monitoring']['trial_url']}")
                 _audit("tls-evidence", domain, "ok")
         except quantum_vuln_scanner.ScanError as exc:
             _audit(skill, domain, f"error:{exc.code}")
