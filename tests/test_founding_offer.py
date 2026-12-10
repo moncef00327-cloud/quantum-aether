@@ -66,12 +66,18 @@ class FoundingOfferTest(unittest.TestCase):
             self.assertRegex(arabic_page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*domain=www\.acme\.org[^"]*plan=starter[^"]*#trial"')
             self.assertIn(">راقب هذا النطاق<", arabic_page)
 
-        # Grades B & C show the $49 report (#buy) as primary CTA and monitoring secondary.
+        # Grades B & C (Omar 2026-12-10, trial-first stack): paid monitoring, then the free 14-day trial
+        # directly under it, then the 490 € audit, then the one-time $49 report last — all still present.
         self.grade = "B"
         b_en = self.scan_page("en")
         self.assertIn('class="button-link scan-buy-report" href="#buy"', b_en)
         self.assertIn("Get the full fix report — $49 one-time", b_en)
-        self.assertIn("Or try daily monitoring free for 14 days (no card)", b_en)
+        self.assertIn('class="button-link scan-start-trial" href="#scan-trial"', b_en)
+        self.assertIn("Try monitoring free for 14 days — no card required", b_en)
+        # paid monitoring button sits above the trial button and goes to the Starter subscribe section
+        self.assertRegex(b_en, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*plan=starter[^"]*#subscribe"')
+        self.assertLess(b_en.index("scan-start-monitoring"), b_en.index("scan-start-trial"))
+        self.assertLess(b_en.index("scan-start-trial"), b_en.index("scan-buy-report"))
 
     def test_grade_specific_copy(self):
         self.grade = "C"
