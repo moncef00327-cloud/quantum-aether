@@ -68,7 +68,7 @@ openssl version -a | head</pre>
 </ul>
 
 <h2>7. Keep the result from drifting</h2>
-<p>A one-off <code>s_client</code> run is a snapshot. Load-balancer and CDN changes can silently drop the hybrid group. <a href="/monitoring?lang=en">Continuous monitoring</a> re-checks public endpoints daily: <strong>29 € / 99 €</strong> per month (Starter 10 domains, Business 100), with 80% off your first month (5.80 € / 19.80 €). For a dated evidence pack across an organisation's public hostnames, the <a href="/audit?lang=en">PQC Audit is 490 €</a>. DACH operators mapping this to BSI's guideline should also read <a href="/guides/bsi-tr-02102-2-post-quantum-tls?lang=en">BSI TR-02102-2: Post-Quantum TLS</a> and the <a href="/index?lang=en">PQ-TLS Index</a>.</p>
+<p>A one-off <code>s_client</code> run is a snapshot. Load-balancer and CDN changes can silently drop the hybrid group. <a href="/monitoring?lang=en">Continuous monitoring</a> re-checks public endpoints daily: <strong>29 € / 99 €</strong> per month (Starter 10 domains, Business 100). For a dated evidence pack across an organisation's public hostnames, the <a href="/audit?lang=en">PQC Audit is 490 €</a>. DACH operators mapping this to BSI's guideline should also read <a href="/guides/bsi-tr-02102-2-post-quantum-tls?lang=en">BSI TR-02102-2: Post-Quantum TLS</a> and the <a href="/index?lang=en">PQ-TLS Index</a>.</p>
 """,
         },
         "ar": {
@@ -111,7 +111,7 @@ openssl version -a | head</pre>
 </ul>
 
 <h2>7. حتى لا تضيع النتيجة لاحقاً</h2>
-<p><a href="/monitoring?lang=ar">المراقبة المستمرة</a> تعيد الفحص يومياً: <strong>29 € / 99 €</strong> شهرياً (Starter لعشرة نطاقات، Business لمئة)، مع خصم 80% على أول شهر (5.80 € / 19.80 €). ولحزمة أدلة مؤرخة عبر أسماء المؤسسة العامة، <a href="/audit?lang=ar">تدقيق PQC بسعر 490 €</a>. وللأطر التنظيمية في ألمانيا راجع <a href="/guides/bsi-tr-02102-2-post-quantum-tls?lang=ar">BSI TR-02102-2</a> و<a href="/index?lang=ar">مؤشر PQ-TLS</a>.</p>
+<p><a href="/monitoring?lang=ar">المراقبة المستمرة</a> تعيد الفحص يومياً: <strong>29 € / 99 €</strong> شهرياً (Starter لعشرة نطاقات، Business لمئة). ولحزمة أدلة مؤرخة عبر أسماء المؤسسة العامة، <a href="/audit?lang=ar">تدقيق PQC بسعر 490 €</a>. وللأطر التنظيمية في ألمانيا راجع <a href="/guides/bsi-tr-02102-2-post-quantum-tls?lang=ar">BSI TR-02102-2</a> و<a href="/index?lang=ar">مؤشر PQ-TLS</a>.</p>
 """,
         },
         "de": {
@@ -150,7 +150,7 @@ openssl version -a | head</pre>
 </ul>
 
 <h2>7. Damit das Ergebnis nicht wieder verschwindet</h2>
-<p>Die <a href="/monitoring?lang=de">kontinuierliche Überwachung</a> prüft öffentliche Endpunkte täglich: <strong>29 € / 99 €</strong> pro Monat (Starter 10 Domains, Business 100), mit 80 % Rabatt im ersten Monat (5,80 € / 19,80 €). Für ein datiertes Evidence Pack über die öffentlichen Hostnamen einer Organisation kostet das <a href="/audit?lang=de">PQC-Audit 490 €</a>. Zur Einordnung in die BSI-Vorgaben siehe <a href="/guides/bsi-tr-02102-2-post-quantum-tls?lang=de">BSI TR-02102-2: Post-Quanten-TLS</a> und den <a href="/index?lang=de">PQ-TLS-Index</a>.</p>
+<p>Die <a href="/monitoring?lang=de">kontinuierliche Überwachung</a> prüft öffentliche Endpunkte täglich: <strong>29 € / 99 €</strong> pro Monat (Starter 10 Domains, Business 100). Für ein datiertes Evidence Pack über die öffentlichen Hostnamen einer Organisation kostet das <a href="/audit?lang=de">PQC-Audit 490 €</a>. Zur Einordnung in die BSI-Vorgaben siehe <a href="/guides/bsi-tr-02102-2-post-quantum-tls?lang=de">BSI TR-02102-2: Post-Quanten-TLS</a> und den <a href="/index?lang=de">PQ-TLS-Index</a>.</p>
 """,
         },
     },
@@ -188,7 +188,7 @@ openssl version -a | head</pre>
 <p>TR-02102-2 is a technical recommendation, not a substitute for legal obligations under NIS2 or DORA. Germany's NIS2 implementation refers, in <a href="https://www.gesetze-im-internet.de/bsig_2025/__30.html" rel="noopener">§ 30 BSIG</a>, to the state of the art and to concepts for the use of cryptographic mechanisms. TR-02102 is the usual BSI reference for that state of the art in TLS. Our <a href="/guides/nis2-dora-post-quantum-cryptography?lang=en">NIS2 and DORA guide</a> covers the legal texts; this page covers the TLS technical guideline.</p>
 
 <h2>Keep a dated record</h2>
-<p>If you need to show that public DACH hostnames kept hybrid key exchange over time, <a href="/monitoring?lang=en">continuous monitoring</a> re-checks them daily at <strong>29 € / 99 €</strong> per month (Starter 10 domains, Business 100), with 80% off your first month (5.80 € / 19.80 €). For a one-off dated evidence pack across an organisation's public hostnames, the <a href="/audit?lang=en">PQC Audit is 490 €</a>. Compare names against the <a href="/index?lang=en">PQ-TLS Index</a>.</p>
+<p>If you need to show that public DACH hostnames kept hybrid key exchange over time, <a href="/monitoring?lang=en">continuous monitoring</a> re-checks them daily at <strong>29 € / 99 €</strong> per month (Starter 10 domains, Business 100). For a one-off dated evidence pack across an organisation's public hostnames, the <a href="/audit?lang=en">PQC Audit is 490 €</a>. Compare names against the <a href="/index?lang=en">PQ-TLS Index</a>.</p>
 
 <h2>Sources</h2>
 <ul>

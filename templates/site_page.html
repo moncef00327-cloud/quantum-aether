@@ -67,7 +67,7 @@
 {% endif %}
 
 {% set cf_urgent = summary and not summary.unsure and summary.grade in ('C', 'F') %}
-{% set domain_cta_title = ('راقب ' ~ domain ~ ' يومياً — خصم 80% على أول شهر') if lang == 'ar' else ((domain ~ ' täglich überwachen — 80 % Rabatt im 1. Monat') if lang == 'de' else ('Monitor ' ~ domain ~ ' daily — 80% off first month')) %}
+{% if intro_active %}{% set domain_cta_title = ('راقب ' ~ domain ~ ' يومياً — خصم 80% على أول شهر') if lang == 'ar' else ((domain ~ ' täglich überwachen — 80 % Rabatt im 1. Monat') if lang == 'de' else ('Monitor ' ~ domain ~ ' daily — 80% off first month')) %}{% else %}{% set domain_cta_title = ('راقب ' ~ domain ~ ' يومياً') if lang == 'ar' else ((domain ~ ' täglich überwachen') if lang == 'de' else ('Monitor ' ~ domain ~ ' daily')) %}{% endif %}
 {% if conversion_variant == 'treatment' %}
 {% set offer_grade = 'unknown' if not summary or summary.unsure else summary.grade|lower %}
 {% set offer_body = t['conversion_offer_body_' ~ offer_grade] if offer_grade in ('a','b','c','f','unknown') else t.conversion_offer_body_c %}

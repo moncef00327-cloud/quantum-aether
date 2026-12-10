@@ -2115,7 +2115,7 @@ TEXTS["de"].update({"scan_trial_title": "{domain} täglich überwachen — 80 % 
 
 # ---------------------------------------------------------------- 2026-11-14 / 2026-12-05: monitoring conversion copy
 TEXTS["en"].update({
-    "trial_cta_title": "Monitor your company's domains — 80% off first month",
+    "trial_cta_title": "Monitor your company's domains — 14-day free trial, no card",
     "trial_cta_sub": "We re-check your domain and its subdomains every day and email you the moment post-quantum key exchange drops or a certificate nears expiry. First month 5.80 € instead of 29 €, then from {price}/month; cancel any time.",
     "trial_cta_domain": "Company domain (optional with a work email)",
     "trial_cta_fine": "Cancel any time from your dashboard or PayPal.",
@@ -2130,7 +2130,7 @@ TEXTS["en"].update({
     "sample_excerpt_body": "The full report adds every finding with its explanation, the exact configuration for nginx, Apache, Caddy, HAProxy and Cloudflare, and the complete certificate and connection details.",
 })
 TEXTS["ar"].update({
-    "trial_cta_title": "راقب نطاقات شركتك — خصم 80% على أول شهر",
+    "trial_cta_title": "راقب نطاقات شركتك — تجربة مجانية 14 يوماً بلا بطاقة",
     "trial_cta_sub": "نعيد فحص نطاقك ونطاقاته الفرعية كل يوم، ونراسلك فور سقوط تبادل المفاتيح المقاوم للكم أو اقتراب انتهاء شهادة. أول شهر بـ 5.80 € بدل 29 €، بعدها من {price} شهريًا؛ إلغاء في أي وقت.",
     "trial_cta_domain": "نطاق الشركة (اختياري مع بريد العمل)",
     "trial_cta_fine": "إلغاء في أي وقت من لوحتك أو عبر PayPal.",
@@ -2145,7 +2145,7 @@ TEXTS["ar"].update({
     "sample_excerpt_body": "التقرير الكامل يضيف كل نتيجة مع شرحها، والإعداد الدقيق لـ nginx وApache وCaddy وHAProxy وCloudflare، وكل تفاصيل الشهادة والاتصال.",
 })
 TEXTS["de"].update({
-    "trial_cta_title": "Domains Ihres Unternehmens überwachen — 80 % Rabatt im 1. Monat",
+    "trial_cta_title": "Domains Ihres Unternehmens überwachen — 14 Tage gratis, ohne Karte",
     "trial_cta_sub": "Wir prüfen Ihre Domain und ihre Subdomains täglich und mailen Ihnen sofort, wenn der Post-Quanten-Schlüsselaustausch wegfällt oder ein Zertifikat bald abläuft. Erster Monat 5,80 € statt 29 €, danach ab {price}/Monat; jederzeit kündbar.",
     "trial_cta_domain": "Unternehmensdomain (optional bei geschäftlicher E-Mail)",
     "trial_cta_fine": "Jederzeit im Dashboard oder in PayPal kündbar.",

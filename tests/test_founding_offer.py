@@ -59,11 +59,11 @@ class FoundingOfferTest(unittest.TestCase):
         kx_pq = dict(RESULT["key_exchange"], pq=True, group="X25519MLKEM768")
         with patch.dict(RESULT, key_exchange=kx_pq):
             page = self.scan_page("en")
-            self.assertRegex(page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*plan=starter[^"]*#subscribe"')
+            self.assertRegex(page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*plan=starter[^"]*#trial"')
             self.assertIn(">Start daily monitoring<", page)
             self.assertIn(">Tägliches Monitoring starten<", self.scan_page("de"))
             arabic_page = self.scan_page("ar")
-            self.assertRegex(arabic_page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*domain=www\.acme\.org[^"]*plan=starter[^"]*#subscribe"')
+            self.assertRegex(arabic_page, r'class="button-link scan-start-monitoring" href="/monitoring\?[^"]*domain=www\.acme\.org[^"]*plan=starter[^"]*#trial"')
             self.assertIn(">راقب هذا النطاق<", arabic_page)
 
         # Grades B & C show the $49 report (#buy) as primary CTA and monitoring secondary.
@@ -71,7 +71,7 @@ class FoundingOfferTest(unittest.TestCase):
         b_en = self.scan_page("en")
         self.assertIn('class="button-link scan-buy-report" href="#buy"', b_en)
         self.assertIn("Get the full fix report — $49 one-time", b_en)
-        self.assertIn("Or monitor this domain daily instead", b_en)
+        self.assertIn("Or try daily monitoring free for 14 days (no card)", b_en)
 
     def test_grade_specific_copy(self):
         self.grade = "C"
