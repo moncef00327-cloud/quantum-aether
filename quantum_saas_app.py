@@ -5605,6 +5605,10 @@ def _sitemap_pages():
     pages.append(("/mcp-audit", _template_day("audit.html"), de_langs))
     pages.append(("/vs-censys", _template_day("vs_competitor.html"), de_langs))
     pages.append(("/vs-securitytrails", _template_day("vs_competitor.html"), de_langs))
+    pages.append(("/vs-cloudflare-radar", _template_day("vs_competitor.html"), de_langs))
+    pages.append(("/vs-digicert", _template_day("vs_competitor.html"), de_langs))
+    pages.append(("/vs-immuniweb", _template_day("vs_competitor.html"), de_langs))
+    pages.append(("/vs-socradar", _template_day("vs_competitor.html"), de_langs))
     adoption_day = adoption.week_monday(adoption_weeks[-1]).isoformat() if adoption_weeks else study_data()["scanned_on"]
     pages.append(("/adoption", adoption_day, de_langs))
     snap_for_sitemap = adoption_snapshot() or {}
