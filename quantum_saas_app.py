@@ -893,7 +893,10 @@ def org_jsonld(full=True):
                 "Post-Quantum Cryptography", "X25519MLKEM768", "ML-KEM", "FIPS 203", "TLS 1.3",
                 "CycloneDX CBOM", "BSI TR-02102-2", "NIS2", "DORA",
                 "Model Context Protocol (MCP)", "Agent2Agent (A2A)",
+                "Harvest Now Decrypt Later", "Chrome Root Program P-256 CA distrust (2027)",
+                "ML-DSA", "NISG 2026",
             ],
+            "areaServed": "Worldwide",
             "logo": base + "/static/favicon.svg",
             "sameAs": list(SAME_AS),
             "email": contact_email_address(),
@@ -1943,11 +1946,58 @@ def prooflab_redirect():
     return redirect(url_for("site.crypto_check_page", **({"lang": lang} if lang in ("ar", "en") else {})), 301)
 
 
+def _audit_faq_jsonld(price, currency):
+    lang = current_lang()
+    maxh = getattr(discovery, "MAX_HOSTS", 50)
+    cur = "€" if currency == "EUR" else currency
+    items = {
+        "en": [
+            ("What does the full-domain audit include?",
+             f"It discovers your organisation's exposed subdomains and runs a post-quantum TLS (X25519MLKEM768) "
+             f"readiness check on each, then delivers a findings-and-remediation PDF with Ed25519-signed receipts. "
+             f"One organisation and registrable domain, up to {maxh} hosts."),
+            ("How is the audit different from the free scan or monitoring?",
+             "The free scan checks one public HTTPS host, and monitoring tracks your domains daily. The audit is a "
+             "one-time, organisation-wide subdomain discovery with a prioritised remediation report."),
+            ("How do I pay for the audit?",
+             f"{price} {cur} one-time, by PayPal, SEPA bank transfer, EPS or card. The amount is shown before payment."),
+        ],
+        "de": [
+            ("Was umfasst das Full-Domain-Audit?",
+             f"Es ermittelt die exponierten Subdomains Ihrer Organisation, prüft jede auf quantenresistentes TLS "
+             f"(X25519MLKEM768) und liefert einen Befund- und Behebungs-PDF mit Ed25519-signierten Belegen. "
+             f"Eine Organisation und registrierbare Domain, bis zu {maxh} Hosts."),
+            ("Wie unterscheidet sich das Audit von der kostenlosen Prüfung oder der Überwachung?",
+             "Die kostenlose Prüfung testet einen öffentlichen HTTPS-Host, die Überwachung verfolgt Ihre Domains "
+             "täglich. Das Audit ist eine einmalige, organisationsweite Subdomain-Ermittlung mit priorisiertem "
+             "Behebungsbericht."),
+            ("Wie bezahle ich das Audit?",
+             f"Einmalig {price} {cur}, per PayPal, SEPA-Überweisung, EPS oder Karte. Der Betrag wird vor der Zahlung angezeigt."),
+        ],
+        "ar": [
+            ("ماذا يشمل تدقيق النطاق الكامل؟",
+             f"يكتشف النطاقات الفرعية المكشوفة لمؤسستك، ويفحص كلاً منها لجاهزية TLS ما بعد الكمّي (X25519MLKEM768)، "
+             f"ثم يسلّم تقرير PDF بالنتائج والإصلاح مع إيصالات موقّعة بـ Ed25519. مؤسسة ونطاق قابل للتسجيل واحد، "
+             f"حتى {maxh} مضيفاً."),
+            ("كيف يختلف التدقيق عن الفحص المجاني أو المراقبة؟",
+             "الفحص المجاني يفحص مضيف HTTPS عاماً واحداً، والمراقبة تتابع نطاقاتك يومياً. أما التدقيق فهو اكتشاف "
+             "لمرة واحدة للنطاقات الفرعية على مستوى المؤسسة مع تقرير إصلاح مُرتَّب بالأولوية."),
+            ("كيف أدفع مقابل التدقيق؟",
+             f"{price} {cur} لمرة واحدة، عبر PayPal أو تحويل SEPA أو EPS أو البطاقة. يُعرض المبلغ قبل الدفع."),
+        ],
+    }
+    faq = items.get(lang, items["en"])
+    return {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": lang,
+            "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+                           for q, a in faq]}
+
+
 def _audit_page(state=None, status=200, form=None):
     cfg = current_app.config
     return render_template("audit.html", c=audit.COPY[current_lang()], price=cfg["AUDIT_PRICE"],
                            currency=cfg["AUDIT_CURRENCY"], state=state, form=form or {},
                            mcp_audit=request.path == "/mcp-audit",
+                           audit_faq_jsonld=_audit_faq_jsonld(cfg["AUDIT_PRICE"], cfg["AUDIT_CURRENCY"]),
                            audit_payments_enabled=audit_payments_enabled(),
                            audit_paypal_client_id=cfg["AUDIT_PAYPAL_CLIENT_ID"],
                            audit_sandbox=cfg["AUDIT_PAYPAL_ENV"] != "live"), status
@@ -4437,7 +4487,58 @@ def monitoring():
                          (f"; first month {p['intro_price']} {currency} (80% off), then {p['price']} {currency}/month, cancel any time"
                           if intro_active() else "")) for p in monitor.PLANS.values()],
     }
+    _mlang = current_lang()
+    _mon_faq = {
+        "en": [
+            ("What does post-quantum TLS monitoring cost?",
+             f"Starter is {monitor.PLANS['starter']['price']} {currency}/month for up to 10 domains and Business is "
+             f"{monitor.PLANS['business']['price']} {currency}/month for up to 100 domains, paid by PayPal or SEPA."),
+            ("What does monitoring check and how am I alerted?",
+             "We run one public TLS 1.3 handshake on port 443 for each domain every day, offering X25519MLKEM768 like "
+             "Chrome and Firefox, and track the key exchange, TLS version and certificate expiry. You get an email alert "
+             "on any regression, with an Ed25519-signed receipt you can verify independently."),
+        ],
+        "de": [
+            ("Was kostet die Überwachung quantenresistenter TLS-Konfigurationen?",
+             f"Starter kostet {monitor.PLANS['starter']['price']} {currency}/Monat für bis zu 10 Domains, Business "
+             f"{monitor.PLANS['business']['price']} {currency}/Monat für bis zu 100 Domains, per PayPal oder SEPA."),
+            ("Was wird überwacht und wie werde ich benachrichtigt?",
+             "Wir führen täglich einen öffentlichen TLS-1.3-Handshake auf Port 443 je Domain durch, bieten "
+             "X25519MLKEM768 wie Chrome und Firefox an und verfolgen Schlüsselaustausch, TLS-Version und "
+             "Zertifikatsablauf. Bei jeder Verschlechterung erhalten Sie eine E-Mail-Warnung mit einem "
+             "Ed25519-signierten, unabhängig prüfbaren Beleg."),
+        ],
+        "ar": [
+            ("كم تكلفة مراقبة TLS ما بعد الكمّي؟",
+             f"الخطة Starter بسعر {monitor.PLANS['starter']['price']} {currency} شهرياً حتى 10 نطاقات، وBusiness بسعر "
+             f"{monitor.PLANS['business']['price']} {currency} شهرياً حتى 100 نطاق، بالدفع عبر PayPal أو SEPA."),
+            ("ماذا تراقبون وكيف أُنبَّه؟",
+             "نُجري يومياً مصافحة TLS 1.3 عامة على المنفذ 443 لكل نطاق، عارضين X25519MLKEM768 مثل Chrome وFirefox، "
+             "ونتابع تبادل المفاتيح وإصدار TLS وصلاحية الشهادة. تصلك رسالة تنبيه عند أي تراجع، مع إيصال موقّع "
+             "بـ Ed25519 يمكنك التحقق منه باستقلال."),
+        ],
+    }
+    _faq = list(_mon_faq.get(_mlang, _mon_faq["en"]))
+    if free_trial_open():
+        _trial_q = {
+            "en": ("Is there a free trial for monitoring?",
+                   "Yes — a 14-day free trial with no credit card, covering up to 10 domains with daily checks and email "
+                   "alerts. It ends automatically unless you choose a paid plan."),
+            "de": ("Gibt es eine kostenlose Testphase für die Überwachung?",
+                   "Ja — eine 14-tägige kostenlose Testphase ohne Kreditkarte für bis zu 10 Domains mit täglichen "
+                   "Prüfungen und E-Mail-Warnungen. Sie endet automatisch, sofern Sie keinen kostenpflichtigen Plan wählen."),
+            "ar": ("هل توجد تجربة مجانية للمراقبة؟",
+                   "نعم — تجربة مجانية 14 يوماً دون بطاقة ائتمان، تشمل حتى 10 نطاقات بفحص يومي وتنبيهات بريدية، "
+                   "وتنتهي تلقائياً ما لم تختر خطة مدفوعة."),
+        }
+        _faq.insert(0, _trial_q.get(_mlang, _trial_q["en"]))
+    mon_faq_jsonld = {
+        "@context": "https://schema.org", "@type": "FAQPage", "inLanguage": _mlang,
+        "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+                       for q, a in _faq],
+    }
     return render_template("monitoring.html", plans=monitor.PLANS, plan_ids=plan_ids(), mon_jsonld=mon_jsonld,
+                           mon_faq_jsonld=mon_faq_jsonld,
                            enabled=subscriptions_enabled(), paypal_client_id=cfg["PAYPAL_CLIENT_ID"],
                            currency=currency, usd_per_eur=business_pages.USD_PER_EUR,
                            fx_rate_date=business_pages.FX_RATE_DATE, c=audit.COPY[current_lang()],

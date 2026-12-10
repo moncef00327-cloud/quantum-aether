@@ -838,7 +838,9 @@ TEXTS["ar"].update({
         ["هل الدرجة A تعني أن موقعي آمن كموميّاً بالكامل؟",
          "لا. نحن نقيس تبادل المفاتيح في اتصال TLS العام فقط. الشهادات ما زالت تقليدية في كل المواقع (المتصفحات لا تقبل شهادات ML-DSA بعد)، ولا نفحص تطبيقك ولا الاتصال بين CDN وخادمك الأصلي."],
         ["كم يكلّف؟",
-         "الفحص والملخص مجانيان. التقرير الكامل بخطوات الإصلاح 49 دولارًا أمريكيًا (USD) لمرة واحدة. المراقبة اليومية لكل نطاقاتك من 29 € شهرياً."],
+         "الفحص والملخص مجانيان. التقرير الكامل بخطوات الإصلاح 49 دولارًا أمريكيًا (USD) لمرة واحدة. المراقبة اليومية لكل نطاقاتك من 29 € شهرياً، ويمكنك البدء بتجربة مجانية 14 يوماً — دون بطاقة ائتمان."],
+        ["هل توجد تجربة مجانية؟",
+         "نعم. للمراقبة تجربة مجانية 14 يوماً دون بطاقة ائتمان: تشمل حتى 10 نطاقات بفحص يومي وتنبيهات بريدية، وتنتهي تلقائياً ما لم تختر خطة مدفوعة. بعد التجربة، الخطط 29 € شهرياً (Starter، 10 نطاقات) أو 99 € شهرياً (Business، 100 نطاق)."],
     ],
 })
 TEXTS["en"].update({
@@ -853,7 +855,9 @@ TEXTS["en"].update({
         ["Does an A grade mean my site is fully quantum-safe?",
          "No. We measure the key exchange on the public TLS connection only. Certificates are still classical on every site (browsers do not accept ML-DSA certificates yet), and we do not test your application or the CDN-to-origin link."],
         ["How much does it cost?",
-         "The scan and summary are free. The full report with fix steps is a one-off USD 49. Daily monitoring of all your domains starts at €29/month."],
+         "The scan and summary are free. The full report with fix steps is a one-off USD 49. Daily monitoring of all your domains starts at €29/month, and you can begin with a 14-day free trial — no credit card required."],
+        ["Is there a free trial?",
+         "Yes. Monitoring has a 14-day free trial with no credit card: it covers up to 10 domains with daily checks and email alerts, and ends automatically unless you choose a paid plan. After the trial, plans are €29/month (Starter, 10 domains) or €99/month (Business, 100 domains)."],
     ],
 })
 
@@ -1047,7 +1051,9 @@ TEXTS["de"].update({
         ["Bedeutet Note A, dass meine Website vollständig quantensicher ist?",
          "Nein. Wir messen nur den Schlüsselaustausch der öffentlichen TLS-Verbindung. Zertifikate sind überall noch klassisch, und wir prüfen weder Ihre Anwendung noch die Verbindung CDN–Ursprungsserver."],
         ["Was kostet es?",
-         "Prüfung und Zusammenfassung sind kostenlos. Der vollständige Bericht mit Behebungsschritten kostet einmalig 49 USD. Tägliche Überwachung aller Domains ab 29 €/Monat."],
+         "Prüfung und Zusammenfassung sind kostenlos. Der vollständige Bericht mit Behebungsschritten kostet einmalig 49 USD. Tägliche Überwachung aller Domains ab 29 €/Monat, und Sie können mit einer 14-tägigen kostenlosen Testphase starten — ohne Kreditkarte."],
+        ["Gibt es eine kostenlose Testphase?",
+         "Ja. Die Überwachung hat eine 14-tägige kostenlose Testphase ohne Kreditkarte: Sie umfasst bis zu 10 Domains mit täglichen Prüfungen und E-Mail-Warnungen und endet automatisch, sofern Sie keinen kostenpflichtigen Plan wählen. Nach der Testphase kosten die Pläne 29 €/Monat (Starter, 10 Domains) oder 99 €/Monat (Business, 100 Domains)."],
     ],
 })
 

@@ -5,6 +5,7 @@
 {% block description %}{{ t.mon_seo_desc }}{% endblock %}
 {% block head %}
 <script type="application/ld+json">{{ mon_jsonld | tojson }}</script>
+{% if mon_faq_jsonld %}<script type="application/ld+json">{{ mon_faq_jsonld | tojson }}</script>{% endif %}
 {% endblock %}
 {% block content %}
 <section class="hero trial-fold" id="trial">

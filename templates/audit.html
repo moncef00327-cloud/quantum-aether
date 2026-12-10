@@ -26,6 +26,7 @@
     "url": metadata_url(lang)
   }
 } | tojson }}</script>
+{% if audit_faq_jsonld %}<script type="application/ld+json">{{ audit_faq_jsonld | tojson }}</script>{% endif %}
 {% endif %}
 {% endblock %}
 {% block content %}
