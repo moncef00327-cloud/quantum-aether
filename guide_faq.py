@@ -12,6 +12,61 @@ CHECKED = "2026-11-21"
 _S = "openssl s_client -connect example.com:443 -groups X25519MLKEM768 &lt;/dev/null 2&gt;/dev/null | grep -i group"
 
 FAQ = {
+    "nisg-2026-registrierung": {
+        "de": {
+            "short": "<p>Das NISG 2026 gilt seit 1. Oktober 2026. Wesentliche und wichtige Einrichtungen registrieren sich "
+                     "binnen drei Monaten beim Bundesamt für Cybersicherheit über „NIS2 Services“ im USP (USP-Zugang + ID Austria). "
+                     "Die Frist endet laut Bundesamt grundsätzlich am 1. Jänner 2027 (spätestens 4. Jänner 2027); viele empfehlen "
+                     "die Registrierung bis Ende Dezember 2026. Keine Rechtsberatung — maßgeblich sind die Angaben des Bundesamts.</p>",
+            "faq": [
+                ("Bis wann muss ich mich nach NISG 2026 registrieren?",
+                 "<p>Binnen drei Monaten ab Inkrafttreten (§ 29 Abs. 3), also ab 1. Oktober 2026. Laut Bundesamt endet die Frist "
+                 "grundsätzlich am 1. Jänner 2027, wegen § 33 Abs. 2 AVG spätestens am 4. Jänner 2027. Als sichere Zielmarke gilt "
+                 "Ende Dezember 2026. Das exakte Datum bitte beim <a href=\"https://www.bundesamt-cybersicherheit.gv.at/\" rel=\"noopener\">Bundesamt</a> prüfen.</p>"),
+                ("Wo und wie registriere ich mich?",
+                 "<p>Elektronisch über die Anwendung „NIS2 Services“ im <a href=\"https://www.usp.gv.at/\" rel=\"noopener\">Unternehmensserviceportal (USP)</a>. "
+                 "Sie brauchen einen USP-Zugang und eine ID Austria. Die Pflichtangaben nennt das Bundesamt für Cybersicherheit.</p>"),
+                ("Beweist ein TLS-Scan die NISG-2026-Konformität?",
+                 "<p>Nein. Ein öffentlicher TLS-Check belegt die Posture eines Endpunkts auf Port 443 zu einem Zeitpunkt — eine Zeile Ihres "
+                 "Krypto-Inventars, keine Konformitätsbescheinigung. Er unterstützt die Audit-Vorbereitung für die Kryptografie-Pflichten.</p>"),
+            ],
+        },
+        "en": {
+            "short": "<p>NISG 2026 has applied since 1 October 2026. Essential and important entities register within three months "
+                     "with the Bundesamt für Cybersicherheit via \"NIS2 Services\" in the USP (USP account + ID Austria). Per the "
+                     "authority the deadline is in principle 1 January 2027 (at latest 4 January 2027); many recommend registering by "
+                     "the end of December 2026. Not legal advice — the authority's own details are authoritative.</p>",
+            "faq": [
+                ("By when must I register under NISG 2026?",
+                 "<p>Within three months of entry into force (§ 29(3)), i.e. from 1 October 2026. Per the authority the deadline is in "
+                 "principle 1 January 2027, and under § 33(2) AVG at the latest 4 January 2027. A safe target is the end of December 2026. "
+                 "Confirm the exact date with the <a href=\"https://www.bundesamt-cybersicherheit.gv.at/\" rel=\"noopener\">Bundesamt</a>.</p>"),
+                ("Where and how do I register?",
+                 "<p>Electronically via the \"NIS2 Services\" application in the <a href=\"https://www.usp.gv.at/\" rel=\"noopener\">Business Service Portal (USP)</a>. "
+                 "You need a USP account and an ID Austria. The mandatory fields are listed by the Bundesamt für Cybersicherheit.</p>"),
+                ("Does a TLS scan prove NISG 2026 compliance?",
+                 "<p>No. A public TLS check is evidence of one endpoint's posture on port 443 at one time — one line of your crypto inventory, "
+                 "not a compliance attestation. It supports audit preparation for the cryptography measures.</p>"),
+            ],
+        },
+        "ar": {
+            "short": "<p>يسري NISG 2026 منذ 1 أكتوبر 2026. تسجّل الجهات «الأساسية» و«المهمة» خلال ثلاثة أشهر لدى المكتب الاتحادي "
+                     "للأمن السيبراني عبر «NIS2 Services» في بوابة USP (حساب USP + هوية ID Austria). تنتهي المهلة مبدئياً في 1 يناير 2027 "
+                     "(وحتى 4 يناير 2027 كحد أقصى)، ويُنصح بالتسجيل قبل نهاية ديسمبر 2026. ليست استشارة قانونية — المرجع هو بيانات المكتب.</p>",
+            "faq": [
+                ("حتى متى يجب أن أسجّل بموجب NISG 2026؟",
+                 "<p>خلال ثلاثة أشهر من بدء السريان (المادة 29/3)، أي من 1 أكتوبر 2026. بحسب المكتب تنتهي المهلة مبدئياً في 1 يناير 2027، "
+                 "وبموجب المادة 33/2 حتى 4 يناير 2027 كحد أقصى. والهدف الآمن نهاية ديسمبر 2026. تحقّق من الموعد الدقيق لدى "
+                 "<a href=\"https://www.bundesamt-cybersicherheit.gv.at/\" rel=\"noopener\">المكتب</a>.</p>"),
+                ("أين وكيف أسجّل؟",
+                 "<p>إلكترونياً عبر تطبيق «NIS2 Services» في <a href=\"https://www.usp.gv.at/\" rel=\"noopener\">بوابة خدمات الشركات (USP)</a>. "
+                 "تحتاج حساب USP وهوية ID Austria. والحقول الإلزامية يذكرها المكتب الاتحادي للأمن السيبراني.</p>"),
+                ("هل يثبت فحص TLS الامتثال لـ NISG 2026؟",
+                 "<p>لا. فحص TLS العام دليل على وضع نقطة واحدة على المنفذ 443 في لحظة — سطر في جرد التشفير، وليس شهادة امتثال. "
+                 "لكنه يدعم التحضير للمراجعة بشأن متطلبات التشفير.</p>"),
+            ],
+        },
+    },
     "enable-x25519mlkem768-nginx": {
         "en": {
             "short": "<p>To enable post-quantum TLS on nginx, run nginx linked against <strong>OpenSSL 3.5 or newer</strong> "

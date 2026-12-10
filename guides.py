@@ -2,6 +2,133 @@
 # صفحات الأدلة التقنية (عربي / إنجليزي). المحتوى HTML مكتوب يدوياً هنا، لا يأتي من المستخدم.
 
 GUIDES = {
+    "nisg-2026-registrierung": {
+        "updated": "2026-12-10",
+        "de": {
+            "title": "NISG 2026 Registrierung (Österreich): Frist, Ablauf und Krypto-Nachweis",
+            "description": "Seit 1. Oktober 2026 läuft die Registrierungsfrist nach dem NISG 2026. Wer betroffen ist, wie die Registrierung beim Bundesamt für Cybersicherheit über das USP abläuft, bis wann sie fällig ist, und wo ein Post-Quanten-TLS-Nachweis bei den Kryptografie-Pflichten hilft. Keine Rechtsberatung.",
+            "body": """
+<p>Das Netz- und Informationssystemsicherheitsgesetz 2026 (<strong>NISG 2026</strong>) setzt die EU-Richtlinie NIS2 in Österreich um und ist <strong>seit 1. Oktober 2026</strong> in Kraft. Wesentliche und wichtige Einrichtungen müssen sich binnen drei Monaten beim Bundesamt für Cybersicherheit registrieren. Diese Seite fasst Frist, Ablauf und Kryptografie-Pflichten zusammen und zeigt, wo ein Post-Quanten-TLS-Nachweis unterstützt. <strong>Dies ist keine Rechtsberatung, und Quantum Aether ist nicht mit dem Bundesamt für Cybersicherheit verbunden.</strong> Das genaue Fristende bitte beim Bundesamt gegenprüfen.</p>
+
+<h2>Frist: bis wann?</h2>
+<ul>
+<li>Die Registrierungspflicht gilt <strong>binnen drei Monaten ab Inkrafttreten</strong> (§ 29 Abs. 3 NISG 2026), also ab dem 1. Oktober 2026.</li>
+<li>Laut Bundesamt endet die Frist grundsätzlich am <strong>1. Jänner 2027</strong>; wegen § 33 Abs. 2 AVG (Feiertag/Wochenende) läuft sie spätestens am <strong>4. Jänner 2027</strong> ab.</li>
+<li>Als sichere Zielmarke empfehlen viele Leitfäden die Registrierung <strong>bis Ende Dezember 2026</strong>.</li>
+<li>Die <strong>Selbstdeklaration der Risikomanagement-Maßnahmen</strong> ist danach binnen zwölf Monaten fällig (§ 33 Abs. 1).</li>
+</ul>
+
+<h2>Wie läuft die Registrierung ab?</h2>
+<p>Die Registrierung erfolgt elektronisch beim Bundesamt für Cybersicherheit über die Anwendung <strong>„NIS2 Services“ im Unternehmensserviceportal (USP)</strong>. Sie brauchen dafür einen <a href="https://www.usp.gv.at/" rel="noopener">USP-Zugang</a> und eine ID Austria. Starten Sie beim <a href="https://www.bundesamt-cybersicherheit.gv.at/" rel="noopener">Bundesamt für Cybersicherheit</a> und folgen Sie dessen Anleitung; die dort genannten Pflichtangaben und das exakte Fristende sind maßgeblich.</p>
+
+<h2>Bin ich betroffen?</h2>
+<p>Das NISG 2026 unterscheidet <strong>wesentliche</strong> und <strong>wichtige</strong> Einrichtungen, abhängig von Sektor und Größe (Mitarbeiterzahl/Umsatz). Die genaue Einstufung regelt das Gesetz; prüfen Sie Ihren Sektor und Ihre Schwellenwerte anhand der Angaben des Bundesamts. IT-Dienstleister (MSPs) sind häufig selbst betroffen und zugleich für ihre Kunden relevant.</p>
+
+<h2>Was hat Post-Quanten-TLS mit dem NISG 2026 zu tun?</h2>
+<p>Das NISG 2026 nennt keine konkrete Krypto-Deadline, verlangt aber – wie NIS2 (Art. 21 Abs. 2 lit. h) – <strong>Konzepte und Verfahren für den Einsatz von Kryptografie</strong> nach dem Stand der Technik, inklusive kryptografischer Agilität. Öffentliche TLS-Endpunkte sind der einfachste Startpunkt:</p>
+<ol>
+<li><strong>Schlüsselaustausch zuerst.</strong> Heute aufgezeichneter Verkehr kann später entschlüsselt werden (<a href="/guides/harvest-now-decrypt-later?lang=de">Harvest now, decrypt later</a>). Der hybride Schlüsselaustausch <code>X25519MLKEM768</code> (ML-KEM, FIPS 203) wird von aktuellen Browsern und Servern bereits unterstützt.</li>
+<li><strong>Belege je Endpunkt erfassen:</strong> Hostname, Datum, ausgehandelte Gruppe, TLS-Version und wer TLS terminiert (CDN, Load-Balancer, Ursprung).</li>
+<li><strong>Ausnahmen dokumentieren</strong> mit Begründung, Maßnahme und Zieldatum.</li>
+</ol>
+<p>Hintergrund zu den Regulierungstexten: <a href="/guides/nis2-dora-post-quantum-cryptography?lang=de">NIS2 und DORA für Kryptografie</a>.</p>
+
+<h2>Wie Quantum Aether unterstützt</h2>
+<p>Quantum Aether liefert prüffähige Belege für Ihre TLS-Endpunkte – als Vorbereitung auf Audits, nicht als Konformitätsbescheinigung:</p>
+<ul>
+<li><a href="/?lang=de">Kostenloser Sofort-Check</a> eines Hosts (Browser-Reihenfolge X25519MLKEM768, Note, TLS-Version, Zertifikat) mit offline prüfbarem Ed25519-Beleg in den kostenpflichtigen Produkten.</li>
+<li><a href="/monitoring?lang=de">Tägliches Monitoring</a> mit E-Mail-Alerts (14-Tage-Test ohne Karte, dann 29 €/Monat).</li>
+<li><a href="/audit?lang=de">Organisationsweites Subdomain-Audit</a> (490 € einmalig) und der <a href="/partners?lang=de">MSP-Pilot</a> (290 €, deutsches Ampel-PDF + signierte Belege) für IT-Dienstleister.</li>
+</ul>
+<p><strong>Wichtig:</strong> Ein öffentlicher TLS-Check beobachtet einen Endpunkt auf Port 443 zu einem Zeitpunkt. Er ist Beleg für eine Zeile Ihres Krypto-Inventars, <strong>keine NISG-2026-Konformitätsbescheinigung</strong>.</p>
+
+<h2>Quellen</h2>
+<ul>
+<li><a href="https://www.bundesamt-cybersicherheit.gv.at/" rel="noopener">Bundesamt für Cybersicherheit</a> (Registrierung, maßgebliche Fristen)</li>
+<li><a href="https://www.usp.gv.at/" rel="noopener">Unternehmensserviceportal (USP)</a></li>
+<li>NISG 2026, §§ 29 und 33 (Registrierung, Fristen, Selbstdeklaration)</li>
+</ul>
+""",
+        },
+        "en": {
+            "title": "NISG 2026 registration (Austria): deadline, process, and the crypto evidence",
+            "description": "Austria's NISG 2026 (NIS2) has applied since 1 October 2026 and the registration window is open. Who is affected, how registration at the Bundesamt für Cybersicherheit via the USP works, the deadline, and where a post-quantum TLS check supports the cryptography measures. Not legal advice.",
+            "body": """
+<p>The Network and Information System Security Act 2026 (<strong>NISG 2026</strong>) transposes the EU NIS2 directive in Austria and has applied <strong>since 1 October 2026</strong>. Essential and important entities must register with the Bundesamt für Cybersicherheit within three months. This page summarises the deadline, the process and the cryptography duties, and shows where a post-quantum TLS check helps. <strong>This is not legal advice, and Quantum Aether is not affiliated with the Bundesamt für Cybersicherheit.</strong> Confirm the exact deadline with the authority.</p>
+
+<h2>Deadline: by when?</h2>
+<ul>
+<li>Registration is due <strong>within three months of entry into force</strong> (§ 29(3) NISG 2026), i.e. from 1 October 2026.</li>
+<li>Per the authority, the deadline is in principle <strong>1 January 2027</strong>; under § 33(2) of the Austrian AVG (holiday/weekend) it runs until <strong>4 January 2027</strong> at the latest.</li>
+<li>Many guides recommend registering <strong>by the end of December 2026</strong> as a safe target.</li>
+<li>The <strong>self-declaration of risk-management measures</strong> is then due within twelve months (§ 33(1)).</li>
+</ul>
+
+<h2>How does registration work?</h2>
+<p>Registration is electronic, with the Bundesamt für Cybersicherheit, via the <strong>"NIS2 Services" application in the Business Service Portal (USP)</strong>. You need a <a href="https://www.usp.gv.at/" rel="noopener">USP account</a> and an ID Austria. Start at the <a href="https://www.bundesamt-cybersicherheit.gv.at/" rel="noopener">Bundesamt für Cybersicherheit</a> and follow its instructions; the mandatory fields and the exact deadline there are authoritative.</p>
+
+<h2>Am I affected?</h2>
+<p>NISG 2026 distinguishes <strong>essential</strong> and <strong>important</strong> entities by sector and size (headcount/turnover). The law sets the exact classification; check your sector and thresholds against the authority's guidance. Managed service providers (MSPs) are often in scope themselves and relevant for their clients.</p>
+
+<h2>Where does post-quantum TLS fit?</h2>
+<p>NISG 2026 sets no specific crypto deadline, but — like NIS2 (Art. 21(2)(h)) — it requires <strong>policies and procedures for the use of cryptography</strong> following the state of the art, including crypto-agility. Public TLS endpoints are the easiest place to start: check the key exchange (<a href="/guides/harvest-now-decrypt-later?lang=en">harvest now, decrypt later</a>), record evidence per endpoint, and document exceptions with a reason and a target date. Background: <a href="/guides/nis2-dora-post-quantum-cryptography?lang=en">NIS2 and DORA for cryptography</a>.</p>
+
+<h2>How Quantum Aether supports this</h2>
+<ul>
+<li><a href="/?lang=en">Free instant check</a> of a host with an offline-verifiable Ed25519 receipt in the paid products.</li>
+<li><a href="/monitoring?lang=en">Daily monitoring</a> with email alerts (14-day free trial, no card, then €29/month).</li>
+<li><a href="/audit?lang=en">Organisation-wide subdomain audit</a> (€490 one-time) and the <a href="/partners?lang=en">MSP pilot</a> (€290, German Ampel PDF + signed receipts).</li>
+</ul>
+<p><strong>Important:</strong> a public TLS check observes one endpoint on port 443 at one time. It is evidence for one line of your crypto inventory, <strong>not a NISG 2026 compliance attestation</strong>.</p>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://www.bundesamt-cybersicherheit.gv.at/" rel="noopener">Bundesamt für Cybersicherheit</a> (registration, authoritative deadlines)</li>
+<li><a href="https://www.usp.gv.at/" rel="noopener">Business Service Portal (USP)</a></li>
+<li>NISG 2026, §§ 29 and 33 (registration, deadlines, self-declaration)</li>
+</ul>
+""",
+        },
+        "ar": {
+            "title": "تسجيل NISG 2026 (النمسا): المهلة والخطوات ودليل التشفير",
+            "description": "يسري قانون NISG 2026 (تطبيق NIS2 في النمسا) منذ 1 أكتوبر 2026 ومهلة التسجيل مفتوحة. من المعني، وكيف يتم التسجيل لدى المكتب الاتحادي للأمن السيبراني عبر بوابة USP، وموعد المهلة، وأين يدعم فحص TLS ما بعد الكم متطلبات التشفير. ليست استشارة قانونية.",
+            "body": """
+<p>قانون أمن الشبكات ونظم المعلومات 2026 (<strong>NISG 2026</strong>) يطبّق توجيه الاتحاد الأوروبي NIS2 في النمسا، وهو <strong>ساري المفعول منذ 1 أكتوبر 2026</strong>. على الجهات «الأساسية» و«المهمة» التسجيل لدى المكتب الاتحادي للأمن السيبراني خلال ثلاثة أشهر. تلخّص هذه الصفحة المهلة والخطوات ومتطلبات التشفير، وتبيّن أين يساعد دليل TLS ما بعد الكم. <strong>هذه ليست استشارة قانونية، وQuantum Aether غير مرتبط بالمكتب الاتحادي للأمن السيبراني.</strong> يُرجى التحقق من الموعد الدقيق لدى المكتب.</p>
+
+<h2>المهلة: حتى متى؟</h2>
+<ul>
+<li>التسجيل مستحق <strong>خلال ثلاثة أشهر من بدء السريان</strong> (المادة 29/3 من NISG 2026)، أي اعتباراً من 1 أكتوبر 2026.</li>
+<li>بحسب المكتب، تنتهي المهلة مبدئياً في <strong>1 يناير 2027</strong>؛ وبموجب المادة 33/2 من قانون الإجراءات الإدارية (عطلة/نهاية أسبوع) تمتد حتى <strong>4 يناير 2027</strong> كحد أقصى.</li>
+<li>تنصح أدلة كثيرة بإتمام التسجيل <strong>قبل نهاية ديسمبر 2026</strong> كهدف آمن.</li>
+<li>ثم يُستحق <strong>الإقرار الذاتي بتدابير إدارة المخاطر</strong> خلال اثني عشر شهراً (المادة 33/1).</li>
+</ul>
+
+<h2>كيف يتم التسجيل؟</h2>
+<p>يتم التسجيل إلكترونياً لدى المكتب الاتحادي للأمن السيبراني عبر تطبيق <strong>«NIS2 Services» في بوابة خدمات الشركات (USP)</strong>. تحتاج إلى <a href="https://www.usp.gv.at/" rel="noopener">حساب USP</a> وهوية ID Austria. ابدأ من <a href="https://www.bundesamt-cybersicherheit.gv.at/" rel="noopener">المكتب الاتحادي للأمن السيبراني</a> واتبع إرشاداته؛ فالحقول الإلزامية والموعد الدقيق المذكورة لديه هي المرجع.</p>
+
+<h2>هل أنا معني؟</h2>
+<p>يميّز NISG 2026 بين الجهات «الأساسية» و«المهمة» حسب القطاع والحجم (عدد الموظفين/الإيرادات). القانون يحدّد التصنيف الدقيق؛ تحقّق من قطاعك وعتباتك وفق إرشادات المكتب. مزوّدو الخدمات المُدارة (MSPs) غالباً معنيون بأنفسهم ومهمّون لعملائهم.</p>
+
+<h2>ما علاقة TLS ما بعد الكم بـ NISG 2026؟</h2>
+<p>لا يحدّد NISG 2026 موعداً تشفيرياً بعينه، لكنه — مثل NIS2 (المادة 21/2/h) — يشترط <strong>سياسات وإجراءات لاستخدام التشفير</strong> وفق أحدث التقنيات، بما في ذلك مرونة التشفير. ونقاط TLS العامة أسهل بداية: افحص تبادل المفاتيح (<a href="/guides/harvest-now-decrypt-later?lang=ar">احفظ الآن، فُكّ لاحقاً</a>)، وسجّل دليلاً لكل نقطة، ووثّق الاستثناءات بسبب وموعد هدف. للخلفية: <a href="/guides/nis2-dora-post-quantum-cryptography?lang=ar">NIS2 وDORA للتشفير</a>.</p>
+
+<h2>كيف يدعم Quantum Aether</h2>
+<ul>
+<li><a href="/?lang=ar">فحص فوري مجاني</a> لمضيف مع إيصال Ed25519 قابل للتحقق دون إنترنت في المنتجات المدفوعة.</li>
+<li><a href="/monitoring?lang=ar">مراقبة يومية</a> مع تنبيهات بريدية (تجربة 14 يوماً بلا بطاقة، ثم 29 €/شهر).</li>
+<li><a href="/audit?lang=ar">تدقيق النطاقات الفرعية</a> (490 € لمرة واحدة) و<a href="/partners?lang=ar">بايلوت MSP</a> (290 €، تقرير ألماني + إيصالات موقعة).</li>
+</ul>
+<p><strong>مهم:</strong> فحص TLS العام يرصد نقطة واحدة على المنفذ 443 في لحظة واحدة؛ فهو دليل على سطر واحد من جرد التشفير، <strong>وليس شهادة امتثال لـ NISG 2026</strong>.</p>
+
+<h2>المصادر</h2>
+<ul>
+<li><a href="https://www.bundesamt-cybersicherheit.gv.at/" rel="noopener">المكتب الاتحادي للأمن السيبراني</a> (التسجيل والمواعيد المرجعية)</li>
+<li><a href="https://www.usp.gv.at/" rel="noopener">بوابة خدمات الشركات (USP)</a></li>
+<li>NISG 2026، المادتان 29 و33 (التسجيل والمهل والإقرار الذاتي)</li>
+</ul>
+""",
+        },
+    },
     "enable-x25519mlkem768-nginx": {
         "updated": "2026-11-21",
         "en": {
