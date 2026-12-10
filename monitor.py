@@ -51,8 +51,8 @@ def intro_copy(lang, plan="starter"):
             "trust": "Signed Ed25519 receipt for every check · cancel any time from your dashboard · pay with PayPal or card"}
 
 TRIAL_DAYS = 14          # تجربة مجانية للشركات بلا دفع
-TRIAL_DOMAINS = 10       # حد النطاقات أثناء التجربة مهما كانت الخطة المختارة لاحقاً
-TRIAL_REMIND_DAYS = 3    # تذكير واحد قبل النهاية بهذه المدة
+TRIAL_DOMAINS = 10       # افتراضي لبداية Starter؛ الحد الفعلي يتبع الباقة (Starter=10, Business=100)
+TRIAL_REMIND_DAYS = 2    # تذكير واحد في اليوم 12 (قبل النهاية بيومين)
 CHECK_RETENTION_DAYS = 400  # سجل الفحوص: أكثر من سنة كاملة لدورات التدقيق السنوية
 TRIAL_RETENTION_DAYS = 90  # بعدها تُحذف بيانات التجربة المنتهية بلا اشتراك (سياسة الخصوصية)
 LIVE_STATUSES = ("ACTIVE", "TRIAL")  # الحسابات التي نفحص نطاقاتها ويمكنها الإضافة والفحص اليدوي
@@ -63,7 +63,7 @@ def is_live(account):
 
 
 def domain_limit(account):
-    return TRIAL_DOMAINS if account["status"] == "TRIAL" else PLANS[account["plan"]]["domains"]
+    return PLANS[account.get("plan") or "starter"]["domains"]
 
 
 def trial_days_left(account, now):
@@ -329,8 +329,9 @@ def welcome_email(account, dashboard_url):
     return bodies[lang]
 
 
-def trial_welcome_email(lang, domain, dashboard_url):
+def trial_welcome_email(lang, domain, dashboard_url, *, plan="starter"):
     """رابط لوحة التجربة: يصل بالبريد فقط."""
+    limit = PLANS.get(plan, PLANS["starter"])["domains"]
     bodies = {
         "ar": ("الأثير الكمومي: بدأت تجربتكم المجانية لمراقبة {d}",
                "بدأت تجربتكم المجانية لمدة {days} يوماً لمراقبة {d}.\n\n"
@@ -355,54 +356,61 @@ def trial_welcome_email(lang, domain, dashboard_url):
                "Any questions, just reply to this email."),
     }
     subject, body = bodies[lang if lang in bodies else "en"]
-    return subject.format(d=domain), body.format(d=domain, url=dashboard_url, days=TRIAL_DAYS, n=TRIAL_DOMAINS)
+    return subject.format(d=domain), body.format(d=domain, url=dashboard_url, days=TRIAL_DAYS, n=limit) + "\n\n— Quantum Aether Team"
+
+
+def _trial_plan_label(account):
+    p = PLANS.get(account.get("plan") or "starter", PLANS["starter"])
+    return p["name"], p["price"], p["domains"]
 
 
 def trial_reminder_email(account, days_left, login_url):
+    pname, pprice, pdoms = _trial_plan_label(account)
     bodies = {
         "ar": ("الأثير الكمومي: تنتهي تجربتكم المجانية خلال {k} أيام",
-               "تنتهي تجربة المراقبة المجانية خلال {k} أيام. بعدها نتوقف عن فحص نطاقاتكم يومياً ولن تصلكم تنبيهات التراجع.\n\n"
-               "للاستمرار، افتحوا لوحة التحكم واختاروا خطة (Starter بـ 29 € أو Business بـ 99 € شهرياً). "
+               "تنتهي تجربة المراقبة المجانية لباقة {pname} (حتى {pdoms} نطاقات) خلال {k} أيام. بعدها نتوقف عن فحص نطاقاتكم يومياً ولن تصلكم تنبيهات التراجع، ولا يوجد أي خصم تلقائي.\n\n"
+               "للاستمرار، افتحوا لوحة التحكم للاشتراك في باقة {pname} ({pprice} €/شهر). "
                "نطاقاتكم وسجلّ التنبيهات يبقيان كما هما.\n\n"
-               "إن لم يكن رابط اللوحة عندكم، اطلبوه هنا:\n{url}\n\n"
-               "سؤال واحد: هل أفادتكم التجربة، وهل ترغبون بالاشتراك؟ ردّوا على هذه الرسالة بسطر واحد، فرأيكم يحدد ما نحسّنه."),
+               "رابط لوحة التحكم:\n{url}\n\n"
+               "هل أفادتكم التجربة، وهل ترغبون بالاشتراك؟ ردّوا على هذه الرسالة بسطر واحد.\n\n— Quantum Aether Team"),
         "de": ("Quantum Aether: Ihr kostenloser Test endet in {k} Tagen",
-               "Ihr kostenloser Überwachungstest endet in {k} Tagen. Danach prüfen wir Ihre Domains nicht mehr täglich und Sie erhalten keine Warnungen.\n\n"
-               "Um fortzufahren, öffnen Sie Ihr Dashboard und wählen Sie einen Tarif (Starter 29 € oder Business 99 € pro Monat). "
-               "Ihre Domains und der Warnverlauf bleiben erhalten.\n\n"
-               "Dashboard-Link nicht zur Hand? Hier anfordern:\n{url}\n\n"
-               "Eine Frage: War der Test nützlich, und möchten Sie abonnieren? Antworten Sie einfach mit einer Zeile auf diese E-Mail."),
+               "Ihr kostenloser Überwachungstest für {pname} (bis zu {pdoms} Domains) endet in {k} Tagen. Danach stoppen die täglichen Prüfungen ohne automatische Abbuchung.\n\n"
+               "Um fortzufahren, öffnen Sie Ihr Dashboard und aktivieren Sie {pname} ({pprice} €/Monat). "
+               "Ihre Domains und der Verlauf bleiben erhalten.\n\n"
+               "Dashboard-Link anfordern:\n{url}\n\n"
+               "War der Test nützlich, und möchten Sie abonnieren? Antworten Sie einfach mit einer Zeile auf diese E-Mail.\n\n— Quantum Aether Team"),
         "en": ("Quantum Aether: your free trial ends in {k} days",
-               "Your free monitoring trial ends in {k} days. After that we stop scanning your domains daily and you won't get regression alerts.\n\n"
-               "To keep it running, open your dashboard and pick a plan (Starter €29 or Business €99 per month). "
+               "Your free {pname} monitoring trial (up to {pdoms} domains) ends in {k} days. After that, daily scanning stops automatically with no charge.\n\n"
+               "To keep monitoring active, open your dashboard and subscribe to {pname} (€{pprice}/month). "
                "Your domains and alert history stay as they are.\n\n"
-               "Don't have the dashboard link at hand? Request it here:\n{url}\n\n"
-               "One question: was the trial useful, and would you like to subscribe? Just reply to this email with one line."),
+               "Request your dashboard link here:\n{url}\n\n"
+               "One question: was the trial useful, and would you like to subscribe? Just reply to this email with one line.\n\n— Quantum Aether Team"),
     }
     subject, body = bodies[_lang(account)]
-    return subject.format(k=days_left), body.format(k=days_left, url=login_url)
+    return subject.format(k=days_left), body.format(k=days_left, url=login_url, pname=pname, pprice=pprice, pdoms=pdoms)
 
 
 def trial_ended_email(account, login_url):
+    pname, pprice, pdoms = _trial_plan_label(account)
     bodies = {
         "ar": ("الأثير الكمومي: انتهت تجربتكم المجانية وتوقفت المراقبة",
-               "انتهت تجربة المراقبة المجانية، وتوقف الفحص اليومي لنطاقاتكم.\n\n"
-               "نطاقاتكم وآخر النتائج محفوظة. لاستئناف المراقبة اشتركوا من لوحة التحكم (Starter بـ 29 € أو Business بـ 99 € شهرياً).\n\n"
+               "انتهت تجربة المراقبة المجانية لباقة {pname} (حتى {pdoms} نطاقات)، وتوقف الفحص اليومي لنطاقاتكم دون أي خصم تلقائي.\n\n"
+               "نطاقاتكم وآخر النتائج محفوظة. لاستئناف المراقبة اشتركوا من لوحة التحكم في باقة {pname} ({pprice} €/شهر).\n\n"
                "اطلبوا رابط اللوحة من هنا:\n{url}\n\n"
-               "ما الذي أعجبكم وما الذي نقصكم؟ ردّوا على هذه الرسالة بسطر واحد.\n\nشكراً لتجربتكم الأثير الكمومي."),
+               "ما الذي أعجبكم وما الذي نقصكم؟ ردّوا على هذه الرسالة بسطر واحد.\n\n— Quantum Aether Team"),
         "de": ("Quantum Aether: Ihr kostenloser Test ist beendet",
-               "Ihr kostenloser Überwachungstest ist beendet; die tägliche Prüfung Ihrer Domains ist pausiert.\n\n"
-               "Ihre Domains und die letzten Ergebnisse sind gespeichert. Abonnieren Sie im Dashboard, um fortzufahren (Starter 29 € oder Business 99 € pro Monat).\n\n"
+               "Ihr kostenloser Test für {pname} (bis zu {pdoms} Domains) ist beendet; die tägliche Prüfung wurde ohne automatische Abbuchung pausiert.\n\n"
+               "Ihre Domains und letzten Ergebnisse sind gespeichert. Abonnieren Sie im Dashboard {pname} ({pprice} €/Monat), um fortzufahren.\n\n"
                "Dashboard-Link anfordern:\n{url}\n\n"
-               "Was hat gefallen, was hat gefehlt? Antworten Sie mit einer Zeile auf diese E-Mail.\n\nDanke, dass Sie Quantum Aether getestet haben."),
+               "Was hat gefallen, was hat gefehlt? Antworten Sie mit einer Zeile auf diese E-Mail.\n\n— Quantum Aether Team"),
         "en": ("Quantum Aether: your free trial has ended",
-               "Your free monitoring trial has ended and daily scanning of your domains is paused.\n\n"
-               "Your domains and latest results are saved. Subscribe from the dashboard to resume (Starter €29 or Business €99 per month).\n\n"
+               "Your free {pname} monitoring trial (up to {pdoms} domains) has ended and daily scanning has stopped with no automatic charge.\n\n"
+               "Your domains and latest results are saved. Subscribe from the dashboard to {pname} (€{pprice}/month) to resume.\n\n"
                "Request your dashboard link here:\n{url}\n\n"
-               "What worked for you and what was missing? Reply to this email with one line.\n\nThanks for trying Quantum Aether."),
+               "Reply to this email with one line if you have any feedback.\n\n— Quantum Aether Team"),
     }
     subject, body = bodies[_lang(account)]
-    return subject, body.format(url=login_url)
+    return subject, body.format(url=login_url, pname=pname, pprice=pprice, pdoms=pdoms)
 
 
 def cancel_email(account, monitoring_url):
@@ -464,7 +472,7 @@ def owner_email(event, account, detail=""):
         f"Event: {event}",
         f"Customer: {account['email']}",
         f"Plan: {plan['name']} ({plan['price']} {currency}/month, up to {plan['domains']} domains)" if account.get("status") not in ("TRIAL", "TRIAL_ENDED")
-        else f"Free trial (ends {account.get('trial_ends_at') or '-'}, up to {TRIAL_DOMAINS} domains)",
+        else f"Free trial ({plan['name']}, ends {account.get('trial_ends_at') or '-'}, up to {domain_limit(account)} domains)",
         f"Account: {account['id']}",
         f"PayPal subscription: {account.get('subscription_id') or '-'}",
         *( [f"Detail: {detail}"] if detail else [] ),

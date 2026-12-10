@@ -88,90 +88,28 @@
 {% if not paid %}
 {% set is_grade_a = (observation == 'observed_pq' and r.grade == 'A') %}
 {% set is_grade_f = (r.grade == 'F') %}
-{% if is_grade_a %}
-<div class="scan-conv-banner no-print" style="margin:.6rem 0 0;padding:12px 14px;border:1px solid rgba(103,232,249,.4);border-radius:12px;background:rgba(103,232,249,.07)">
-  {% if from_chatgpt %}<p style="margin:0 0 .35rem;font-weight:700;color:#67e8f9">{{ 'وصلت من ChatGPT 👋 — هذا فحص حيّ بإثبات موقَّع' if lang == 'ar' else ('Von ChatGPT hierher 👋 — eine Live-Prüfung mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — a live check with signed proof') }}</p>{% endif %}
-  {# Calm grade-A message (2026-12-05): nothing to fix, so sell the signed evidence and the badge, not fear. #}
-  <p class="scan-grade-line" style="margin:0 0 .4rem;font-weight:700;color:#67e8f9">{{ 'موقعك جاهز اليوم. احتفظ بالإثبات: إيصال موقّع (Ed25519) لكل فحص يومي وشارة حيّة لملف NIS2/DORA.' if lang == 'ar' else ('Ihre Website ist heute bereit. Behalten Sie den Nachweis: ein signierter Ed25519-Beleg pro täglichem Check und ein Live-Badge für Ihre NIS2/DORA-Akte.' if lang == 'de' else 'Your site is ready today. Keep the proof: a signed Ed25519 receipt for every daily check and a live badge for your NIS2/DORA file.') }}</p>
-  <p style="margin:0" class="small">{{ 'المراقبة تعيد الفحص يومياً بهدوء، ولا تنبّهك إلا إذا تغيّر شيء (مثلاً بعد تجديد شهادة أو تغيير في الـ CDN).' if lang == 'ar' else ('Das Monitoring prüft täglich im Hintergrund und meldet sich nur, wenn sich etwas ändert (z. B. nach einer Zertifikatserneuerung oder CDN-Änderung).' if lang == 'de' else 'Monitoring quietly re-checks every day and only alerts you if something changes (for example after a certificate renewal or a CDN change).') }}</p>
-</div>
-<div class="scan-next-actions no-print">
-  {# One primary CTA + one secondary (2026-12-05); other offers sit behind "More options". #}
-  <a class="button-link scan-start-monitoring" href="{{ url_for('site.monitoring', domain=r.domain if lang == 'ar' else dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta" data-ev-alt="sub_cta_click">{{ 'راقب هذا النطاق' if lang == 'ar' else (intro.starter.cta if intro_active else ('Tägliches Monitoring starten' if lang == 'de' else 'Start daily monitoring')) }}</a>
-  <p class="small scan-intro-line" style="margin:.35rem 0 0;flex:1 1 100%">{% if intro_active %}{{ intro.starter.line }}{% else %}{{ 'باقة Starter · ' ~ starter_monthly_label ~ ' شهرياً · فحوصات يومية' if lang == 'ar' else (('Starter-Tarif · ' ~ starter_monthly_label ~ ' pro Monat · tägliche Checks') if lang == 'de' else ('Starter plan · ' ~ starter_monthly_label ~ '/month · daily checks')) }}{% endif %}</p>
-  <p class="muted small scan-trust-line" style="margin:.2rem 0 0;flex:1 1 100%"><span aria-hidden="true">🔒</span> {{ intro.starter.trust }}</p>
-  {% if summary_mail_enabled %}<p class="small secondary-cta" style="flex:1 1 100%;margin:.35rem 0 0"><a href="#scan-summary" data-ev="summary_cta">{{ 'أو أرسل لي تقرير PDF من صفحة واحدة بالبريد — مجاناً' if lang == 'ar' else ('oder 1-Seiten-PDF kostenlos per E-Mail erhalten' if lang == 'de' else 'or email me the 1-page PDF report — free') }}</a></p>
-  {% else %}<p class="small secondary-cta" style="flex:1 1 100%;margin:.35rem 0 0"><a href="#alert">{{ 'أو فعّل تنبيه التراجع المجاني' if lang == 'ar' else ('oder kostenlosen Drift-Alert aktivieren' if lang == 'de' else 'or get free drift alerts') }}</a></p>{% endif %}
-  <details class="scan-more-options muted small" style="flex:1 1 100%;margin:.35rem 0 0">
-    <summary data-ev="more_options_open">{{ 'خيارات أخرى' if lang == 'ar' else ('Weitere Optionen' if lang == 'de' else 'More options') }}</summary>
-    <ul style="margin:.35rem 0 0">
-      {% if payments_enabled or crypto_networks %}<li><a href="#buy" data-ev="buy_cta_top">{{ 'التقرير الكامل وملف CBOM لمرة واحدة' if lang == 'ar' else ('Vollständiger Bericht & CBOM (einmalig)' if lang == 'de' else 'One-time full report & CBOM') }} · <bdi dir="ltr">{{ price }} {{ currency }}</bdi></a></li>{% endif %}
-      <li><a href="{{ url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ 'تدقيق المؤسسة والنطاقات الفرعية' if lang == 'ar' else ('Organisations- & Subdomain-Audit' if lang == 'de' else 'Organization & subdomain audit') }} · <bdi dir="ltr">{{ audit_price }} €</bdi></a></li>
-      <li><a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ agency_price_dual }} · {{ 'باقة تقارير لعملائك' if lang == 'ar' else ('Berichtspaket für Ihre Kunden' if lang == 'de' else 'Report pack for your clients') }}</a></li>
-      <li><a href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='business', _anchor='subscribe') }}" data-ev="monitor_plans_click">Business · {{ intro.business.line if intro_active else '99 €' }}</a></li>
-    </ul>
-  </details>
-</div>
-{% elif is_grade_f %}
-{% set mailto_subject = 'Urgent F-grade fix — ' ~ r.domain %}
-{% set mailto_body = 'Domain: ' ~ r.domain ~ '\nScan ID: ' ~ scan.id ~ '\nGrade: F\nFault: ' ~ fault_detail %}
-<div class="scan-conv-banner scan-grade-f no-print" style="margin:.6rem 0 0;padding:14px 16px;border:1px solid rgba(248,113,113,.55);border-radius:12px;background:rgba(248,113,113,.10)">
-  {% if from_chatgpt %}<p style="margin:0 0 .35rem;font-weight:700;color:#7cc2ff">{{ 'وصلت من ChatGPT 👋 — هذا فحص حيّ بإثبات موقَّع' if lang == 'ar' else ('Von ChatGPT hierher 👋 — eine Live-Prüfung mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — a live check with signed proof') }}</p>{% endif %}
-  <p class="scan-grade-line" style="margin:0 0 .45rem;font-weight:800;font-size:1.05rem;color:#fecaca">{{ 'خطر عاجل — خلل فوري في شهادة HTTPS أو التشفير' if lang == 'ar' else ('Dringend — akuter HTTPS-Zertifikats- oder Verschlüsselungsfehler' if lang == 'de' else 'Urgent — immediate HTTPS certificate or encryption fault') }}</p>
-  <p style="margin:0 0 .5rem" class="small">{{ ('نطاقك فيه خلل في اتصال HTTPS الآن — وليس خطراً كمومياً مستقبلياً. وجد فحصنا: ' ~ fault_detail ~ ' (شهادة منتهية، أو عدم تطابق الشهادة مع النطاق، أو فشل في مصافحة TLS).') if lang == 'ar' else (('Ihre Domain hat aktuell einen Fehler in der HTTPS-Verbindung — kein zukünftiges Quantenrisiko. Befund: ' ~ fault_detail ~ ' (abgelaufenes Zertifikat, Hostname-Abweichung oder TLS-Handshake-Fehler).') if lang == 'de' else ('Your domain has a fault in its HTTPS connection right now — not a future quantum risk. Our scan found: ' ~ fault_detail ~ ' (expired certificate, certificate / domain mismatch, or a failed TLS handshake).')) }}</p>
-  <p style="margin:0 0 .35rem;font-weight:700" class="small">{{ 'زوار موقعك قد يرون تحذير المتصفح اليوم فعلاً. أصلح هذا قبل أي شيء آخر:' if lang == 'ar' else ('Besucher sehen möglicherweise heute schon eine Browserwarnung. Beheben Sie dies zuerst:' if lang == 'de' else 'Visitors may already see a browser warning on your site today. Fix this before anything else:') }}</p>
-  <ul class="small" style="margin:0;padding-inline-start:1.25rem">
-    <li>{{ 'ما الذي فشل بالضبط، بلغة واضحة، من هذا الفحص' if lang == 'ar' else ('Was genau bei diesem Scan fehlgeschlagen ist — verständlich erklärt' if lang == 'de' else 'What exactly failed, in plain language, from this scan') }}</li>
-    <li>{{ 'أول إصلاح تنفذه اليوم، وبالترتيب الصحيح' if lang == 'ar' else ('Der erste Fix für heute, in der richtigen Reihenfolge' if lang == 'de' else 'The first fix to make today, in the right order') }}</li>
-    <li>{{ 'مكالمة قصيرة للتأكد أن خطة الإصلاح تناسب إعدادك' if lang == 'ar' else ('Ein kurzer Call, um den Fix-Plan für Ihr Setup zu bestätigen' if lang == 'de' else 'A short call to confirm the fix plan fits your setup') }}</li>
-  </ul>
-</div>
-<div class="scan-next-actions no-print">
-  <a class="button-link scan-urgent-call" href="mailto:sales@ather-quantum.com?subject={{ mailto_subject | urlencode }}&amp;body={{ mailto_body | urlencode }}" data-ev="urgent_f_call_click">{{ 'احصل على خطة الإصلاح العاجلة + احجز مكالمة 15 دقيقة' if lang == 'ar' else ('Dringenden Fix-Plan erhalten + 15-Minuten-Call buchen' if lang == 'de' else 'Get the urgent fix plan + book a 15-minute call') }}</a>
-  {% if payments_enabled or crypto_networks %}<a class="button-link scan-buy-report" href="#buy" data-ev="buy_cta_top" style="background:transparent;border:1px solid rgba(168,214,255,.38);color:var(--qa-c-text,#e0eefc)">{{ 'أو احصل على تقرير الإصلاح الكامل فقط — $49 لمرة واحدة' if lang == 'ar' else ('Oder nur vollständigen Fix-Bericht erhalten — $49 einmalig' if lang == 'de' else 'Or get the full fix report only — $49 one-time') }}</a>{% endif %}
-  {% if summary_mail_enabled %}<p class="small secondary-cta" style="flex:1 1 100%;margin:.35rem 0 0"><a href="#scan-summary" data-ev="summary_cta">{{ 'أو أرسل لي تقرير PDF من صفحة واحدة بالبريد — مجاناً' if lang == 'ar' else ('oder 1-Seiten-PDF kostenlos per E-Mail erhalten' if lang == 'de' else 'or email me the 1-page PDF report — free') }}</a></p>{% endif %}
-  <p class="muted small scan-trust-line" style="margin:.25rem 0 0;flex:1 1 100%">{{ 'زر المكالمة يرسل لنا بريداً مباشراً بنطاقك وتفاصيل فحصك جاهزة — بدون أداة حجز وبدون نموذج.' if lang == 'ar' else ('Der Call-Button sendet uns direkt eine vorbereitete E-Mail mit Domain und Scan-Daten.' if lang == 'de' else 'The call button emails us directly with your domain and scan details already filled in — no booking tool, no form.') }} <a href="{{ url_for('site.business_page', lang=lang) }}#contact">{{ 'تواصل بديل: /business#contact' if lang == 'ar' else ('Alternativer Kontakt: /business#contact' if lang == 'de' else 'Secondary contact: /business#contact') }}</a></p>
-  <details class="scan-more-options muted small" style="flex:1 1 100%;margin:.35rem 0 0">
-    <summary data-ev="more_options_open">{{ 'خيارات أخرى' if lang == 'ar' else ('Weitere Optionen' if lang == 'de' else 'More options') }}</summary>
-    <ul style="margin:.35rem 0 0">
-      <li><a href="{{ url_for('site.monitoring', domain=r.domain if lang == 'ar' else dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta" data-ev-alt="sub_cta_click">{{ 'راقب هذا النطاق يومياً' if lang == 'ar' else ('Domain täglich überwachen' if lang == 'de' else 'Monitor this domain daily') }} · <bdi dir="ltr">{{ starter_monthly_label }}</bdi></a></li>
-      <li><a href="{{ url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ 'تدقيق المؤسسة والنطاقات الفرعية' if lang == 'ar' else ('Organisations- & Subdomain-Audit' if lang == 'de' else 'Organization & subdomain audit') }} · <bdi dir="ltr">{{ audit_price }} €</bdi></a></li>
-      <li><a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ agency_price_dual }} · {{ 'باقة تقارير لعملائك' if lang == 'ar' else ('Berichtspaket für Ihre Kunden' if lang == 'de' else 'Report pack for your clients') }}</a></li>
-    </ul>
-  </details>
-</div>
-{% else %}
-<div class="scan-conv-banner scan-grade-bc no-print" style="margin:.6rem 0 0;padding:14px 16px;border:1px solid rgba(56,160,255,.45);border-radius:12px;background:rgba(56,160,255,.08)">
-  {% if from_chatgpt %}<p style="margin:0 0 .35rem;font-weight:700;color:#7cc2ff">{{ 'وصلت من ChatGPT 👋 — هذا فحص حيّ بإثبات موقَّع' if lang == 'ar' else ('Von ChatGPT hierher 👋 — eine Live-Prüfung mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — a live check with signed proof') }}</p>{% endif %}
-  <p class="scan-grade-line" style="margin:0 0 .45rem;font-weight:800;font-size:1.05rem;color:#e0eefc">{{ 'أنت قريب — لكن غير جاهز للتدقيق بعد' if lang == 'ar' else ('Sie sind nah dran — aber noch nicht auditbereit' if lang == 'de' else 'You are close — but not audit-ready yet') }}</p>
-  <p style="margin:0 0 .5rem" class="small">{{ 'نطاقك يتفاوض على تبادل مفاتيح تقليدي في اتصال واحد على الأقل اختبرناه. البيانات المسجلة اليوم يمكن فك تشفيرها لاحقاً عند توفر حاسوب كمومي قادر — خطر «سجّل الآن، وفكّك لاحقاً».' if lang == 'ar' else ('Ihre Domain handelt bei mindestens einer Verbindung einen klassischen Schlüsseltausch aus. Heute aufgezeichneter Datenverkehr kann später mit einem Quantencomputer entschlüsselt werden („Harvest now, decrypt later“).' if lang == 'de' else 'Your domain negotiates a classical key exchange on at least one connection we tested. Traffic recorded today can be decrypted later, once a capable quantum computer exists — the “harvest now, decrypt later” risk.') }}</p>
-  <p style="margin:0 0 .35rem;font-weight:700" class="small">{{ 'تقرير الإصلاح الكامل لنطاقك يشمل:' if lang == 'ar' else ('Der vollständige Fix-Bericht für Ihre Domain enthält:' if lang == 'de' else 'The full fix report for your domain includes:') }}</p>
-  <ul class="small" style="margin:0;padding-inline-start:1.25rem">
-    <li>{{ 'أسطر الإعداد الدقيقة لخادمك — nginx أو Caddy أو Apache' if lang == 'ar' else ('Die genauen Konfigurationszeilen für Ihren Server — nginx, Caddy oder Apache' if lang == 'de' else 'The exact configuration lines for your server — nginx, Caddy or Apache') }}</li>
-    <li>{{ 'ما الذي تغيّره أولاً، وما الذي تتركه كما هو' if lang == 'ar' else ('Was Sie zuerst ändern und was Sie unverändert lassen' if lang == 'de' else 'Which setting to change first, and what to leave alone') }}</li>
-    <li>{{ 'ملف CBOM (قائمة مكونات التشفير) لهذا النطاق' if lang == 'ar' else ('Eine CBOM (Cryptography Bill of Materials) für diese Domain' if lang == 'de' else 'A CBOM (Cryptography Bill of Materials) for this domain') }}</li>
-    <li>{{ 'قائمة تحقق لإعادة الفحص وإثبات نجاح الإصلاح' if lang == 'ar' else ('Eine Checkliste für den Re-Check als Erfolgsnachweis' if lang == 'de' else 'A re-scan checklist so you can prove the fix worked') }}</li>
-  </ul>
-</div>
-<div class="scan-next-actions no-print">
-  {% if payments_enabled or crypto_networks %}<a class="button-link scan-buy-report" href="#buy" data-ev="buy_cta_top">{{ 'احصل على تقرير الإصلاح الكامل — $49 لمرة واحدة' if lang == 'ar' else ('Vollständigen Fix-Bericht erhalten — $49 einmalig' if lang == 'de' else 'Get the full fix report — $49 one-time') }}</a>{% endif %}
-  <a class="button-link scan-start-monitoring" href="{{ url_for('site.monitoring', domain=r.domain if lang == 'ar' else dbase, lang=lang, plan='starter', _anchor='subscribe') }}" data-ev="monitoring_cta" data-ev-alt="sub_cta_click" style="background:transparent;border:1px solid rgba(168,214,255,.38);color:var(--qa-c-text,#e0eefc)">{{ 'أو راقب هذا النطاق يومياً بدلاً من ذلك' if lang == 'ar' else ('Oder diese Domain stattdessen täglich überwachen' if lang == 'de' else 'Or monitor this domain daily instead') }}</a>
-  <p class="muted small scan-trust-line" style="margin:.25rem 0 0;flex:1 1 100%">{{ 'دفعة واحدة. لا اشتراك مطلوب. يُبنى التقرير من هذا الفحص لنطاقك.' if lang == 'ar' else ('Einmalzahlung. Kein Abo erforderlich. Der Bericht wird aus diesem Scan Ihrer Domain erstellt.' if lang == 'de' else 'One payment. No subscription required. The report is generated from this scan of your domain.') }}</p>
-  {% if summary_mail_enabled %}<p class="small secondary-cta" style="flex:1 1 100%;margin:.25rem 0 0"><a href="#scan-summary" data-ev="summary_cta">{{ 'أو أرسل لي تقرير PDF من صفحة واحدة بالبريد — مجاناً' if lang == 'ar' else ('oder 1-Seiten-PDF kostenlos per E-Mail erhalten' if lang == 'de' else 'or email me the 1-page PDF report — free') }}</a></p>{% endif %}
-  <details class="scan-more-options muted small" style="flex:1 1 100%;margin:.35rem 0 0">
-    <summary data-ev="more_options_open">{{ 'خيارات أخرى' if lang == 'ar' else ('Weitere Optionen' if lang == 'de' else 'More options') }}</summary>
-    <ul style="margin:.35rem 0 0">
-      <li><a href="{{ url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ 'تدقيق المؤسسة والنطاقات الفرعية' if lang == 'ar' else ('Organisations- & Subdomain-Audit' if lang == 'de' else 'Organization & subdomain audit') }} · <bdi dir="ltr">{{ audit_price }} €</bdi></a></li>
-      <li><a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ agency_price_dual }} · {{ 'باقة تقارير لعملائك' if lang == 'ar' else ('Berichtspaket für Ihre Kunden' if lang == 'de' else 'Report pack for your clients') }}</a></li>
-      <li><a href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='business', _anchor='subscribe') }}" data-ev="monitor_plans_click">Business · {{ intro.business.line if intro_active else '99 €' }}</a></li>
-    </ul>
-  </details>
+{% if multi_scan_prompt %}
+<div class="scan-multi-banner no-print" id="multi-scan-prompt" style="margin:.6rem 0 0;padding:12px 14px;border:1px solid rgba(103,232,249,.45);border-radius:12px;background:rgba(103,232,249,.09)">
+  <p style="margin:0 0 .45rem;font-weight:700">{{ 'تفحص عدة نطاقات يدوياً؟ احصل على تدقيق كامل لجميع النطاقات الفرعية وتقرير PDF موقع للعميل أو الإدارة (490 €) أو باقة MSP لـ 50 نطاقاً (290 €).' if lang == 'ar' else ('Prüfen Sie mehrere Domains manuell? Holen Sie sich das vollständige Subdomain-Audit mit signiertem PDF-Bericht für Kunden oder Geschäftsführung (490 €) oder das MSP-Pilotpaket für bis zu 50 Domains (290 €).' if lang == 'de' else 'Scanning multiple domains manually? Get a full subdomain audit with a signed executive/client PDF report (490 €) or the MSP Pilot for up to 50 domains (290 €).') }}</p>
+  <p style="margin:0;display:flex;flex-wrap:wrap;gap:.55rem">
+    <a class="button-link" href="{{ url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ 'تدقيق النطاقات الفرعية (490 €)' if lang == 'ar' else ('Subdomain-Audit (490 €)' if lang == 'de' else 'Full subdomain audit (490 €)') }}</a>
+    <a class="button-link" href="{{ url_for('site.partners_page', lang=lang) }}" style="background:transparent;border:1px solid rgba(168,214,255,.38);color:var(--qa-c-text,#e0eefc)">{{ 'باقة MSP لـ 50 نطاقاً (290 €)' if lang == 'ar' else ('MSP-Paket für 50 Domains (290 €)' if lang == 'de' else 'MSP Pilot · 50 domains (290 €)') }}</a>
+  </p>
 </div>
 {% endif %}
+{% set summary_card %}
 {% if summary_mail_enabled %}
-<section class="card highlight no-print" id="scan-summary" data-ev-impression="summary_impression" style="margin-top:.85rem">
+<section class="card highlight no-print" id="scan-summary" data-ev-impression="summary_impression" style="margin-top:.75rem">
+  {% if is_grade_f %}
+  <h2 style="margin:0 0 .35rem;color:#fecaca">{{ 'تنبيه عاجل: خلل فوري في شهادة HTTPS أو التشفير (Grade F)' if lang == 'ar' else ('Dringend: Akuter HTTPS-Zertifikats- oder Verschlüsselungsfehler (Note F)' if lang == 'de' else 'Urgent: Immediate HTTPS certificate or encryption fault (Grade F)') }}</h2>
+  <p class="small" style="margin:0 0 .65rem">{{ ('نطاقك يواجه خللاً فورياً في اتصال HTTPS الآن (' ~ fault_detail ~ '). أرسل لنفسك تقرير الفحص وخطوات الإصلاح العاجل بصيغة PDF مجاناً. بدون اشتراك.') if lang == 'ar' else (('Ihre Domain hat aktuell einen akuten HTTPS-Fehler (' ~ fault_detail ~ '). Senden Sie sich den 1-Seiten-PDF-Bericht mit Befund und ersten Fix-Schritten kostenlos. Kein Abo.') if lang == 'de' else ('Your domain has an active HTTPS fault right now (' ~ fault_detail ~ '). Email yourself the 1-page PDF report with the failure details and urgent fix steps — free, no subscription.')) }}</p>
+  {% elif not is_grade_a %}
+  <h2 style="margin:0 0 .35rem">{{ ('نطاقك مكشوف لهجمات HNDL (Grade ' ~ r.grade ~ ') — أرسل تقرير الإصلاح الآن') if lang == 'ar' else (('Ihre Domain ist dem HNDL-Risiko ausgesetzt (Note ' ~ r.grade ~ ') — Fix-Bericht jetzt senden') if lang == 'de' else ('Your domain is exposed to HNDL attacks (Grade ' ~ r.grade ~ ') — email your fix report')) }}</h2>
+  <p class="small" style="margin:0 0 .65rem">{{ ('نطاقك مكشوف لهجمات HNDL (Grade ' ~ r.grade ~ '). أرسل لنفسك تقرير الإصلاح الجاهز (Nginx/Caddy/Cloudflare) + فحص النطاقات الفرعية مجاناً. بدون اشتراك.') if lang == 'ar' else (('Ihre Domain ist für Harvest-Now-Decrypt-Later anfällig (Note ' ~ r.grade ~ '). Senden Sie sich den fertigen Fix-Bericht (Nginx/Caddy/Cloudflare) + Subdomain-Check kostenlos als PDF. Kein Abo.') if lang == 'de' else ('Your domain is exposed to Harvest Now, Decrypt Later (Grade ' ~ r.grade ~ '). Email yourself the ready-to-apply fix report (Nginx/Caddy/Cloudflare) + subdomain check as a 1-page PDF — free, no subscription.')) }}</p>
+  {% else %}
   <h2 style="margin:0 0 .35rem">{{ 'احصل على تقرير فحصك من صفحة واحدة (PDF)' if lang == 'ar' else ('1-Seiten-Prüfbericht als PDF erhalten' if lang == 'de' else 'Get your one-page scan report (PDF)') }}</h2>
   <p class="small" style="margin:0 0 .65rem">{{ 'أدخل بريد عملك ونرسل تقرير هذا النطاق بصيغة PDF: الدرجة، وما الذي فشل، وأول 3 خطوات إصلاح. مجاناً. بدون اشتراك.' if lang == 'ar' else ('Geben Sie Ihre geschäftliche E-Mail ein und wir senden Ihnen den 1-Seiten-PDF-Bericht für diese Domain: Note, Befund und erste 3 Fix-Schritte. Kostenlos. Kein Abo.' if lang == 'de' else 'Enter your work email and we send the report for this domain as a PDF: grade, what failed, and the first 3 fix steps. Free. No subscription.') }}</p>
+  {% endif %}
   {% set status = request.args.get('summary') %}
   {% if status == 'sent' %}
   {% if lang == 'ar' %}<p role="status" style="margin:.5rem 0;padding:9px 12px;border-radius:8px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);color:#a7f3d0;font-weight:700">✓ تم إرسال تقرير PDF بنجاح من <bdi dir="ltr">sales@ather-quantum.com</bdi> — إذا لم يظهر في الوارد خلال دقيقة، تحقّق من مجلد البريد غير المرغوب فيه (Junk / Spam).</p>
@@ -195,6 +133,95 @@
   </form>
 </section>
 {% endif %}
+{% endset %}
+{% if not is_grade_a %}{{ summary_card }}{% endif %}
+{% if is_grade_a %}
+<div class="scan-conv-banner no-print" style="margin:.6rem 0 0;padding:12px 14px;border:1px solid rgba(103,232,249,.4);border-radius:12px;background:rgba(103,232,249,.07)">
+  {% if from_chatgpt %}<p style="margin:0 0 .35rem;font-weight:700;color:#67e8f9">{{ 'وصلت من ChatGPT 👋 — هذا فحص حيّ بإثبات موقَّع' if lang == 'ar' else ('Von ChatGPT hierher 👋 — eine Live-Prüfung mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — a live check with signed proof') }}</p>{% endif %}
+  {# Calm grade-A message (2026-12-05): nothing to fix, so sell the signed evidence and the badge, not fear. #}
+  <p class="scan-grade-line" style="margin:0 0 .4rem;font-weight:700;color:#67e8f9">{{ 'موقعك جاهز اليوم. احتفظ بالإثبات: إيصال موقّع (Ed25519) لكل فحص يومي وشارة حيّة لملف NIS2/DORA.' if lang == 'ar' else ('Ihre Website ist heute bereit. Behalten Sie den Nachweis: ein signierter Ed25519-Beleg pro täglichem Check und ein Live-Badge für Ihre NIS2/DORA-Akte.' if lang == 'de' else 'Your site is ready today. Keep the proof: a signed Ed25519 receipt for every daily check and a live badge for your NIS2/DORA file.') }}</p>
+  <p style="margin:0" class="small">{{ 'المراقبة تعيد الفحص يومياً بهدوء، ولا تنبّهك إلا إذا تغيّر شيء (مثلاً بعد تجديد شهادة أو تغيير في الـ CDN).' if lang == 'ar' else ('Das Monitoring prüft täglich im Hintergrund und meldet sich nur, wenn sich etwas ändert (z. B. nach einer Zertifikatserneuerung oder CDN-Änderung).' if lang == 'de' else 'Monitoring quietly re-checks every day and only alerts you if something changes (for example after a certificate renewal or a CDN change).') }}</p>
+</div>
+<div class="scan-next-actions no-print">
+  {# One primary CTA + one secondary (2026-12-05); other offers sit behind "More options". #}
+  <a class="button-link scan-start-monitoring" href="{{ url_for('site.monitoring', domain=r.domain if lang == 'ar' else dbase, lang=lang, plan='starter', _anchor=('trial' if free_trial_open else 'subscribe')) }}" data-ev="monitoring_cta" data-ev-alt="sub_cta_click">{{ 'راقب هذا النطاق' if lang == 'ar' else (intro.starter.cta if intro_active else ('Tägliches Monitoring starten' if lang == 'de' else 'Start daily monitoring')) }}</a>
+  <p class="small scan-intro-line" style="margin:.35rem 0 0;flex:1 1 100%">{% if intro_active %}{{ intro.starter.line }}{% else %}{{ 'باقة Starter · ' ~ starter_monthly_label ~ ' شهرياً · فحوصات يومية' if lang == 'ar' else (('Starter-Tarif · ' ~ starter_monthly_label ~ ' pro Monat · tägliche Checks') if lang == 'de' else ('Starter plan · ' ~ starter_monthly_label ~ '/month · daily checks')) }}{% endif %}</p>
+  <p class="muted small scan-trust-line" style="margin:.2rem 0 0;flex:1 1 100%"><span aria-hidden="true">🔒</span> {{ intro.starter.trust }}</p>
+  {% if summary_mail_enabled %}<p class="small secondary-cta" style="flex:1 1 100%;margin:.35rem 0 0"><a href="#scan-summary" data-ev="summary_cta">{{ 'أو أرسل لي تقرير PDF من صفحة واحدة بالبريد — مجاناً' if lang == 'ar' else ('oder 1-Seiten-PDF kostenlos per E-Mail erhalten' if lang == 'de' else 'or email me the 1-page PDF report — free') }}</a></p>
+  {% else %}<p class="small secondary-cta" style="flex:1 1 100%;margin:.35rem 0 0"><a href="#alert">{{ 'أو فعّل تنبيه التراجع المجاني' if lang == 'ar' else ('oder kostenlosen Drift-Alert aktivieren' if lang == 'de' else 'or get free drift alerts') }}</a></p>{% endif %}
+  <details class="scan-more-options muted small" style="flex:1 1 100%;margin:.35rem 0 0">
+    <summary data-ev="more_options_open">{{ 'خيارات أخرى' if lang == 'ar' else ('Weitere Optionen' if lang == 'de' else 'More options') }}</summary>
+    <ul style="margin:.35rem 0 0">
+      {% if payments_enabled or crypto_networks %}<li><a href="#buy" data-ev="buy_cta_top">{{ 'التقرير الكامل وملف CBOM لمرة واحدة' if lang == 'ar' else ('Vollständiger Bericht & CBOM (einmalig)' if lang == 'de' else 'One-time full report & CBOM') }} · <bdi dir="ltr">{{ price }} {{ currency }}</bdi></a></li>{% endif %}
+      <li><a href="{{ url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ 'تدقيق المؤسسة والنطاقات الفرعية' if lang == 'ar' else ('Organisations- & Subdomain-Audit' if lang == 'de' else 'Organization & subdomain audit') }} · <bdi dir="ltr">{{ audit_price }} €</bdi></a></li>
+      <li><a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ agency_price_dual }} · {{ 'باقة تقارير لعملائك' if lang == 'ar' else ('Berichtspaket für Ihre Kunden' if lang == 'de' else 'Report pack for your clients') }}</a></li>
+      <li><a href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='business', _anchor='subscribe') }}" data-ev="monitor_plans_click">Business · {{ intro.business.line if intro_active else '99 €' }}</a></li>
+    </ul>
+  </details>
+</div>
+{% elif is_grade_f %}
+{% set mailto_subject = 'Urgent F-grade fix — ' ~ r.domain %}
+{% set mailto_body = 'Domain: ' ~ r.domain ~ '\nScan ID: ' ~ scan.id ~ '\nGrade: F\nFault: ' ~ fault_detail %}
+<div class="scan-conv-banner scan-grade-f no-print" style="margin:.6rem 0 0;padding:14px 16px;border:1px solid rgba(248,113,113,.55);border-radius:12px;background:rgba(248,113,113,.10)">
+  {% if from_chatgpt %}
+  <p style="margin:0 0 .35rem;font-weight:700;color:#7cc2ff">{{ 'وصلت من ChatGPT 👋 — هذا فحص حيّ بإثبات موقَّع' if lang == 'ar' else ('Von ChatGPT hierher 👋 — eine Live-Prüfung mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — a live check with signed proof') }}</p>
+  <p class="small" style="margin:0 0 .45rem;color:#fecaca">{{ 'الخطوة التالية: أرسل تقرير PDF العاجل أعلاه، أو افتح تقرير الإصلاح ($49)، أو افحص جميع النطاقات الفرعية (490 €).' if lang == 'ar' else ('Nächster Schritt: Dringenden PDF-Bericht oben anfordern, Fix-Bericht ($49) öffnen oder alle Subdomains prüfen (490 €).' if lang == 'de' else 'Next step: request the urgent PDF report above, get the full fix report ($49), or audit all subdomains (490 €).') }}</p>
+  {% endif %}
+  <p class="scan-grade-line" style="margin:0 0 .45rem;font-weight:800;font-size:1.05rem;color:#fecaca">{{ 'خطر عاجل — خلل فوري في شهادة HTTPS أو التشفير' if lang == 'ar' else ('Dringend — akuter HTTPS-Zertifikats- oder Verschlüsselungsfehler' if lang == 'de' else 'Urgent — immediate HTTPS certificate or encryption fault') }}</p>
+  <p style="margin:0 0 .5rem" class="small">{{ ('نطاقك فيه خلل في اتصال HTTPS الآن — وليس خطراً كمومياً مستقبلياً. وجد فحصنا: ' ~ fault_detail ~ ' (شهادة منتهية، أو عدم تطابق الشهادة مع النطاق، أو فشل في مصافحة TLS).') if lang == 'ar' else (('Ihre Domain hat aktuell einen Fehler in der HTTPS-Verbindung — kein zukünftiges Quantenrisiko. Befund: ' ~ fault_detail ~ ' (abgelaufenes Zertifikat, Hostname-Abweichung oder TLS-Handshake-Fehler).') if lang == 'de' else ('Your domain has a fault in its HTTPS connection right now — not a future quantum risk. Our scan found: ' ~ fault_detail ~ ' (expired certificate, certificate / domain mismatch, or a failed TLS handshake).')) }}</p>
+  <p style="margin:0 0 .35rem;font-weight:700" class="small">{{ 'زوار موقعك قد يرون تحذير المتصفح اليوم فعلاً. أصلح هذا قبل أي شيء آخر:' if lang == 'ar' else ('Besucher sehen möglicherweise heute schon eine Browserwarnung. Beheben Sie dies zuerst:' if lang == 'de' else 'Visitors may already see a browser warning on your site today. Fix this before anything else:') }}</p>
+  <ul class="small" style="margin:0;padding-inline-start:1.25rem">
+    <li>{{ 'ما الذي فشل بالضبط، بلغة واضحة، من هذا الفحص' if lang == 'ar' else ('Was genau bei diesem Scan fehlgeschlagen ist — verständlich erklärt' if lang == 'de' else 'What exactly failed, in plain language, from this scan') }}</li>
+    <li>{{ 'أول إصلاح تنفذه اليوم، وبالترتيب الصحيح' if lang == 'ar' else ('Der erste Fix für heute, in der richtigen Reihenfolge' if lang == 'de' else 'The first fix to make today, in the right order') }}</li>
+    <li>{{ 'مكالمة قصيرة للتأكد أن خطة الإصلاح تناسب إعدادك' if lang == 'ar' else ('Ein kurzer Call, um den Fix-Plan für Ihr Setup zu bestätigen' if lang == 'de' else 'A short call to confirm the fix plan fits your setup') }}</li>
+  </ul>
+</div>
+<div class="scan-next-actions no-print">
+  <a class="button-link scan-urgent-call" href="mailto:sales@ather-quantum.com?subject={{ mailto_subject | urlencode }}&amp;body={{ mailto_body | urlencode }}" data-ev="urgent_f_call_click">{{ 'احصل على خطة الإصلاح العاجلة + احجز مكالمة 15 دقيقة' if lang == 'ar' else ('Dringenden Fix-Plan erhalten + 15-Minuten-Call buchen' if lang == 'de' else 'Get the urgent fix plan + book a 15-minute call') }}</a>
+  {% if payments_enabled or crypto_networks %}<a class="button-link scan-buy-report" href="#buy" data-ev="buy_cta_top" style="background:transparent;border:1px solid rgba(168,214,255,.38);color:var(--qa-c-text,#e0eefc)">{{ 'أو احصل على تقرير الإصلاح الكامل فقط — $49 لمرة واحدة' if lang == 'ar' else ('Oder nur vollständigen Fix-Bericht erhalten — $49 einmalig' if lang == 'de' else 'Or get the full fix report only — $49 one-time') }}</a>{% endif %}
+  {% if summary_mail_enabled %}<p class="small secondary-cta" style="flex:1 1 100%;margin:.35rem 0 0"><a href="#scan-summary" data-ev="summary_cta">{{ 'أو أرسل لي تقرير PDF من صفحة واحدة بالبريد — مجاناً' if lang == 'ar' else ('oder 1-Seiten-PDF kostenlos per E-Mail erhalten' if lang == 'de' else 'or email me the 1-page PDF report — free') }}</a></p>{% endif %}
+  <p class="muted small scan-trust-line" style="margin:.25rem 0 0;flex:1 1 100%">{{ 'زر المكالمة يرسل لنا بريداً مباشراً بنطاقك وتفاصيل فحصك جاهزة — بدون أداة حجز وبدون نموذج.' if lang == 'ar' else ('Der Call-Button sendet uns direkt eine vorbereitete E-Mail mit Domain und Scan-Daten.' if lang == 'de' else 'The call button emails us directly with your domain and scan details already filled in — no booking tool, no form.') }} <a href="{{ url_for('site.business_page', lang=lang) }}#contact">{{ 'تواصل بديل: /business#contact' if lang == 'ar' else ('Alternativer Kontakt: /business#contact' if lang == 'de' else 'Secondary contact: /business#contact') }}</a></p>
+  <details class="scan-more-options muted small" style="flex:1 1 100%;margin:.35rem 0 0">
+    <summary data-ev="more_options_open">{{ 'خيارات أخرى' if lang == 'ar' else ('Weitere Optionen' if lang == 'de' else 'More options') }}</summary>
+    <ul style="margin:.35rem 0 0">
+      <li><a href="{{ url_for('site.monitoring', domain=r.domain if lang == 'ar' else dbase, lang=lang, plan='starter', _anchor=('trial' if free_trial_open else 'subscribe')) }}" data-ev="monitoring_cta" data-ev-alt="sub_cta_click">{{ 'راقب هذا النطاق يومياً' if lang == 'ar' else ('Domain täglich überwachen' if lang == 'de' else 'Monitor this domain daily') }} · <bdi dir="ltr">{{ starter_monthly_label }}</bdi></a></li>
+      <li><a href="{{ url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ 'تدقيق المؤسسة والنطاقات الفرعية' if lang == 'ar' else ('Organisations- & Subdomain-Audit' if lang == 'de' else 'Organization & subdomain audit') }} · <bdi dir="ltr">{{ audit_price }} €</bdi></a></li>
+      <li><a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ agency_price_dual }} · {{ 'باقة تقارير لعملائك' if lang == 'ar' else ('Berichtspaket für Ihre Kunden' if lang == 'de' else 'Report pack for your clients') }}</a></li>
+    </ul>
+  </details>
+</div>
+{% else %}
+<div class="scan-conv-banner scan-grade-bc no-print" style="margin:.6rem 0 0;padding:14px 16px;border:1px solid rgba(56,160,255,.45);border-radius:12px;background:rgba(56,160,255,.08)">
+  {% if from_chatgpt %}
+  <p style="margin:0 0 .35rem;font-weight:700;color:#7cc2ff">{{ 'وصلت من ChatGPT 👋 — هذا فحص حيّ بإثبات موقَّع' if lang == 'ar' else ('Von ChatGPT hierher 👋 — eine Live-Prüfung mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — a live check with signed proof') }}</p>
+  <p class="small" style="margin:0 0 .45rem;color:#cfe7ff">{{ 'الخطوة التالية: أرسل تقرير الإصلاح (PDF) أعلاه، أو افتح التقرير الكامل ($49)، أو افحص جميع النطاقات الفرعية (490 €)، ' if lang == 'ar' else ('Nächster Schritt: PDF-Bericht oben anfordern, vollständigen Fix-Bericht ($49) öffnen, alle Subdomains prüfen (490 €) ' if lang == 'de' else 'Next step: request the 1-page PDF report above, get the full fix report ($49), audit all subdomains (490 €), ') }}{% if free_trial_open %}{{ 'أو ابدأ تجربة المراقبة المجانية 14 يوماً (بدون بطاقة).' if lang == 'ar' else ('oder 14 Tage kostenlos testen (ohne Karte).' if lang == 'de' else 'or start a 14-day free monitoring trial (no card).') }}{% else %}{{ 'أو ابدأ المراقبة اليومية بخصم 80% على أول شهر (5.80 € بدل 29 €).' if lang == 'ar' else ('oder starten Sie das tägliche Monitoring mit 80 % Rabatt im ersten Monat (5,80 € statt 29 €).' if lang == 'de' else 'or start daily monitoring with 80% off the first month (5.80 € instead of 29 €).') }}{% endif %}</p>
+  {% endif %}
+  <p class="scan-grade-line" style="margin:0 0 .45rem;font-weight:800;font-size:1.05rem;color:#e0eefc">{{ 'أنت قريب — لكن غير جاهز للتدقيق بعد' if lang == 'ar' else ('Sie sind nah dran — aber noch nicht auditbereit' if lang == 'de' else 'You are close — but not audit-ready yet') }}</p>
+  <p style="margin:0 0 .5rem" class="small">{{ 'نطاقك يتفاوض على تبادل مفاتيح تقليدي في اتصال واحد على الأقل اختبرناه. البيانات المسجلة اليوم يمكن فك تشفيرها لاحقاً عند توفر حاسوب كمومي قادر — خطر «سجّل الآن، وفكّك لاحقاً».' if lang == 'ar' else ('Ihre Domain handelt bei mindestens einer Verbindung einen klassischen Schlüsseltausch aus. Heute aufgezeichneter Datenverkehr kann später mit einem Quantencomputer entschlüsselt werden („Harvest now, decrypt later“).' if lang == 'de' else 'Your domain negotiates a classical key exchange on at least one connection we tested. Traffic recorded today can be decrypted later, once a capable quantum computer exists — the “harvest now, decrypt later” risk.') }}</p>
+  <p style="margin:0 0 .35rem;font-weight:700" class="small">{{ 'تقرير الإصلاح الكامل لنطاقك يشمل:' if lang == 'ar' else ('Der vollständige Fix-Bericht für Ihre Domain enthält:' if lang == 'de' else 'The full fix report for your domain includes:') }}</p>
+  <ul class="small" style="margin:0;padding-inline-start:1.25rem">
+    <li>{{ 'أسطر الإعداد الدقيقة لخادمك — nginx أو Caddy أو Apache' if lang == 'ar' else ('Die genauen Konfigurationszeilen für Ihren Server — nginx, Caddy oder Apache' if lang == 'de' else 'The exact configuration lines for your server — nginx, Caddy or Apache') }}</li>
+    <li>{{ 'ما الذي تغيّره أولاً، وما الذي تتركه كما هو' if lang == 'ar' else ('Was Sie zuerst ändern und was Sie unverändert lassen' if lang == 'de' else 'Which setting to change first, and what to leave alone') }}</li>
+    <li>{{ 'ملف CBOM (قائمة مكونات التشفير) لهذا النطاق' if lang == 'ar' else ('Eine CBOM (Cryptography Bill of Materials) für diese Domain' if lang == 'de' else 'A CBOM (Cryptography Bill of Materials) for this domain') }}</li>
+    <li>{{ 'قائمة تحقق لإعادة الفحص وإثبات نجاح الإصلاح' if lang == 'ar' else ('Eine Checkliste für den Re-Check als Erfolgsnachweis' if lang == 'de' else 'A re-scan checklist so you can prove the fix worked') }}</li>
+  </ul>
+</div>
+<div class="scan-next-actions no-print">
+  {% if payments_enabled or crypto_networks %}<a class="button-link scan-buy-report" href="#buy" data-ev="buy_cta_top">{{ 'احصل على تقرير الإصلاح الكامل — $49 لمرة واحدة' if lang == 'ar' else ('Vollständigen Fix-Bericht erhalten — $49 einmalig' if lang == 'de' else 'Get the full fix report — $49 one-time') }}</a>{% endif %}
+  <a class="button-link scan-start-monitoring" href="{{ url_for('site.monitoring', domain=r.domain if lang == 'ar' else dbase, lang=lang, plan='starter', _anchor=('trial' if free_trial_open else 'subscribe')) }}" data-ev="monitoring_cta" data-ev-alt="sub_cta_click" style="background:transparent;border:1px solid rgba(168,214,255,.38);color:var(--qa-c-text,#e0eefc)">{{ 'أو جرّب المراقبة مجاناً 14 يوماً (بدون بطاقة)' if (free_trial_open and lang == 'ar') else ('Oder 14 Tage kostenlos testen (ohne Karte)' if (free_trial_open and lang == 'de') else ('Or try daily monitoring free for 14 days (no card)' if free_trial_open else ('أو راقب هذا النطاق يومياً بدلاً من ذلك' if lang == 'ar' else ('Oder diese Domain stattdessen täglich überwachen' if lang == 'de' else 'Or monitor this domain daily instead')))) }}</a>
+  <p class="muted small scan-trust-line" style="margin:.25rem 0 0;flex:1 1 100%">{{ 'دفعة واحدة. لا اشتراك مطلوب. يُبنى التقرير من هذا الفحص لنطاقك.' if lang == 'ar' else ('Einmalzahlung. Kein Abo erforderlich. Der Bericht wird aus diesem Scan Ihrer Domain erstellt.' if lang == 'de' else 'One payment. No subscription required. The report is generated from this scan of your domain.') }}</p>
+  {% if summary_mail_enabled %}<p class="small secondary-cta" style="flex:1 1 100%;margin:.25rem 0 0"><a href="#scan-summary" data-ev="summary_cta">{{ 'أو أرسل لي تقرير PDF من صفحة واحدة بالبريد — مجاناً' if lang == 'ar' else ('oder 1-Seiten-PDF kostenlos per E-Mail erhalten' if lang == 'de' else 'or email me the 1-page PDF report — free') }}</a></p>{% endif %}
+  <details class="scan-more-options muted small" style="flex:1 1 100%;margin:.35rem 0 0">
+    <summary data-ev="more_options_open">{{ 'خيارات أخرى' if lang == 'ar' else ('Weitere Optionen' if lang == 'de' else 'More options') }}</summary>
+    <ul style="margin:.35rem 0 0">
+      <li><a href="{{ url_for('site.audit_page', domain=dbase, lang=lang, _anchor='buy-audit') }}" data-ev="audit_cta">{{ 'تدقيق المؤسسة والنطاقات الفرعية' if lang == 'ar' else ('Organisations- & Subdomain-Audit' if lang == 'de' else 'Organization & subdomain audit') }} · <bdi dir="ltr">{{ audit_price }} €</bdi></a></li>
+      <li><a href="{{ url_for('site.agency_page', lang=lang) }}" data-ev="agency_cta">{{ agency_price_dual }} · {{ 'باقة تقارير لعملائك' if lang == 'ar' else ('Berichtspaket für Ihre Kunden' if lang == 'de' else 'Report pack for your clients') }}</a></li>
+      <li><a href="{{ url_for('site.monitoring', domain=dbase, lang=lang, plan='business', _anchor='subscribe') }}" data-ev="monitor_plans_click">Business · {{ intro.business.line if intro_active else '99 €' }}</a></li>
+    </ul>
+  </details>
+</div>
+{% endif %}
+{% if is_grade_a %}{{ summary_card }}{% endif %}
 {% endif %}
 <section class="card qes" id="exposure">{% include "_exposure.html" %}</section>
 {% set glang = lang if lang in ("en", "ar") else "en" %}
@@ -285,7 +312,7 @@
     </div>
     <p class="muted small">{{ t.alert_consent }} (<a href="{{ url_for('site.legal_page', slug='datenschutz', lang=legal_lang) }}" target="_blank">{{ t.legal_privacy }}</a>)</p>
   </form>
-  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=r.domain, lang=lang, _anchor='subscribe') }}" data-ev="monitoring_cta" data-ev-alt="sub_cta_click">{{ intro.starter.cta if intro_active else t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
+  <p><a class="button-link" href="{{ url_for('site.monitoring', domain=r.domain, lang=lang, _anchor=('trial' if free_trial_open else 'subscribe')) }}" data-ev="monitoring_cta" data-ev-alt="sub_cta_click">{{ intro.starter.cta if intro_active else t.monitor_paid_cta.format(price=starter_monthly_label) }}</a></p>
 </section>
 {% endset %}
 

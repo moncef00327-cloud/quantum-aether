@@ -183,6 +183,15 @@ def has_account(conn, email):
     return conn.execute("SELECT 1 FROM monitor_accounts WHERE email = ? AND status != 'PENDING' LIMIT 1", (email,)).fetchone() is not None
 
 
+def has_trial_for_domain(conn, domain):
+    """True if this domain is already attached to any non-pending trial or active monitoring account."""
+    return conn.execute(
+        "SELECT 1 FROM monitor_domains d JOIN monitor_accounts a ON a.id = d.account_id "
+        "WHERE d.domain = ? AND a.status IN ('TRIAL', 'TRIAL_ENDED', 'ACTIVE') LIMIT 1",
+        (domain,),
+    ).fetchone() is not None
+
+
 def trial_accounts(conn):
     return [dict(r) for r in conn.execute("SELECT * FROM monitor_accounts WHERE status = 'TRIAL'").fetchall()]
 

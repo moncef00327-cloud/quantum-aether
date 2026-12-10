@@ -81,6 +81,7 @@
   </style>
   {% set default_plan = 'business' if request.args.get('plan') == 'business' else 'starter' %}
   <h2>{{ t.trial_or_subscribe }}</h2>
+  {% if free_trial_open %}<p class="small" style="margin:.25rem 0 .65rem"><a href="#trial" style="color:#67e8f9;font-weight:700">{{ 'أو ابدأ التجربة المجانية 14 يوماً بدون بطاقة أولاً ↑' if lang == 'ar' else ('Oder zuerst 14 Tage kostenlos ohne Karte testen ↑' if lang == 'de' else 'Or start the 14-day free trial (no card) first ↑') }}</a></p>{% endif %}
   {% if domain %}<p class="notice small"><strong>{{ t.mon_domain_banner.format(domain=domain) }}</strong></p>{% endif %}
   {% if currency != 'EUR' %}<p class="notice">{{ c.checkout.currency_note.format(currency=currency) }}</p>{% endif %}
   {% if enabled and sandbox %}<p class="notice">{{ 'وضع الاختبار (PayPal Sandbox): لا يُحصَّل أي مبلغ حقيقي.' if lang == 'ar' else ('Testmodus (PayPal-Sandbox): Es wird kein echtes Geld abgebucht.' if lang == 'de' else 'Test mode (PayPal sandbox): no real money is charged.') }}</p>{% endif %}

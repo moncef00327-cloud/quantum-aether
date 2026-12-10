@@ -770,10 +770,14 @@ def scan_cbom_preview(scan_id):
 
 def scan_summary(scan_id, result):
     kx, cert = result["key_exchange"], result["certificate"]
-    return {
+    grade = result["grade"]
+    base = public_base()
+    scan_url = base + url_for("site.scan_page", scan_id=scan_id)
+    dom_q = urllib.parse.quote((result.get("domain") or "").strip(), safe="")
+    summary = {
         "scan_id": scan_id,
         "domain": result["domain"],
-        "grade": result["grade"],
+        "grade": grade,
         "scanned_at": result["scanned_at"],
         "tls_version": kx.get("version") or cert.get("negotiated_version"),
         "key_exchange_group": kx.get("group"),
@@ -787,12 +791,30 @@ def scan_summary(scan_id, result):
         "p256_ca_in_chain": cert.get("p256_ca_in_chain"),
         "p256_ca_subjects": cert.get("p256_ca_subjects") or [],
         "findings_in_full_report": len(result["findings"]),
-        "scan_url": public_base() + url_for("site.scan_page", scan_id=scan_id),
+        "scan_url": scan_url,
         "full_report_price": {"amount": current_app.config["PRICE"], "currency": current_app.config["CURRENCY"]},
         "recommended_next_steps": agent_discovery._next_steps_for_mcp(
-            public_base(), result["domain"], scan_id=scan_id),
-        "next_action": agent_discovery.evidence_next_action(public_base(), result["domain"]),
+            base, result["domain"], scan_id=scan_id),
+        "next_action": agent_discovery.evidence_next_action(base, result["domain"]),
     }
+    mon_clause = (
+        f"or start a 14-day free monitoring trial (no card required) at {base}/monitoring?domain={dom_q}#trial."
+        if free_trial_open()
+        else f"or start daily monitoring with 80% off the first month (5.80 EUR instead of 29 EUR) at {base}/monitoring?domain={dom_q}#subscribe."
+    )
+    if grade == "F":
+        summary["next_step_prompt"] = (
+            f"Immediate HTTPS/TLS fault detected (Grade F). Next step: get the full fix report (${current_app.config['PRICE']}) at {scan_url}#buy, "
+            f"audit all subdomains (490 EUR) at {base}/audit?domain={dom_q}, "
+            + mon_clause
+        )
+    elif grade in ("B", "C"):
+        summary["next_step_prompt"] = (
+            f"Classical key exchange detected (Grade {grade}, HNDL risk). Next step: discover all exposed subdomains (490 EUR) at {base}/audit?domain={dom_q}, "
+            f"get the full fix report (${current_app.config['PRICE']}) at {scan_url}#buy, "
+            + mon_clause
+        )
+    return summary
 
 
 def report_url(scan):
@@ -1040,13 +1062,21 @@ def scan_page(scan_id):
     _ref = request.referrer or ""
     from_chatgpt = ("chatgpt.com" in _ref) or (request.args.get("utm_source") == "chatgpt.com")
     paid = sales_db.is_scan_paid(db(), scan["id"])
+    raw_sess = request.cookies.get("qa_sess_scans", "")
+    seen_domains = [d for d in raw_sess.split(",") if d][:10]
+    cur_dom = (scan["result"].get("domain") or "").lower()
+    if cur_dom and cur_dom not in seen_domains:
+        seen_domains.append(cur_dom)
+        seen_domains = seen_domains[-10:]
+    multi_scan_prompt = (not paid) and (len(seen_domains) >= 3)
     insights = scan_insights.get(db(), scan["id"])
     exposure = qrisk.score(scan["result"], insights)
     if not paid:
         exposure = scan_insights.redact_exposure(exposure, insights)
-    return render_template(
+    resp = make_response(render_template(
         "scan.html", scan=scan, r=scan["result"], paid=paid, findings=findings,
         from_chatgpt=from_chatgpt,
+        multi_scan_prompt=multi_scan_prompt,
         audit_price=cfg["AUDIT_PRICE"], audit_currency=cfg["AUDIT_CURRENCY"],
         summary_mail_enabled=current_app.extensions["mailer"].enabled,
         payments_enabled=payments_enabled(), paypal_client_id=cfg["PAYPAL_CLIENT_ID"],
@@ -1058,7 +1088,11 @@ def scan_page(scan_id):
         common_prefixes=scan_insights.COMMON_PREFIXES,
         exposure=exposure,
         signed_receipt=signed_receipt, evidence_preview=scan_evidence_links(scan["id"], scan["result"]),
-    )
+    ))
+    if cur_dom:
+        resp.set_cookie("qa_sess_scans", ",".join(seen_domains), max_age=7200, httponly=True,
+                        secure=request.is_secure, samesite="Lax")
+    return resp
 
 
 @bp.post("/scan/<scan_id>/summary")
@@ -3711,8 +3745,13 @@ def terminal_report(result):
         f"  certificate   {cert.get('key_algorithm')}-{cert.get('key_bits')}",
         f"  limitations   {scan_experience.LIMITATION}",
         f"  full report   {base}/?domain={result['domain']}  (${current_app.config['PRICE']})",
-        "",
     ]
+    if g in ("B", "C", "F"):
+        if free_trial_open():
+            lines.append(f"  next step     Subdomain audit {base}/audit?domain={result['domain']} | 14-day free trial (no card) {base}/monitoring?domain={result['domain']}#trial")
+        else:
+            lines.append(f"  next step     Subdomain audit {base}/audit?domain={result['domain']} | Daily monitoring, 80% off 1st month {base}/monitoring?domain={result['domain']}#subscribe")
+    lines.append("")
     return "\n".join(lines)
 
 
@@ -4312,7 +4351,9 @@ def subscription_currency():
 
 
 def intro_active():
-    """True while new EUR subscribers get the 80% first-month plans (both intro plan ids configured)."""
+    """True while new EUR subscribers get the 80% first-month plans (unless disabled via QS_MONITOR_INTRO_OFFER=0)."""
+    if os.environ.get("QS_MONITOR_INTRO_OFFER", "1").strip() == "0":
+        return False
     cfg = current_app.config
     return subscription_currency() == "EUR" and all(cfg.get(p["env_eur_intro"]) for p in monitor.PLANS.values())
 
@@ -4444,7 +4485,7 @@ def send_dashboard_link(conn, account, *, on_saved=None):
     url = dashboard_url(token, account["lang"])
     if account["status"] in ("TRIAL", "TRIAL_ENDED"):
         doms = monitor_db.list_domains(conn, account["id"])
-        subject, text = monitor.trial_welcome_email(account["lang"], doms[0]["domain"] if doms else account["email"].split("@")[-1], url)
+        subject, text = monitor.trial_welcome_email(account["lang"], doms[0]["domain"] if doms else account["email"].split("@")[-1], url, plan=account.get("plan") or "starter")
     else:
         subject, text = monitor.welcome_email(account, url)
     if not current_app.extensions["mailer"].send(account["email"], subject, text):
@@ -4498,6 +4539,8 @@ def monitor_trial():
     elif monitor_db.has_account(conn, email):
         # تجربة واحدة لكل بريد. الرد نفسه دائماً؛ صاحب الحساب يستلم رابط استرجاع (رابطه الحالي يبقى صالحاً).
         send_recovery(conn, email, "monitor")
+    elif monitor_db.has_trial_for_domain(conn, domain):
+        state, status = "domain_already_trialed", 409
     elif not free_trial_open(conn):
         # عرض التأسيس: مقعد مجاني واحد لأوّل مشترك. بعد حجزه، يُوجَّه الباقون للاشتراك المباشر.
         state, status = "trial_closed", 403
@@ -4517,8 +4560,9 @@ def monitor_trial():
             raw_extras = (request.form.get("extra_domains") or "").strip()
             if raw_extras:
                 seen_domains = {domain}
+                plan_limit = monitor.PLANS[plan]["domains"]
                 for tok in re.split(r"[\s,;]+", raw_extras):
-                    if len(seen_domains) >= monitor.TRIAL_DOMAINS:
+                    if len(seen_domains) >= plan_limit:
                         break
                     tok = tok.strip()
                     if not tok:

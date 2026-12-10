@@ -62,7 +62,7 @@ class TrialTest(unittest.TestCase):
     def test_monitoring_page_offers_trial_first(self):
         body = self.client.get("/monitoring?domain=acme.org&lang=en").get_data(as_text=True)
         self.assertIn('action="/monitoring/trial', body)
-        self.assertIn("80% off first month", body)
+        self.assertIn("14-day free trial — no card", body)
         self.assertLess(body.index('action="/monitoring/trial'), body.index('class="paypal-sub"'))
         for lang in ("ar", "de"):
             self.assertIn('action="/monitoring/trial', self.client.get(f"/monitoring?lang={lang}").get_data(as_text=True))

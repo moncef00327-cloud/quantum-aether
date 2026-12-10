@@ -198,7 +198,7 @@ def _next_steps_for_mcp(base_url, domain, *, scan_id=None, free_only=False):
  q=f'?domain={quote(clean_dom,safe="")}' if clean_dom else ''
  trial_query=q+('&' if q else '?')+'scan_ref='+quote(scan_id,safe='') if scan_id else q
  steps={
-  'monitoring_trial':{'label':'Daily PQ-TLS regression monitoring (80% off the first month: 5.80 EUR then 29 EUR/mo Starter, or 19.80 EUR then 99 EUR/mo Business)','url':f'{b}/monitoring{trial_query}#trial-form'},
+  'monitoring_trial':{'label':'14-day free PQ-TLS monitoring trial (no card required; Starter 10 domains 29 EUR/mo, Business 100 domains 99 EUR/mo)','url':f'{b}/monitoring{trial_query}#trial-form'},
   'sample_auditor_pdf':{'label':'Free archived Auditor PDF + CycloneDX 1.6 CBOM sample (no signup)','url':f'{b}/api/v1/attestation/sample.pdf'},
   'msp_pilot':{'label':'IT-Dienstleister / MSP Partner Pilot (up to 50 hostnames, German Ampel PDF + signed receipts, 290 EUR)','url':f'{b}/partners'},
   'org_audit':{'label':'Organization subdomain PQ-TLS & NIS2/DORA audit (490 EUR)','url':f'{b}/audit{q}'},

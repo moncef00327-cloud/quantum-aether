@@ -91,9 +91,9 @@ class FunnelRound4Test(unittest.TestCase):
 
     def test_monitoring_form_is_first_and_has_one_line_in_each_language(self):
         cases = {
-            "en": "80% off your first month (5.80 € instead of 29 €), cancel any time.",
-            "de": "80 % Rabatt im ersten Monat (5,80 € statt 29 €), jederzeit kündbar.",
-            "ar": "خصم 80% على أول شهر (5.80 € بدل 29 €)، إلغاء في أي وقت.",
+            "en": "14 days free, no card, ends by itself.",
+            "de": "14 Tage kostenlos testen ohne Karte, endet automatisch.",
+            "ar": "تجربة مجانية 14 يوماً بلا بطاقة، وتنتهي تلقائياً.",
         }
         for lang, line in cases.items():
             html = self.client.get(f"/monitoring?lang={lang}&domain=acme.org", headers=self.ua).get_data(as_text=True)
