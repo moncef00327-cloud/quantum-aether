@@ -1831,7 +1831,7 @@ def _madar_catalog_data():
         free_scan={"amount": "0", "scope": "One public TLS endpoint", "url": "/"},
         first_month_discount={
             "active": intro_active(),
-            "percent_off": monitor.INTRO_DISCOUNT_PCT,
+            "percent_off": (monitor.INTRO_DISCOUNT_PCT if intro_active() else 0),
             "applies_to": ["starter", "business"],
             "cycles": 1,
             "note": ("New monthly subscriptions (Starter, Business) pay 80% less in the first month: Starter 5.80 EUR "
