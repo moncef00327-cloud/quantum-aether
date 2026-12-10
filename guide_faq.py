@@ -12,6 +12,73 @@ CHECKED = "2026-11-21"
 _S = "openssl s_client -connect example.com:443 -groups X25519MLKEM768 &lt;/dev/null 2&gt;/dev/null | grep -i group"
 
 FAQ = {
+    "silent-downgrade-post-quantum-tls": {
+        "en": {
+            "short": "<p>A silent post-quantum TLS downgrade is when a server supports the hybrid group X25519MLKEM768 but still "
+                     "negotiates classical x25519 with real clients, because its group preference ranks classical first. The padlock "
+                     "looks fine; the key exchange is not quantum-resistant. Detect it with a two-step OpenSSL test and fix the "
+                     "server-side group order. This is a transport-posture check, not a compliance attestation.</p>",
+            "faq": [
+                ("What is a silent post-quantum TLS downgrade?",
+                 "<p>It is when a server <em>supports</em> the post-quantum hybrid group X25519MLKEM768 but actually negotiates "
+                 "classical x25519 with real browsers, because the server's group preference ranks the classical option first. "
+                 "The handshake is valid and the padlock is green, but the session key is classical and exposed to "
+                 "harvest-now-decrypt-later.</p>"),
+                ("Why does my \"is X25519MLKEM768 supported?\" check say yes while browsers get classical?",
+                 "<p>Because \"supported\" and \"negotiated\" are different facts. A scanner can see the hybrid group in the server's "
+                 "capabilities and report \"supported\", while TLS 1.3 server preference still selects classical x25519 for real "
+                 "sessions. Only the negotiated group protects the connection — offer the hybrid first and check what is actually "
+                 "negotiated.</p>"),
+                ("How do I fix a silent downgrade?",
+                 "<p>Reorder the server's key-exchange groups so X25519MLKEM768 comes before x25519 and enable server-side "
+                 "preference; it is a configuration change, not a new certificate. Reload and re-run the two-step OpenSSL test, or "
+                 "confirm with the <a href=\"/tools/post-quantum-tls-checker?lang=en\">post-quantum TLS checker</a>.</p>"),
+            ],
+        },
+        "de": {
+            "short": "<p>Ein stiller Post-Quanten-TLS-Downgrade liegt vor, wenn ein Server die Hybridgruppe X25519MLKEM768 "
+                     "unterstützt, mit echten Clients aber weiterhin klassisches x25519 aushandelt, weil seine Gruppenpräferenz "
+                     "klassisch zuerst listet. Das Schloss sieht gut aus; der Schlüsselaustausch ist nicht quantenresistent. Erkennen "
+                     "Sie das mit einem zweistufigen OpenSSL-Test und beheben Sie die serverseitige Reihenfolge. Eine "
+                     "Transport-Posture-Prüfung, keine Konformitätsbescheinigung.</p>",
+            "faq": [
+                ("Was ist ein stiller Post-Quanten-TLS-Downgrade?",
+                 "<p>Es ist, wenn ein Server die Post-Quanten-Hybridgruppe X25519MLKEM768 <em>unterstützt</em>, mit echten Browsern "
+                 "aber klassisches x25519 aushandelt, weil die Gruppenpräferenz die klassische Option zuerst listet. Der Handshake "
+                 "ist gültig und das Schloss grün, doch der Sitzungsschlüssel ist klassisch und dem "
+                 "Harvest-now-decrypt-later-Risiko ausgesetzt.</p>"),
+                ("Warum sagt mein \"Wird X25519MLKEM768 unterstützt?\"-Check ja, während Browser klassisch bekommen?",
+                 "<p>Weil \"unterstützt\" und \"ausgehandelt\" verschiedene Fakten sind. Ein Scanner kann die Hybridgruppe in den "
+                 "Fähigkeiten des Servers sehen und \"unterstützt\" melden, während die TLS-1.3-Server-Präferenz für echte Sitzungen "
+                 "weiterhin klassisches x25519 wählt. Nur die ausgehandelte Gruppe schützt die Verbindung — bieten Sie die "
+                 "Hybridgruppe zuerst an und prüfen Sie, was tatsächlich ausgehandelt wird.</p>"),
+                ("Wie behebe ich einen stillen Downgrade?",
+                 "<p>Ordnen Sie die Schlüsselaustauschgruppen des Servers so, dass X25519MLKEM768 vor x25519 steht, und aktivieren "
+                 "Sie die Server-Präferenz; das ist eine Konfigurationsänderung, kein neues Zertifikat. Neu laden und den "
+                 "zweistufigen OpenSSL-Test erneut ausführen, oder mit dem "
+                 "<a href=\"/tools/post-quantum-tls-checker?lang=de\">Post-Quanten-TLS-Checker</a> bestätigen.</p>"),
+            ],
+        },
+        "ar": {
+            "short": "<p>التراجع الصامت المقاوم للكمّ هو أن يدعم الخادم المجموعة الهجينة X25519MLKEM768 لكنه يتفاوض مع العملاء "
+                     "الحقيقيين على x25519 الكلاسيكي، لأن ترتيب تفضيله يضع الكلاسيكي أولاً. القفل يبدو سليماً؛ وتبادل المفاتيح ليس "
+                     "مقاوماً للكمّ. اكشفه باختبار OpenSSL من خطوتين وأصلِح ترتيب المجموعات عند الخادم. هذا فحص وضع نقل، لا شهادة امتثال.</p>",
+            "faq": [
+                ("ما هو التراجع الصامت المقاوم للكمّ في TLS؟",
+                 "<p>هو أن <em>يدعم</em> الخادم المجموعة الهجينة X25519MLKEM768 لكنه يتفاوض فعلياً مع المتصفّحات الحقيقية على "
+                 "x25519 الكلاسيكي، لأن ترتيب تفضيل المجموعات عنده يضع الخيار الكلاسيكي أولاً. المصافحة سليمة والقفل أخضر، لكن مفتاح "
+                 "الجلسة كلاسيكي ومعرَّض لخطر «اجمع الآن وفُكّ لاحقاً».</p>"),
+                ("لماذا يقول فحص «هل X25519MLKEM768 مدعوم؟» نعم بينما تحصل المتصفّحات على الكلاسيكي؟",
+                 "<p>لأن «مدعوم» و«متفاوَض عليه» حقيقتان مختلفتان. يستطيع الفاحص رؤية المجموعة الهجينة في قدرات الخادم فيُبلغ "
+                 "«مدعوم»، بينما يختار تفضيل خادم TLS 1.3 الـ x25519 الكلاسيكي للجلسات الحقيقية. المجموعة المتفاوَض عليها وحدها تحمي "
+                 "الاتصال — اعرض الهجينة أولاً وافحص ما يُتفاوض عليه فعلاً.</p>"),
+                ("كيف أُصلح التراجع الصامت؟",
+                 "<p>أعِد ترتيب مجموعات تبادل المفاتيح عند الخادم بحيث يسبق X25519MLKEM768 الـ x25519، وفعّل تفضيل الخادم؛ وهو "
+                 "تغيير إعداد لا شهادة جديدة. أعِد التحميل وكرّر اختبار الخطوتين، أو أكّد عبر "
+                 "<a href=\"/tools/post-quantum-tls-checker?lang=ar\">فاحص TLS المقاوم للكمّ</a>.</p>"),
+            ],
+        },
+    },
     "nisg-2026-registrierung": {
         "de": {
             "short": "<p>Das NISG 2026 gilt seit 1. Oktober 2026. Wesentliche und wichtige Einrichtungen registrieren sich "

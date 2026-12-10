@@ -2,6 +2,129 @@
 # صفحات الأدلة التقنية (عربي / إنجليزي). المحتوى HTML مكتوب يدوياً هنا، لا يأتي من المستخدم.
 
 GUIDES = {
+    "silent-downgrade-post-quantum-tls": {
+        "updated": "2026-12-11",
+        "en": {
+            "title": "Silent downgrade: your server supports post-quantum TLS but serves classical anyway",
+            "description": "Your server can negotiate X25519MLKEM768 yet real browsers still get classical x25519, because its group preference ranks classical first. How to detect the silent downgrade with a two-step OpenSSL test and fix the order. A transport-posture check, not a compliance attestation.",
+            "body": """
+<p>Your server can negotiate the post-quantum hybrid group <code>X25519MLKEM768</code>, the TLS 1.3 handshake completes, the padlock is green — and real browsers still get classical <code>x25519</code>. That is a <strong>silent downgrade</strong>: the quantum-resistant key exchange is available but not actually used, because the server's group preference ranks the classical option first. This page shows how to detect it and fix the order. <strong>This is a transport-posture check, not a compliance attestation.</strong></p>
+
+<h2>What a silent downgrade is</h2>
+<p>In TLS 1.3 the client offers a list of key-exchange groups and the server picks one. If the server supports both <code>X25519MLKEM768</code> and <code>x25519</code> but prefers the classical group, every real session uses classical key exchange even though the hybrid is advertised. The connection is valid, but its session key is <em>not</em> quantum-resistant and is exposed to harvest-now-decrypt-later capture.</p>
+
+<h2>Why an "is it supported?" check misses it</h2>
+<p>Many scanners report a group as "supported" if it appears in the server's capabilities at all. But what protects a session is the group that is <em>actually negotiated</em> with a real client — and the server can prefer classical while still advertising the hybrid. "Supported" and "negotiated" are two different facts; only the second one carries risk. See also <a href="/guides/harvest-now-decrypt-later?lang=en">harvest now, decrypt later</a>.</p>
+
+<h2>Detect it in two OpenSSL steps</h2>
+<p>You need OpenSSL 3.5 or newer; older clients cannot offer the group at all. First, offer only the hybrid to see whether the server <em>can</em> do it:</p>
+<pre><code>echo | openssl s_client -connect example.com:443 -groups X25519MLKEM768 2&gt;/dev/null | grep -i "Negotiated.*group"
+# Negotiated TLS1.3 group: X25519MLKEM768   -&gt; server supports it
+# handshake failure (alert 40)              -&gt; server does not support it</code></pre>
+<p>Then offer the hybrid <em>first</em> next to the classical group and see which one the server actually selects:</p>
+<pre><code>echo | openssl s_client -connect example.com:443 -groups X25519MLKEM768:x25519 2&gt;/dev/null | grep -i "Negotiated.*group"
+# Negotiated TLS1.3 group: X25519MLKEM768   -&gt; good, no downgrade
+# Negotiated TLS1.3 group: x25519           -&gt; SILENT DOWNGRADE (supported, classical preferred)</code></pre>
+<p>If step one succeeds with the hybrid but step two lands on <code>x25519</code>, the server supports post-quantum key exchange and prefers classical anyway — that is the silent downgrade.</p>
+
+<h2>Fix it: put the hybrid group first</h2>
+<p>The fix is server-side group ordering, not a new certificate. Configure the key-exchange groups so <code>X25519MLKEM768</code> comes before <code>x25519</code> and enable server-side preference. The step-by-step for nginx is in <a href="/guides/enable-x25519mlkem768-nginx?lang=en">enable X25519MLKEM768 on nginx</a>. After reloading, re-run the two-step test above.</p>
+
+<h2>Confirm and keep evidence</h2>
+<p>Re-check the endpoint — skip the flags with the one-click <a href="/tools/post-quantum-tls-checker?lang=en">post-quantum TLS checker</a>, which uses a current client and records the <em>negotiated</em> group. Each result carries an offline-verifiable Ed25519 receipt, so "no downgrade on this date" is evidence you can keep, not a screenshot. For continuous assurance, <a href="/monitoring?lang=en#subscribe">daily monitoring</a> emails you if an endpoint ever regresses to classical (14-day trial, no card).</p>
+
+<h2>Scope and limits</h2>
+<p>This is a network observation of transport posture from one vantage. It confirms which key-exchange group is negotiated; it does <strong>not</strong> inspect constant-time behaviour, side-channel resistance, or the crypto library inside the server. A "no downgrade" result means the handshake is post-quantum hybrid, not that the whole stack is audited.</p>
+
+<h2>Sources</h2>
+<ul>
+<li>IETF: hybrid key exchange <code>X25519MLKEM768</code> for TLS 1.3</li>
+<li>NIST FIPS 203 (ML-KEM)</li>
+<li>OpenSSL 3.5 release notes (<code>-groups</code> support for the hybrid group)</li>
+</ul>
+""",
+        },
+        "de": {
+            "title": "Stiller Downgrade: Ihr Server unterstützt Post-Quanten-TLS, liefert aber klassisch aus",
+            "description": "Ihr Server kann X25519MLKEM768 aushandeln, doch echte Browser bekommen weiterhin klassisches x25519, weil die Gruppenpräferenz klassisch zuerst listet. So erkennen Sie den stillen Downgrade mit einem zweistufigen OpenSSL-Test und beheben die Reihenfolge. Eine Transport-Posture-Prüfung, keine Konformitätsbescheinigung.",
+            "body": """
+<p>Ihr Server kann die Post-Quanten-Hybridgruppe <code>X25519MLKEM768</code> aushandeln, der TLS-1.3-Handshake gelingt, das Schloss ist grün — und echte Browser bekommen trotzdem klassisches <code>x25519</code>. Das ist ein <strong>stiller Downgrade</strong>: Der quantenresistente Schlüsselaustausch ist verfügbar, wird aber nicht genutzt, weil die Gruppenpräferenz des Servers die klassische Option zuerst listet. Diese Seite zeigt, wie Sie das erkennen und die Reihenfolge beheben. <strong>Dies ist eine Transport-Posture-Prüfung, keine Konformitätsbescheinigung.</strong></p>
+
+<h2>Was ein stiller Downgrade ist</h2>
+<p>In TLS 1.3 bietet der Client eine Liste von Schlüsselaustauschgruppen an, und der Server wählt eine aus. Unterstützt der Server sowohl <code>X25519MLKEM768</code> als auch <code>x25519</code>, bevorzugt aber die klassische Gruppe, nutzt jede echte Sitzung klassischen Schlüsselaustausch, obwohl die Hybridgruppe angekündigt ist. Die Verbindung ist gültig, ihr Sitzungsschlüssel aber <em>nicht</em> quantenresistent und dem Harvest-now-decrypt-later-Risiko ausgesetzt.</p>
+
+<h2>Warum ein „Wird es unterstützt?"-Check das übersieht</h2>
+<p>Viele Scanner melden eine Gruppe als „unterstützt", sobald sie überhaupt in den Fähigkeiten des Servers auftaucht. Was eine Sitzung schützt, ist jedoch die <em>tatsächlich ausgehandelte</em> Gruppe mit einem echten Client — und der Server kann klassisch bevorzugen und die Hybridgruppe trotzdem ankündigen. „Unterstützt" und „ausgehandelt" sind zwei verschiedene Fakten; nur der zweite trägt das Risiko. Siehe auch <a href="/guides/harvest-now-decrypt-later?lang=de">Harvest now, decrypt later</a>.</p>
+
+<h2>In zwei OpenSSL-Schritten erkennen</h2>
+<p>Sie brauchen OpenSSL 3.5 oder neuer; ältere Clients können die Gruppe gar nicht anbieten. Bieten Sie zuerst nur die Hybridgruppe an, um zu sehen, ob der Server sie <em>kann</em>:</p>
+<pre><code>echo | openssl s_client -connect example.com:443 -groups X25519MLKEM768 2&gt;/dev/null | grep -i "Negotiated.*group"
+# Negotiated TLS1.3 group: X25519MLKEM768   -&gt; Server unterstützt sie
+# Handshake-Fehler (Alert 40)               -&gt; Server unterstützt sie nicht</code></pre>
+<p>Bieten Sie dann die Hybridgruppe <em>zuerst</em> neben der klassischen an und sehen Sie, welche der Server wählt:</p>
+<pre><code>echo | openssl s_client -connect example.com:443 -groups X25519MLKEM768:x25519 2&gt;/dev/null | grep -i "Negotiated.*group"
+# Negotiated TLS1.3 group: X25519MLKEM768   -&gt; gut, kein Downgrade
+# Negotiated TLS1.3 group: x25519           -&gt; STILLER DOWNGRADE (unterstützt, klassisch bevorzugt)</code></pre>
+<p>Gelingt Schritt eins mit der Hybridgruppe, landet Schritt zwei aber auf <code>x25519</code>, unterstützt der Server Post-Quanten-Schlüsselaustausch und bevorzugt dennoch klassisch — das ist der stille Downgrade.</p>
+
+<h2>Beheben: die Hybridgruppe zuerst</h2>
+<p>Die Behebung ist die serverseitige Gruppenreihenfolge, kein neues Zertifikat. Konfigurieren Sie die Gruppen so, dass <code>X25519MLKEM768</code> vor <code>x25519</code> steht, und aktivieren Sie die Server-Präferenz. Die Schritt-für-Schritt-Anleitung für nginx finden Sie unter <a href="/guides/enable-x25519mlkem768-nginx?lang=de">X25519MLKEM768 auf nginx aktivieren</a>. Nach dem Neuladen den zweistufigen Test oben erneut ausführen.</p>
+
+<h2>Bestätigen und Nachweis sichern</h2>
+<p>Prüfen Sie den Endpunkt erneut — überspringen Sie die Flags mit dem <a href="/tools/post-quantum-tls-checker?lang=de">Post-Quanten-TLS-Checker</a> (ein Klick), der einen aktuellen Client nutzt und die <em>ausgehandelte</em> Gruppe festhält. Jedes Ergebnis trägt einen offline überprüfbaren Ed25519-Beleg, sodass „kein Downgrade an diesem Datum" ein Nachweis ist, kein Screenshot. Für laufende Sicherheit benachrichtigt Sie die <a href="/monitoring?lang=de#subscribe">tägliche Überwachung</a> per E-Mail, falls ein Endpunkt je auf klassisch zurückfällt (14-Tage-Test, ohne Karte).</p>
+
+<h2>Umfang und Grenzen</h2>
+<p>Dies ist eine Netzwerkbeobachtung der Transport-Posture von einem Standpunkt. Sie bestätigt, welche Schlüsselaustauschgruppe ausgehandelt wird; sie prüft <strong>nicht</strong> Konstant-Zeit-Verhalten, Seitenkanalresistenz oder die Krypto-Bibliothek im Server. „Kein Downgrade" bedeutet, dass der Handshake Post-Quanten-hybrid ist, nicht dass der gesamte Stack auditiert wurde.</p>
+
+<h2>Quellen</h2>
+<ul>
+<li>IETF: hybrider Schlüsselaustausch <code>X25519MLKEM768</code> für TLS 1.3</li>
+<li>NIST FIPS 203 (ML-KEM)</li>
+<li>OpenSSL-3.5-Release-Notes (<code>-groups</code>-Unterstützung für die Hybridgruppe)</li>
+</ul>
+""",
+        },
+        "ar": {
+            "title": "التراجع الصامت: خادمك يدعم TLS المقاوم للكمّ لكنه يقدّم الكلاسيكي",
+            "description": "قد يتفاوض خادمك على X25519MLKEM768 بينما تحصل المتصفّحات الحقيقية على x25519 الكلاسيكي، لأن ترتيب تفضيل المجموعات يضع الكلاسيكي أولاً. كيف تكشف التراجع الصامت باختبار OpenSSL من خطوتين وتُصلح الترتيب. فحص وضع نقل، لا شهادة امتثال.",
+            "body": """
+<p>قد يتفاوض خادمك على المجموعة الهجينة المقاومة للكمّ <code>X25519MLKEM768</code>، وتكتمل مصافحة TLS 1.3، ويصبح القفل أخضر — ومع ذلك تحصل المتصفّحات الحقيقية على <code>x25519</code> الكلاسيكي. هذا <strong>تراجع صامت</strong>: تبادل المفاتيح المقاوم للكمّ متاح لكنه لا يُستخدَم فعلياً، لأن ترتيب تفضيل المجموعات عند الخادم يضع الخيار الكلاسيكي أولاً. تبيّن هذه الصفحة كيف تكشفه وتُصلح الترتيب. <strong>هذا فحص وضع نقل، لا شهادة امتثال.</strong></p>
+
+<h2>ما هو التراجع الصامت</h2>
+<p>في TLS 1.3 يعرض العميل قائمة بمجموعات تبادل المفاتيح ويختار الخادم واحدة. إن كان الخادم يدعم <code>X25519MLKEM768</code> و<code>x25519</code> معاً لكنه يفضّل الكلاسيكية، فكل جلسة حقيقية تستخدم تبادلاً كلاسيكياً رغم الإعلان عن الهجينة. الاتصال سليم، لكن مفتاح جلسته <em>ليس</em> مقاوماً للكمّ ومعرَّض لخطر «اجمع الآن وفُكّ لاحقاً».</p>
+
+<h2>لماذا يفوته فحص «هل هو مدعوم؟»</h2>
+<p>كثير من الفواحص تُبلغ أن مجموعةً «مدعومة» بمجرّد ظهورها في قدرات الخادم. لكن ما يحمي الجلسة هو المجموعة <em>المتفاوَض عليها فعلاً</em> مع عميل حقيقي — ويستطيع الخادم تفضيل الكلاسيكية مع الإعلان عن الهجينة. «مدعومة» و«متفاوَض عليها» حقيقتان مختلفتان؛ والثانية وحدها تحمل الخطر. انظر أيضاً <a href="/guides/harvest-now-decrypt-later?lang=ar">اجمع الآن، فُكّ لاحقاً</a>.</p>
+
+<h2>اكشفه بخطوتَي OpenSSL</h2>
+<p>تحتاج OpenSSL 3.5 أو أحدث؛ العملاء الأقدم لا يستطيعون عرض المجموعة أصلاً. أولاً، اعرض الهجينة وحدها لترى هل <em>يستطيع</em> الخادم:</p>
+<pre><code>echo | openssl s_client -connect example.com:443 -groups X25519MLKEM768 2&gt;/dev/null | grep -i "Negotiated.*group"
+# Negotiated TLS1.3 group: X25519MLKEM768   -&gt; الخادم يدعمها
+# فشل المصافحة (تنبيه 40)                     -&gt; الخادم لا يدعمها</code></pre>
+<p>ثم اعرض الهجينة <em>أولاً</em> بجانب الكلاسيكية وانظر أيّهما يختار الخادم:</p>
+<pre><code>echo | openssl s_client -connect example.com:443 -groups X25519MLKEM768:x25519 2&gt;/dev/null | grep -i "Negotiated.*group"
+# Negotiated TLS1.3 group: X25519MLKEM768   -&gt; جيد، لا تراجع
+# Negotiated TLS1.3 group: x25519           -&gt; تراجع صامت (مدعوم، لكن الكلاسيكي مفضَّل)</code></pre>
+<p>إن نجحت الخطوة الأولى بالهجينة وهبطت الثانية على <code>x25519</code>، فالخادم يدعم تبادل المفاتيح المقاوم للكمّ ويفضّل الكلاسيكي رغم ذلك — هذا هو التراجع الصامت.</p>
+
+<h2>الإصلاح: ضع المجموعة الهجينة أولاً</h2>
+<p>الإصلاح هو ترتيب المجموعات عند الخادم، لا شهادة جديدة. اضبط مجموعات تبادل المفاتيح بحيث يسبق <code>X25519MLKEM768</code> الـ<code>x25519</code>، وفعّل تفضيل الخادم. دليل nginx خطوةً بخطوة في <a href="/guides/enable-x25519mlkem768-nginx?lang=ar">تفعيل X25519MLKEM768 على nginx</a>. بعد إعادة التحميل، أعِد اختبار الخطوتين أعلاه.</p>
+
+<h2>التأكيد وحفظ الدليل</h2>
+<p>أعِد فحص الخادم — تجاوز الأعلام بـ<a href="/tools/post-quantum-tls-checker?lang=ar">فاحص TLS المقاوم للكمّ</a> بنقرة واحدة، فهو يستخدم عميلاً حديثاً ويسجّل المجموعة <em>المتفاوَض عليها</em>. كل نتيجة تحمل إيصال Ed25519 يُتحقَّق منه دون اتصال، فـ«لا تراجع في هذا التاريخ» دليل تحتفظ به لا لقطة شاشة. وللاطمئنان المستمرّ، تُنبّهك <a href="/monitoring?lang=ar#subscribe">المراقبة اليومية</a> بالبريد إن تراجع أي خادم إلى الكلاسيكي (تجربة 14 يوماً، بلا بطاقة).</p>
+
+<h2>النطاق والحدود</h2>
+<p>هذه ملاحظة شبكية لوضع النقل من نقطة واحدة. تؤكّد أيّ مجموعة تبادل مفاتيح يُتفاوض عليها؛ ولا <strong>تفحص</strong> سلوك الزمن الثابت أو مقاومة القنوات الجانبية أو مكتبة التعمية داخل الخادم. نتيجة «لا تراجع» تعني أن المصافحة هجينة مقاومة للكمّ، لا أن المنظومة كلها مُدقَّقة.</p>
+
+<h2>المصادر</h2>
+<ul>
+<li>IETF: تبادل المفاتيح الهجين <code>X25519MLKEM768</code> في TLS 1.3</li>
+<li>NIST FIPS 203 (ML-KEM)</li>
+<li>ملاحظات إصدار OpenSSL 3.5 (دعم <code>-groups</code> للمجموعة الهجينة)</li>
+</ul>
+""",
+        },
+    },
     "nisg-2026-registrierung": {
         "updated": "2026-12-10",
         "de": {
