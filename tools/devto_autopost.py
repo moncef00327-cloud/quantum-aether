@@ -210,6 +210,7 @@ yourdomain.com {{
 You can test any public hostname in 3 seconds (no signup, port-443 handshake only):
 - **Free PQ-TLS & Config Generator:** {BASE_URL}/tools/pq-tls-config
 - **Live Chrome 2027 P-256 CA Tracker ({m['chrome_total']} domains):** {BASE_URL}/adoption/chrome-2027
+- **Instant Telegram Bot Scan & Free Alerts:** https://t.me/QuantumTlsBot?start=devto
 
 Have you checked whether your CDN edge and your origin server actually negotiate `X25519MLKEM768`, or did a legacy `ssl_ecdh_curve` line bite you too? Drop what you found in the comments.""",
         },
@@ -252,6 +253,7 @@ Right now, **{m['chrome_affected']} of {m['chrome_total']} ({m['chrome_pct']}%)*
 
 - **Free 1-Click Checker:** {BASE_URL}/chrome-p256-checker
 - **Live Open Dataset (CC BY 4.0):** {BASE_URL}/adoption/chrome-2027
+- **Instant Telegram Bot Scan & Free Alerts:** https://t.me/QuantumTlsBot?start=devto
 
 How does your team currently store TLS / cryptographic evidence for NIS2, DORA, or SOC 2 audits — screenshots, scripts in CI, or CBOMs?""",
         },
