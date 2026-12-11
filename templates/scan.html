@@ -30,7 +30,9 @@
       <strong>{{ 'سبب الدرجة F: تعذّر على الفاحص التحقق من شهادة HTTPS' if lang == 'ar' else ('Grund für Note F: HTTPS-Zertifikat nicht verifizierbar' if lang == 'de' else 'Why Grade F: HTTPS certificate verification failed') }}</strong>{% if cert.get('verify_error') %} <bdi dir="ltr">({{ cert.get('verify_error') }})</bdi>{% endif %}.
     </div>
     {% endif %}
-    <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }} {% set gv = r.grade_version or grade_rule %}{% if lang == 'ar' %}<a class="pill" href="{{ url_for('site.grade_definitions', lang=lang) }}" title="{{ gv }}">قواعد الدرجة · الإصدار <bdi dir="ltr">{{ gv.rsplit('-', 1)[-1] }}</bdi></a>{% else %}<a class="pill" href="{{ url_for('site.grade_definitions', lang=lang) }}" title="{{ gv }}">{{ grade_rule_label(gv) }}</a>{% endif %}</p>
+    <p class="grade-text">{{ sx.undetermined if observation == 'undetermined' else t.grades[r.grade] }}</p>
+    {% set gv = r.grade_version or grade_rule %}
+    <p class="grade-rule-line small" style="margin:.3rem 0 0">{% if lang == 'ar' %}<a class="pill" href="{{ url_for('site.grade_definitions', lang=lang) }}" title="{{ gv }}" style="display:inline-block;padding:.1rem .6rem;border:1px solid rgba(138,229,247,.45);border-radius:999px;background:rgba(85,229,244,.14);color:#dff6fb;font-size:.82rem;font-weight:600;white-space:nowrap;text-decoration:none">قواعد الدرجة · الإصدار <bdi dir="ltr">{{ gv.rsplit('-', 1)[-1] }}</bdi></a>{% else %}<a class="pill" href="{{ url_for('site.grade_definitions', lang=lang) }}" title="{{ gv }}" style="display:inline-block;padding:.1rem .6rem;border:1px solid rgba(138,229,247,.45);border-radius:999px;background:rgba(85,229,244,.14);color:#dff6fb;font-size:.82rem;font-weight:600;white-space:nowrap;text-decoration:none">{{ grade_rule_label(gv) }}</a>{% endif %}</p>
     {% if displayed_observation == 'observed_pq' %}
     <p class="scan-verdict-line" style="margin:.35rem 0 .4rem;font-size:1.08rem;font-weight:800;color:#4ade80">{{ '✓ موقعك يدعم X25519MLKEM768 الآن' if lang == 'ar' else ('✓ Ihre Website unterstützt X25519MLKEM768' if lang == 'de' else '✓ Your site supports X25519MLKEM768') }}</p>
     {% elif displayed_observation != 'undetermined' %}
@@ -88,17 +90,18 @@
 {% set share_url = url_for('site.scan_page', scan_id=scan.id, lang=lang, _external=True) %}
 {% set share_msg = (r.domain ~ ' حصل على درجة TLS المقاوم للكم: ' ~ r.grade ~ ' 🔒 — افحص أي نطاق مجاناً:') if lang == 'ar' else ((r.domain ~ ' erreichte Post-Quantum-TLS-Note ' ~ r.grade ~ ' 🔒 — jede Domain kostenlos prüfen:') if lang == 'de' else (r.domain ~ ' scored Post-Quantum TLS Grade ' ~ r.grade ~ ' 🔒 — check any domain free:')) %}
 <style>
-.scan-share{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;margin:.7rem 0 0}
-.scan-share .lbl{font-weight:700;font-size:.9rem;color:var(--qa-c-text,#e0eefc);margin-inline-end:.2rem}
-.scan-share a,.scan-share button{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:0;cursor:pointer;border-radius:50%;text-decoration:none;transition:transform .16s ease,box-shadow .16s ease}
-.scan-share a:hover,.scan-share button:hover{transform:translateY(-2px)}
-.scan-share svg{width:19px;height:19px;fill:#fff;display:block}
-.ss-wa{background:#25d366;box-shadow:0 0 12px rgba(37,211,102,.55)}
-.ss-tg{background:#29a9e0;box-shadow:0 0 12px rgba(41,169,224,.55)}
-.ss-x{background:#000;border:1.5px solid #fff !important;box-shadow:0 0 12px rgba(255,255,255,.45)}
-.ss-li{background:#0a66c2;box-shadow:0 0 12px rgba(10,102,194,.6)}
-.ss-cp{background:rgba(103,232,249,.14);border:1px solid rgba(103,232,249,.5) !important}
-.ss-cp svg{fill:#9fe9f7}
+.scan-share{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:.5rem;margin:.9rem 0 0}
+.scan-share .lbl{font-weight:700;font-size:.9rem;color:var(--qa-c-text,#e0eefc);margin-inline-end:.35rem}
+.scan-share a,.scan-share button{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;cursor:pointer;border-radius:50%;line-height:0;text-decoration:none;transition:transform .16s ease,filter .16s ease}
+.scan-share a:hover,.scan-share button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.scan-share svg{width:20px;height:20px;fill:#fff;display:block}
+.ss-wa{background:#25d366}
+.ss-tg{background:#29a9e0}
+.ss-x{background:#000;border:1px solid rgba(255,255,255,.55) !important}
+.ss-li{background:#0a66c2}
+.ss-cp{background:#3a4a5e}
+.ss-cp svg{fill:#fff}
+.ss-cp.copied{background:#16a34a}
 </style>
 <nav class="scan-share no-print" aria-label="{{ 'شارك النتيجة' if lang == 'ar' else ('Ergebnis teilen' if lang == 'de' else 'Share this result') }}">
   <span class="lbl">{{ 'شارك النتيجة' if lang == 'ar' else ('Ergebnis teilen' if lang == 'de' else 'Share result') }}</span>
@@ -106,7 +109,7 @@
   <a class="ss-tg" href="https://t.me/share/url?url={{ share_url | urlencode }}&text={{ share_msg | urlencode }}" target="_blank" rel="noopener" data-ev="share_telegram" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0a12 12 0 00-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a>
   <a class="ss-x" href="https://twitter.com/intent/tweet?text={{ share_msg | urlencode }}&url={{ share_url | urlencode }}" target="_blank" rel="noopener" data-ev="share_x" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
   <a class="ss-li" href="https://www.linkedin.com/sharing/share-offsite/?url={{ share_url | urlencode }}" target="_blank" rel="noopener" data-ev="share_linkedin" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
-  <button type="button" class="ss-cp" data-ev="share_copy" aria-label="{{ 'نسخ الرابط' if lang == 'ar' else ('Link kopieren' if lang == 'de' else 'Copy link') }}" onclick="navigator.clipboard.writeText('{{ share_url }}');var s=this.querySelector('svg');if(s)s.style.display='none';this.insertAdjacentText('beforeend','✓')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12a3.1 3.1 0 013.1-3.1h4V7h-4a5 5 0 100 10h4v-1.9h-4A3.1 3.1 0 013.9 12zm4.1 1h8v-2H8v2zm9-6h-4v1.9h4a3.1 3.1 0 010 6.2h-4V17h4a5 5 0 000-10z"/></svg></button>
+  <button type="button" class="ss-cp" data-ev="share_copy" aria-label="{{ 'نسخ الرابط' if lang == 'ar' else ('Link kopieren' if lang == 'de' else 'Copy link') }}" onclick="navigator.clipboard.writeText('{{ share_url }}');var b=this,p=b.querySelector('svg path'),d=p.getAttribute('d');b.classList.add('copied');p.setAttribute('d','M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z');setTimeout(function(){b.classList.remove('copied');p.setAttribute('d',d)},2000)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12a3.1 3.1 0 013.1-3.1h4V7h-4a5 5 0 100 10h4v-1.9h-4A3.1 3.1 0 013.9 12zm4.1 1h8v-2H8v2zm9-6h-4v1.9h4a3.1 3.1 0 010 6.2h-4V17h4a5 5 0 000-10z"/></svg></button>
 </nav>
 {% if not paid %}
 {% set is_grade_a = (observation == 'observed_pq' and r.grade == 'A') %}
