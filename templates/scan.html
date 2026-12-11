@@ -457,6 +457,7 @@
   {% elif payments_enabled or crypto_networks %}
     <p>{{ t.buy_sub }} <strong>{{ t.save_link }}</strong></p>
     {% if payments_enabled %}<p class="muted small">{{ 'وسائل الدفع: PayPal · SEPA · بطاقة.' if lang == 'ar' else ('Zahlungsarten: PayPal · SEPA-Lastschrift · Karte.' if lang == 'de' else 'Payment methods: PayPal · SEPA · Card.') }}</p>{% endif %}
+    <p class="muted small">{{ 'تقرير رقمي يُسلَّم فوراً؛ حقوق الاسترداد والسحب مفصّلة في' if lang == 'ar' else ('Digitaler Bericht, sofortige Lieferung; Rückerstattungs- und Widerrufsrechte stehen in den' if lang == 'de' else 'Digital report, delivered immediately; refund and withdrawal rights are set out in the') }} <a href="{{ url_for('site.legal_page', slug='agb', lang=legal_lang) }}" target="_blank">{{ t.legal_terms }}</a>.</p>
     <p class="consent"><label><input type="checkbox" id="consent" data-ev="buy_click">
       <span>{{ t.consent_report }} (<a href="{{ url_for('site.legal_page', slug='agb', lang=legal_lang) }}" target="_blank">{{ t.legal_terms }}</a>)</span></label></p>
     {% if payments_enabled %}
