@@ -20,7 +20,8 @@ import os
 import re
 
 import requests
-from flask import current_app, request
+from flask import abort, current_app, render_template_string, request, Response
+from werkzeug.security import check_password_hash
 
 log = logging.getLogger("quantum_saas.telegram_bot")
 
@@ -41,7 +42,20 @@ CREATE TABLE IF NOT EXISTS telegram_starts (
   payload TEXT NOT NULL DEFAULT '',
   started_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')));
 CREATE INDEX IF NOT EXISTS telegram_starts_payload ON telegram_starts (payload, started_at);
+CREATE TABLE IF NOT EXISTS telegram_monitors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chat_id TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  last_grade TEXT NOT NULL DEFAULT '',
+  lang TEXT NOT NULL DEFAULT 'en',
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  checked_at TEXT,
+  UNIQUE(chat_id, domain));
+CREATE INDEX IF NOT EXISTS telegram_monitors_active ON telegram_monitors (active, domain);
 """
+
+MAX_MONITORS_PER_CHAT = 20
 
 GRADE_EMOJI = {"A+": "\U0001F7E2", "A": "\U0001F7E2", "B": "\U0001F7E0", "C": "\U0001F7E0", "F": "\U0001F534"}
 
@@ -135,14 +149,17 @@ def help_text(lang):
     if lang == "ar":
         return ("أرسل اسم نطاق فقط، مثل: example.com\n"
                 "أو: /scan example.com\n"
-                "الفحص مجاني وبلا تسجيل. النتيجة تشمل الدرجة ورابط الإيصال الموقّع.")
+                "الفحص مجاني وبلا تسجيل. النتيجة تشمل الدرجة ورابط الإيصال الموقّع.\n"
+                "راقب نطاقاً: /monitor example.com — أنبّهك فور تغيّر الدرجة (/list لعرض مراقباتك).")
     if lang == "de":
         return ("Senden Sie einfach eine Domain, z. B. example.com\n"
                 "oder: /scan example.com\n"
-                "Der Scan ist kostenlos und ohne Anmeldung. Das Ergebnis enthält die Note und einen signierten Beleg.")
+                "Der Scan ist kostenlos und ohne Anmeldung. Das Ergebnis enthält die Note und einen signierten Beleg.\n"
+                "Domain überwachen: /monitor example.com — Alarm bei Notenänderung (/list zum Anzeigen).")
     return ("Just send a domain, e.g. example.com\n"
             "or: /scan example.com\n"
-            "The scan is free and needs no signup. The result includes the grade and a signed-receipt link.")
+            "The scan is free and needs no signup. The result includes the grade and a signed-receipt link.\n"
+            "Monitor a domain: /monitor example.com — I alert you on grade change (/list to see them).")
 
 
 def ask_domain(lang):
@@ -238,8 +255,113 @@ def _record_start(conn, chat_id, payload):
         conn.execute("INSERT INTO telegram_starts (chat_id, payload) VALUES (?, ?)", (str(chat_id), payload or ""))
 
 
+# ---- monitoring (v2): a chat subscribes to a domain; a daily worker alerts on grade change ----
+
+def monitor_command(text):
+    """Return (action, domain) for /monitor, /unmonitor, /list; else (None, None)."""
+    t = (text or "").strip()
+    m = re.match(r"/(monitor|unmonitor|watch|unwatch|list|monitors)(?:@\w+)?(?:\s+(.*))?$", t, re.I)
+    if not m:
+        return None, None
+    cmd = m.group(1).lower()
+    if cmd in ("list", "monitors"):
+        return "list", None
+    action = "monitor" if cmd in ("monitor", "watch") else "unmonitor"
+    return action, extract_domain(m.group(2) or "")
+
+
+def add_monitor(conn, chat_id, domain, grade, lang):
+    cur = conn.execute("SELECT COUNT(*) FROM telegram_monitors WHERE chat_id=? AND active=1 AND domain<>?",
+                       (str(chat_id), domain)).fetchone()[0]
+    exists = conn.execute("SELECT active FROM telegram_monitors WHERE chat_id=? AND domain=?",
+                          (str(chat_id), domain)).fetchone()
+    if cur >= MAX_MONITORS_PER_CHAT and not exists:
+        return "full"
+    with conn:
+        conn.execute(
+            "INSERT INTO telegram_monitors (chat_id, domain, last_grade, lang, active, checked_at) "
+            "VALUES (?,?,?,?,1,strftime('%Y-%m-%dT%H:%M:%SZ','now')) "
+            "ON CONFLICT(chat_id, domain) DO UPDATE SET active=1, last_grade=excluded.last_grade, "
+            "lang=excluded.lang, checked_at=excluded.checked_at",
+            (str(chat_id), domain, grade or "", lang))
+    return "added"
+
+
+def remove_monitor(conn, chat_id, domain):
+    with conn:
+        cur = conn.execute("UPDATE telegram_monitors SET active=0 WHERE chat_id=? AND domain=? AND active=1",
+                           (str(chat_id), domain))
+    return cur.rowcount > 0
+
+
+def list_monitors(conn, chat_id):
+    return [(r[0], r[1]) for r in conn.execute(
+        "SELECT domain, last_grade FROM telegram_monitors WHERE chat_id=? AND active=1 ORDER BY domain",
+        (str(chat_id),))]
+
+
+def monitor_added(lang, domain, grade):
+    g = grade or "?"
+    if lang == "ar":
+        return (f"✅ أراقب {domain} (الدرجة الحالية {g}). سأنبّهك هنا فور تغيّرها.\n"
+                f"أوقف بأي وقت: /unmonitor {domain}")
+    if lang == "de":
+        return (f"✅ Ich überwache {domain} (aktuelle Note {g}). Ich melde mich hier, sobald sie sich ändert.\n"
+                f"Jederzeit stoppen: /unmonitor {domain}")
+    return (f"✅ Monitoring {domain} (current grade {g}). I'll alert you here if it changes.\n"
+            f"Stop anytime: /unmonitor {domain}")
+
+
+def monitor_removed(lang, domain, ok):
+    if ok:
+        return {"ar": f"تم إيقاف مراقبة {domain}.", "de": f"Überwachung von {domain} gestoppt."}.get(lang, f"Stopped monitoring {domain}.")
+    return {"ar": f"لم تكن تراقب {domain}.", "de": f"{domain} wurde nicht überwacht."}.get(lang, f"You weren't monitoring {domain}.")
+
+
+def monitor_full(lang):
+    return {"ar": f"بلغت الحدّ الأقصى ({MAX_MONITORS_PER_CHAT} نطاقاً). أوقف واحداً بـ /unmonitor.",
+            "de": f"Limit erreicht ({MAX_MONITORS_PER_CHAT} Domains). Stoppen Sie eine mit /unmonitor.",
+            }.get(lang, f"Limit reached ({MAX_MONITORS_PER_CHAT} domains). Remove one with /unmonitor.")
+
+
+def monitor_list_reply(lang, rows):
+    if not rows:
+        return {"ar": "لا تراقب أي نطاق بعد. أرسل /monitor example.com",
+                "de": "Noch keine Überwachung. Senden Sie /monitor example.com",
+                }.get(lang, "No monitors yet. Send /monitor example.com")
+    head = {"ar": "نطاقاتك المراقَبة:", "de": "Überwachte Domains:"}.get(lang, "Your monitored domains:")
+    return head + "\n" + "\n".join(f"• {d} ({g or '?'})" for d, g in rows)
+
+
+ADMIN_TEMPLATE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><title>Telegram bot — Quantum Aether admin</title>
+<style>body{background:#0b1220;color:#e0eefc;font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.3rem}h2{font-size:1.05rem;margin-top:1.8rem;border-bottom:1px solid #21314a;padding-bottom:.3rem}
+table{border-collapse:collapse;width:100%}td,th{padding:.35rem .6rem;border-bottom:1px solid #1b2740;text-align:left}
+th{color:#8ae5f7}.big{font-size:1.6rem;font-weight:700;color:#67e8f9}.muted{color:#88a}</style></head><body>
+<h1>Telegram bot activity</h1>
+<p><span class="big">{{ total_starts }}</span> starts · <span class="big">{{ total_scans }}</span> scans · <span class="big">{{ monitors }}</span> active monitors</p>
+<h2>Starts by channel (?start= attribution)</h2>
+<table><tr><th>channel</th><th>count</th><th>last</th></tr>
+{% for p,n,last in starts %}<tr><td>{{ p }}</td><td>{{ n }}</td><td class="muted">{{ last }}</td></tr>{% endfor %}
+{% if not starts %}<tr><td colspan="3" class="muted">no starts yet</td></tr>{% endif %}</table>
+<h2>Scans per day (last 30)</h2>
+<table><tr><th>day</th><th>scans</th></tr>
+{% for d,n in scans_by_day %}<tr><td>{{ d }}</td><td>{{ n }}</td></tr>{% endfor %}
+{% if not scans_by_day %}<tr><td colspan="2" class="muted">no scans yet</td></tr>{% endif %}</table>
+<h2>Top scanned domains</h2>
+<table><tr><th>domain</th><th>scans</th></tr>
+{% for d,n in top_dom %}<tr><td>{{ d }}</td><td>{{ n }}</td></tr>{% endfor %}
+{% if not top_dom %}<tr><td colspan="2" class="muted">none</td></tr>{% endif %}</table>
+</body></html>"""
+
+
 def register(bp, deps):
-    """deps: db (callable), perform_scan (callable), scan_summary (callable)."""
+    """deps: db, perform_scan, scan_summary (callables); optional admin gate:
+    is_admin_visitor, admin_cookie_name, admin_cookie_value."""
+    is_admin = deps.get("is_admin_visitor")
+    cookie_name = deps.get("admin_cookie_name")
+    cookie_value = deps.get("admin_cookie_value")
 
     @bp.post("/hooks/telegram/<secret>")
     def telegram_webhook(secret):
@@ -269,6 +391,32 @@ def register(bp, deps):
         if low.startswith("/help"):
             send_message(token, chat_id, help_text(lang))
             return {"ok": True}
+        action, mdomain = monitor_command(text)
+        if action == "list":
+            send_message(token, chat_id, monitor_list_reply(lang, list_monitors(conn, chat_id)))
+            return {"ok": True}
+        if action in ("monitor", "unmonitor"):
+            if not mdomain:
+                send_message(token, chat_id, ask_domain(lang))
+                return {"ok": True}
+            if action == "unmonitor":
+                send_message(token, chat_id, monitor_removed(lang, mdomain, remove_monitor(conn, chat_id, mdomain)))
+                return {"ok": True}
+            if not _within_limit(conn, chat_id):
+                send_message(token, chat_id, rate_limited(lang))
+                return {"ok": True}
+            try:
+                scan_id, result = deps["perform_scan"](mdomain, source="telegram", skip_rate_limit=True)
+                _record(conn, chat_id, mdomain)
+                grade = result.get("grade")
+                if add_monitor(conn, chat_id, mdomain, grade, lang) == "full":
+                    send_message(token, chat_id, monitor_full(lang))
+                else:
+                    send_message(token, chat_id, monitor_added(lang, mdomain, grade))
+            except Exception as exc:
+                log.info("telegram monitor scan failed for %s: %s", mdomain, exc)
+                send_message(token, chat_id, scan_error(lang, mdomain))
+            return {"ok": True}
         domain = extract_domain(text)
         if not domain:
             send_message(token, chat_id, ask_domain(lang))
@@ -285,5 +433,38 @@ def register(bp, deps):
             log.info("telegram scan failed for %s: %s", domain, exc)
             send_message(token, chat_id, scan_error(lang, domain))
         return {"ok": True}
+
+    @bp.get("/admin/telegram")
+    def admin_telegram():
+        set_cookie = False
+        if not (is_admin and is_admin()):
+            ph = current_app.config.get("ADMIN_PASSWORD_HASH")
+            if not ph:
+                abort(404)
+            auth = request.authorization
+            if not (auth and auth.username == "admin" and check_password_hash(ph, auth.password or "")):
+                return Response(status=401, headers={
+                    "WWW-Authenticate": 'Basic realm="Quantum Aether admin", charset="UTF-8"',
+                    "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
+            set_cookie = True
+        conn = deps["db"]()
+        init(conn)
+        starts = conn.execute("SELECT COALESCE(NULLIF(payload,''),'(none)') p, COUNT(*) n, MAX(started_at) last "
+                              "FROM telegram_starts GROUP BY p ORDER BY n DESC").fetchall()
+        scans_by_day = conn.execute("SELECT substr(scanned_at,1,10) d, COUNT(*) n FROM telegram_scans "
+                                    "GROUP BY d ORDER BY d DESC LIMIT 30").fetchall()
+        top_dom = conn.execute("SELECT domain, COUNT(*) n FROM telegram_scans WHERE domain<>'' "
+                               "GROUP BY domain ORDER BY n DESC LIMIT 15").fetchall()
+        resp = current_app.make_response(render_template_string(
+            ADMIN_TEMPLATE, starts=starts, scans_by_day=scans_by_day, top_dom=top_dom,
+            monitors=conn.execute("SELECT COUNT(*) FROM telegram_monitors WHERE active=1").fetchone()[0],
+            total_scans=conn.execute("SELECT COUNT(*) FROM telegram_scans").fetchone()[0],
+            total_starts=conn.execute("SELECT COUNT(*) FROM telegram_starts").fetchone()[0]))
+        resp.headers["Cache-Control"] = "no-store"
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+        if set_cookie and cookie_name and cookie_value:
+            resp.set_cookie(cookie_name, cookie_value(), max_age=365 * 24 * 3600,
+                            httponly=True, secure=request.is_secure, samesite="Lax")
+        return resp
 
     return telegram_webhook

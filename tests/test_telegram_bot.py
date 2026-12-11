@@ -123,6 +123,34 @@ class TelegramBotWebhookTests(unittest.TestCase):
         finally:
             telegram_bot.PER_CHAT_HOURLY = 12
 
+    def test_monitor_command_parse(self):
+        self.assertEqual(telegram_bot.monitor_command("/monitor example.com"), ("monitor", "example.com"))
+        self.assertEqual(telegram_bot.monitor_command("/unmonitor example.com"), ("unmonitor", "example.com"))
+        self.assertEqual(telegram_bot.monitor_command("/list"), ("list", None))
+        self.assertEqual(telegram_bot.monitor_command("example.com"), (None, None))
+
+    def test_monitor_add_list_remove(self):
+        # /monitor runs a baseline scan and stores an active monitor
+        self.post(self.msg("/monitor example.com", chat_id=4242))
+        self.scanner.assert_called_once_with("example.com")
+        with self.app.app_context():
+            rows = telegram_bot.list_monitors(quantum_saas_app.db(), 4242)
+        self.assertEqual(rows, [("example.com", "B")])  # RESULT grade is B
+        self.assertTrue(any("example.com" in t for _, t in self.sent))
+        # /list reflects it
+        self.sent.clear()
+        self.post(self.msg("/list", chat_id=4242))
+        self.assertIn("example.com", self.sent[-1][1])
+        # /unmonitor deactivates it
+        self.post(self.msg("/unmonitor example.com", chat_id=4242))
+        with self.app.app_context():
+            self.assertEqual(telegram_bot.list_monitors(quantum_saas_app.db(), 4242), [])
+
+    def test_admin_page_gated_without_password(self):
+        # no ADMIN_PASSWORD_HASH configured and no admin cookie -> 404 (hidden)
+        r = self.client.get("/admin/telegram")
+        self.assertEqual(r.status_code, 404)
+
     def test_inert_without_token(self):
         app = quantum_saas_app.create_app(
             {"TESTING": True, "DATA_DIR": self.tmp.name, "PUBLIC_URL": "https://ather-quantum.com",

@@ -13,5 +13,10 @@
     <p class="form-error" data-scan-error role="alert" tabindex="-1" hidden></p>
     <p class="form-busy" role="status" aria-live="polite" hidden>{{ sx.waiting }}</p>
   </form>
-  <p class="small" style="margin:.5rem 0 0"><a href="https://t.me/QuantumTlsBot?start=web_scanbox" target="_blank" rel="noopener" data-ev="telegram_bot">{{ 'أو افحص عبر تليجرام 🤖' if lang == 'ar' else ('Oder per Telegram scannen 🤖' if lang == 'de' else 'Or scan on Telegram 🤖') }}</a></p>
+  <style>
+  .tg-scan-btn{display:flex;align-items:center;justify-content:center;gap:.6rem;margin:1rem auto 0;padding:.85rem 1.4rem;max-width:100%;border-radius:999px;font-weight:800;font-size:1.02rem;text-decoration:none;color:#042b3a;background:linear-gradient(90deg,#39e0ff,#22c3f7);border:2px solid #ffd87a;box-shadow:0 0 18px rgba(56,224,255,.6),0 0 7px rgba(255,216,122,.55);transition:transform .18s ease,box-shadow .18s ease}
+  .tg-scan-btn:hover,.tg-scan-btn:focus-visible{transform:translateY(-2px);box-shadow:0 0 28px rgba(56,224,255,.9),0 0 12px rgba(255,216,122,.75)}
+  .tg-scan-btn .tg-ic{width:24px;height:24px;flex:none;fill:#fff;background:#229ed9;border-radius:50%;padding:5px;box-sizing:content-box}
+  </style>
+  <a class="tg-scan-btn" href="https://t.me/QuantumTlsBot?start=web_scanbox" target="_blank" rel="noopener" data-ev="telegram_bot"><svg class="tg-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.3-.07-.45-.52-.18L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.27 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg><span>{{ 'افحص عبر بوت تليجرام' if lang == 'ar' else ('Per Telegram-Bot scannen' if lang == 'de' else 'Scan via Telegram Bot') }}</span></a>
 </section>

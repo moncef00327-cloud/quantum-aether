@@ -6424,7 +6424,9 @@ inbound_mail.register(bp, {"db": db, "mailer": lambda: current_app.extensions["m
                            "resend_api_key": lambda: current_app.config.get("RESEND_API_KEY", "")})
 
 import telegram_bot  # noqa: E402  Public opt-in Telegram scan bot: POST /hooks/telegram/<secret> (2026-12-11)
-telegram_bot.register(bp, {"db": db, "perform_scan": perform_scan, "scan_summary": scan_summary})
+telegram_bot.register(bp, {"db": db, "perform_scan": perform_scan, "scan_summary": scan_summary,
+                           "is_admin_visitor": is_admin_visitor, "admin_cookie_name": ADMIN_COOKIE,
+                           "admin_cookie_value": admin_cookie_value})
 
 import outreach_suppress  # noqa: E402  One-click unsubscribe for outreach: /u/<token> (RFC 8058), 2026-11-23
 import owner_telegram  # noqa: E402  Owner-approved instant Telegram alerts for x402 & confirmed leads

@@ -58,6 +58,14 @@
     {% endwith %}
   {% endfor %}
 </div>
+<style>
+.tg-scan-btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;margin:0 auto;padding:.9rem 1.6rem;max-width:92%;border-radius:999px;font-weight:800;font-size:1.05rem;text-decoration:none;color:#042b3a;background:linear-gradient(90deg,#39e0ff,#22c3f7);border:2px solid #ffd87a;box-shadow:0 0 20px rgba(56,224,255,.6),0 0 8px rgba(255,216,122,.55);transition:transform .18s ease,box-shadow .18s ease}
+.tg-scan-btn:hover,.tg-scan-btn:focus-visible{transform:translateY(-2px);box-shadow:0 0 30px rgba(56,224,255,.9),0 0 13px rgba(255,216,122,.75)}
+.tg-scan-btn .tg-ic{width:24px;height:24px;flex:none;fill:#fff;background:#229ed9;border-radius:50%;padding:5px;box-sizing:content-box}
+</style>
+<div style="text-align:center;margin:1.3rem auto .4rem">
+  <a class="tg-scan-btn" href="https://t.me/QuantumTlsBot?start=home_hero" target="_blank" rel="noopener" data-ev="telegram_bot"><svg class="tg-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.3-.07-.45-.52-.18L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.27 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg><span>{{ 'افحص عبر بوت تليجرام' if lang == 'ar' else ('Per Telegram-Bot scannen' if lang == 'de' else 'Scan via Telegram Bot') }}</span></a>
+</div>
 <section class="qa-entity-about" id="what-is-quantum-aether" aria-labelledby="qa-what-is-h" style="max-width:960px;margin:1.5rem auto .5rem;padding:1.1rem 1.25rem;border-radius:16px;border:1px solid rgba(85,229,244,.22);background:rgba(11,25,48,.72);color:#dbe7f5;font-size:.95rem;line-height:1.65">
   <h2 id="qa-what-is-h" style="margin:0 0 .5rem;font-size:1.15rem;color:#fff">{{ 'ما هو Quantum Aether؟' if lang == 'ar' else ('Was ist Quantum Aether?' if lang == 'de' else 'What is Quantum Aether?') }}</h2>
   <p dir="ltr" lang="en" style="margin:0 0 .5rem">Quantum Aether (ather-quantum.com) is an independent weekly observatory measuring global adoption of post-quantum TLS (X25519MLKEM768). It actively scans the Tranco Top 10,000 domains, plus global banks and public-sector sites, to track how quickly they adopt modern post-quantum cryptography. It is not a physics project.</p>
