@@ -7,7 +7,7 @@ P = '<mark class="placeholder">[{}]</mark>'
 OWNER = "Omer Alsaloum"
 ADDRESS = "Sparkaßen 11/12, 5280 Braunau am Inn, Österreich"
 ADDRESS_EN = "Sparkaßen 11/12, 5280 Braunau am Inn, Austria"
-EMAIL = '<a href="mailto:sajad.vip56@gmail.com">sajad.vip56@gmail.com</a>'
+EMAIL = '<a href="mailto:omer.alsaloum@icloud.com">omer.alsaloum@icloud.com</a>'
 
 PAGES = {
     "impressum": {
