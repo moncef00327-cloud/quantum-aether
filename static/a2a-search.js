@@ -1,13 +1,14 @@
 (function () {
   var commandSearch = document.querySelector("[data-qa-command-search]");
   var commandCompliance = document.querySelector("[data-qa-command-compliance]");
+  var commandAbout = document.getElementById("what-is-quantum-aether");
   var commandFooter = document.querySelector("[data-qa-command-footer]");
   var advisoryDismissKey = "qa_adv_p256_2027_dismissed";
   var advisoryDismissed = false;
   try {
     advisoryDismissed = false;
   } catch (e) {}
-  if (commandSearch || commandCompliance || commandFooter) {
+  if (commandSearch || commandCompliance || commandAbout || commandFooter) {
     var commandRoot = document.getElementById("command-root");
     var syncCommandSearch = function () {
       var curLang = document.documentElement.lang === "ar" ? "ar" : "en";
@@ -39,8 +40,15 @@
           el.hidden = el.getAttribute("data-qa-home-trial") !== curLang;
         });
       }
+      if (commandAbout && target) {
+        if (commandAbout.parentNode !== target) {
+          target.appendChild(commandAbout);
+        } else if (commandFooter && commandFooter.parentNode === target && commandAbout.nextElementSibling !== commandFooter) {
+          target.insertBefore(commandAbout, commandFooter);
+        }
+      }
       if (commandFooter) {
-        if (target && commandFooter.parentNode !== target) {
+        if (target && (commandFooter.parentNode !== target || target.lastElementChild !== commandFooter)) {
           target.appendChild(commandFooter);
         }
         commandFooter.querySelectorAll("[data-qa-footer-bar]").forEach(function (ft) {
