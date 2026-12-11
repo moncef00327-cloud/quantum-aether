@@ -88,6 +88,14 @@ class TelegramBotWebhookTests(unittest.TestCase):
         self.assertIn("Quantum Aether", self.sent[0][1])
         self.scanner.assert_not_called()
 
+    def test_start_payload_is_recorded(self):
+        self.post(self.msg("/start web_scanbox", chat_id=909))
+        with self.app.app_context():
+            row = quantum_saas_app.db().execute(
+                "SELECT payload FROM telegram_starts WHERE chat_id='909'").fetchone()
+        self.assertIsNotNone(row)
+        self.assertEqual(row[0], "web_scanbox")
+
     def test_non_domain_asks_for_domain(self):
         self.post(self.msg("hello"))
         self.assertEqual(len(self.sent), 1)

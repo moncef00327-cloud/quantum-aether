@@ -35,6 +35,12 @@ CREATE TABLE IF NOT EXISTS telegram_scans (
   domain TEXT NOT NULL DEFAULT '',
   scanned_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')));
 CREATE INDEX IF NOT EXISTS telegram_scans_chat ON telegram_scans (chat_id, scanned_at);
+CREATE TABLE IF NOT EXISTS telegram_starts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chat_id TEXT NOT NULL,
+  payload TEXT NOT NULL DEFAULT '',
+  started_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')));
+CREATE INDEX IF NOT EXISTS telegram_starts_payload ON telegram_starts (payload, started_at);
 """
 
 GRADE_EMOJI = {"A+": "\U0001F7E2", "A": "\U0001F7E2", "B": "\U0001F7E0", "C": "\U0001F7E0", "F": "\U0001F534"}
@@ -62,11 +68,12 @@ def _resolve(cfg_key, env_name, file_key):
     if val:
         return val
     try:
-        val = (current_app.config.get(cfg_key) or "").strip()
+        # If the key is present in config (even if empty), it is authoritative — this keeps tests
+        # isolated from a real /etc/quantum-aether/telegram_bot.json on the host.
+        if cfg_key in current_app.config:
+            return (current_app.config.get(cfg_key) or "").strip()
     except Exception:
-        val = ""
-    if val:
-        return val
+        pass
     return str(file_config().get(file_key, "")).strip()
 
 
@@ -85,6 +92,12 @@ def detect_lang(message):
     if code.startswith("de"):
         return "de"
     return "en"
+
+
+def start_payload(text):
+    """The deep-link attribution token in '/start <payload>' (t.me/<bot>?start=<payload>), or ''."""
+    m = re.match(r"/start(?:@\w+)?(?:\s+(\S+))?", (text or "").strip(), re.I)
+    return (m.group(1) if (m and m.group(1)) else "")[:64]
 
 
 def extract_domain(text):
@@ -220,6 +233,11 @@ def _record(conn, chat_id, domain):
         conn.execute("INSERT INTO telegram_scans (chat_id, domain) VALUES (?, ?)", (str(chat_id), domain))
 
 
+def _record_start(conn, chat_id, payload):
+    with conn:
+        conn.execute("INSERT INTO telegram_starts (chat_id, payload) VALUES (?, ?)", (str(chat_id), payload or ""))
+
+
 def register(bp, deps):
     """deps: db (callable), perform_scan (callable), scan_summary (callable)."""
 
@@ -245,6 +263,7 @@ def register(bp, deps):
         init(conn)
         low = text.lower()
         if low.startswith("/start"):
+            _record_start(conn, chat_id, start_payload(text))
             send_message(token, chat_id, welcome(lang))
             return {"ok": True}
         if low.startswith("/help"):
