@@ -1377,6 +1377,14 @@ LEGAL_BINDING_NOTE = {
 }
 
 
+@bp.get("/imprint")
+def imprint_redirect():
+    # "Imprint" is the English word for Impressum; redirect so an English speaker who guesses
+    # /imprint never lands on a 404 (a skeptic reads that as neglect). Preserves lang.
+    lang = request.args.get("lang")
+    return redirect(url_for(".legal_page", slug="impressum", **({"lang": lang} if lang in ("en", "de", "ar") else {})), code=301)
+
+
 @bp.get("/<any(impressum, datenschutz, agb):slug>")
 def legal_page(slug):
     requested = request.args.get("lang")
