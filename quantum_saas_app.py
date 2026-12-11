@@ -679,7 +679,7 @@ def is_api_request():
     return request.path.startswith("/api/")
 
 
-SCAN_SOURCES = {"pq-tls-checker", "chrome_p256", "chrome_p256_tracker", "home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt", "recheck"}
+SCAN_SOURCES = {"pq-tls-checker", "chrome_p256", "chrome_p256_tracker", "home", "example", "site", "scanbox", "compare", "api", "mcp", "deadlines", "pack", "site_own", "adoption_top", "mcp_index", "mcp_scan", "a2a", "acp", "ucp", "x402", "vs_censys", "vs_securitytrails", "monitoring_scan", "pricing_scan", "msp_scan", "chatgpt", "recheck", "telegram"}
 
 
 def _recent_scan(conn, raw_domain, seconds):
@@ -694,14 +694,17 @@ def _recent_scan(conn, raw_domain, seconds):
     return sales_db.latest_scan_for_domain(conn, host, since)
 
 
-def perform_scan(raw_domain, source=None, force_fresh=False):
+def perform_scan(raw_domain, source=None, force_fresh=False, skip_rate_limit=False):
     conn, chash = db(), client_hash()
     cfg = current_app.config
     if source != "pack" and not force_fresh:  # باقة مدفوعة أو إعادة تحقق حية: فحص جديد دائماً
         recent = _recent_scan(conn, raw_domain, cfg["SCAN_REUSE_SECONDS"])
         if recent:
             return recent["id"], recent["result"]
-    _claim_scan_attempt()
+    # skip_rate_limit: callers whose own per-user limit replaces the IP-based one (e.g. the Telegram
+    # bot, where every update arrives from Telegram's shared IPs). Default keeps the IP limit on.
+    if not skip_rate_limit:
+        _claim_scan_attempt()
     raw_domain = quantum_vuln_scanner.normalize_domain(raw_domain)
     if not force_fresh and not current_app.config.get("TESTING"):
         cached_fail = unreachable_diagnostics.get_cached_failure(raw_domain)
@@ -6419,6 +6422,9 @@ inbound_mail.register(bp, {"db": db, "mailer": lambda: current_app.extensions["m
                            "owner": lambda: current_app.config["OWNER_EMAIL"],
                            "secret": lambda: current_app.config.get("RESEND_WEBHOOK_SECRET", ""),
                            "resend_api_key": lambda: current_app.config.get("RESEND_API_KEY", "")})
+
+import telegram_bot  # noqa: E402  Public opt-in Telegram scan bot: POST /hooks/telegram/<secret> (2026-12-11)
+telegram_bot.register(bp, {"db": db, "perform_scan": perform_scan, "scan_summary": scan_summary})
 
 import outreach_suppress  # noqa: E402  One-click unsubscribe for outreach: /u/<token> (RFC 8058), 2026-11-23
 import owner_telegram  # noqa: E402  Owner-approved instant Telegram alerts for x402 & confirmed leads
