@@ -86,6 +86,42 @@ def closest_scenario(actual_visitors, week_index, fraction=1.0):
     return best
 
 
+SCENARIO_ORDER = ("pessimistic", "realistic", "optimistic")
+OUTCOME_MIN_P = 0.05  # a scenario is rejected when the observed paid count is this unlikely under it
+
+
+def _poisson_cdf(k, lam):
+    """P(X <= k) for X ~ Poisson(lam)."""
+    term = total = math.exp(-lam)
+    for i in range(1, int(k) + 1):
+        term *= lam / i
+        total += term
+    return min(1.0, total)
+
+
+def outcome_check(rows, actual_paid):
+    """Expected paid events (reports + new subs) since launch per scenario, and whether the real count fits it.
+
+    The traffic verdict alone is misleading: one viral day can make the visitor curve look Optimistic while
+    nothing sells. A scenario stays plausible only if P(paid <= actual) >= OUTCOME_MIN_P under that scenario."""
+    out = {}
+    for key in SCENARIO_ORDER:
+        lam = sum(r["expected"][key]["reports"] + r["expected"][key]["subs"] for r in rows)
+        p = _poisson_cdf(actual_paid, lam)
+        out[key] = {"expected_paid": round(lam, 1), "p": round(p, 3), "plausible": p >= OUTCOME_MIN_P}
+    return out
+
+
+def outcome_verdict(traffic_verdict, check):
+    """Traffic verdict, capped at the highest scenario the real sales still support (never above traffic)."""
+    if not traffic_verdict:
+        return None
+    for key in reversed(SCENARIO_ORDER[:SCENARIO_ORDER.index(traffic_verdict) + 1]):
+        if check[key]["plausible"]:
+            return key
+    return "pessimistic"
+
+
 def build(conn, owner_email="", plans=None, today=None):
     weeks = actual_weeks(conn, owner_email, today)
     for w in weeks:  # أحداث داخل الصفحة (بدأت 2026-11-04): أين يتوقف الزائر؟
@@ -112,13 +148,18 @@ def build(conn, owner_email="", plans=None, today=None):
     eur_revenue = by_currency.get(COST_CURRENCY, 0)
     full = [r for r in rows if r["partial_days"] == 7]
     latest = (full or rows)[-1] if rows else None
+    traffic_verdict = latest["closest"] if latest else None
+    actual_paid = totals["reports"] + totals["subs"]
+    check = outcome_check(rows, actual_paid)
+    verdict = outcome_verdict(traffic_verdict, check)
     return {"weeks": rows, "totals": totals, "mrr": mrr, "cost_so_far": round(cost_so_far, 2),
             "net_so_far": round(eur_revenue - cost_so_far, 2), "breakeven_subs": math.ceil(COST_PER_MONTH / 27.06),
             "credit_until": CREDIT_UNTIL.isoformat(), "cost_start": COST_START.isoformat(),
             "cost_per_month": COST_PER_MONTH, "cost_currency": COST_CURRENCY,
-            "verdict": latest["closest"] if latest else None, "scenarios": SCENARIOS,
+            "verdict": verdict, "traffic_verdict": traffic_verdict, "outcome_check": check,
+            "actual_paid": actual_paid, "scenarios": SCENARIOS,
             "conversion": {"scan": round(totals["scans"] / totals["visitors"], 4) if totals["visitors"] else None},
-            "conversion_warning": conversion_warning(totals, latest["closest"] if latest else None)}
+            "conversion_warning": conversion_warning(totals, traffic_verdict)}
 
 
 def conversion_warning(totals, verdict):

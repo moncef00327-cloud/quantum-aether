@@ -391,7 +391,7 @@ class BadgeAndAdminTest(unittest.TestCase):
             monitor_db.set_status(c, b, "ACTIVE", "I-2")
         auth = {"Authorization": "Basic " + base64.b64encode(b"admin:pw").decode()}
         body = self.client.get("/admin?lang=en", headers=auth).get_data(as_text=True)
-        self.assertIn("$128.00", body)
+        self.assertIn("€128.00", body)  # plans are 29 € + 99 €
         self.assertIn("y@example.com", body)
 
 

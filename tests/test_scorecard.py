@@ -55,6 +55,31 @@ class ScorecardTests(unittest.TestCase):
         self.assertIsNone(scorecard.conversion_warning({"visitors": 70, "scans": 10}, "realistic"))
         self.assertIsNone(scorecard.conversion_warning({"visitors": 5, "scans": 0}, "realistic"))
 
+    def test_verdict_capped_by_zero_sales(self):
+        """Optimistic-looking traffic with zero paid events must not report the Optimistic verdict."""
+        c = self.conn
+        rows = []
+        for d in range(42):  # 6 full weeks from launch, ~200 visitors/day, ~50 scans/day, no sales
+            day = (scorecard.LAUNCH + dt.timedelta(days=d)).isoformat()
+            rows += [(day, "/", "x", f"v{d}-{i}", 0, 0) for i in range(200)]
+        with c:
+            c.executemany("INSERT INTO pageviews (day, path, referrer, visitor, is_bot, is_test) VALUES (?,?,?,?,?,?)", rows)
+        card = scorecard.build(c, "owner@x.test", monitor.PLANS,
+                               today=scorecard.LAUNCH + dt.timedelta(days=41))
+        self.assertEqual(card["traffic_verdict"], "optimistic")
+        self.assertEqual(card["actual_paid"], 0)
+        self.assertFalse(card["outcome_check"]["optimistic"]["plausible"])
+        self.assertNotEqual(card["verdict"], "optimistic")
+        self.assertIn(card["verdict"], ("realistic", "pessimistic"))
+
+    def test_outcome_verdict_never_above_traffic(self):
+        check = {k: {"plausible": True} for k in scorecard.SCENARIO_ORDER}
+        self.assertEqual(scorecard.outcome_verdict("realistic", check), "realistic")
+        check["realistic"]["plausible"] = False
+        self.assertEqual(scorecard.outcome_verdict("optimistic", dict(check, optimistic={"plausible": False})), "pessimistic")
+        self.assertIsNone(scorecard.outcome_verdict(None, check))
+        self.assertAlmostEqual(scorecard._poisson_cdf(0, 3.0), 0.0498, places=3)
+
     def test_closest_scenario_by_ratio(self):
         self.assertEqual(scorecard.closest_scenario(350, 0), "realistic")
         self.assertEqual(scorecard.closest_scenario(1200, 0), "optimistic")

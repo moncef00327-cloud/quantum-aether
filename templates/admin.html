@@ -47,9 +47,9 @@
         <div class="adm-kpi-sub">{{ t.adm_scanners }}: {{ traffic.funnel.scan_pages }} · {{ t.adm_pricing_views }}: {{ traffic.funnel.monitoring_page }}</div>
       </div>
       <div class="adm-kpi c-sky">
-        <div class="adm-kpi-lbl">{{ t.total_scans }}</div>
-        <div class="adm-kpi-val">{{ stats.scans }}</div>
-        <div class="adm-kpi-sub">نتائج معروضة: {{ events.result }} · عروض: {{ conversion_funnel.control.offer_impression + conversion_funnel.treatment.offer_impression }}</div>
+        <div class="adm-kpi-lbl">{{ t.total_scans }} (14 يوم)</div>
+        <div class="adm-kpi-val">{{ scans_daily.values()|sum }}</div>
+        <div class="adm-kpi-sub">منذ البداية: {{ stats.scans }} · نتائج معروضة (أيام زوار): {{ events.result }} · عروض: {{ conversion_funnel.control.offer_impression + conversion_funnel.treatment.offer_impression }}</div>
       </div>
       <div class="adm-kpi c-emerald">
         <div class="adm-kpi-lbl">{{ t.paid_orders }} / {{ t.revenue }}</div>
@@ -58,7 +58,7 @@
       </div>
       <div class="adm-kpi c-emerald">
         <div class="adm-kpi-lbl">{{ t.admin_subs_active }} · {{ t.admin_mrr }}</div>
-        <div class="adm-kpi-val is-ok">${{ subs.mrr }}</div>
+        <div class="adm-kpi-val is-ok">€{{ subs.mrr }}</div>
         <div class="adm-kpi-sub">{{ t.admin_subs_active }}: {{ subs.active_total }} · {{ t.admin_trials }}: {{ subs.trials }} ({{ t.admin_trials_ended }}: {{ subs.trials_ended }}) · {{ t.admin_churned }}: {{ subs.churned }}</div>
       </div>
       <div class="adm-kpi c-violet">
@@ -155,7 +155,7 @@
     <div class="adm-panel" data-panel="sales">
       <section class="adm-card">
         <h2>🛡️ {{ t.admin_subs_title }}</h2>
-        <p class="adm-note" dir="ltr">{% for plan, n in subs.active.items() %}{{ plan }}: {{ n }} · {% endfor %}Active: {{ subs.active_total }} · Trials: {{ subs.trials }} · MRR: ${{ subs.mrr }}</p>
+        <p class="adm-note" dir="ltr">{% for plan, n in subs.active.items() %}{{ plan }}: {{ n }} · {% endfor %}Active: {{ subs.active_total }} · Trials: {{ subs.trials }} · MRR: €{{ subs.mrr }}</p>
         {% if accounts %}
         <div class="adm-scroll"><table class="adm-table adm-table-wide">
           <thead><tr><th>{{ t.date }}</th><th>Email</th><th>{{ t.dash_plan }}</th><th>{{ t.dash_status }}</th><th class="num">{{ t.dash_domains_title }}</th></tr></thead>
@@ -378,7 +378,8 @@
           <h2>📈 الواقع مقابل المحاكاة (Reality vs Simulation)</h2>
           <span class="adm-hint">اسحب الجدول أفقياً لعرض كل الأعمدة ⇄</span>
         </div>
-        {% if card.verdict %}<p><strong>أقرب سيناريو: {{ card.scenarios[card.verdict].label_ar }} ({{ card.scenarios[card.verdict].label }})</strong> · صافي 12 شهراً المتوقّع: ${{ card.scenarios[card.verdict].net_12m }}</p>{% endif %}
+        {% if card.verdict %}<p><strong>السيناريو الأقرب (زيارات + مبيعات): {{ card.scenarios[card.verdict].label_ar }} ({{ card.scenarios[card.verdict].label }})</strong> · صافي 12 شهراً المتوقّع: ${{ card.scenarios[card.verdict].net_12m }}</p>
+        {% if card.traffic_verdict and card.traffic_verdict != card.verdict %}<p class="adm-err">⚠ الزيارات وحدها تشبه {{ card.scenarios[card.traffic_verdict].label_ar }} ({{ card.scenarios[card.traffic_verdict].label }})، لكنه يتوقّع ≈{{ card.outcome_check[card.traffic_verdict].expected_paid }} عملية مدفوعة (تقارير + اشتراكات) منذ الإطلاق، والواقع {{ card.actual_paid }} — احتماله {{ "%.1f"|format(card.outcome_check[card.traffic_verdict].p * 100) }}٪ فقط، فاستُبعد.</p>{% endif %}{% endif %}
         {% if card.conversion_warning %}<p class="adm-err">⚠ {{ card.conversion_warning }}</p>{% endif %}
         <div class="adm-scroll"><table class="adm-table adm-table-wide">
           <thead><tr><th>Week from</th><th class="num">Visitors</th><th>Expected (pess / real / opt)</th><th class="num">Scans</th><th class="num">Exp. scans</th><th class="num">Reports</th><th class="num">New subs</th><th>Closest</th></tr></thead>
