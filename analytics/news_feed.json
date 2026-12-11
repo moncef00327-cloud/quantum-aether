@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-10T21:52:52Z",
+  "updated_at": "2026-12-11T22:47:11Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,34 +31,34 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 157
+      "entries": 176
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 63
+      "entries": 73
     }
   ],
   "items": [
     {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.14154",
-      "title": "Quantum Cryptography without Entanglement",
-      "published_at": "2026-12-10T05:00:00Z",
-      "category": "research",
+      "source": "Cloudflare Blog",
+      "url": "https://blog.cloudflare.com/pq-your-domain/",
+      "title": "Ahead of the deadline: How Cloudflare is upgrading your domain's cryptography",
+      "published_at": "2026-12-11T15:59:41Z",
+      "category": "implementation",
       "importance": "medium",
       "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+        "en": "Editorial takeaway: check relevant TLS library, proxy and CDN release notes, then retest the public endpoint after changes.",
+        "ar": "قراءة تحريرية: راجع ملاحظات إصدار مكتبات TLS والوكيل وCDN ذات الصلة، ثم أعد فحص نقطة الاتصال العامة بعد التغييرات.",
+        "de": "Redaktionelle Einordnung: Prüfen Sie relevante TLS-Bibliotheken, Proxy- und CDN-Änderungen und testen Sie den öffentlichen Endpunkt anschließend erneut."
       },
-      "id": "7195cb215bf8aef6"
+      "id": "136ecec649a432d2"
     },
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.14013",
-      "title": "Post-quantum cryptography (PQC) in higher education: quantum security awareness, threat perception and anxiety among campus IT and cybersecurity leaders",
-      "published_at": "2026-12-10T05:00:00Z",
+      "url": "https://arxiv.org/abs/2612.16739",
+      "title": "QEdgeChainDB: Efficient Post-Quantum Edge Ledgers for Resilient IoT Telemetry Through Signed Batching and Asynchronous Finalization",
+      "published_at": "2026-12-11T05:00:00Z",
       "category": "research",
       "importance": "medium",
       "takeaway": {
@@ -66,21 +66,21 @@
         "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
         "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
       },
-      "id": "096968ba63ba917a"
+      "id": "252ae6044e43780c"
     },
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.14665",
-      "title": "pqc-mlir: Performance-Portable Compilation of Post-Quantum Cryptography Across CPU Architectures",
-      "published_at": "2026-12-10T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
+      "url": "https://arxiv.org/abs/2612.16781",
+      "title": "Post-quantum cryptography readiness in higher education: Institutional governance, barriers and external prompts",
+      "published_at": "2026-12-11T05:00:00Z",
+      "category": "vulnerability",
+      "importance": "high",
       "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+        "en": "Editorial takeaway: read the original advisory and verify affected products and versions; this headline alone does not show that X25519MLKEM768 is affected.",
+        "ar": "قراءة تحريرية: راجع التنبيه الأصلي وتحقق من المنتجات والإصدارات المتأثرة؛ العنوان وحده لا يثبت تأثر X25519MLKEM768.",
+        "de": "Redaktionelle Einordnung: Lesen Sie die Originalwarnung und prüfen Sie betroffene Produkte und Versionen; diese Meldung belegt allein keine Betroffenheit von X25519MLKEM768."
       },
-      "id": "0fd09e8cfb1dff06"
+      "id": "75d4cfd9f67df364"
     },
     {
       "source": "Cloudflare Blog",
