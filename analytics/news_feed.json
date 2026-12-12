@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T22:47:11Z",
+  "updated_at": "2026-12-12T21:28:36Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,12 +31,12 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 176
+      "entries": 0
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 73
+      "entries": 0
     }
   ],
   "items": [
@@ -53,34 +53,6 @@
         "de": "Redaktionelle Einordnung: Prüfen Sie relevante TLS-Bibliotheken, Proxy- und CDN-Änderungen und testen Sie den öffentlichen Endpunkt anschließend erneut."
       },
       "id": "136ecec649a432d2"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.16739",
-      "title": "QEdgeChainDB: Efficient Post-Quantum Edge Ledgers for Resilient IoT Telemetry Through Signed Batching and Asynchronous Finalization",
-      "published_at": "2026-12-11T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "252ae6044e43780c"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.16781",
-      "title": "Post-quantum cryptography readiness in higher education: Institutional governance, barriers and external prompts",
-      "published_at": "2026-12-11T05:00:00Z",
-      "category": "vulnerability",
-      "importance": "high",
-      "takeaway": {
-        "en": "Editorial takeaway: read the original advisory and verify affected products and versions; this headline alone does not show that X25519MLKEM768 is affected.",
-        "ar": "قراءة تحريرية: راجع التنبيه الأصلي وتحقق من المنتجات والإصدارات المتأثرة؛ العنوان وحده لا يثبت تأثر X25519MLKEM768.",
-        "de": "Redaktionelle Einordnung: Lesen Sie die Originalwarnung und prüfen Sie betroffene Produkte und Versionen; diese Meldung belegt allein keine Betroffenheit von X25519MLKEM768."
-      },
-      "id": "75d4cfd9f67df364"
     },
     {
       "source": "Cloudflare Blog",
