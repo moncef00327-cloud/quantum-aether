@@ -992,6 +992,15 @@ def _chatgpt_referred():
     return ("chatgpt.com" in ref) or (request.values.get("utm_source") == "chatgpt.com")
 
 
+@bp.get("/scan")
+def scan_form_get():
+    """Typing /scan directly used to answer 405; send the visitor to the home scanner, keeping lang."""
+    lang = request.args.get("lang")
+    if lang in ("en", "ar", "de"):
+        return redirect(url_for(".index", lang=lang), code=301)
+    return redirect(url_for(".index"), code=301)
+
+
 @bp.post("/scan")
 def scan_form():
     raw = request.form.get("domain", "")

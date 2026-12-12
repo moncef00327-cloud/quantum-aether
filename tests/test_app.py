@@ -114,6 +114,18 @@ class AppTestCase(unittest.TestCase):
 
 
 class PageTests(AppTestCase):
+    def test_direct_get_scan_redirects_home_keeping_lang(self):
+        for query, expected in (("?lang=ar", "lang=ar"), ("?lang=de", "lang=de"), ("", None)):
+            resp = self.client.get("/scan" + query)
+            self.assertEqual(resp.status_code, 301)
+            loc = resp.headers["Location"]
+            self.assertTrue(loc.split("?")[0].rstrip("/").endswith("") and "/scan" not in loc, loc)
+            if expected:
+                self.assertIn(expected, loc)
+            else:
+                self.assertNotIn("lang=", loc)
+        self.assertNotIn("lang=", self.client.get("/scan?lang=xx").headers["Location"])
+
     def test_scan_summary_email_and_grade_aware_capture(self):
         mailer = FakeMailer()
         self.app.extensions["mailer"] = mailer
@@ -123,6 +135,9 @@ class PageTests(AppTestCase):
         self.assertIn('id="scan-summary"', body)
         self.assertIn('name="consent"', body)
         self.assertLess(body.index('id="scan-summary"'), body.index('id="exposure"'))
+        # Mobile QA 2026-12-12: the email box comes right after the grade card, before the share row.
+        self.assertLess(body.index('id="scan-head"'), body.index('id="scan-summary"'))
+        self.assertLess(body.index('id="scan-summary"'), body.index('id="scan-share"'))
         self.assertIn("أنت قريب — لكن غير جاهز للتدقيق بعد", body)
         self.assertIn('href="#buy"', body)
         self.assertIn("#buy-audit", body)
