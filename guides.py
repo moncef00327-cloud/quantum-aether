@@ -1946,5 +1946,9 @@ curl -s "https://ather-quantum.com/api/v1/scan?domain=example.com&amp;format=tex
 import guide_pages_seo_gap
 GUIDES.update(guide_pages_seo_gap.GUIDES)
 
+import guide_pages_cloud_k8s
+GUIDES.update(guide_pages_cloud_k8s.GUIDES)
+guide_pages_seo_gap.RELATED.update(guide_pages_cloud_k8s.RELATED)
+
 import guide_pages_rsa2048
 GUIDES = {**guide_pages_rsa2048.GUIDES, **GUIDES}

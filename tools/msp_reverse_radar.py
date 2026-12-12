@@ -45,6 +45,9 @@ ENV_FILE = "/etc/quantum_saas.env"
 DATA_DIR = os.environ.get("QS_DATA_DIR", "/var/lib/quantum_saas")
 DB_PATH = os.path.join(DATA_DIR, "quantum_saas.db")
 QUEUE_CSV = "/root/outreach/msp-radar-queue.csv"
+# Extra candidate pool (country,domain[,name,source]) re-verified on every --discover run: Impressum role mailbox,
+# live TLS grade, suppression and prior-contact checks still apply to each row. Built 2026-12-12 from the WKO IT directory.
+EXTRA_POOL_CSV = "/root/outreach/msp-pool-extra.csv"
 STATE_JSON = os.path.join(DATA_DIR, "msp_radar.json")
 PAUSE_FILE = os.path.join(DATA_DIR, "msp_outreach.paused")
 SITE = "https://ather-quantum.com"
@@ -638,6 +641,19 @@ def discover_leads(
     return leads
 
 
+def read_pool(path: str = EXTRA_POOL_CSV) -> list[tuple[str, str]]:
+    """Extra (country, domain) candidates for --discover; missing file means no extra pool."""
+    if not path or not os.path.exists(path):
+        return []
+    out = []
+    with open(path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            dom = (r.get("domain") or "").strip().lower()
+            if dom:
+                out.append(((r.get("country") or "").strip().upper(), dom))
+    return out
+
+
 def read_queue(path: str = QUEUE_CSV) -> list[dict]:
     if not os.path.exists(path):
         return []
@@ -670,6 +686,7 @@ def main(argv=None) -> int:
     ap.add_argument("--daily-cap", type=int, default=10)
     ap.add_argument("--pause", type=float, default=45.0)
     ap.add_argument("--queue", default=QUEUE_CSV)
+    ap.add_argument("--pool", default=EXTRA_POOL_CSV, help="extra candidate CSV (country,domain) for --discover; '' to skip")
     ap.add_argument("--db", default=DB_PATH)
     a = ap.parse_args(argv)
 
@@ -680,7 +697,8 @@ def main(argv=None) -> int:
 
     try:
         if a.discover:
-            leads = discover_leads(conn, use_search=a.search, country_filter=a.country, limit=a.limit, queue_csv=a.queue)
+            leads = discover_leads(conn, extra_domains=read_pool(a.pool), use_search=a.search,
+                                   country_filter=a.country, limit=a.limit, queue_csv=a.queue)
             print(f"discovered {len(leads)} verified DACH IT-Dienstleister leads -> {a.queue}")
             for row in leads:
                 flag = f" [PQ-NOT-PREF:{row['pq_supported_group']}]" if row["pq_supported_not_preferred"] else ""

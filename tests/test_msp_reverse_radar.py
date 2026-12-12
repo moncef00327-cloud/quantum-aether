@@ -81,5 +81,16 @@ class MspReverseRadarTests(unittest.TestCase):
         self.assertFalse(msp.already_contacted(conn, "office@beispiel-it.de", "beispiel-it.de"))
 
 
+    def test_read_pool_reads_country_domain_and_skips_missing_file(self):
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "pool.csv")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("country,domain,name,source\nAT,Example-IT.at,Example IT GmbH,wko:it\nAT,,empty,x\n")
+            self.assertEqual(msp.read_pool(path), [("AT", "example-it.at")])
+            self.assertEqual(msp.read_pool(os.path.join(d, "missing.csv")), [])
+            self.assertEqual(msp.read_pool(""), [])
+
+
 if __name__ == "__main__":
     unittest.main()

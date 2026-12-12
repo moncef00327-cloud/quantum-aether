@@ -126,6 +126,26 @@ class PageTests(AppTestCase):
                 self.assertNotIn("lang=", loc)
         self.assertNotIn("lang=", self.client.get("/scan?lang=xx").headers["Location"])
 
+    def test_grade_a_result_offers_badge_copy_near_the_top(self):
+        def grade_a(raw):
+            kx = dict(RESULT["key_exchange"], group="X25519MLKEM768", pq=True)
+            return dict(RESULT, domain=quantum_vuln_scanner.normalize_domain(raw), grade="A", key_exchange=kx,
+                        findings=[{"code": "KX_PQ_HYBRID", "status": "ok", "params": {"group": "X25519MLKEM768"}}])
+        app = quantum_saas_app.create_app({"DATA_DIR": self.data_dir, "TESTING": True, "TRUSTED_PROXIES": 0},
+                                          scanner=grade_a, paypal=self.paypal)
+        client = app.test_client()
+        scan = client.post("/api/scan", json={"domain": "ready.example"}).get_json()
+        path = f"/scan/{scan['scan_id']}"
+        for lang in ("en", "de", "ar"):
+            body = client.get(f"{path}?lang={lang}").get_data(as_text=True)
+            self.assertEqual(body.count("scan-badge-top"), 1, lang)
+            self.assertLess(body.index("scan-badge-top"), body.index('id="badge-html"'))
+            self.assertEqual(body.count('data-copy="#badge-html-top"'), 1, lang)
+            self.assertIn('<code id="badge-html-top" hidden>&lt;a href=', body)
+            self.assertIn("/verify/ready.example", body)  # the copied HTML links back to the public proof page
+        b = self.scan()  # grade B keeps the old layout
+        self.assertNotIn("scan-badge-top", self.client.get(f"/scan/{b['scan_id']}?lang=en").get_data(as_text=True))
+
     def test_scan_summary_email_and_grade_aware_capture(self):
         mailer = FakeMailer()
         self.app.extensions["mailer"] = mailer
