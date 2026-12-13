@@ -1287,6 +1287,40 @@ def grade_definitions():
     return render_template("grade_definitions.html", grade_rule=receipts.GRADE_RULE_VERSION)
 
 
+@bp.get("/api/v1/receipts/<jti>/cbom")
+def receipt_cbom(jti):
+    """Public CycloneDX 1.6 CBOM bound to one signed receipt (2026-12-13). A stranger holding only the
+    receipt jti can fetch it; it is linked from the receipt API, the issuer configuration and the policy
+    page. Deterministic: timestamp = receipt iat and serialNumber = uuid5(jti), so the same receipt always
+    yields the same bytes and the X-QA-CBOM-SHA256 header can be recomputed cold."""
+    import uuid
+    row = receipts.get_receipt_by_jti(db(), jti)
+    if not row:
+        return jsonify(error="receipt_not_found", message="Unknown receipt ID"), 404
+    if row["exp"] <= int(time.time()):
+        return jsonify(error="RECEIPT_EXPIRED", jti=row["jti"], sub=row["sub"],
+                       message="Receipt is past fresh_until; its CBOM is served while the receipt is fresh."), 410
+    scan_id = ((row["receipt"] or {}).get("scan") or {}).get("scan_id")
+    scan = sales_db.get_scan(db(), scan_id) if scan_id else None
+    if not scan:
+        return jsonify(error="cbom_not_available", message="This receipt is not bound to a stored web scan"), 404
+    dom = (scan.get("result") or {}).get("domain", "")
+    if search_indexing.is_excluded(dom) or adoption.opted_out(dom, adoption.load_optout(conn=db())):
+        abort(404)
+    issued = dt.datetime.fromtimestamp(row["iat"], dt.timezone.utc)
+    doc = qrisk.cbom(scan["result"], scan_insights.get(db(), scan["id"]), issued,
+                     receipt_jws=row["jws"], receipt_jti=row["jti"])
+    doc["serialNumber"] = f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, public_base() + '/api/v1/receipts/' + row['jti'])}"
+    body = json.dumps(doc, ensure_ascii=False, indent=2).encode("utf-8")
+    return Response(body, mimetype="application/vnd.cyclonedx+json", headers={
+        "Content-Disposition": f'inline; filename="cbom-{row["jti"]}.cdx.json"',
+        "Cache-Control": "public, max-age=300",
+        "Access-Control-Allow-Origin": "*",
+        "X-QA-Receipt-JTI": row["jti"],
+        "X-QA-CBOM-SHA256": hashlib.sha256(body).hexdigest(),
+    })
+
+
 @bp.get("/report/<token>/cbom.json")
 def report_cbom(token):
     """Paid report extra (2026-11-21): CycloneDX 1.6 CBOM of the observed public TLS endpoint."""

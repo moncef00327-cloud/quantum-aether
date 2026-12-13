@@ -546,6 +546,8 @@ def discovery_configuration(issuer: str = ISSUER) -> dict:
             "audit_report_bundle": ["rfc3161"],
             "note": "Individual receipts are not third-party timestamped; RFC 3161 tokens cover the audit-report bundle.",
         },
+        # 2026-12-13: public CBOM bound to each receipt (CycloneDX 1.6, deterministic bytes).
+        "cbom_uri_template": f"{base}/api/v1/receipts/{{jti}}/cbom",
         "policies": [
             {
                 "id": POLICY_ID,
@@ -1315,6 +1317,7 @@ th{{background:#f9fafb}}
 </tbody>
 </table>
 <p>Verify receipts using JWKS at <a href="{base}/.well-known/jwks.json"><code>{base}/.well-known/jwks.json</code></a> and discovery at <a href="{base}/.well-known/qa-receipt-configuration"><code>{base}/.well-known/qa-receipt-configuration</code></a>. JSON representation is available via <code>Accept: application/json</code> or <code>?format=json</code>.</p>
+<p>Each receipt's CycloneDX 1.6 CBOM is public at <code>{base}/api/v1/receipts/&lt;jti&gt;/cbom</code> while the receipt is fresh. It carries the receipt jti and the SHA-256 of its JWS, and its bytes are deterministic (header <code>X-QA-CBOM-SHA256</code>).</p>
 </body>
 </html>"""
 
@@ -1418,6 +1421,17 @@ def unsigned_scan_summary(result: dict, scan_id: str | None = None) -> dict:
         "post_quantum_key_exchange": status == "observed_pq",
         "observation_status": status,
     }
+
+
+def _receipt_scan_stored(conn, claims: dict) -> bool:
+    """True when the receipt's scan_id is a stored web scan, so /api/v1/receipts/<jti>/cbom can serve it."""
+    scan_id = (claims.get("scan") or {}).get("scan_id")
+    if not scan_id:
+        return False
+    try:
+        return conn.execute("SELECT 1 FROM scans WHERE id = ?", (scan_id,)).fetchone() is not None
+    except Exception:
+        return False
 
 
 def register_routes(bp, services: dict) -> None:
@@ -1551,6 +1565,8 @@ def register_routes(bp, services: dict) -> None:
                 expired_at=_rfc3339_utc(row["exp"]),
             ), 410
         _, dual = format_dual_response(row["receipt"], row["jws"], issuer=base())
+        if _receipt_scan_stored(services["db"](), row["receipt"]):
+            dual["links"] = {"cbom": f"{base().rstrip('/')}/api/v1/receipts/{row['jti']}/cbom"}
         resp = jsonify(dual)
         remaining = max(0, row["exp"] - now_ts)
         resp.headers["Cache-Control"] = f"public, max-age={min(300, remaining)}"

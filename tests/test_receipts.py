@@ -2,6 +2,7 @@
 import base64
 import copy
 import datetime as dt
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -564,6 +565,41 @@ class ReceiptHttpMcpAndCliTests(unittest.TestCase):
         self.assertEqual(failed.status_code, 200)
         self.assertEqual(failed.json["observation_status"], "undetermined")
         self.assertNotIn("signed_receipt_jws", failed.json)
+
+    def test_receipt_cbom_is_public_linked_and_deterministic(self):
+        free = self.client.post("/api/v1/scan", json={"host": "mcp.example.com", "port": 443}).get_json()
+        body = self._stored_receipt("mcp.example.com", scan_id=free["scan_id"])
+        jti = body["receipt"]["jti"]
+        url = f"https://ather-quantum.com/api/v1/receipts/{jti}/cbom"
+
+        # Linked from the receipt API, the issuer configuration and the policy page.
+        self.assertEqual(self.client.get(f"/api/v1/receipts/{jti}").get_json()["links"]["cbom"], url)
+        cfg = self.client.get("/.well-known/qa-receipt-configuration").get_json()
+        self.assertEqual(cfg["cbom_uri_template"], "https://ather-quantum.com/api/v1/receipts/{jti}/cbom")
+        self.assertIn("/api/v1/receipts/&lt;jti&gt;/cbom", self.client.get("/policies/qa-pqc-transport/1.0").text)
+
+        r1 = self.client.get(f"/api/v1/receipts/{jti}/cbom")
+        r2 = self.client.get(f"/api/v1/receipts/{jti}/cbom")
+        self.assertEqual(r1.status_code, 200)
+        self.assertEqual(r1.mimetype, "application/vnd.cyclonedx+json")
+        self.assertEqual(r1.data, r2.data)  # same receipt -> same bytes
+        self.assertEqual(r1.headers["X-QA-CBOM-SHA256"], hashlib.sha256(r1.data).hexdigest())
+        self.assertEqual(r1.headers["Access-Control-Allow-Origin"], "*")
+        doc = json.loads(r1.data)
+        self.assertEqual(doc["specVersion"], "1.6")
+        props = {p["name"]: p["value"] for p in doc["metadata"]["properties"]}
+        self.assertEqual(props["qa:receipt-jti"], jti)
+        self.assertEqual(props["qa:receipt-jws-sha256"], hashlib.sha256(body["signed_receipt_jws"].encode()).hexdigest())
+
+        self.assertEqual(self.client.get("/api/v1/receipts/qa_rcpt_missing/cbom").status_code, 404)
+        unbound = self._stored_receipt("other.example.com")
+        self.assertEqual(self.client.get(f'/api/v1/receipts/{unbound["receipt"]["jti"]}/cbom').status_code, 404)
+        self.assertNotIn("links", self.client.get(f'/api/v1/receipts/{unbound["receipt"]["jti"]}').get_json())
+        with self.app.app_context():
+            conn = quantum_saas_app.db()
+            with conn:
+                conn.execute("UPDATE receipts SET exp = ? WHERE jti = ?", (int(time.time()) - 10, jti))
+        self.assertEqual(self.client.get(f"/api/v1/receipts/{jti}/cbom").status_code, 410)
 
     def test_mcp_dual_format_output_schema_and_expired_evidence(self):
         tools = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).get_json()["result"]["tools"]
