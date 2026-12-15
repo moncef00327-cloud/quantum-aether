@@ -453,7 +453,8 @@ def _inject():
             "sx": scan_experience.COPY[lang],
             "why_now": deadlines.why_now(lang),
             "audit_cta": audit.COPY[lang]["cta"], "conversion_variant": conversion_variant(),
-            "domain_discoverable": domain_discoverable}
+            "domain_discoverable": domain_discoverable,
+            "home_live_activity": home_live_activity}
 
 
 @bp.app_template_filter("utm")
@@ -954,6 +955,100 @@ def home_examples():
                          "pq": bool(summary and summary["pq"]),
                          "unsure": bool(summary and summary.get("unsure"))})
     return examples
+
+
+def _mask_domain_label(domain: str) -> str:
+    """Mask a domain for public social proof without exposing full customer hostnames or emails."""
+    clean = (domain or "").strip().lower()
+    if clean.startswith("www."):
+        clean = clean[4:]
+    if "." not in clean:
+        return "***"
+    head, rest = clean.split(".", 1)
+    if len(head) > 4:
+        masked = f"{head[:2]}***{head[-2:]}"
+    elif len(head) > 1:
+        masked = f"{head[0]}***"
+    else:
+        masked = "***"
+    return f"{masked}.{rest}"
+
+
+def _relative_time_labels(iso_ts: str) -> dict[str, str]:
+    """Return short trilingual relative time strings for an ISO-8601 UTC timestamp."""
+    try:
+        ts = dt.datetime.strptime(iso_ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        mins = max(0, int((dt.datetime.now(dt.timezone.utc) - ts).total_seconds() // 60))
+    except Exception:
+        return {"ar": "حديثاً", "en": "recently", "de": "kürzlich"}
+    if mins < 2:
+        return {"ar": "الآن", "en": "just now", "de": "gerade eben"}
+    if mins < 60:
+        return {"ar": f"قبل {mins} د", "en": f"{mins}m ago", "de": f"vor {mins} Min."}
+    hours = mins // 60
+    if hours < 24:
+        return {"ar": f"قبل {hours} س", "en": f"{hours}h ago", "de": f"vor {hours} Std."}
+    days = hours // 24
+    return {"ar": f"قبل {days} ي", "en": f"{days}d ago", "de": f"vor {days} T."}
+
+
+def home_live_activity(limit: int = 8) -> list[dict]:
+    """Return masked recent trials (and recent live scans if needed) for the home activity ticker."""
+    items: list[dict] = []
+    seen_masked: set[str] = set()
+    try:
+        conn = db()
+        rows = conn.execute(
+            "SELECT a.plan, a.status, a.created_at, d.domain "
+            "FROM monitor_accounts a "
+            "JOIN monitor_domains d ON d.account_id = a.id "
+            "WHERE a.status IN ('TRIAL', 'ACTIVE') "
+            "GROUP BY a.id "
+            "ORDER BY a.created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        for r in rows:
+            masked = _mask_domain_label(r["domain"])
+            seen_masked.add(masked)
+            items.append({
+                "kind": "active" if r["status"] == "ACTIVE" else "trial",
+                "masked_domain": masked,
+                "plan": r["plan"] or "starter",
+                "ago": _relative_time_labels(r["created_at"]),
+            })
+        if len(items) < limit:
+            need = limit - len(items)
+            scan_rows = conn.execute(
+                "SELECT domain, grade, created_at FROM scans "
+                "WHERE is_test = 0 AND grade IN ('A', 'B', 'C', 'F') "
+                "AND domain NOT LIKE '%.invalid' "
+                "ORDER BY created_at DESC LIMIT ?",
+                (need * 2,),
+            ).fetchall()
+            for r in scan_rows:
+                masked = _mask_domain_label(r["domain"])
+                if masked in seen_masked:
+                    continue
+                seen_masked.add(masked)
+                items.append({
+                    "kind": "scan",
+                    "masked_domain": masked,
+                    "grade": r["grade"],
+                    "ago": _relative_time_labels(r["created_at"]),
+                })
+                if len(items) >= limit:
+                    break
+    except Exception:
+        return []
+    return items
+
+
+@bp.get("/api/v1/live-activity")
+def api_live_activity():
+    """Return masked live trial/scan activity for homepage ticker auto-refresh."""
+    resp = jsonify(items=home_live_activity())
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 def home_adoption_metrics():
@@ -4659,11 +4754,31 @@ def _trial_scan_ref(conn, reference, domain):
     return None
 
 
+def _domain_resolves_dns(domain: str, timeout: float = 2.5) -> bool:
+    """Return False only on explicit DNS resolution failure (NXDOMAIN/gaierror); fail-open on timeout."""
+    import socket
+    result = [True]
+
+    def _lookup():
+        try:
+            socket.getaddrinfo(domain, 443, type=socket.SOCK_STREAM)
+        except socket.gaierror:
+            result[0] = False
+        except OSError:
+            result[0] = True
+
+    t = threading.Thread(target=_lookup, daemon=True)
+    t.start()
+    t.join(timeout)
+    return result[0]
+
+
 @bp.post("/monitoring/trial")
 def monitor_trial():
     """تجربة مجانية 14 يوماً بلا دفع: البريد + نطاق الشركة. رابط اللوحة يصل بالبريد فقط (إثبات ملكية البريد)."""
     email = clean_email(request.form.get("email"))
     raw = (request.form.get("domain") or "").strip()
+    hp = (request.form.get("qa_hp_check") or "").strip()
     src = analytics_db.clean_detail(request.form.get("src") or "")
     variant = request.form.get("variant")
     if variant not in ("control", "treatment"):
@@ -4680,7 +4795,12 @@ def monitor_trial():
         pass
     mailer = current_app.extensions["mailer"]
     conn = db()
-    if not request.form.get("consent"):
+    log_reason = None
+    if hp:
+        # Bots fill the hidden field. Same visible answer as a bad domain, but logged apart so that a person whose
+        # browser autofilled it can be told from a bot (journalctl ... | grep "reason=honeypot").
+        state, status, log_reason = "bad_domain", 400, "honeypot"
+    elif not request.form.get("consent"):
         state, status = "consent_missing", 400
     elif not email:
         state, status = "empty_email", 400
@@ -4689,6 +4809,8 @@ def monitor_trial():
     elif not raw:
         state, status = "need_domain", 400
     elif not domain:
+        state, status = "bad_domain", 400
+    elif not current_app.config.get("TESTING") and not is_test_request() and not _domain_resolves_dns(domain):
         state, status = "bad_domain", 400
     elif not mailer.enabled:
         state, status = "unavailable", 503
@@ -4759,8 +4881,8 @@ def monitor_trial():
     if status != 200:
         # Visible failure reason (journalctl -u quantum_saas | grep "trial rejected"). Domain only, never the address.
         log_domain = re.sub(r"[^a-z0-9.\-]", "", (domain or raw or email.rpartition("@")[2]).lower())[:80] or "-"
-        log.warning("trial rejected: reason=%s domain=%s lang=%s", state, log_domain, current_lang())
-        record_conversion_event("trial_failed", detail=analytics_db.trial_detail(src, state))
+        log.warning("trial rejected: reason=%s domain=%s lang=%s", log_reason or state, log_domain, current_lang())
+        record_conversion_event("trial_failed", detail=analytics_db.trial_detail(src, log_reason or state))
     return render_template("trial.html", state=state, email=email, domain=domain or raw), status
 
 

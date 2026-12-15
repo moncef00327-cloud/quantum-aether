@@ -35,9 +35,56 @@
 
 <section class="card">
   <h2>{{ 'النشاط اليومي' if lang == 'ar' else 'Daily activity' }}</h2>
-  <table class="data" dir="ltr"><thead><tr><th>{{ 'اليوم' if lang == 'ar' else 'Day' }}</th><th>{{ 'مشاهدات' if lang == 'ar' else 'Views' }}</th><th>{{ 'زائر-يوم' if lang == 'ar' else 'Visitor-days' }}</th></tr></thead><tbody>
-  {% for row in stats.traffic.daily %}<tr><td>{{ row.day }}</td><td>{{ row.views }}</td><td>{{ row.visitor_days }}</td></tr>{% else %}<tr><td colspan="3">{{ 'لا توجد أيام تتجاوز حد إخفاء الأعداد الصغيرة.' if lang == 'ar' else 'No days meet the minimum display threshold.' }}</td></tr>{% endfor %}
-  </tbody></table>
+  {% if stats.traffic.daily %}
+    <style>
+      .qa-month-group{border:1px solid rgba(148,163,184,.2);border-radius:12px;margin-bottom:10px;background:rgba(15,23,42,.35);overflow:hidden}
+      .qa-month-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;cursor:pointer;list-style:none;font-weight:700;user-select:none}
+      .qa-month-summary::-webkit-details-marker{display:none}
+      .qa-month-left{display:inline-flex;align-items:center;gap:8px}
+      .qa-month-arrow{display:inline-block;transition:transform .18s ease;font-size:12px;opacity:.85}
+      .qa-month-group[open] .qa-month-arrow{transform:rotate(90deg)}
+      [dir="rtl"] .qa-month-arrow{transform:rotate(180deg)}
+      [dir="rtl"] .qa-month-group[open] .qa-month-arrow{transform:rotate(90deg)}
+      .qa-month-meta{font-size:12.5px;font-weight:500;color:#94a3b8}
+      .qa-month-group .data{margin:0;border-top:1px solid rgba(148,163,184,.16)}
+    </style>
+    {% set ns = namespace(months=[], cur_m=None, cur_rows=[]) %}
+    {% for row in stats.traffic.daily %}
+      {% set m = row.day[:7] %}
+      {% if m != ns.cur_m %}
+        {% if ns.cur_m is not none %}
+          {% set _ = ns.months.append((ns.cur_m, ns.cur_rows)) %}
+        {% endif %}
+        {% set ns.cur_m = m %}
+        {% set ns.cur_rows = [row] %}
+      {% else %}
+        {% set _ = ns.cur_rows.append(row) %}
+      {% endif %}
+    {% endfor %}
+    {% if ns.cur_m is not none %}
+      {% set _ = ns.months.append((ns.cur_m, ns.cur_rows)) %}
+    {% endif %}
+    {% for month, days in ns.months %}
+      <details class="qa-month-group"{% if loop.last %} open{% endif %}>
+        <summary class="qa-month-summary">
+          <span class="qa-month-left">
+            <span class="qa-month-arrow" aria-hidden="true">▸</span>
+            <bdi dir="ltr">{{ month }}</bdi>
+          </span>
+          <span class="qa-month-meta">
+            {{ days | length }} {{ 'يوم' if lang == 'ar' else 'days' }} ·
+            {{ days | sum(attribute='views') }} {{ 'مشاهدة' if lang == 'ar' else 'views' }} ·
+            {{ days | sum(attribute='visitor_days') }} {{ 'زائر-يوم' if lang == 'ar' else 'visitor-days' }}
+          </span>
+        </summary>
+        <table class="data" dir="ltr"><thead><tr><th>{{ 'اليوم' if lang == 'ar' else 'Day' }}</th><th>{{ 'مشاهدات' if lang == 'ar' else 'Views' }}</th><th>{{ 'زائر-يوم' if lang == 'ar' else 'Visitor-days' }}</th></tr></thead><tbody>
+        {% for row in days %}<tr><td>{{ row.day }}</td><td>{{ row.views }}</td><td>{{ row.visitor_days }}</td></tr>{% endfor %}
+        </tbody></table>
+      </details>
+    {% endfor %}
+  {% else %}
+    <p class="muted">{{ 'لا توجد أيام تتجاوز حد إخفاء الأعداد الصغيرة.' if lang == 'ar' else 'No days meet the minimum display threshold.' }}</p>
+  {% endif %}
   <p class="muted small">{{ 'تُحجب الأيام التي يقل فيها عدد الزوار عن خمسة.' if lang == 'ar' else 'Days with fewer than five visitor-days are suppressed.' }}</p>
 </section>
 

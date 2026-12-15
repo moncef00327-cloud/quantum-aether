@@ -364,53 +364,60 @@ def _trial_plan_label(account):
     return p["name"], p["price"], p["domains"]
 
 
-def trial_reminder_email(account, days_left, login_url):
+def _trial_subscribe_url(account, base_url="https://ather-quantum.com"):
+    plan_key = account.get("plan") or "starter"
+    if plan_key not in PLANS:
+        plan_key = "starter"
+    lang = _lang(account)
+    return f"{base_url.rstrip('/')}/monitoring?plan={plan_key}&lang={lang}#subscribe"
+
+
+def trial_reminder_email(account, days_left, login_url, subscribe_url=None):
     pname, pprice, pdoms = _trial_plan_label(account)
+    sub_url = subscribe_url or _trial_subscribe_url(account)
     bodies = {
         "ar": ("الأثير الكمومي: تنتهي تجربتكم المجانية خلال {k} أيام",
                "تنتهي تجربة المراقبة المجانية لباقة {pname} (حتى {pdoms} نطاقات) خلال {k} أيام. بعدها نتوقف عن فحص نطاقاتكم يومياً ولن تصلكم تنبيهات التراجع، ولا يوجد أي خصم تلقائي.\n\n"
-               "للاستمرار، افتحوا لوحة التحكم للاشتراك في باقة {pname} ({pprice} €/شهر). "
-               "نطاقاتكم وسجلّ التنبيهات يبقيان كما هما.\n\n"
-               "رابط لوحة التحكم:\n{url}\n\n"
+               "للاستمرار بدون انقطاع، اشتركوا مباشرة في باقة {pname} ({pprice} €/شهر) عبر الرابط:\n{sub_url}\n\n"
+               "رابط لوحة التحكم (نطاقاتكم وسجلّ التنبيهات يبقيان كما هما):\n{url}\n\n"
                "هل أفادتكم التجربة، وهل ترغبون بالاشتراك؟ ردّوا على هذه الرسالة بسطر واحد.\n\n— Quantum Aether Team"),
         "de": ("Quantum Aether: Ihr kostenloser Test endet in {k} Tagen",
                "Ihr kostenloser Überwachungstest für {pname} (bis zu {pdoms} Domains) endet in {k} Tagen. Danach stoppen die täglichen Prüfungen ohne automatische Abbuchung.\n\n"
-               "Um fortzufahren, öffnen Sie Ihr Dashboard und aktivieren Sie {pname} ({pprice} €/Monat). "
-               "Ihre Domains und der Verlauf bleiben erhalten.\n\n"
-               "Dashboard-Link anfordern:\n{url}\n\n"
+               "Um ohne Unterbrechung fortzufahren, abonnieren Sie {pname} ({pprice} €/Monat) direkt hier:\n{sub_url}\n\n"
+               "Dashboard-Link anfordern (Ihre Domains und der Verlauf bleiben erhalten):\n{url}\n\n"
                "War der Test nützlich, und möchten Sie abonnieren? Antworten Sie einfach mit einer Zeile auf diese E-Mail.\n\n— Quantum Aether Team"),
         "en": ("Quantum Aether: your free trial ends in {k} days",
                "Your free {pname} monitoring trial (up to {pdoms} domains) ends in {k} days. After that, daily scanning stops automatically with no charge.\n\n"
-               "To keep monitoring active, open your dashboard and subscribe to {pname} (€{pprice}/month). "
-               "Your domains and alert history stay as they are.\n\n"
-               "Request your dashboard link here:\n{url}\n\n"
+               "To keep monitoring active without interruption, subscribe to {pname} (€{pprice}/month) directly here:\n{sub_url}\n\n"
+               "Request your dashboard link (your domains and alert history stay as they are):\n{url}\n\n"
                "One question: was the trial useful, and would you like to subscribe? Just reply to this email with one line.\n\n— Quantum Aether Team"),
     }
     subject, body = bodies[_lang(account)]
-    return subject.format(k=days_left), body.format(k=days_left, url=login_url, pname=pname, pprice=pprice, pdoms=pdoms)
+    return subject.format(k=days_left), body.format(k=days_left, url=login_url, sub_url=sub_url, pname=pname, pprice=pprice, pdoms=pdoms)
 
 
-def trial_ended_email(account, login_url):
+def trial_ended_email(account, login_url, subscribe_url=None):
     pname, pprice, pdoms = _trial_plan_label(account)
+    sub_url = subscribe_url or _trial_subscribe_url(account)
     bodies = {
         "ar": ("الأثير الكمومي: انتهت تجربتكم المجانية وتوقفت المراقبة",
                "انتهت تجربة المراقبة المجانية لباقة {pname} (حتى {pdoms} نطاقات)، وتوقف الفحص اليومي لنطاقاتكم دون أي خصم تلقائي.\n\n"
-               "نطاقاتكم وآخر النتائج محفوظة. لاستئناف المراقبة اشتركوا من لوحة التحكم في باقة {pname} ({pprice} €/شهر).\n\n"
-               "اطلبوا رابط اللوحة من هنا:\n{url}\n\n"
+               "نطاقاتكم وآخر النتائج محفوظة. لاستئناف المراقبة اشتركوا مباشرة في باقة {pname} ({pprice} €/شهر) عبر الرابط:\n{sub_url}\n\n"
+               "أو اطلبوا رابط لوحة التحكم من هنا:\n{url}\n\n"
                "ما الذي أعجبكم وما الذي نقصكم؟ ردّوا على هذه الرسالة بسطر واحد.\n\n— Quantum Aether Team"),
         "de": ("Quantum Aether: Ihr kostenloser Test ist beendet",
                "Ihr kostenloser Test für {pname} (bis zu {pdoms} Domains) ist beendet; die tägliche Prüfung wurde ohne automatische Abbuchung pausiert.\n\n"
-               "Ihre Domains und letzten Ergebnisse sind gespeichert. Abonnieren Sie im Dashboard {pname} ({pprice} €/Monat), um fortzufahren.\n\n"
-               "Dashboard-Link anfordern:\n{url}\n\n"
+               "Ihre Domains und letzten Ergebnisse sind gespeichert. Abonnieren Sie {pname} ({pprice} €/Monat) direkt hier, um fortzufahren:\n{sub_url}\n\n"
+               "Oder Dashboard-Link anfordern:\n{url}\n\n"
                "Was hat gefallen, was hat gefehlt? Antworten Sie mit einer Zeile auf diese E-Mail.\n\n— Quantum Aether Team"),
         "en": ("Quantum Aether: your free trial has ended",
                "Your free {pname} monitoring trial (up to {pdoms} domains) has ended and daily scanning has stopped with no automatic charge.\n\n"
-               "Your domains and latest results are saved. Subscribe from the dashboard to {pname} (€{pprice}/month) to resume.\n\n"
-               "Request your dashboard link here:\n{url}\n\n"
+               "Your domains and latest results are saved. Subscribe directly to {pname} (€{pprice}/month) to resume:\n{sub_url}\n\n"
+               "Or request your dashboard link here:\n{url}\n\n"
                "Reply to this email with one line if you have any feedback.\n\n— Quantum Aether Team"),
     }
     subject, body = bodies[_lang(account)]
-    return subject, body.format(url=login_url, pname=pname, pprice=pprice, pdoms=pdoms)
+    return subject, body.format(url=login_url, sub_url=sub_url, pname=pname, pprice=pprice, pdoms=pdoms)
 
 
 def cancel_email(account, monitoring_url):

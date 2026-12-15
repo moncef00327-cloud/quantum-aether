@@ -112,6 +112,7 @@ class OpenTrial14DayTests(unittest.TestCase):
             self.assertEqual(len(self.mailer.sent), 1)
             self.assertIn("Business", self.mailer.sent[0][2])
             self.assertIn("Quantum Aether Team", self.mailer.sent[0][2])
+            self.assertIn("https://ather-quantum.com/monitoring?plan=business&lang=en#subscribe", self.mailer.sent[0][2])
 
             # Running again on Day 12/13 must NOT send a duplicate reminder
             monitor_job.handle_trials(conn, self.mailer, now=day12 + dt.timedelta(hours=12))
@@ -122,6 +123,7 @@ class OpenTrial14DayTests(unittest.TestCase):
             monitor_job.handle_trials(conn, self.mailer, now=day14)
             self.assertEqual(len(self.mailer.sent), 2)
             self.assertIn("Quantum Aether Team", self.mailer.sent[1][2])
+            self.assertIn("https://ather-quantum.com/monitoring?plan=business&lang=en#subscribe", self.mailer.sent[1][2])
             acc_after = monitor_db.get_account(conn, acc["id"])
             self.assertEqual(acc_after["status"], "TRIAL_ENDED")
             self.assertFalse(monitor.is_live(acc_after))
@@ -129,6 +131,23 @@ class OpenTrial14DayTests(unittest.TestCase):
             # Running again after Day 14 must NOT send a duplicate ended email
             monitor_job.handle_trials(conn, self.mailer, now=day14 + dt.timedelta(days=1))
             self.assertEqual(len(self.mailer.sent), 2)
+
+    def test_honeypot_and_nxdomain_rejected(self):
+        from unittest.mock import patch
+        r_hp = self.client.post("/monitoring/trial?lang=en", data={
+            "email": "bot@example.com", "domain": "example.com", "consent": "1", "qa_hp_check": "http://spam.invalid",
+        })
+        self.assertEqual(r_hp.status_code, 400)
+
+        self.app.config["TESTING"] = False
+        try:
+            with patch.object(quantum_saas_app, "_domain_resolves_dns", return_value=False):
+                r_nx = self.client.post("/monitoring/trial?lang=en", data={
+                    "email": "bot@gmail.com", "domain": "nonexistent-faker-bot.com", "consent": "1",
+                })
+                self.assertEqual(r_nx.status_code, 400)
+        finally:
+            self.app.config["TESTING"] = True
 
 
 if __name__ == "__main__":

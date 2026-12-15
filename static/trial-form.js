@@ -32,6 +32,7 @@
           typo: "هل تقصد {fix}؟ صحّحه، أو اضغط الزر مرة أخرى للإرسال كما هو.",
           badDomain: "يرجى إدخال اسم نطاق صحيح بدون مسافات (مثل company.com)." }
   };
+  var BUSY = { en: "Sending your activation link…", de: "Aktivierungslink wird gesendet…", ar: "جارٍ إرسال رابط التفعيل…" };
   var MSG = ALL[lang] || ALL.en;
   var MORE = EXTRA[lang] || EXTRA.en;
   MSG.domainOnly = MORE.domainOnly; MSG.typo = MORE.typo; MSG.badDomain = MORE.badDomain;
@@ -262,7 +263,24 @@
     var old = f.querySelector(".trial-error");
     if (old) old.hidden = true;
     ev("trial_submit", f);
+    // Valid and on its way: block a second click (two activation emails) and show progress.
+    var btn = (e.submitter && e.submitter.type === "submit") ? e.submitter : f.querySelector('button[type="submit"], input[type="submit"]');
+    if (btn && !btn.disabled) {
+      setTimeout(function () {  // after the browser has captured the form data
+        btn.setAttribute("data-label", btn.textContent);
+        btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
+        btn.textContent = BUSY[lang] || BUSY.en;
+      }, 0);
+    }
   }, true);
+  // Back button (bfcache) must not leave a disabled button behind.
+  window.addEventListener("pageshow", function () {
+    document.querySelectorAll('form[action*="/monitoring/trial"] [aria-busy="true"]').forEach(function (b) {
+      b.disabled = false; b.removeAttribute("aria-busy");
+      if (b.getAttribute("data-label")) b.textContent = b.getAttribute("data-label");
+    });
+  });
   // "Start free trial" links only scroll to the form; put the cursor in the email box so the next click is not empty.
   function focusTrialEmail(hash) {
     var target = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null;

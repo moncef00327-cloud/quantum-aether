@@ -27,6 +27,9 @@
         commandSearch.querySelectorAll("[data-qa-agent-bar]").forEach(function (bar) {
           bar.hidden = bar.getAttribute("data-lang") !== curLang;
         });
+        commandSearch.querySelectorAll("[data-qa-live-ticker]").forEach(function (tk) {
+          tk.hidden = tk.getAttribute("data-lang") !== curLang;
+        });
       }
       if (commandCompliance) {
         if (hero && commandCompliance.previousElementSibling !== hero) {

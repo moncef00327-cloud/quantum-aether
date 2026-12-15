@@ -26,6 +26,7 @@
   <form class="qa-trial qa-home-trial-form" method="post" action="/monitoring/trial?lang={{ c_lang }}" data-trial-source="home">
     <input type="hidden" name="src" value="home">
     <input type="hidden" name="plan" value="starter">
+    <div style="position:absolute;left:-9999px;top:-9999px;opacity:0;height:0;width:0;overflow:hidden;pointer-events:none" aria-hidden="true"><label for="qa-hpx-home-{{ c_lang }}">Leave this field empty</label><input id="qa-hpx-home-{{ c_lang }}" type="text" name="qa_hp_check" value="" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"></div>
     <div class="trial-plan-switch" role="group" aria-label="{{ 'الباقة بعد التجربة' if c_lang == 'ar' else 'Plan after trial' }}">
       <button type="button" class="trial-plan-pill is-active" data-select-plan="starter" data-price="{{ sp_label }}" aria-pressed="true" onclick="(function(b){var p=b.getAttribute('data-price');document.querySelectorAll('[data-trial-price]').forEach(function(e){e.textContent=p});document.querySelectorAll('input[name=plan]').forEach(function(i){i.value='starter'});document.querySelectorAll('.trial-plan-pill').forEach(function(x){var a=x.getAttribute('data-select-plan')==='starter';x.classList.toggle('is-active',a);x.setAttribute('aria-pressed',a?'true':'false')})})(this)">
         <span class="trial-plan-main" dir="ltr">Starter · {{ sp_label }}</span>
@@ -39,11 +40,11 @@
     <div class="qa-home-trial-fields">
       <div>
         <label class="qa-field-label" for="trial-home-email-{{ c_lang }}">{{ 'بريد العمل' if c_lang == 'ar' else 'Work email' }} <span class="trial-required" aria-hidden="true">*</span></label>
-        <input id="trial-home-email-{{ c_lang }}" class="qa-field" type="email" required aria-required="true" maxlength="254" autocomplete="email" inputmode="email" dir="ltr" placeholder="security@company.com" name="email">
+        <input id="trial-home-email-{{ c_lang }}" class="qa-field" type="email" required aria-required="true" maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="off" dir="ltr" placeholder="security@company.com" name="email">
       </div>
       <div>
         <label class="qa-field-label" for="trial-home-domain-{{ c_lang }}">{{ 'نطاق الشركة (اختياري)' if c_lang == 'ar' else 'Company domain (optional)' }}</label>
-        <input id="trial-home-domain-{{ c_lang }}" class="qa-field" type="text" maxlength="253" dir="ltr" inputmode="url" autocomplete="url" placeholder="company.com" name="domain">
+        <input id="trial-home-domain-{{ c_lang }}" class="qa-field" type="text" maxlength="253" spellcheck="false" autocapitalize="off" autocorrect="off" dir="ltr" inputmode="url" autocomplete="url" placeholder="company.com" name="domain">
       </div>
     </div>
     <p class="trial-error form-error" id="trial-home-email-msg-{{ c_lang }}" data-trial-email-error hidden role="alert"></p>

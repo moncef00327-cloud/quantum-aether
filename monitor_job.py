@@ -59,17 +59,18 @@ def handle_trials(conn, mailer, owner="", base_url="https://ather-quantum.com", 
     now = now or dt.datetime.now(dt.timezone.utc)
     for account in monitor_db.trial_accounts(conn):
         login_url = f"{base_url}/monitoring?lang={account.get('lang') or 'en'}#login"
+        subscribe_url = monitor._trial_subscribe_url(account, base_url=base_url)
         left = monitor.trial_days_left(account, now)
         end = dt.datetime.strptime(account["trial_ends_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
         if end <= now:
             monitor_db.set_status(conn, account["id"], "TRIAL_ENDED")
             log.info("account %s: trial ended", account["id"])
             if mailer is not None and mailer.enabled:
-                mailer.send(account["email"], *monitor.trial_ended_email(account, login_url))
+                mailer.send(account["email"], *monitor.trial_ended_email(account, login_url, subscribe_url=subscribe_url))
                 monitor.notify_owner(mailer, owner, "Free trial ended", dict(account, status="TRIAL_ENDED"),
                                      f"Domains: {', '.join(d['domain'] for d in monitor_db.list_domains(conn, account['id']))}")
         elif left <= monitor.TRIAL_REMIND_DAYS and not account["trial_notice"]:
-            if mailer is not None and mailer.enabled and mailer.send(account["email"], *monitor.trial_reminder_email(account, left, login_url)):
+            if mailer is not None and mailer.enabled and mailer.send(account["email"], *monitor.trial_reminder_email(account, left, login_url, subscribe_url=subscribe_url)):
                 monitor_db.mark_trial_notice(conn, account["id"])
     cutoff = (now - dt.timedelta(days=monitor.TRIAL_RETENTION_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     purged = monitor_db.purge_ended_trials(conn, cutoff)

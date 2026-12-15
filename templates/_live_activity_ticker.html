@@ -1,0 +1,114 @@
+{% set _t_items = live_items if live_items is defined else home_live_activity() %}
+{% set _t_lang = ticker_lang if ticker_lang is defined else lang %}
+{% set _t_dir = 'rtl' if _t_lang == 'ar' else 'ltr' %}
+{% set _t_hidden = ticker_hidden if ticker_hidden is defined else false %}
+{% if _t_items %}
+<style>
+.qa-live-ticker[hidden]{display:none!important}
+.qa-live-ticker{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:6px 12px;border-radius:10px;border:1px solid rgba(74,222,128,.28);background:linear-gradient(120deg,rgba(11,25,48,.82),rgba(15,34,62,.72));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#e2e8f0;font-size:12.5px;line-height:1.35;overflow:hidden;box-shadow:0 4px 16px rgba(3,10,26,.24)}
+.qa-live-badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.4);color:#86efac;white-space:nowrap;flex:0 0 auto}
+.qa-live-dot{width:6px;height:6px;border-radius:999px;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.75);animation:qaLivePulse 1.8s infinite}
+.qa-live-viewport{overflow:hidden;min-width:0;mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)}
+.qa-live-track{display:flex;align-items:center;gap:22px;width:max-content;will-change:transform;animation:qaTickerLtr 34s linear infinite}
+.qa-live-ticker[dir="rtl"] .qa-live-track{animation-name:qaTickerRtl}
+.qa-live-ticker:hover .qa-live-track,.qa-live-ticker:focus-within .qa-live-track{animation-play-state:paused}
+.qa-live-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#cbd5e1;text-decoration:none}
+.qa-live-item:hover{color:#fff;text-decoration:none}
+.qa-live-item code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;padding:1px 6px;border-radius:5px;background:rgba(85,229,244,.12);border:1px solid rgba(85,229,244,.26);color:#8fe4f2}
+.qa-live-time{color:#94a3b8;font-size:11.5px}
+.qa-live-sep{color:rgba(148,163,184,.45)}
+@keyframes qaLivePulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.75)}70%{box-shadow:0 0 0 6px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+@keyframes qaTickerLtr{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes qaTickerRtl{0%{transform:translateX(0)}100%{transform:translateX(50%)}}
+@media (prefers-reduced-motion:reduce){.qa-live-dot,.qa-live-track{animation:none!important}}
+</style>
+<div class="qa-live-ticker" role="region" aria-label="{{ 'نشاط العملاء المباشر' if _t_lang == 'ar' else ('Aktuelle Kundenaktivität' if _t_lang == 'de' else 'Live customer activity') }}" data-qa-live-ticker data-lang="{{ _t_lang }}" dir="{{ _t_dir }}"{% if _t_hidden %} hidden{% endif %}>
+  <span class="qa-live-badge"><span class="qa-live-dot" aria-hidden="true"></span>{{ 'نشاط مباشر' if _t_lang == 'ar' else ('LIVE' if _t_lang == 'en' else 'LIVE') }}</span>
+  <div class="qa-live-viewport">
+    <div class="qa-live-track">
+      {% for pass_idx in [0, 1] %}
+        {% for item in _t_items %}
+          <a class="qa-live-item" href="{{ url_for('site.monitoring', lang=_t_lang) }}"{% if pass_idx == 1 %} aria-hidden="true" tabindex="-1"{% endif %}>
+            <span>
+              {%- if item.kind == 'active' -%}
+                {{ 'اشتراك مراقبة نشط' if _t_lang == 'ar' else ('Aktives Monitoring' if _t_lang == 'de' else 'Active monitoring') }}
+              {%- elif item.kind == 'trial' -%}
+                {{ 'بدأت تجربة مراقبة جديدة' if _t_lang == 'ar' else ('Neue Testphase gestartet' if _t_lang == 'de' else 'Started monitoring trial') }}
+              {%- else -%}
+                {{ 'فحص TLS موقّع' if _t_lang == 'ar' else ('Signierter TLS-Scan' if _t_lang == 'de' else 'Signed TLS check') }} ({{ item.grade }})
+              {%- endif -%}
+            </span>
+            <code dir="ltr">{{ item.masked_domain }}</code>
+            <span class="qa-live-time">{{ item.ago[_t_lang] if _t_lang in item.ago else item.ago['en'] }}</span>
+            <span class="qa-live-sep" aria-hidden="true">·</span>
+          </a>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  if (window.__qaLiveTickerBound) return;
+  window.__qaLiveTickerBound = true;
+  var LABELS = {
+    ar: { active: "اشتراك مراقبة نشط", trial: "بدأت تجربة مراقبة جديدة", scan: "فحص TLS موقّع" },
+    de: { active: "Aktives Monitoring", trial: "Neue Testphase gestartet", scan: "Signierter TLS-Scan" },
+    en: { active: "Active monitoring", trial: "Started monitoring trial", scan: "Signed TLS check" }
+  };
+  function buildItem(item, lang, isClone) {
+    var a = document.createElement("a");
+    a.className = "qa-live-item";
+    a.href = "/monitoring?lang=" + encodeURIComponent(lang);
+    if (isClone) {
+      a.setAttribute("aria-hidden", "true");
+      a.tabIndex = -1;
+    }
+    var dict = LABELS[lang] || LABELS.en;
+    var text = dict[item.kind] || dict.scan;
+    if (item.kind === "scan" && item.grade) text += " (" + item.grade + ")";
+    var span = document.createElement("span");
+    span.textContent = text;
+    var code = document.createElement("code");
+    code.dir = "ltr";
+    code.textContent = item.masked_domain || "***";
+    var time = document.createElement("span");
+    time.className = "qa-live-time";
+    var ago = item.ago || {};
+    time.textContent = ago[lang] || ago.en || "";
+    var sep = document.createElement("span");
+    sep.className = "qa-live-sep";
+    sep.setAttribute("aria-hidden", "true");
+    sep.textContent = "·";
+    a.appendChild(span);
+    a.appendChild(code);
+    a.appendChild(time);
+    a.appendChild(sep);
+    return a;
+  }
+  function refreshTickers() {
+    if (document.visibilityState === "hidden") return;
+    fetch("/api/v1/live-activity", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.items) || !data.items.length) return;
+        document.querySelectorAll("[data-qa-live-ticker]").forEach(function (ticker) {
+          var lang = ticker.getAttribute("data-lang") || "en";
+          var track = ticker.querySelector(".qa-live-track");
+          if (!track) return;
+          var frag = document.createDocumentFragment();
+          for (var pass = 0; pass < 2; pass++) {
+            for (var i = 0; i < data.items.length; i++) {
+              frag.appendChild(buildItem(data.items[i], lang, pass === 1));
+            }
+          }
+          track.textContent = "";
+          track.appendChild(frag);
+        });
+      })
+      .catch(function () {});
+  }
+  setInterval(refreshTickers, 45000);
+})();
+</script>
+{% endif %}
