@@ -7,6 +7,7 @@ import hashlib
 import html as html_lib
 import json
 import logging
+import os
 import re
 import secrets
 import sqlite3
@@ -21,9 +22,37 @@ import owner_telegram
 log = logging.getLogger(__name__)
 funnel_log = logging.getLogger("gunicorn.error")
 
-NETWORK = "eip155:8453"
-ASSET = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"  # USDC on Base
-FACILITATOR = "https://facilitator.payai.network"
+# Payment network. Production uses Base mainnet; QS_X402_NETWORK=base-sepolia lets a local copy or a staging
+# instance take testnet USDC instead (for security testing without real funds). create_app refuses a testnet
+# network when the public URL is the production domain.
+NETWORKS = {
+    # name: (CAIP-2 network, USDC contract, EIP-712 token name)
+    "base": ("eip155:8453", "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "USD Coin"),
+    "base-sepolia": ("eip155:84532", "0x036cbd53842c5426634e7929541ec2318f3dcf7e", "USDC"),
+}
+MAINNET = "base"
+PRODUCTION_HOSTS = ("ather-quantum.com", "www.ather-quantum.com")
+
+
+def network_settings(name=None):
+    """Return (name, CAIP-2 network, USDC asset, EIP-712 token name) for QS_X402_NETWORK (default: Base mainnet)."""
+    key = (os.environ.get("QS_X402_NETWORK", "") if name is None else name).strip().lower() or MAINNET
+    if key not in NETWORKS:
+        raise RuntimeError(f"QS_X402_NETWORK must be one of {sorted(NETWORKS)}, got {key!r}")
+    return (key, *NETWORKS[key])
+
+
+NETWORK_NAME, NETWORK, ASSET, TOKEN_NAME = network_settings()
+FACILITATOR = (os.environ.get("QS_X402_FACILITATOR", "") or "https://facilitator.payai.network").rstrip("/")
+
+
+def assert_safe_for(public_url):
+    """Refuse to serve a testnet payment network on the production domain."""
+    if NETWORK_NAME == MAINNET:
+        return
+    host = re.sub(r"^[a-z]+://", "", (public_url or "").strip().lower()).split("/")[0].split(":")[0]
+    if host in PRODUCTION_HOSTS:
+        raise RuntimeError(f"QS_X402_NETWORK={NETWORK_NAME} is a testnet and must not run on {host}")
 ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}")
 TX_RE = re.compile(r"0x[0-9a-f]{64}")
 
@@ -257,7 +286,7 @@ def paywall(conn, price_usd, description, deliver, mime="application/json", disc
     url = current_app.config.get("PUBLIC_URL", "").rstrip("/") + request.path if current_app.config.get("PUBLIC_URL") \
         else request.base_url
     requirements = {"scheme": "exact", "network": NETWORK, "amount": amount, "asset": ASSET, "payTo": address,
-                    "maxTimeoutSeconds": 60, "extra": {"assetTransferMethod": "eip3009", "name": "USD Coin", "version": "2"}}
+                    "maxTimeoutSeconds": 60, "extra": {"assetTransferMethod": "eip3009", "name": TOKEN_NAME, "version": "2"}}
     resource = {"url": url, "description": description, "mimeType": mime, **(resource_extra or {})}
 
     def payment_required(error=None):

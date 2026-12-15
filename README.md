@@ -234,6 +234,22 @@ python quantum_saas_app.py        # http://127.0.0.1:5000
 
 Payments are disabled until `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` are set; the scan itself works without them.
 
+### x402 on Base Sepolia (testnet)
+
+Production takes x402 payments in USDC on Base mainnet (`eip155:8453`). To test the x402 endpoints without real
+funds, run a local copy on Base Sepolia (`eip155:84532`, testnet USDC `0x036CbD53842c5426634e7929541eC2318f3dCF7e`):
+
+```bash
+export QS_X402_NETWORK=base-sepolia
+export QS_USDC_BASE_ADDR=0xYourTestnetReceiverAddress   # pay-to address; x402 stays off (503) without it
+# optional: export QS_X402_FACILITATOR=https://facilitator.payai.network   (default; supports eip155:84532)
+export QS_PUBLIC_URL=http://127.0.0.1:5000
+python quantum_saas_app.py
+```
+
+The app refuses to start with a testnet network when `QS_PUBLIC_URL` is the production domain. The production site
+(ather-quantum.com) is out of scope for security testing unless the owner has approved it in writing.
+
 ## Deploy / النشر
 
 On the server (Ubuntu/Debian, as root), from a copy of this repository:

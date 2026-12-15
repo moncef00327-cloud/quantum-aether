@@ -187,6 +187,7 @@ def create_app(overrides=None, scanner=None, paypal=None, mailer=None, chain=Non
     app.config['MAX_CONTENT_LENGTH'] = 128 * 1024
     app.config.update(_config_from_env())
     app.config.update(overrides or {})
+    x402_pay.assert_safe_for(app.config.get("PUBLIC_URL"))
     if app.config.get("TESTING") and "SCAN_REUSE_SECONDS" not in (overrides or {}):
         app.config["SCAN_REUSE_SECONDS"] = 0  # الاختبارات تتوقع فحصاً جديداً في كل مرة
     if not app.config["HASH_SALT"]:
@@ -4284,11 +4285,11 @@ def x402_agent_report(scan_id):
 
     price = str(current_app.config["PRICE"])
     amount = str(crypto_pay.to_units(price, 6))
-    asset = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    asset = x402_pay.ASSET
     url = public_base() + request.path
-    requirements = {"scheme":"exact", "network":"eip155:8453", "amount":amount,
+    requirements = {"scheme":"exact", "network":x402_pay.NETWORK, "amount":amount,
         "asset":asset, "payTo":address, "maxTimeoutSeconds":60,
-        "extra":{"assetTransferMethod":"eip3009", "name":"USD Coin", "version":"2"}}
+        "extra":{"assetTransferMethod":"eip3009", "name":x402_pay.TOKEN_NAME, "version":"2"}}
     resource = {"url":url, "description":f"Quantum Aether full TLS evidence report for scan {scan_id}. Immediate delivery after payment; see terms.", "mimeType":"application/json"}
     def payment_required(error=None):
         challenge={"x402Version":2,"resource":resource,"accepts":[requirements]}
@@ -4310,9 +4311,9 @@ def x402_agent_report(scan_id):
     signed_resource=payload.get("resource",{}) if isinstance(payload,dict) else {}
     if not isinstance(signed_resource,dict): signed_resource={}
     extra=accepted.get("extra",{}) if isinstance(accepted,dict) else {}
-    if not isinstance(extra,dict) or not isinstance(payload,dict) or payload.get("x402Version")!=2 or signed_resource.get("url")!=url or accepted.get("network")!="eip155:8453" or accepted.get("scheme")!="exact" or not isinstance(accepted.get("asset"),str) or accepted["asset"].lower()!=asset or not isinstance(accepted.get("payTo"),str) or accepted["payTo"].lower()!=address or str(accepted.get("amount"))!=amount or extra.get("assetTransferMethod")!="eip3009":
+    if not isinstance(extra,dict) or not isinstance(payload,dict) or payload.get("x402Version")!=2 or signed_resource.get("url")!=url or accepted.get("network")!=x402_pay.NETWORK or accepted.get("scheme")!="exact" or not isinstance(accepted.get("asset"),str) or accepted["asset"].lower()!=asset or not isinstance(accepted.get("payTo"),str) or accepted["payTo"].lower()!=address or str(accepted.get("amount"))!=amount or extra.get("assetTransferMethod")!="eip3009":
         return payment_required("Payment does not match the requested amount, network, token or recipient")
-    facilitator="https://facilitator.payai.network"
+    facilitator=x402_pay.FACILITATOR
     facilitator_body={"x402Version":2,"paymentPayload":payload,"paymentRequirements":requirements}
     try:
         verified=requests.post(facilitator+"/verify",json=facilitator_body,timeout=20)
@@ -4333,7 +4334,7 @@ def x402_agent_report(scan_id):
             return jsonify(error="settlement_pending",transaction=settlement.get("transaction"),network=settlement.get("network")),202
         return payment_required(settlement.get("errorReason","Settlement failed"))
     transaction=str(settlement.get("transaction", "")).lower()
-    if settlement.get("network")!="eip155:8453" or not crypto_pay.TX_RE.fullmatch(transaction):
+    if settlement.get("network")!=x402_pay.NETWORK or not crypto_pay.TX_RE.fullmatch(transaction):
         log.error("x402 facilitator returned invalid settlement metadata")
         return jsonify(error="settlement_reconciliation_required"),202
     if sales_db.order_by_capture(conn,transaction):
@@ -4347,7 +4348,7 @@ def x402_agent_report(scan_id):
     record_conversion_event("purchase_complete", "/scan/*", is_test=bool(scan.get("is_test")))
     capture_posthog("purchase_complete", properties={"payment_method": "x402", "currency": "USDC"}, is_test=bool(scan.get("is_test")))
     report_url=public_base()+url_for(".report",token=scan["report_token"])
-    response=jsonify(status="COMPLETED",report_url=report_url,order_id=order_id,transaction=transaction,network="eip155:8453",currency="USDC",amount=price)
+    response=jsonify(status="COMPLETED",report_url=report_url,order_id=order_id,transaction=transaction,network=x402_pay.NETWORK,currency="USDC",amount=price)
     response.headers["PAYMENT-RESPONSE"]=base64.b64encode(json.dumps(settlement,separators=(",",":" )).encode()).decode()
     response.headers["Cache-Control"]="no-store"
     return response
