@@ -250,6 +250,20 @@ python quantum_saas_app.py
 The app refuses to start with a testnet network when `QS_PUBLIC_URL` is the production domain. The production site
 (ather-quantum.com) is out of scope for security testing unless the owner has approved it in writing.
 
+### Independent x402 conformance check
+
+On 15 December 2026 an outside tester ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance)
+release 1.7.0 against a local copy of this repository on Base Sepolia. His wording, quoted as agreed:
+
+> **Stage 1 (unpaid):** "On 15 December 2026 Ryan Gillespie, Optitransfer, ran x402-conformance release 1.7.0 against a local copy of Quantum Aether at commit 4bc11ec5, with Base Sepolia settings, on Optitransfer's own machine: 51 unpaid requests, 11 of the suite's 85 checks exercised; every one passed except P10, a warning from the local setup itself. No finding against the payment code."
+
+> **Stage 2 (paid, Base Sepolia):** "On 15 December 2026 Ryan Gillespie, Optitransfer, ran the paid stage against the same local copy, graded against the server checks of x402-conformance release 1.7.0: six test payments settled on Base Sepolia, 5.41 test USDC in all, each named in its answer and matched to one transfer on chain; a replayed payment and a payment signed for another route were refused with no charge. One finding, low: a HEAD request carrying a payment was settled and delivered nothing; a method check before the paywall closes it."
+
+Our fix (not re-tested by Optitransfer): since commit 03bf0a3 (16 December 2026) a HEAD request that carries a
+payment gets the 402 offer with the error `payment_not_accepted_on_head`; nothing is verified, settled or charged,
+and the paid work does not run. An unpaid HEAD still gets the same 402 offer as GET. Test:
+`tests/test_x402_head_no_pay.py`.
+
 ## Deploy / النشر
 
 On the server (Ubuntu/Debian, as root), from a copy of this repository:
