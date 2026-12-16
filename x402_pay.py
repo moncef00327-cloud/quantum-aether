@@ -277,7 +277,11 @@ def paywall(conn, price_usd, description, deliver, mime="application/json", disc
     the data never charges the buyer."""
     amount = units(price_usd)
     raw_key = _extract_credit_key()
-    if raw_key:
+    # HEAD never pays: it must not run deliver() or settle a payment (finding from the 2026-12-16 Base Sepolia
+    # conformance run). An unpaid HEAD still gets the same 402 offer as GET; a HEAD carrying a payment gets the
+    # offer plus an error, and nothing is verified, settled or charged.
+    is_head = request.method == "HEAD"
+    if raw_key and not is_head:
         return _paywall_via_credit_key(conn, raw_key, price_usd, amount, deliver, deferred_writes)
     address = receiver()
     if not address:
@@ -311,6 +315,9 @@ def paywall(conn, price_usd, description, deliver, mime="application/json", disc
         return resp
 
     signed = request.headers.get("PAYMENT-SIGNATURE", "")
+    if is_head and (signed or raw_key):
+        record_stage("head_payment_refused")
+        return payment_required("payment_not_accepted_on_head")
     if not signed:
         record_stage("challenge_issued")
         return payment_required()
