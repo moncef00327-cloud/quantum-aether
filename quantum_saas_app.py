@@ -1256,9 +1256,12 @@ def scan_summary_email(scan_id):
                 )
                 pdf_bytes = scan_summary_pdf.render_summary_pdf(scan, receipt_id=jti, lang=lang)
                 fault_detail = scan_summary_pdf.compute_fault_detail(result, lang)
+                # Body built outside the f-string: a backslash inside an f-string expression is a SyntaxError
+                # before Python 3.12 (the 3.10 CI job failed on this import).
+                mailto_body = f"Domain: {domain}\nScan ID: {scan_id}\nGrade: F\nFault: {fault_detail}"
                 mailto_f = (
                     f"mailto:sales@ather-quantum.com?subject={_urlquote('Urgent F-grade fix — ' + domain)}"
-                    f"&body={_urlquote(f'Domain: {domain}\\nScan ID: {scan_id}\\nGrade: F\\nFault: {fault_detail}')}"
+                    f"&body={_urlquote(mailto_body)}"
                 )
                 urgent_prefix = ""
                 if str(grade).upper() == "F":
