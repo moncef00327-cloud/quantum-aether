@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T01:50:24Z",
+  "updated_at": "2026-12-16T16:38:11Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,20 +31,20 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 345
+      "entries": 202
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 154
+      "entries": 74
     }
   ],
   "items": [
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.20304",
-      "title": "A Learning-Based Perspective on the Computational Cost of Post-Quantum Cryptanalysis",
-      "published_at": "2026-12-15T05:00:00Z",
+      "url": "https://arxiv.org/abs/2512.12989",
+      "title": "Can Coding Agents Migrate to Post-Quantum Cryptography?",
+      "published_at": "2026-12-16T05:00:00Z",
       "category": "research",
       "importance": "medium",
       "takeaway": {
@@ -52,7 +52,7 @@
         "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
         "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
       },
-      "id": "c5f2fbfffd3f3918"
+      "id": "23a3e8e1464bdb4a"
     },
     {
       "source": "Cloudflare Blog",
