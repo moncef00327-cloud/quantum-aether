@@ -1,0 +1,6 @@
+{% if deadline %}<div class="notice highlight" id="deadline-box" data-deadline="{{ deadline.slug }}">
+  <h2>{{ deadline.title }}</h2>
+  <p>{{ deadline.body }}</p>
+  <p><a class="button-link" href="{{ deadline.free_href }}">{{ deadline.free_label }}</a>
+     <a class="button-link" href="{{ deadline.audit_href }}">{{ deadline.audit_label }}</a></p>
+</div>{% endif %}

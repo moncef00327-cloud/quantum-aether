@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ c.description }}{% endblock %}
+{% block head %}{% for obj in jsonld %}<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}{% endblock %}
+{% block content %}
+<article class="card prose">
+  <h1>{{ c.h1 }}</h1>
+  <p class="muted small">{{ t.updated_label }}: <time datetime="{{ updated }}">{{ updated }}</time></p>
+  {% if d_inv >= 0 %}<div class="notice" id="sama-countdown"><p><strong>{{ c.days.format(d=d_inv) }}</strong> {% if d_risk >= 0 %}{{ c.days_risk.format(d=d_risk) }}{% endif %}</p></div>
+  {% elif d_risk >= 0 %}<div class="notice" id="sama-countdown"><p><strong>{{ c.days_risk.format(d=d_risk) }}</strong></p></div>{% endif %}
+  <h2>{{ c.req_h }}</h2>
+  <ol>{% for when, what in c.req %}<li><strong>{{ when }}:</strong> {{ what }}</li>{% endfor %}</ol>
+  <p>{{ c.req_note }}</p>
+</article>
+{% include "_chatgpt_welcome.html" %}
+{% with box_id='sama-scan', box_src='sama' %}{% include "_scan_box.html" %}{% endwith %}
+{% if sa and finance %}
+<section class="card">
+  <h2>{{ c.data_h }}</h2>
+  <p>{{ c.data.format(day=snap.day, pq=finance.pq, measured=finance.measured, all_pq=sa.pq, all_measured=sa.measured, all_pct=sa.pct) }}</p>
+  <table class="kv">
+    <thead><tr><th>{{ c.col_site }}</th><th>{{ c.col_result }}</th></tr></thead>
+    <tbody>{% for r in finance.rows if r.measured %}
+      <tr><td dir="ltr">{% if domain_discoverable(r.domain) %}<a href="{{ url_for('site.site_page', domain=r.domain, lang=lang) }}">{{ r.domain }}</a>{% else %}{{ r.domain }}{% endif %}</td>
+          <td>{% if r.pq %}<strong>{{ c.res_pq }}</strong>{% else %}{{ c.res_classical }}{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p><a href="{{ url_for('site.arab_country_page', code='sa', lang=lang) }}">{{ c.data_link }}</a></p>
+</section>
+{% endif %}
+<section class="card prose">
+  <h2>{{ c.scope_h }}</h2>
+  <p>{{ c.scope_yes }}</p>
+  <p>{{ c.scope_no }}</p>
+</section>
+<section class="card highlight" id="sama-offer">
+  <h2>{{ c.offer_h }}</h2>
+  <ul>{% for name, what in c.offer %}<li><strong>{{ name }}:</strong> {{ what }}</li>{% endfor %}</ul>
+  <p><a class="button-link" href="{{ url_for('site.index', lang=lang) }}" data-ev="sama_free_check">{{ c.free_btn }}</a>
+     <a class="button-link" href="{{ url_for('site.audit_page', lang=lang) }}" data-ev="sama_audit">{{ c.audit_btn }}</a></p>
+  <p class="muted small">{{ c.disclaimer }}</p>
+</section>
+<section class="card prose">
+  <h2>{{ c.sources_h }}</h2>
+  <ul><li><a href="{{ source }}" rel="noopener">{{ c.source_label }}</a></li>
+      <li><a href="{{ url_for('site.guide', slug='gulf-banks-post-quantum-cryptography-requirements', lang=lang) }}">{{ c.guide_label }}</a></li></ul>
+</section>
+{% endblock %}

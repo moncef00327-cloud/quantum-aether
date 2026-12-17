@@ -3191,7 +3191,8 @@ def guide(slug):
         related.append({"title": item["title"], "href": href})
     return render_template("guide.html", slug=slug, page=page, updated=g["updated"], faq=faq,
                            faq_labels=guide_faq.LABELS[lang],
-                           related=related, related_label=guide_pages_seo_gap.RELATED_LABELS[lang])
+                           related=related, related_label=guide_pages_seo_gap.RELATED_LABELS[lang],
+                           deadline=deadline_offers.countdown(slug, lang))
 
 
 @bp.get("/study/top-1000-post-quantum-tls")
@@ -5952,6 +5953,7 @@ def _sitemap_pages():
     if arab and arab["entries"]:
         pages.append(("/adoption/arab-countries", adoption_day, site_langs))
         pages.extend((f"/adoption/arab-countries/{e['code']}", adoption_day, site_langs) for e in arab["entries"])
+    pages.append(("/sama-482021280", deadline_offers.UPDATED, site_langs))
     pages.append(("/analytics", _template_day("analytics.html"), de_langs))
     pages.append(("/scanning", _template_day("scanning.html"), de_langs))
     pages.append(("/deadlines", deadlines.UPDATED, de_langs))
@@ -6790,6 +6792,8 @@ import pqc_tools_guide  # noqa: E402  Buyer guide to published PQ-TLS tool scope
 pqc_tools_guide.register(bp, {"lang": current_lang, "base": public_base})
 import arab_countries  # noqa: E402  Arab country pages from the weekly tracker (2026-12-17)
 arab_countries.register(bp, {"db": db, "lang": current_lang, "base": public_base})
+import deadline_offers  # noqa: E402  SAMA page + NISG/SAMA countdown boxes (2026-12-17)
+deadline_offers.register(bp, {"db": db, "lang": current_lang, "base": public_base})
 
 import pqc_reference  # noqa: E402  Source-linked technical briefing and server compatibility matrix
 pqc_reference.register(bp, {"lang": current_lang, "base": public_base})
