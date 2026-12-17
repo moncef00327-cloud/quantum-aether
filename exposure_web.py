@@ -312,9 +312,13 @@ def register(bp, deps):
         status_line = x["st_" + data["status"]]
         meta = x["meta"].format(domain=data["domain"], first=data["first_observed"], status_line=status_line)
         msg = {"ok": x["claim_ok"], "fail": x["claim_fail"], "wait": x["claim_wait"]}.get(request.args.get("claim", ""))
+        # One indexable page per institution: when /site/<domain> is indexable, this timeline is a
+        # near-duplicate of it for search engines, so it stays live for people but noindex, follow.
+        indexable = data["indexable"] and not (deps.get("site_indexable") and deps["site_indexable"](data["domain"]))
+        data["indexable"] = indexable
         resp = make_response(render_template(
-            "exposure.html", x=x, domain=data["domain"], w=data, indexable=data["indexable"], meta=meta,
-            seo_noindex=not data["indexable"],
+            "exposure.html", x=x, domain=data["domain"], w=data, indexable=indexable, meta=meta,
+            seo_noindex=not indexable,
             site_known=bool(deps["site_known"]([data["domain"]])) if deps.get("site_known") else True,
             claimed=claimed, claim_msg=msg, claim_record=f"{exposure.CLAIM_PREFIX}.{data['domain']}",
             claim_token=exposure.claim_token(data["domain"], deps["salt"]()), domain_key=exposure.domain_key(data["domain"])))
@@ -407,6 +411,8 @@ def register(bp, deps):
         if cached:
             return cached(f"sitemap-exposure-{n}.xml")
         rows = exposure.sitemap_domains(deps["db"](), adoption.load_optout(conn=deps["db"]()))
+        if deps.get("site_indexable"):
+            rows = [(d, day) for d, day in rows if not deps["site_indexable"](d)]
         chunk = rows[(n - 1) * SITEMAP_CHUNK:n * SITEMAP_CHUNK] if n >= 1 else []
         if not chunk:
             abort(404)
@@ -448,9 +454,13 @@ def render_sitemap_chunk(base, chunk):
             + "".join(parts) + "</urlset>\n")
 
 
-def sitemap_chunks(conn, base, optout=None):
-    """أجزاء خريطة /exposure/ كقائمة (filename, url, lastmod, xml_body) للمشاركة بين فهرس sitemap والكاش."""
+def sitemap_chunks(conn, base, optout=None, skip=None):
+    """أجزاء خريطة /exposure/ كقائمة (filename, url, lastmod, xml_body) للمشاركة بين فهرس sitemap والكاش.
+    skip: نطاقات لها صفحة /site/ مفهرسة؛ تُستبعد كي لا تتكرر المؤسسة الواحدة في صفحتين مفهرستين."""
     rows = exposure.sitemap_domains(conn, optout)
+    if skip:
+        drop = skip if callable(skip) else skip.__contains__
+        rows = [(d, day) for d, day in rows if not drop(d)]
     out = []
     for i in range(0, len(rows), SITEMAP_CHUNK):
         chunk = rows[i:i + SITEMAP_CHUNK]
@@ -459,6 +469,6 @@ def sitemap_chunks(conn, base, optout=None):
     return out
 
 
-def sitemap_entries(conn, base, optout=None):
+def sitemap_entries(conn, base, optout=None, skip=None):
     """أجزاء خريطة /exposure/ لفهرس sitemap.xml (فقط النطاقات المفهرسة)."""
-    return [(url, day) for _, url, day, _ in sitemap_chunks(conn, base, optout)]
+    return [(url, day) for _, url, day, _ in sitemap_chunks(conn, base, optout, skip)]

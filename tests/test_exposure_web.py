@@ -38,7 +38,18 @@ class ExposureWebTests(unittest.TestCase):
         search_indexing.reset_runtime_state()
         shutil.rmtree(self.tmp)
 
-    def test_page_languages_and_indexing(self):
+    def test_exposure_is_noindex_when_site_page_is_indexable(self):
+        # One indexable page per institution: /site/<domain> wins, /exposure/<domain> stays live but noindex, follow.
+        with mock.patch.object(quantum_saas_app, "site_is_indexable", return_value=True):
+            r = self.client.get("/exposure/bank.example?lang=en")
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.headers.get("X-Robots-Tag"), "noindex, follow")
+        idx = self.client.get("/sitemap-sites-1.xml").get_data(as_text=True)
+        self.assertIn("/site/bank.example", idx)
+        self.assertNotIn("sitemap-exposure-1.xml", self.client.get("/sitemap.xml").get_data(as_text=True))
+
+    @mock.patch.object(quantum_saas_app, "site_is_indexable", return_value=False)
+    def test_page_languages_and_indexing(self, _site):
         for lang in ("en", "ar", "de"):
             r = self.client.get(f"/exposure/bank.example?lang={lang}")
             self.assertEqual(r.status_code, 200, lang)
@@ -55,7 +66,9 @@ class ExposureWebTests(unittest.TestCase):
         self.assertEqual(self.client.get("/exposure/unknown.example").status_code, 404)
         self.assertEqual(self.client.get("/exposure?lang=ar").status_code, 200)
 
-    def test_api_anchor_files_and_sitemap(self):
+    @mock.patch.object(quantum_saas_app, "_sitemap_domains", return_value=[])
+    @mock.patch.object(quantum_saas_app, "site_is_indexable", return_value=False)
+    def test_api_anchor_files_and_sitemap(self, _site_idx, _sites):
         data = self.client.get("/api/v1/exposure/bank.example").get_json()
         self.assertEqual(data["first_pq_week"], "2026-W46")
         self.assertEqual(data["status"], "went_pq")

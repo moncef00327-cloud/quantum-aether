@@ -15,12 +15,16 @@
   {% if from_chatgpt %}
   <div class="scan-conv-banner" style="margin:.4rem 0 .8rem;padding:12px 14px;border:1px solid rgba(103,232,249,.4);border-radius:12px;background:rgba(103,232,249,.07)">
     <p style="margin:0 0 .35rem;font-weight:700;color:#67e8f9">{{ 'وصلت من ChatGPT 👋 — افحص نطاقك وخذ إثباتاً موقَّعاً' if lang == 'ar' else ('Von ChatGPT hierher 👋 — prüfen Sie Ihre Domain mit signiertem Nachweis' if lang == 'de' else 'You came from ChatGPT 👋 — scan your domain and get signed proof') }}</p>
-    <p style="margin:0" class="small">{{ 'كثير من الفاحصات لا تُقيّم ما بعد الكمّي بعد؛ نمنحك إيصالاً موقَّعاً مستقلاً لملفّ NIS2/DORA + مراقبة يومية من 29 €/شهر.' if lang == 'ar' else ('Viele Checker bewerten Post-Quantum noch nicht; wir liefern eine unabhängig signierte Quittung für Ihre NIS2/DORA-Akte + tägliche Überwachung ab 29 €/Monat.' if lang == 'de' else 'Many checkers don’t grade post-quantum yet; we give you an independently-signed receipt for your NIS2/DORA file + daily monitoring from €29/mo.') }}</p>
+    <p style="margin:0" class="small">{{ 'كثير من الفاحصات لا تُقيّم ما بعد الكمّي بعد؛ نمنحك إيصالاً موقَّعاً مستقلاً لملفّ NIS2/DORA + مراقبة يومية من 29 €/شهر' ~ ('، مع تجربة مجانية 14 يوماً.' if free_trial_open else '.') if lang == 'ar' else ('Viele Checker bewerten Post-Quantum noch nicht; wir liefern eine unabhängig signierte Quittung für Ihre NIS2/DORA-Akte + tägliche Überwachung ab 29 €/Monat' ~ (', 14 Tage kostenlos testen.' if free_trial_open else '.') if lang == 'de' else 'Many checkers don’t grade post-quantum yet; we give you an independently-signed receipt for your NIS2/DORA file + daily monitoring from €29/mo' ~ (', with a 14-day free trial.' if free_trial_open else '.')) }}</p>
   </div>
   {% endif %}
   <div class="scanner-panel" id="scanner">
     {% with box_id='domain-box-checker', box_src='pq-tls-checker' %}{% include "_scan_box.html" %}{% endwith %}
     <div class="scanner-footnote"><span aria-hidden="true">◇</span> {{ 'الفحص مصافحة TLS على المنفذ 443 فقط.' if lang == 'ar' else ('Die Prüfung ist ein TLS-Handshake ausschließlich auf Port 443.' if lang == 'de' else 'The check is a TLS handshake on port 443 only.') }}</div>
+  </div>
+  <div class="checker-next" id="checker-next" style="margin:.7rem 0 0;padding:12px 14px;border:1px solid rgba(103,232,249,.35);border-radius:12px;background:rgba(103,232,249,.05)">
+    <p style="margin:0 0 .35rem;font-weight:700">{{ 'تقارن عدة مواقع؟ افحصها واحداً تلو الآخر، ثم خذ جدول مقارنة PDF واحداً لها كلها بالبريد — مجاناً.' if lang == 'ar' else ('Mehrere Domains vergleichen? Prüfen Sie sie nacheinander und erhalten Sie danach eine einzige Vergleichs-PDF per E-Mail — kostenlos.' if lang == 'de' else 'Comparing several sites? Check them one after another, then get one comparison PDF of all of them by email — free.') }}</p>
+    {% if free_trial_open %}<p style="margin:0"><a class="button-link" href="{{ url_for('site.monitoring', lang=lang) }}#trial" data-ev="trial_cta_clicked" style="background:rgba(103,232,249,.14);border:1px solid rgba(103,232,249,.6);color:#a5f3fc;font-weight:700">{{ 'جرّب المراقبة اليومية 14 يوماً مجاناً — بدون بطاقة' if lang == 'ar' else ('Tägliches Monitoring 14 Tage kostenlos testen — ohne Karte' if lang == 'de' else 'Try daily monitoring free for 14 days — no card required') }}</a></p>{% endif %}
   </div>
   {% if lang == 'ar' %}<p class="small"><a href="{{ url_for('site.pq_index_page', lang=lang) }}">اطّلع على نتائج المؤسسات حسب الدولة والقطاع</a></p>{% endif %}
   <div class="card prose" style="margin-top:1rem">

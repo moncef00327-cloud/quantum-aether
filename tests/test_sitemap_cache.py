@@ -34,7 +34,10 @@ class SitemapCacheTests(unittest.TestCase):
         quantum_saas_app._SITEMAP_CACHE.clear()
         self.tmp.cleanup()
 
-    def test_bundle_cached_across_all_sitemap_routes_and_disk_l2(self):
+    # alpha.example has no /site/ entry here, so its /exposure/ page stays in the exposure sitemap.
+    @mock.patch.object(quantum_saas_app, "_sitemap_domains", return_value=[("beta.example", "2026-11-24")])
+    @mock.patch.object(quantum_saas_app, "site_is_indexable", return_value=False)
+    def test_bundle_cached_across_all_sitemap_routes_and_disk_l2(self, _site_idx, _sites):
         orig_build = quantum_saas_app._build_sitemap_bundle
         with mock.patch.object(quantum_saas_app, "_build_sitemap_bundle", side_effect=orig_build) as spy:
             r1 = self.client.get("/sitemap.xml")
@@ -70,7 +73,10 @@ class SitemapCacheTests(unittest.TestCase):
             self.assertEqual(r2.data, r1.data)
             self.assertEqual(spy.call_count, 1)
 
-    def test_optout_invalidates_cache_immediately(self):
+    # alpha.example has no /site/ entry here, so its /exposure/ page stays in the exposure sitemap.
+    @mock.patch.object(quantum_saas_app, "_sitemap_domains", return_value=[("beta.example", "2026-11-24")])
+    @mock.patch.object(quantum_saas_app, "site_is_indexable", return_value=False)
+    def test_optout_invalidates_cache_immediately(self, _site_idx, _sites):
         r1 = self.client.get("/sitemap-exposure-1.xml")
         self.assertEqual(r1.status_code, 200)
         self.assertIn("alpha.example", r1.get_data(as_text=True))

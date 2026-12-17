@@ -6096,7 +6096,11 @@ def _build_sitemap_bundle(base):
         name = f"sitemap-sites-{i // SITEMAP_CHUNK + 1}.xml"
         files[name] = _urlset_xml([(f"/site/{d}", day, ("en", "ar")) for d, day in chunk], base)
         entries.append((f"{base}/{name}", max(day for _, day in chunk)))
-    for name, url, day, xml_body in exposure_web.sitemap_chunks(db(), base, optout):
+    site_set = {d for d, _ in domains}
+    # Same rule as the /exposure/ page itself: skip every domain whose /site/ page is indexable,
+    # so the sitemap never lists a noindex URL.
+    for name, url, day, xml_body in exposure_web.sitemap_chunks(
+            db(), base, optout, skip=lambda d: d in site_set or site_is_indexable(d)):
         files[name] = xml_body
         entries.append((url, day))
     files["sitemap.xml"] = (
@@ -6765,6 +6769,7 @@ pq_index.register(bp, {"base_dir": BASE_DIR, "db": db, "lang": current_lang, "cl
 
 import exposure_web  # noqa: E402  Quantum Exposure Registry (/exposure, self-contained module)
 exposure_web.register(bp, {"db": db, "lang": current_lang, "base": public_base, "de_pages": DE_PAGES, "site_known": site_pages_known,
+                           "site_indexable": lambda d: site_is_indexable(d),
                            "de_endpoints": i18n.DE_ENDPOINTS, "data_dir": lambda: current_app.config["DATA_DIR"],
                            "salt": lambda: current_app.config["HASH_SALT"], "sitemap_response": _sitemap_response})
 

@@ -14,6 +14,7 @@ from unittest.mock import Mock
 import adoption
 import guides
 import quantum_saas_app
+from unittest import mock
 import sales_db
 import search_indexing
 from tests.test_app import RESULT
@@ -85,7 +86,8 @@ class ExposureSeoTests(unittest.TestCase):
         self.assertNotIn('hreflang="x-default"', body)
 
     def test_indexable_page_keeps_canonical_hreflang_and_site_link(self):
-        r = self.client.get("/exposure/bank.example?lang=en")
+        with mock.patch.object(quantum_saas_app, "site_is_indexable", return_value=False):
+            r = self.client.get("/exposure/bank.example?lang=en")
         body = r.get_data(as_text=True)
         self.assertEqual(r.status_code, 200)
         self.assertIn('<link rel="canonical"', body)
