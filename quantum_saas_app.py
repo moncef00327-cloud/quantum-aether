@@ -53,6 +53,7 @@ import adoption
 import conversion_queue
 import scan_evidence
 import scan_summary_pdf
+import compare_pdf
 import madar_domain
 import bio_archive_report
 import crypto_pay
@@ -1196,6 +1197,7 @@ def scan_page(scan_id):
         "scan.html", scan=scan, r=scan["result"], paid=paid, findings=findings,
         from_chatgpt=from_chatgpt,
         multi_scan_prompt=multi_scan_prompt,
+        session_domains=seen_domains,
         audit_price=cfg["AUDIT_PRICE"], audit_currency=cfg["AUDIT_CURRENCY"],
         summary_mail_enabled=current_app.extensions["mailer"].enabled,
         payments_enabled=payments_enabled(), paypal_client_id=cfg["PAYPAL_CLIENT_ID"],
@@ -1328,6 +1330,145 @@ def scan_summary_email(scan_id):
                     record_conversion_event("scan_summary_sent", "/scan/*", is_test=current_app.testing or is_test_request())
                     capture_posthog("scan_summary_sent", properties={"grade": grade, "language": lang})
     return redirect(url_for(".scan_page", scan_id=scan_id, lang=lang, summary=state, _anchor="scan-summary"), code=303)
+
+
+def _session_scan_domains():
+    """Domains this browser checked in the last 2 hours (cookie set by scan_page), oldest first, at most 10."""
+    return [d for d in request.cookies.get("qa_sess_scans", "").split(",") if d][:10]
+
+
+def _compare_rows_for_session(domains):
+    optout = adoption.load_optout(conn=db())
+    rows = []
+    for dom in domains:
+        if search_indexing.is_excluded(dom) or adoption.opted_out(dom, optout):
+            continue
+        known, src = known_result_for(dom)
+        if not known or src != "scan":
+            continue
+        rows.append(dict(known, url=public_base() + url_for(".badge_verify", domain=dom)))
+    return rows
+
+
+def _compare_rows_for_banks(report_id, country, lang):
+    r = bank_report.load(report_id)
+    if not r or country not in bank_report.COUNTRIES:
+        return None, []
+    rows = []
+    for x in bank_report.ranked(r, adoption.load_optout(conn=db())):
+        if x.get("country") != country:
+            continue
+        www = x.get("www") or {}
+        rows.append({"domain": x["domain"], "label": (x.get("name") or {}).get("ar" if lang == "ar" else "en", ""),
+                     "grade": www.get("grade") if www.get("ok") else "?", "group": www.get("group"),
+                     "tls": www.get("tls"), "pq": bool(www.get("pq")), "scanned_at": r.get("measured_on", ""),
+                     "url": public_base() + url_for(".badge_verify", domain=x["domain"])})
+    return r, rows
+
+
+@bp.post("/compare/summary")
+def compare_summary_email():
+    """Free comparison PDF by email: the domains checked in this session (kind=session, needs 2+) or the banks of one
+    country in a bank report (kind=bank). Explicit consent; one-click unsubscribe; no Day 1/3/6 sequence."""
+    if request.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
+        abort(403)
+    lang = current_lang()
+    kind = request.form.get("kind", "")
+    if kind == "session":
+        scan_id = request.form.get("scan_id", "")
+        sales_db.get_scan(db(), scan_id) or abort(404)
+        back = lambda state: redirect(url_for(".scan_page", scan_id=scan_id, lang=lang, compare=state,
+                                              _anchor="scan-compare"), code=303)
+    elif kind == "bank":
+        report_id = request.form.get("report_id", "")
+        country = request.form.get("country", "").upper()
+        bank_report.load(report_id) or abort(404)
+        back = lambda state: redirect(url_for(".bank_report_page", report_id=report_id, lang=lang, compare=state,
+                                              country=country, _anchor="bank-compare"), code=303)
+    else:
+        abort(400)
+    if request.form.get("consent") not in ("1", "true", "on", "yes"):
+        return back("consent")
+    email = clean_email(request.form.get("email"))
+    if not EMAIL_RE.fullmatch(email):
+        return back("invalid")
+    mailer = current_app.extensions["mailer"]
+    if not mailer.enabled:
+        return back("unavailable")
+    if kind == "session":
+        rows = _compare_rows_for_session(_session_scan_domains())
+        if len(rows) < 2:
+            return back("few")
+        ref = scan_id
+        title = {"ar": f"مقارنة TLS لما بعد الكم · {len(rows)} نطاقات",
+                 "de": f"Post-Quanten-TLS im Vergleich · {len(rows)} Domains",
+                 "en": f"Post-quantum TLS comparison · {len(rows)} domains"}[lang]
+    else:
+        report, rows = _compare_rows_for_banks(report_id, country, lang)
+        if not rows:
+            return back("few")
+        ref = f"{report_id}:{country}"
+        cname = bank_report.COUNTRIES[country]["ar" if lang == "ar" else "en"]
+        title = {"ar": f"البنوك في {cname}: TLS لما بعد الكم",
+                 "de": f"Banken in {cname}: Post-Quanten-TLS",
+                 "en": f"Banks in {cname}: post-quantum TLS"}[lang]
+    cfg = current_app.config
+    recipient = hmac.new(cfg["HASH_SALT"].encode(), email.encode(), hashlib.sha256).hexdigest()
+    if (data_access.hit(cfg["DATA_DIR"], client_hash(), "compare-summary-client", ((3600, 3),))
+            or data_access.hit(cfg["DATA_DIR"], recipient, "compare-summary-recipient", ((3600, 2),))
+            or data_access.hit(cfg["DATA_DIR"], "all", "compare-summary-global", ((3600, 30),))):
+        return back("limited")
+    subtitle = {"ar": "قياس حي لمصافحة HTTPS العامة. لا يتطلب وصولاً إلى الأنظمة.",
+                "de": "Live-Messung des öffentlichen HTTPS-Handshakes. Kein Systemzugang nötig.",
+                "en": "Live measurement of the public HTTPS handshake. No system access needed."}[lang]
+    try:
+        pdf_bytes = compare_pdf.render_compare_pdf(rows, title=title, subtitle=subtitle, lang=lang)
+    except Exception:
+        log.exception("compare PDF render failed")
+        return back("unavailable")
+    unsub_token = outreach_suppress.make_token(email, cfg["HASH_SALT"])
+    unsub_url = outreach_suppress.unsubscribe_url(public_base(), email, cfg["HASH_SALT"])
+    msg_headers = outreach_suppress.list_unsubscribe_headers(public_base(), email, cfg["HASH_SALT"],
+                                                             mailto="sales@ather-quantum.com")
+    lines = "\n".join(f"• {x['domain']}: {x.get('grade') or '?'}" for x in rows)
+    mon_url = public_base() + url_for(".monitoring", lang=lang, plan="business")
+    audit_url = public_base() + url_for(".audit_page", lang=lang, _anchor="buy-audit")
+    subject, body = {
+        "ar": (f"{title} (PDF مرفق)",
+               f"مرفق تقرير المقارنة الذي طلبته:\n{lines}\n\n"
+               f"• مراقبة يومية لهذه النطاقات وتنبيه عند أي تغيّر (14 يوماً مجاناً، بدون بطاقة): {mon_url}\n"
+               f"• تدقيق كامل لمؤسسة واحدة مع نطاقاتها الفرعية: {audit_url}\n\n"
+               f"للرد أو للأسئلة: أجب على هذه الرسالة.\n"
+               f"وصلتك هذه الرسالة لأنك طلبت التقرير ووافقت على المتابعة. لإلغاء الاشتراك بنقرة واحدة: {unsub_url}\n\n"
+               f"Quantum Aether Team"),
+        "de": (f"{title} (PDF im Anhang)",
+               f"Anbei der angeforderte Vergleichsbericht:\n{lines}\n\n"
+               f"• Tägliches Monitoring dieser Domains mit Hinweis bei Änderungen (14 Tage kostenlos, ohne Karte): {mon_url}\n"
+               f"• Vollständiges Audit einer Organisation mit Subdomains: {audit_url}\n\n"
+               f"Fragen? Antworten Sie einfach auf diese E-Mail.\n"
+               f"Sie erhalten diese E-Mail, weil Sie den Bericht angefordert und Follow-ups zugestimmt haben. Abmeldung mit einem Klick: {unsub_url}\n\n"
+               f"Quantum Aether Team"),
+        "en": (f"{title} (PDF attached)",
+               f"Attached is the comparison report you asked for:\n{lines}\n\n"
+               f"• Daily monitoring of these domains with an alert when anything changes (14 days free, no card): {mon_url}\n"
+               f"• Full audit of one organization and its subdomains: {audit_url}\n\n"
+               f"Questions? Just reply to this email.\n"
+               f"You received this because you asked for the report and agreed to follow-ups. Unsubscribe with one click: {unsub_url}\n\n"
+               f"Quantum Aether Team"),
+    }[lang]
+    fname = "QuantumAether_Comparison.pdf" if kind == "session" else f"QuantumAether_Banks_{country}.pdf"
+    attachments = [{"filename": fname, "content": pdf_bytes}]
+    try:
+        sent_ok = mailer.send(email, subject, body, attachments=attachments, message_headers=msg_headers)
+    except TypeError:
+        sent_ok = mailer.send(email, subject, body, attachments=attachments)
+    if not sent_ok:
+        return back("unavailable")
+    sales_db.save_compare_lead(db(), email=email, kind=kind, ref=ref, domains=[x["domain"] for x in rows],
+                               lang=lang, unsubscribe_token=unsub_token)
+    record_conversion_event("compare_summary_sent", "/scan/*" if kind == "session" else "/banks",
+                            is_test=current_app.testing or is_test_request())
+    return back("sent")
 
 
 @bp.post("/api/scan/<scan_id>/insights")
@@ -1635,7 +1776,10 @@ def bank_report_page(report_id):
     date = f"{d} {MONTHS[lang][m - 1]} {y}"
     return render_template("bank_report.html", r=r, rows=rows, tot=bank_report.totals(rows), c=bank_report.COPY[lang],
                            countries=bank_report.COUNTRIES, min_resp=bank_report.MIN_RESPONDING, date=date,
-                           winners=[x for x in rows if bank_report.is_winner(x)], award_min=bank_report.AWARD_MIN)
+                           winners=[x for x in rows if bank_report.is_winner(x)], award_min=bank_report.AWARD_MIN,
+                           compare_countries=[(code, bank_report.COUNTRIES[code]["ar" if lang == "ar" else "en"])
+                                              for code in bank_report.COUNTRIES if any(x.get("country") == code for x in rows)]
+                           if current_app.extensions["mailer"].enabled else [])
 
 
 def _bank_rows(report_id):

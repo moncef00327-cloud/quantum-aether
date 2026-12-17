@@ -1,0 +1,45 @@
+{# Free comparison PDF by email (2026-12-17). Set before including:
+   cmp_kind ('session' | 'bank'), cmp_anchor (section id), cmp_title, cmp_text,
+   cmp_hidden (dict of hidden form fields), optional cmp_domains (list shown as chips),
+   optional cmp_countries (list of (code, name)) + cmp_country (selected code). #}
+<section class="card highlight no-print" id="{{ cmp_anchor }}" data-ev-impression="compare_impression" style="margin-top:.75rem">
+  <h2 style="margin:0 0 .35rem">{{ cmp_title }}</h2>
+  <p class="small" style="margin:0 0 .55rem">{{ cmp_text }}</p>
+  {% if cmp_domains %}
+  <p class="small" dir="ltr" style="margin:0 0 .6rem;display:flex;flex-wrap:wrap;gap:.35rem">
+    {% for d in cmp_domains %}<span style="padding:2px 8px;border-radius:999px;border:1px solid rgba(168,214,255,.35);background:rgba(168,214,255,.08)">{{ d }}</span>{% endfor %}
+  </p>
+  {% endif %}
+  {% set cstatus = request.args.get('compare') %}
+  {% if cstatus == 'sent' %}
+  <p role="status" style="margin:.5rem 0;padding:9px 12px;border-radius:8px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);color:#a7f3d0;font-weight:700">{{ '✓ أُرسل تقرير المقارنة (PDF) من sales@ather-quantum.com. إن لم يصل خلال دقيقة فافحص مجلد البريد غير المرغوب فيه.' if lang == 'ar' else ('✓ Vergleichsbericht (PDF) von sales@ather-quantum.com gesendet. Falls er nach einer Minute fehlt, prüfen Sie Spam/Junk.' if lang == 'de' else '✓ Comparison PDF sent from sales@ather-quantum.com. If it is not in your inbox within a minute, check Junk/Spam.') }}</p>
+  {% elif cstatus == 'consent' %}
+  <p role="alert" style="margin:.5rem 0;padding:9px 12px;border-radius:8px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);color:#fde68a">{{ 'يرجى تعليم مربع الموافقة لإرسال التقرير.' if lang == 'ar' else ('Bitte bestätigen Sie die Einwilligung zum Versand des Berichts.' if lang == 'de' else 'Please tick the consent box to receive the report.') }}</p>
+  {% elif cstatus == 'limited' %}
+  <p role="alert" style="margin:.5rem 0;padding:9px 12px;border-radius:8px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);color:#fde68a">{{ 'وصلت للحد المؤقت للإرسال. حاول بعد قليل.' if lang == 'ar' else ('Temporäres Versandlimit erreicht. Bitte später erneut versuchen.' if lang == 'de' else 'Temporary sending limit reached. Please try again shortly.') }}</p>
+  {% elif cstatus == 'few' %}
+  <p role="alert" style="margin:.5rem 0;padding:9px 12px;border-radius:8px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);color:#fde68a">{{ 'لا توجد نتائج كافية للمقارنة بعد. افحص نطاقاً آخر ثم أعد المحاولة.' if lang == 'ar' else ('Noch nicht genug Ergebnisse für einen Vergleich. Prüfen Sie eine weitere Domain und versuchen Sie es erneut.' if lang == 'de' else 'Not enough results to compare yet. Check one more domain, then try again.') }}</p>
+  {% elif cstatus in ('invalid', 'unavailable') %}
+  <p role="alert" style="margin:.5rem 0;padding:9px 12px;border-radius:8px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45);color:#fecaca">{{ 'تعذّر إرسال التقرير. تحقّق من البريد الإلكتروني أو حاول لاحقاً.' if lang == 'ar' else ('Versand fehlgeschlagen. Prüfen Sie die E-Mail-Adresse oder versuchen Sie es später erneut.' if lang == 'de' else 'Could not send the report. Check the email address or try again later.') }}</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('site.compare_summary_email', lang=lang) }}">
+    <input type="hidden" name="kind" value="{{ cmp_kind }}">
+    {% for k, v in cmp_hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    {% if cmp_countries %}
+    <label class="small" style="display:block;margin:0 0 .45rem">{{ 'الدولة' if lang == 'ar' else ('Land' if lang == 'de' else 'Country') }}
+      <select name="country" style="margin-inline-start:.4rem">
+        {% for code, name in cmp_countries %}<option value="{{ code }}"{% if code == cmp_country %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <div class="scan-row">
+      <input type="email" name="email" required maxlength="254" autocomplete="email" spellcheck="false" autocapitalize="off" dir="ltr" placeholder="name@company.com" aria-label="{{ 'البريد الإلكتروني' if lang == 'ar' else ('E-Mail' if lang == 'de' else 'Email') }}">
+      <button type="submit" data-ev="compare_submit">{{ 'أرسل تقرير المقارنة (PDF) مجاناً' if lang == 'ar' else ('Vergleichs-PDF kostenlos senden' if lang == 'de' else 'Send the comparison PDF — free') }}</button>
+    </div>
+    <label class="small" style="display:flex;align-items:flex-start;gap:8px;margin:.55rem 0 0;line-height:1.45;cursor:pointer">
+      <input type="checkbox" name="consent" value="1" required style="margin-top:3px;flex:0 0 auto">
+      <span>{{ 'أرسلوا لي تقرير المقارنة هذا، ورسالة متابعة واحدة على الأكثر. إلغاء الاشتراك بنقرة واحدة.' if lang == 'ar' else ('Senden Sie mir diesen Vergleichsbericht und höchstens eine Folge-E-Mail. Abmeldung mit einem Klick.' if lang == 'de' else 'Send me this comparison report and at most one follow-up email. Unsubscribe in 1 click.') }}</span>
+    </label>
+    <p class="muted small" style="margin:.4rem 0 0">{{ 'لا يلزم أن تملك هذه النطاقات: التقرير يقيس الواجهة العامة فقط.' if lang == 'ar' else ('Sie müssen diese Domains nicht besitzen: gemessen wird nur die öffentliche Seite.' if lang == 'de' else 'You do not need to own these domains: only the public side is measured.') }}</p>
+  </form>
+</section>

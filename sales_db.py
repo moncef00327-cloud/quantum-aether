@@ -113,6 +113,19 @@ CREATE TABLE IF NOT EXISTS scan_summary_leads (
 CREATE INDEX IF NOT EXISTS scan_summary_leads_email ON scan_summary_leads (email);
 CREATE INDEX IF NOT EXISTS scan_summary_leads_created ON scan_summary_leads (created_at);
 CREATE INDEX IF NOT EXISTS scan_summary_leads_email_domain ON scan_summary_leads (lower(email), lower(domain));
+-- 2026-12-17: free comparison PDF (several domains in one table): the session's checked domains or one country's banks.
+CREATE TABLE IF NOT EXISTS compare_leads (
+    id                  INTEGER PRIMARY KEY,
+    email               TEXT NOT NULL,
+    kind                TEXT NOT NULL,
+    ref                 TEXT NOT NULL,
+    domains             TEXT NOT NULL,
+    lang                TEXT NOT NULL,
+    consent             INTEGER NOT NULL,
+    unsubscribe_token   TEXT NOT NULL,
+    created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS compare_leads_created ON compare_leads (created_at);
 """
 
 
@@ -618,5 +631,16 @@ def save_summary_lead(conn, *, email, domain, scan_id, grade, lang, consent, uns
             "(email, domain, scan_id, grade, lang, created_at, consent, unsubscribe_token) "
             "VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), ?, ?)",
             (email, domain, scan_id, grade, lang, 1 if consent else 0, unsubscribe_token),
+        )
+        return cur.lastrowid
+
+
+def save_compare_lead(conn, *, email, kind, ref, domains, lang, unsubscribe_token):
+    """Persist a consented comparison-PDF request (no follow-up sequence is attached to it)."""
+    with conn:
+        cur = conn.execute(
+            "INSERT INTO compare_leads (email, kind, ref, domains, lang, consent, unsubscribe_token) "
+            "VALUES (?, ?, ?, ?, ?, 1, ?)",
+            (email, kind, ref, ",".join(domains), lang, unsubscribe_token),
         )
         return cur.lastrowid

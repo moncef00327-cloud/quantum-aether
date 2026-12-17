@@ -30,6 +30,13 @@
   <h2>{{ c.why_title }}</h2>
   <p>{{ c.why }}</p>
 </article>
+{% if compare_countries %}
+{% set cmp_kind = 'bank' %}{% set cmp_anchor = 'bank-compare' %}{% set cmp_hidden = {'report_id': r.id} %}{% set cmp_domains = none %}
+{% set cmp_countries = compare_countries %}{% set cmp_country = request.args.get('country', '')|upper %}
+{% set cmp_title = 'بنوك دولة واحدة في تقرير PDF: مجاناً بالبريد' if lang == 'ar' else ('Banken eines Landes als PDF: kostenlos per E-Mail' if lang == 'de' else 'One country\'s banks in one PDF: free by email') %}
+{% set cmp_text = 'اختر الدولة ونرسل لك جدولاً بالدرجة وتبادل المفاتيح لكل بنك من هذا التقرير، مع رابط إثبات حي لكل بنك.' if lang == 'ar' else ('Wählen Sie das Land: Sie erhalten eine Tabelle mit Note und Schlüsselaustausch je Bank aus diesem Bericht, mit Live-Nachweis-Link.' if lang == 'de' else 'Pick a country and we email a table with the grade and key exchange of each bank in this report, with a live proof link for each.') %}
+{% include "_compare_box.html" %}
+{% endif %}
 
 <section class="card">
   <h2>🏆 {{ c.award_title }}</h2>

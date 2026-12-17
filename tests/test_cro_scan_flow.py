@@ -67,18 +67,20 @@ class CroScanFlowTests(unittest.TestCase):
         return r.get_json()
 
     def test_summary_above_the_fold_for_b_and_f_only(self):
+        # Each page in a fresh browser session: since 2026-12-17 a session with 2+ checked domains gets the
+        # comparison PDF box (#scan-compare) in place of the single-domain box.
         b_data = self._create_scan("b-acme.org", "B")
-        html_b = self.client.get(f"/scan/{b_data['scan_id']}?lang=ar").get_data(as_text=True)
+        html_b = self.app.test_client().get(f"/scan/{b_data['scan_id']}?lang=ar").get_data(as_text=True)
         self.assertLess(html_b.index('id="scan-summary"'), html_b.index('scan-conv-banner'))
         self.assertIn("HNDL", html_b)
 
         f_data = self._create_scan("f-acme.org", "F")
-        html_f = self.client.get(f"/scan/{f_data['scan_id']}?lang=en").get_data(as_text=True)
+        html_f = self.app.test_client().get(f"/scan/{f_data['scan_id']}?lang=en").get_data(as_text=True)
         self.assertLess(html_f.index('id="scan-summary"'), html_f.index('scan-conv-banner'))
         self.assertIn("Urgent: Immediate HTTPS", html_f)
 
         a_data = self._create_scan("a-acme.org", "A")
-        html_a = self.client.get(f"/scan/{a_data['scan_id']}?lang=en").get_data(as_text=True)
+        html_a = self.app.test_client().get(f"/scan/{a_data['scan_id']}?lang=en").get_data(as_text=True)
         self.assertGreater(html_a.index('id="scan-summary"'), html_a.index('scan-conv-banner'))
 
     def test_multi_scan_prompt_after_three_distinct_domains(self):
