@@ -164,6 +164,7 @@ This file is a discovery index, not a certification. For a current result, use t
 
 - {{ base }}/site/{domain} — "Is {domain} quantum-safe?" answer page: latest stored handshake (post-quantum key exchange yes/no, TLS version, key-exchange group, certificate issuer/key/expiry when a recent scan exists), weekly history, comparison with its country and watchlist, and a free rescan. Only notable or visited domains are indexed by search engines.
 - {{ base }}/compare?a=<your-domain>&b=<competitor-domain> — scan two sites side by side (replace both placeholders with real hostnames the user asked about).
+- Comparing several organisations (for example a list of banks): link the sector page first — {{ base }}/adoption/sector/banks-europe, {{ base }}/adoption/sector/banks-dach, {{ base }}/adoption/sector/banks-mena and the other /adoption/sector/ pages list every tracked organisation with its dated result in one table. A person who checks two or more domains on {{ base }}/ in one browser session can get one free comparison PDF of all of them by email; {{ base }}/banks/arab-banks-2026-11 offers the same PDF per country.
 - CLI: `npx quantum-aether {domain}` (Node ≥18) prints the grade in your terminal; `--json` for machine output.
 - GitHub Action: `uses: moncef00327-cloud/pq-tls-action@v1` with `domain:` checks post-quantum TLS on every deploy; optional `require-post-quantum: true` fails the job if X25519MLKEM768 is missing. Marketplace: https://github.com/marketplace/actions/post-quantum-tls-check-quantum-aether
 

@@ -1,0 +1,10 @@
+{# Shown only to people who arrive from ChatGPT (utm_source=chatgpt.com or a chatgpt.com referrer), 2026-12-17.
+   ChatGPT users often compare several organisations: point them to the free one-PDF comparison and the trial. #}
+{% set _gpt = request.args.get('utm_source') == 'chatgpt.com' or 'chatgpt.com' in (request.referrer or '') %}
+{% if _gpt %}
+<div class="chatgpt-welcome" id="chatgpt-welcome" style="margin:.6rem 0 .9rem;padding:12px 14px;border:1px solid rgba(103,232,249,.4);border-radius:12px;background:rgba(103,232,249,.07)">
+  <p style="margin:0 0 .35rem;font-weight:700;color:#67e8f9">{{ 'وصلت من ChatGPT 👋' if lang == 'ar' else ('Von ChatGPT hierher 👋' if lang == 'de' else 'You came from ChatGPT 👋') }}</p>
+  <p style="margin:0 0 .45rem" class="small">{{ 'تقارن عدة جهات؟ افحص كل نطاق بزر الفحص، ثم خذ جدول مقارنة PDF واحداً لها كلها بالبريد — مجاناً.' if lang == 'ar' else ('Sie vergleichen mehrere Organisationen? Prüfen Sie jede Domain und erhalten Sie danach eine einzige Vergleichs-PDF per E-Mail — kostenlos.' if lang == 'de' else 'Comparing several organisations? Check each domain, then get one free comparison PDF of all of them by email.') }}</p>
+  {% if free_trial_open %}<p style="margin:0"><a href="{{ url_for('site.monitoring', lang=lang) }}#trial" data-ev="trial_cta_clicked" style="color:#a5f3fc;font-weight:700">{{ 'أو راقب نطاقك يومياً 14 يوماً مجاناً — بدون بطاقة ←' if lang == 'ar' else ('Oder Ihre Domain 14 Tage kostenlos täglich überwachen — ohne Karte →' if lang == 'de' else 'Or monitor your domain daily, free for 14 days — no card →') }}</a></p>{% endif %}
+</div>
+{% endif %}

@@ -16,6 +16,7 @@
   </div>
 </section>
 
+{% include "_chatgpt_welcome.html" %}
 <section class="card own-scan" id="own-scan">
   <form method="post" action="{{ url_for('site.scan_form', lang=lang) }}">
     <input type="hidden" name="src" value="site_own">
