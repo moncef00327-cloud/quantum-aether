@@ -220,8 +220,10 @@ FAQ = {
         "en": {
             "short": "<p>Saudi Arabia is so far the only Gulf state with a binding post-quantum requirement for banks. SAMA's circular "
                      "of 27 August 2026 requires a cryptographic inventory by <strong>31 December 2026</strong> and an enterprise "
-                     "quantum-risk assessment with action plans by <strong>31 March 2027</strong>. The UAE has a national policy for "
-                     "government entities but no bank deadline; we found none published for Qatar, Bahrain, Oman or Kuwait (November 2026).</p>",
+                     "quantum-risk assessment with action plans by <strong>31 March 2027</strong>. In the UAE, the Central Bank and the Cyber "
+                     "Security Council announced on 11 December 2026 an initiative whose first phase is a cryptographic inventory and risk "
+                     "assessment for regulated financial institutions, with no published deadline; we found no requirement published for "
+                     "Qatar, Bahrain, Oman or Kuwait (December 2026).</p>",
             "faq": [
                 ("What does SAMA require from Saudi banks on post-quantum cryptography?",
                  "<p>By 31 December 2026: identify and classify cryptographic assets and assess the resilience of priority assets, "
@@ -237,9 +239,11 @@ FAQ = {
                  "summary</a> of circular 482021280: banks, finance and payment-services companies operating in the Kingdom, "
                  "credit-information companies, and financing-support entities licensed by SAMA. The binding text is the Arabic circular.</p>"),
                 ("Do UAE banks have a post-quantum deadline?",
-                 "<p>Not a bank-specific one. The National Encryption Policy (approval announced November 2025) applies to government "
-                 "entities. The national transition programme (May 2026) names critical sectors without a deadline. We found no "
-                 "post-quantum requirement in public reporting on the Central Bank's 2026 operational-risk regulation.</p>"),
+                 "<p>No published deadline. On 11 December 2026 the Central Bank of the UAE and the UAE Cyber Security Council announced "
+                 "an initiative for financial institutions regulated by the central bank (banks, insurers, finance companies, payment "
+                 "service providers and exchange houses). Its first phase is an inventory of cryptographic assets and a risk "
+                 "assessment; it names no algorithm and sets no date. The National Encryption Policy (November 2025) separately "
+                 "applies to government entities.</p>"),
                 ("What can a Saudi bank do before 31 December 2026?",
                  "<p>Start the inventory with public TLS endpoints: TLS version, negotiated group and who terminates TLS. Record vendors "
                  "without hybrid key exchange and their roadmaps. Enable X25519MLKEM768 on servers you control and keep repeated scan "
@@ -249,8 +253,9 @@ FAQ = {
         "ar": {
             "short": "<p>السعودية حتى الآن هي الدولة الخليجية الوحيدة التي تفرض على البنوك متطلباً ملزماً للتشفير ما بعد الكمومي. يطلب "
                      "تعميم البنك المركزي السعودي (ساما) الصادر في 27 أغسطس 2026 حصر الأصول التشفيرية بحلول <strong>31 ديسمبر 2026</strong>، "
-                     "وتقييماً لمخاطر الحوسبة الكمومية على مستوى المؤسسة مع خطط عمل بحلول <strong>31 مارس 2027</strong>. للإمارات سياسة وطنية "
-                     "للجهات الحكومية دون موعد للبنوك، ولم نجد متطلباً منشوراً في قطر والبحرين وعُمان والكويت (نوفمبر 2026).</p>",
+                     "وتقييماً لمخاطر الحوسبة الكمومية على مستوى المؤسسة مع خطط عمل بحلول <strong>31 مارس 2027</strong>. وفي الإمارات أعلن المصرف "
+                     "المركزي ومجلس الأمن السيبراني في 11 ديسمبر 2026 مبادرة مرحلتها الأولى حصر أصول التشفير وتقييم المخاطر لدى المؤسسات "
+                     "المالية الخاضعة لرقابته، دون موعد منشور. ولم نجد متطلباً منشوراً في قطر والبحرين وعُمان والكويت (ديسمبر 2026).</p>",
             "faq": [
                 ("ماذا يطلب البنك المركزي السعودي من البنوك بشأن التشفير ما بعد الكمومي؟",
                  "<p>بحلول 31 ديسمبر 2026: تحديد الأصول التشفيرية وتصنيفها وتقييم صمود الأصول ذات الأولوية، بما فيها الاعتماد على "
@@ -265,9 +270,10 @@ FAQ = {
                  "للتعميم 482021280: البنوك، وشركات التمويل وخدمات الدفع العاملة في المملكة، وشركات المعلومات الائتمانية، وجهات دعم "
                  "التمويل المرخصة من ساما. النص الملزم هو التعميم العربي.</p>"),
                 ("هل لدى البنوك الإماراتية موعد نهائي للتشفير ما بعد الكمومي؟",
-                 "<p>ليس موعداً خاصاً بالبنوك. السياسة الوطنية للتشفير (أُعلن اعتمادها في نوفمبر 2025) تخص الجهات الحكومية. والبرنامج "
-                 "الوطني للانتقال (مايو 2026) يذكر القطاعات الحيوية دون موعد. ولم نجد متطلباً ما بعد كمومي فيما نُشر عن لائحة مخاطر "
-                 "التشغيل لعام 2026 لدى المصرف المركزي.</p>"),
+                 "<p>لا يوجد موعد منشور. في 11 ديسمبر 2026 أعلن مصرف الإمارات المركزي ومجلس الأمن السيبراني مبادرة للمؤسسات المالية "
+                 "الخاضعة لرقابة المصرف (البنوك وشركات التأمين وشركات التمويل ومزوّدي خدمات الدفع ومحلات الصرافة). مرحلتها الأولى حصر "
+                 "أصول التشفير وتقييم المخاطر، ولا تسمّي خوارزمية ولا تحدد موعداً. أما سياسة التشفير الوطنية (نوفمبر 2025) فتخص الجهات "
+                 "الحكومية.</p>"),
                 ("ماذا يستطيع بنك سعودي أن يفعل قبل 31 ديسمبر 2026؟",
                  "<p>ابدأ الحصر بنقاط TLS العامة: نسخة TLS، والمجموعة المتفاوض عليها، ومن يُنهي TLS. سجّل المورّدين الذين لا يدعمون "
                  "تبادل المفاتيح الهجين وخرائط طريقهم. فعّل X25519MLKEM768 على الخوادم التي تديرها واحتفظ بأدلة فحص متكررة. الفحص العام "

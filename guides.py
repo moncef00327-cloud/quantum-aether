@@ -1389,12 +1389,12 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
         },
     },
     "gulf-banks-post-quantum-cryptography-requirements": {
-        "updated": "2026-11-21",
+        "updated": "2026-12-17",
         "en": {
             "title": "Gulf banks PQC rules: SAMA & UAE (2026)",
-            "description": "SAMA circular 482021280 deadlines, Saudi National Cryptographic Standards (NCS-2) clauses and UAE National Encryption Policy rules for Gulf banks.",
+            "description": "SAMA circular 482021280 deadlines, Saudi NCS-2 clauses, the UAE central bank post-quantum initiative (11 Dec 2026) and UAE National Encryption Policy rules for Gulf banks.",
             "body": """
-<p>As of November 2026, Saudi Arabia is the only Gulf state with a binding post-quantum requirement aimed at banks: a SAMA circular that sets deadlines for a cryptographic inventory and a quantum risk assessment. The UAE requires migration plans from government entities. We found no published post-quantum requirement for banks from the central banks of Qatar, Bahrain, Oman or Kuwait.</p>
+<p>As of December 2026, Saudi Arabia is the only Gulf state with a binding post-quantum requirement aimed at banks: a SAMA circular that sets deadlines for a cryptographic inventory and a quantum risk assessment. On 11 December 2026 the Central Bank of the UAE and the UAE Cyber Security Council announced an initiative for the financial institutions the central bank regulates; its first phase is a cryptographic inventory and risk assessment, with no published deadline. The UAE also requires migration plans from government entities. We found no published post-quantum requirement for banks from the central banks of Qatar, Bahrain, Oman or Kuwait.</p>
 
 <h2>Saudi Arabia: SAMA circular 482021280</h2>
 <p>On 27 August 2026 (14/03/1448 AH) the Saudi Central Bank issued circular No. 482021280, <em>Enhancement of Operational Resilience to Address Quantum Computing Risks</em>, to the financial institutions it supervises. The SAMA Rulebook lists it as in force. It requires:</p>
@@ -1420,8 +1420,9 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 <ul>
 <li><strong>National Encryption Policy</strong> (UAE Cyber Security Council, approval announced 27 November 2025): government entities must prepare officially approved plans to move from classical public-key cryptography (RSA, ECC) to post-quantum cryptography, keep an automated inventory of cryptographic assets and design new systems to be crypto-agile. No submission deadline has been published.</li>
 <li><strong>National post-quantum transition programme</strong> (Cyber Security Council and ATRC, announced 11 May 2026): a cryptographic discovery tool, TII cryptographic libraries with post-quantum algorithms, and a quantum key distribution pilot. It names "critical sectors", not banks specifically, and sets no deadline.</li>
-<li><strong>Central Bank of the UAE:</strong> its 2026 operational risk regulation covers ICT and cyber risk; we found no post-quantum requirement in public reporting about it.</li>
+<li><strong>Central Bank of the UAE (CBUAE), 11 December 2026:</strong> with the UAE Cyber Security Council it announced an initiative to prepare the financial sector for post-quantum cryptography. It covers financial institutions regulated by the CBUAE (banks, insurance and reinsurance companies, finance companies, payment service providers and exchange houses) and is grounded in the National Encryption Policy and the Executive Regulation of the Encryption Law. The first phase is an inventory of cryptographic assets and a risk assessment, so each institution can set transition priorities by data sensitivity and system criticality. The announcement aims at a common framework for planning, implementation and verification with crypto-agility. It names no algorithm and publishes no deadline; the central bank encourages financial institutions "to begin assessing their exposure to these risks now".</li>
 </ul>
+<p><strong>UAE bank websites this week:</strong> in our weekly tracker (measured 14 December 2026), 5 of 12 measured main websites of UAE banks negotiated the hybrid post-quantum key exchange X25519MLKEM768: the Central Bank of the UAE, ADCB, ADIB, Emirates NBD and RAKBANK. The other 7 used classical key exchange. Per-bank results and history are on the <a href="/adoption/sector/banks-mena?lang=en">Gulf and MENA banks page</a>; the public TLS endpoints are a natural first entry in the inventory the CBUAE asks for.</p>
 
 <h2>Qatar, Bahrain, Oman and Kuwait</h2>
 <p>We found no published post-quantum requirement for banks from the Qatar Central Bank, the Central Bank of Bahrain, the Central Bank of Oman or the Central Bank of Kuwait as of November 2026. Banks there that are listed abroad or serve EU customers may still face <a href="/guides/nis2-dora-post-quantum-cryptography?lang=en">DORA</a> or partner requirements, and the global timelines are on <a href="/deadlines?lang=en">post-quantum deadlines</a>.</p>
@@ -1453,6 +1454,7 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 <li><a href="https://rulebook.sama.gov.sa/en/enhancement-operational-resilience-address-quantum-computing-risks" rel="noopener">SAMA Rulebook: Enhancement of Operational Resilience to Address Quantum Computing Risks</a> (circular 482021280, 27/08/2026)</li>
 <li><a href="https://nca.gov.sa/ncs_en.pdf" rel="noopener">NCA: National Cryptographic Standards NCS-1:2020</a> (current version on the NCA site)</li>
 <li><a href="https://istitlaa.ncc.gov.sa/en/security/nca/ncs/Documents/NCS-2-en.pdf" rel="noopener">NCA: NCS-2:2025, consultation version</a>, sections 2-4-3, 2-5</li>
+<li><a href="https://centralbank.ae/media/n1ccennm/cbuae-and-uae-csc-strengthen-financial-sector-readiness-for-post-quantum-cryptography-en.pdf" rel="noopener">CBUAE: CBUAE and UAE Cyber Security Council Strengthen Financial Sector Readiness for Post-Quantum Cryptography</a> (11 December 2026)</li>
 <li><a href="https://u.ae/en/about-the-uae/strategies-initiatives-and-awards/policies/cyber-activities/National-Encryption-Policy" rel="noopener">UAE government portal: National Encryption Policy</a></li>
 <li><a href="https://www.atrc.gov.ae/news/uae-cyber-security-council-partners-atrc-advance-national-post-quantum-security-transition" rel="noopener">ATRC: Cyber Security Council partners with ATRC on the post-quantum transition</a> (11 May 2026)</li>
 </ul>
@@ -1460,9 +1462,9 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
         },
         "ar": {
             "title": "متطلبات التشفير الكمي لبنوك الخليج (2026)",
-            "description": "ما يشترطه تعميم ساما 482021280 والمعايير الوطنية للتشفير في السعودية وسياسة التشفير الوطنية في الإمارات، مع التواريخ ونتائج فحص البنوك الخليجية.",
+            "description": "تعميم ساما 482021280، ومبادرة مصرف الإمارات المركزي للتشفير ما بعد الكمومي (11 ديسمبر 2026)، والمعايير الوطنية للتشفير، مع المواعيد ونتائج فحص البنوك الخليجية.",
             "body": """
-<p>حتى نوفمبر 2026، السعودية هي الدولة الخليجية الوحيدة التي لديها متطلب مُلزِم للبنوك بشأن التشفير ما بعد الكمومي: تعميم من البنك المركزي السعودي (ساما) يحدد مواعيد لحصر أصول التشفير وتقييم المخاطر الكمومية. أما الإمارات فتشترط خطط انتقال على الجهات الحكومية. ولم نجد متطلباً منشوراً للبنوك من البنوك المركزية في قطر والبحرين وعُمان والكويت.</p>
+<p>حتى ديسمبر 2026، السعودية هي الدولة الخليجية الوحيدة التي لديها متطلب مُلزِم للبنوك بشأن التشفير ما بعد الكمومي: تعميم من البنك المركزي السعودي (ساما) يحدد مواعيد لحصر أصول التشفير وتقييم المخاطر الكمومية. وفي 11 ديسمبر 2026 أعلن مصرف الإمارات المركزي مع مجلس الأمن السيبراني مبادرة للمؤسسات المالية الخاضعة لرقابة المصرف، مرحلتها الأولى حصر أصول التشفير وتقييم المخاطر، دون موعد منشور. كما تشترط الإمارات خطط انتقال على الجهات الحكومية. ولم نجد متطلباً منشوراً للبنوك من البنوك المركزية في قطر والبحرين وعُمان والكويت.</p>
 
 <h2>السعودية: تعميم ساما رقم 482021280</h2>
 <p>أصدر البنك المركزي السعودي في 14/03/1448هـ (27 أغسطس 2026) التعميم رقم 482021280 بعنوان <em>تعزيز المرونة التشغيلية لمواجهة مخاطر الحوسبة الكمومية</em>، موجّهاً إلى المؤسسات المالية الخاضعة لإشرافه، وهو مُدرج في دليل الأنظمة (Rulebook) على أنه ساري المفعول. ويشترط:</p>
@@ -1488,8 +1490,9 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 <ul>
 <li><strong>سياسة التشفير الوطنية</strong> (مجلس الأمن السيبراني، أُعلن اعتمادها في 27 نوفمبر 2025): على الجهات الحكومية إعداد خطط معتمدة رسمياً للانتقال من التشفير التقليدي بالمفتاح العام (RSA وECC) إلى التشفير ما بعد الكمومي، والاحتفاظ بحصر آلي لأصول التشفير، وتصميم الأنظمة الجديدة بمرونة تسمح بتبديل الخوارزميات. لم يُنشر موعد لتقديم الخطط.</li>
 <li><strong>البرنامج الوطني للانتقال إلى أمن ما بعد الكم</strong> (مجلس الأمن السيبراني ومجلس أبحاث التكنولوجيا المتطورة ATRC، أُعلن في 11 مايو 2026): أداة لاكتشاف أصول التشفير، ومكتبات تشفير من معهد الابتكار التكنولوجي TII تشمل خوارزميات ما بعد الكم، وتجربة لتوزيع المفاتيح الكمومي. يذكر "القطاعات الحيوية" دون تسمية البنوك، ودون مواعيد.</li>
-<li><strong>مصرف الإمارات المركزي:</strong> لائحته لعام 2026 لإدارة المخاطر التشغيلية تغطي مخاطر تقنية المعلومات والأمن السيبراني، ولم نجد فيما نُشر عنها متطلباً خاصاً بما بعد الكم.</li>
+<li><strong>مصرف الإمارات المركزي، 11 ديسمبر 2026:</strong> أعلن مع مجلس الأمن السيبراني مبادرة لتعزيز جاهزية القطاع المالي لاعتماد التشفير ما بعد الكمومي. تشمل المؤسسات المالية الخاضعة لرقابة المصرف (البنوك، وشركات التأمين وإعادة التأمين، وشركات التمويل، ومزوّدي خدمات الدفع، ومحلات الصرافة)، وتستند إلى سياسة التشفير الوطنية واللائحة التنفيذية لقانون التشفير. المرحلة الأولى حصر أصول التشفير وتقييم المخاطر المرتبطة بها، لتحدد كل مؤسسة أولويات الانتقال بحسب حساسية البيانات وأهمية الأنظمة. وتهدف المبادرة إلى إطار مشترك يشمل التخطيط والتنفيذ والتحقق مع المرونة التشفيرية. لا يسمّي الإعلان خوارزميات ولا يحدد موعداً، ويشجّع المؤسسات على البدء الآن في تقييم تعرّضها لهذه المخاطر.</li>
 </ul>
+<p><strong>مواقع البنوك الإماراتية هذا الأسبوع:</strong> في متتبّعنا الأسبوعي (قياس 14 ديسمبر 2026) تفاوضت 5 من أصل 12 موقعاً رئيسياً مقاساً لبنوك إماراتية على تبادل المفاتيح الهجين المقاوم للكم X25519MLKEM768: مصرف الإمارات المركزي، وبنك أبوظبي التجاري، ومصرف أبوظبي الإسلامي، والإمارات دبي الوطني، وبنك رأس الخيمة الوطني (راك بنك). أما المواقع السبعة الأخرى فاستخدمت تبادلاً تقليدياً. النتائج لكل بنك مع تاريخها في <a href="/adoption/sector/banks-mena?lang=ar">صفحة بنوك الخليج والشرق الأوسط</a>، ونقاط TLS العامة هي أسهل بداية لحصر الأصول الذي يطلبه المصرف المركزي.</p>
 
 <h2>قطر والبحرين وعُمان والكويت</h2>
 <p>لم نجد حتى نوفمبر 2026 متطلباً منشوراً للبنوك بشأن التشفير ما بعد الكمومي من مصرف قطر المركزي أو مصرف البحرين المركزي أو البنك المركزي العُماني أو بنك الكويت المركزي. لكن البنوك المدرجة في الخارج أو التي تخدم عملاء في الاتحاد الأوروبي قد تخضع لـ <a href="/guides/nis2-dora-post-quantum-cryptography?lang=ar">DORA</a> أو لاشتراطات الشركاء، والمواعيد العالمية في صفحة <a href="/deadlines?lang=ar">مواعيد الانتقال إلى ما بعد الكم</a>.</p>
@@ -1523,6 +1526,7 @@ Environment=OPENSSL_CONF=/etc/nginx/openssl-oqs.cnf</pre>
 <li><a href="https://istitlaa.ncc.gov.sa/en/security/nca/ncs/Documents/NCS-2-en.pdf" rel="noopener">الهيئة الوطنية للأمن السيبراني: NCS-2:2025، نسخة استطلاع الرأي</a>، البندان 2-4-3 و2-5</li>
 <li><a href="https://u.ae/en/about-the-uae/strategies-initiatives-and-awards/policies/cyber-activities/National-Encryption-Policy" rel="noopener">البوابة الرسمية لحكومة الإمارات: سياسة التشفير الوطنية</a></li>
 <li><a href="https://www.atrc.gov.ae/news/uae-cyber-security-council-partners-atrc-advance-national-post-quantum-security-transition" rel="noopener">ATRC: شراكة مجلس الأمن السيبراني لدعم الانتقال إلى أمن ما بعد الكم</a> (11 مايو 2026)</li>
+<li><a href="https://centralbank.ae/media/n1ccennm/cbuae-and-uae-csc-strengthen-financial-sector-readiness-for-post-quantum-cryptography-en.pdf" rel="noopener">مصرف الإمارات المركزي: تعزيز جاهزية القطاع المالي للتشفير ما بعد الكمومي</a> (11 ديسمبر 2026، بالإنجليزية)</li>
 </ul>
 """,
         },
