@@ -22,6 +22,8 @@
   <p><a href="{{ url_for('site.chrome_p256_tracker_page', lang=lang) }}"><strong>{{ 'مجتمع ومتتبّع جاهزية Chrome 2027 (P-256 CA) ←' if lang == 'ar' else ('Chrome 2027 P-256 Readiness-Tracker →' if lang == 'de' else 'Live Chrome 2027 P-256 Readiness Tracker →') }}</strong></a> · <a href="{{ url_for('site.reports_latest', lang=lang) }}">{{ t.rep_link }} →</a> · <a href="{{ url_for('site.press_page', lang=lang) }}">{{ t.press_title }}</a> · <a href="{{ url_for('site.mcp_index_page', lang=lang) }}">{{ 'مؤشر خوادم MCP' if lang == 'ar' else ('MCP-Server-Index' if lang == 'de' else 'MCP Server Index') }}</a> · <a href="{{ url_for('site.vs_censys_page', lang=lang) }}">vs Censys</a> · <a href="{{ url_for('site.vs_securitytrails_page', lang=lang) }}">vs SecurityTrails</a></p>
 </section>
 
+{% with box_id='adoption-top-scan', box_src='adoption_top' %}{% include "_scan_box.html" %}{% endwith %}
+
 <section class="stats">
   <div class="card stat"><h3>{{ t.adoption_stat_pct }}</h3><p class="value">{{ s.pct }}%</p></div>
   {% if s.top10k %}
@@ -37,8 +39,6 @@
   <div class="card stat"><h3>{{ t.adoption_stat_lost }}</h3><p class="value pq-off">{{ s.changes.dropped|length }}</p></div>
   {% endif %}
 </section>
-
-{% with box_id='adoption-top-scan', box_src='adoption_top' %}{% include "_scan_box.html" %}{% endwith %}
 
 {% if not s.changes %}
 <section class="card"><p class="notice">{{ t.adoption_first_week }}</p></section>

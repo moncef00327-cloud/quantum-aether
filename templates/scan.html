@@ -139,14 +139,19 @@ body.qa-fab-over-summary #qav-fab:not(.is-listening):not(.is-speaking){opacity:0
   {% endif %}
   <form method="post" action="{{ url_for('site.scan_summary_email', scan_id=scan.id, lang=lang) }}">
     <div class="scan-row">
-      <input type="email" name="email" required maxlength="254" autocomplete="email" dir="ltr" placeholder="you@{{ dbase }}" aria-label="{{ 'بريد العمل' if lang == 'ar' else ('Geschäftliche E-Mail' if lang == 'de' else 'Work email') }}">
-      <button type="submit" data-ev="summary_submit">{{ 'أرسل التقرير (PDF)' if lang == 'ar' else ('PDF-Bericht senden' if lang == 'de' else 'Send PDF report') }}</button>
+      <input type="email" name="email" required maxlength="254" autocomplete="email" dir="ltr" placeholder="name@company.com" aria-label="{{ 'بريد العمل' if lang == 'ar' else ('Geschäftliche E-Mail' if lang == 'de' else 'Work email') }}">
+      <button type="submit" data-ev="summary_submit">{{ 'أرسل تقرير PDF مجاناً' if lang == 'ar' else ('PDF-Bericht kostenlos senden' if lang == 'de' else 'Send free PDF report') }}</button>
     </div>
     <label class="small" style="display:flex;align-items:flex-start;gap:8px;margin:.55rem 0 0;line-height:1.45;cursor:pointer">
       <input type="checkbox" name="consent" value="1" required style="margin-top:3px;flex:0 0 auto">
-      <span>{{ 'أرسلوا لي هذا التقرير ومتابعات عن درجة هذا النطاق. أستطيع إلغاء الاشتراك في أي وقت بنقرة واحدة.' if lang == 'ar' else ('Senden Sie mir diesen Bericht und Follow-ups zur Bewertung dieser Domain. Abmeldung jederzeit mit einem Klick.' if lang == 'de' else "Email me this report and follow-ups about this domain's grade. I can unsubscribe at any time with one click.") }}</span>
+      <span>{{ 'أرسلوا لي هذا التقرير (PDF) وتنبيهات تغيّر درجة هذا النطاق. إلغاء الاشتراك بنقرة واحدة في أي وقت.' if lang == 'ar' else ('Senden Sie mir diesen PDF-Bericht und Hinweise bei Änderungen der Domain-Note. Abmeldung jederzeit mit einem Klick.' if lang == 'de' else "Send me this 1-page PDF report and grade-change updates for this domain. Unsubscribe anytime in 1 click.") }}</span>
     </label>
   </form>
+  {% if free_trial_open and not is_grade_a %}
+  <p class="small" style="margin:.55rem 0 0;padding-top:.5rem;border-top:1px solid rgba(168,214,255,.16)">
+    <a href="#scan-trial" data-ev="trial_cta_clicked" style="color:#67e8f9;font-weight:700;text-decoration:none">{{ 'أو ابدأ المراقبة اليومية المجانية 14 يوماً (بدون بطاقة) ←' if lang == 'ar' else ('Oder 14 Tage kostenloses Tages-Monitoring starten (ohne Karte) →' if lang == 'de' else 'Or start 14-day free daily monitoring (no card required) →') }}</a>
+  </p>
+  {% endif %}
 </section>
 {% endif %}
 {% endset %}

@@ -18,6 +18,7 @@
     · <a href="{{ url_for('site.audit_page', lang=lang) }}" data-ev="audit_cta">{{ 'تدقيق امتثال المؤسسات (490 €)' if lang == 'ar' else ('Organisations-Audit (490 €)' if lang == 'de' else 'Organization PQC audit (490 €)') }} →</a>
   </p>
 </section>
+{% with box_id='sector-top-scan', box_src='adoption_sector_top' %}{% include "_scan_box.html" %}{% endwith %}
 <section class="card">
   <table class="data" dir="ltr">
     <tr><th>{{ t.host_col }}</th><th>{{ t.adoption_status_col }}</th><th>{{ t.grade_col }}</th><th>{{ t.group_col }}</th></tr>

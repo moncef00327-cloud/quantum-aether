@@ -420,7 +420,15 @@ def _inject():
         if optout is None:
             optout = adoption.load_optout(conn=db())
             g._template_site_optout = optout
-        return not adoption.opted_out(domain, optout)
+        if adoption.opted_out(domain, optout):
+            return False
+        cache = getattr(g, "_template_site_known", None)
+        if cache is None:
+            cache = {}
+            g._template_site_known = cache
+        if domain not in cache:
+            cache[domain] = bool(known_result_for(domain)[0])
+        return cache[domain]
 
     return {"t": i18n.TEXTS[lang], "lang": lang, "other_lang": "en" if lang == "ar" else "ar",
             # Legal pages in the visitor's language where a version exists (de, en); Arabic visitors get the binding
