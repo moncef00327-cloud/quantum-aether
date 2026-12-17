@@ -6,6 +6,28 @@ import subprocess
 WEASYPRINT_BIN = os.environ.get("WEASYPRINT_BIN", "/usr/bin/weasyprint")
 
 
+_CHAIN_INCOMPLETE = ("unable to get local issuer certificate", "unable to verify the first certificate")
+_CHAIN_BROKEN = ("certificate signature failure",)
+
+
+def chain_issue(result):
+    """'incomplete' when the server omits its intermediate certificate (desktop browsers often repair this via AIA or
+    preloaded intermediates; apps, API clients and some phones fail), 'broken' when the chain it sends does not verify
+    (signature mismatch), else None. Expired or hostname-mismatched certificates are never classed here."""
+    cert = (result or {}).get("certificate") or {}
+    if cert.get("verified") is not False or cert.get("hostname_match") is False:
+        return None
+    days_left = cert.get("days_left")
+    if isinstance(days_left, (int, float)) and days_left < 0:
+        return None
+    err = str(cert.get("verify_error") or "").lower()
+    if any(x in err for x in _CHAIN_INCOMPLETE):
+        return "incomplete"
+    if any(x in err for x in _CHAIN_BROKEN):
+        return "broken"
+    return None
+
+
 def compute_fault_detail(result, lang="en"):
     """Return a concise, accurate HTTPS/TLS fault description for Grade F or error scans."""
     cert = (result or {}).get("certificate") or {}
@@ -24,6 +46,15 @@ def compute_fault_detail(result, lang="en"):
         if lang == "de":
             return "Zertifikat stimmt nicht mit der Domain überein (CERT_INVALID)"
         return "certificate / domain mismatch (CERT_INVALID)"
+    issue = chain_issue(result)
+    if issue == "incomplete":
+        return {"ar": "سلسلة الشهادة ناقصة: الخادم لا يرسل الشهادة الوسيطة",
+                "de": "unvollständige Zertifikatskette: der Server sendet das Zwischenzertifikat nicht"}.get(
+            lang, "incomplete certificate chain: the server does not send its intermediate certificate")
+    if issue == "broken":
+        return {"ar": "سلسلة الشهادة معطوبة: الشهادة الوسيطة أو الجذر المرسلة لا تطابق (فشل التحقق من التوقيع)",
+                "de": "fehlerhafte Zertifikatskette: das gesendete Zwischen- oder Root-Zertifikat passt nicht (Signaturprüfung schlägt fehl)"}.get(
+            lang, "broken certificate chain: the intermediate or root certificate the server sends does not match (signature check fails)")
     if cert.get("verified") is False:
         verr = str(cert.get("verify_error") or "").strip()
         suffix = f" ({verr[:60]})" if verr else ""
@@ -73,6 +104,10 @@ def build_pdf_context(scan, *, receipt_id=None, lang="en"):
             failure_summary = f"Immediate HTTPS fault: {fault}."
             step_1 = "Fix the immediate HTTPS certificate or port-443 handshake fault on your server first"
             step_2 = "Once HTTPS is valid, enable TLS 1.3 + X25519MLKEM768 — the exact line for nginx / Caddy / Apache is in the full report"
+        if chain_issue(r):
+            step_1 = {"ar": "ثبّت سلسلة الشهادة كاملة على الخادم (شهادة الموقع + الشهادة الوسيطة الصحيحة من جهة الإصدار)، مثلاً fullchain.pem في nginx",
+                      "de": "Installieren Sie die vollständige Zertifikatskette auf dem Server (Zertifikat + passendes Zwischenzertifikat der CA), z. B. fullchain.pem in nginx"}.get(
+                lang, "Serve the full certificate chain on the server (site certificate + the CA's correct intermediate), e.g. fullchain.pem in nginx")
     elif grade == "A":
         p256_warn = bool(cert.get("p256_ca_in_chain"))
         if lang == "ar":

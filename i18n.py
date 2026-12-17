@@ -431,9 +431,9 @@ FINDINGS = {
     },
     "CERT_INVALID": {
         "ar": ("الشهادة غير صالحة",
-               "فشل التحقق من سلسلة الشهادة: {error}. سيرى الزوار تحذيراً أمنياً في المتصفح."),
+               "فشل التحقق من سلسلة الشهادة: {error}. قد يرى الزوار تحذيراً أمنياً، وترفض التطبيقات وعملاء API الاتصال."),
         "en": ("Certificate is not valid",
-               "Certificate chain verification failed: {error}. Visitors will see a browser security warning."),
+               "Certificate chain verification failed: {error}. Visitors may see a browser security warning, and apps and API clients refuse the connection."),
     },
     "CERT_EXPIRING": {
         "ar": ("الشهادة تنتهي قريباً", "تبقى {days} يوماً على انتهاء الشهادة. فعّل التجديد التلقائي (ACME)."),
