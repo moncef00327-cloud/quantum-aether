@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title.format(name=country_name) }} · {{ t.brand }}{% endblock %}
+{% block description %}{{ lead }}{% endblock %}
+{% block head %}{% for obj in jsonld %}<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}{% endblock %}
+{% block content %}
+<section class="card result-head">
+  <div class="grade grade-{{ 'A' if e.pct >= 50 else 'B' }}" dir="ltr">{{ e.pct }}%</div>
+  <div>
+    <p class="muted"><a href="{{ url_for('site.arab_countries_page', lang=lang) }}">{{ c.all_countries }}</a></p>
+    <h1>{{ c.h1.format(name=country_name) }}</h1>
+  </div>
+</section>
+{% include "_chatgpt_welcome.html" %}
+<section class="card">
+  <h2>{{ c.short }}</h2>
+  <p class="verdict">{{ lead }}</p>
+  {% if e.previous %}<p class="muted small">{{ c.trend.format(pct=e.previous.pct, pq=e.previous.pq, measured=e.previous.measured) }}</p>{% endif %}
+</section>
+<section class="card">
+  <h2>{{ c.reg_h }}</h2>
+  {% if code == 'sa' %}<p>{{ c.reg_sa }}</p>
+  {% elif code == 'ae' %}<p>{{ c.reg_ae }}</p>
+  {% elif code in ('qa', 'kw', 'bh', 'om') %}<p>{{ c.reg_gulf_none }}</p>{% endif %}
+  <p>{% if gulf %}<a href="{{ url_for('site.guide', slug='gulf-banks-post-quantum-cryptography-requirements', lang=lang) }}">{{ c.reg_more }}</a> · {% endif %}<a href="{{ url_for('site.deadlines_page', lang=lang) }}">{{ c.reg_other }}</a></p>
+</section>
+{% for g in e.groups %}
+<section class="card">
+  <h2>{{ c.groups[g.key] }} <span class="muted small" dir="ltr">({{ g.pq }} / {{ g.measured }})</span></h2>
+  <table class="kv">
+    <thead><tr><th>{{ c.col_site }}</th><th>{{ c.col_result }}</th><th>{{ c.col_group }}</th></tr></thead>
+    <tbody>
+    {% for r in g.rows %}
+      <tr>
+        <td dir="ltr">{% if domain_discoverable(r.domain) %}<a href="{{ url_for('site.site_page', domain=r.domain, lang=lang) }}">{{ r.domain }}</a>{% else %}{{ r.domain }}{% endif %}</td>
+        <td>{% if not r.measured %}<span class="muted">{{ c.res_unmeasured }}</span>{% elif r.pq %}<strong>{{ c.res_pq }}</strong>{% else %}{{ c.res_classical }}{% endif %}</td>
+        <td dir="ltr" class="small">{{ r.grp or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+<section class="card">
+  <p class="muted small">{{ c.method }}</p>
+  <p>{{ c.compare }}</p>
+</section>
+{% with box_id='arab-country-scan', box_src='arab_country' %}{% include "_scan_box.html" %}{% endwith %}
+{% endblock %}

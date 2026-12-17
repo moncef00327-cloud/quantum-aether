@@ -6,6 +6,7 @@
 <section class="card">
   <h1>{{ t.countries_title }}</h1>
   <p class="lead">{{ t.countries_lead.format(sites=b.sites, countries=b.countries, week=b.week) }}</p>
+  <p><a href="{{ url_for('site.arab_countries_page', lang=lang) }}"><strong>{{ 'الدول العربية: جاهزية البنوك والجهات الحكومية والشركات ←' if lang == 'ar' else ('Arabische Länder: Banken, Behörden und Unternehmen →' if lang == 'de' else 'Arab countries: banks, government and companies →') }}</strong></a></p>
   <table class="data countries">
     <tr><th>#</th><th>{{ t.countries_col_country }}</th><th>{{ t.countries_col_ready }}</th><th>{{ t.countries_col_sites }}</th><th>{{ t.countries_col_change }}</th></tr>
     {% for e in b.entries %}<tr>

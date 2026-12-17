@@ -5948,6 +5948,10 @@ def _sitemap_pages():
     for sec_key in sorted(search_indexing.NOTABLE_WATCHLIST_SECTORS):
         if sec_key in available_sectors:
             pages.append((f"/adoption/sector/{sec_key}", adoption_day, de_langs))
+    arab = arab_countries.snapshot(db())
+    if arab and arab["entries"]:
+        pages.append(("/adoption/arab-countries", adoption_day, site_langs))
+        pages.extend((f"/adoption/arab-countries/{e['code']}", adoption_day, site_langs) for e in arab["entries"])
     pages.append(("/analytics", _template_day("analytics.html"), de_langs))
     pages.append(("/scanning", _template_day("scanning.html"), de_langs))
     pages.append(("/deadlines", deadlines.UPDATED, de_langs))
@@ -6784,6 +6788,8 @@ competitor_pages.register(bp, {"lang": current_lang, "base": public_base,
 
 import pqc_tools_guide  # noqa: E402  Buyer guide to published PQ-TLS tool scopes
 pqc_tools_guide.register(bp, {"lang": current_lang, "base": public_base})
+import arab_countries  # noqa: E402  Arab country pages from the weekly tracker (2026-12-17)
+arab_countries.register(bp, {"db": db, "lang": current_lang, "base": public_base})
 
 import pqc_reference  # noqa: E402  Source-linked technical briefing and server compatibility matrix
 pqc_reference.register(bp, {"lang": current_lang, "base": public_base})
