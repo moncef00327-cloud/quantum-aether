@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T16:38:11Z",
+  "updated_at": "2026-12-17T12:15:45Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,20 +31,20 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 202
+      "entries": 207
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 74
+      "entries": 85
     }
   ],
   "items": [
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2512.12989",
-      "title": "Can Coding Agents Migrate to Post-Quantum Cryptography?",
-      "published_at": "2026-12-16T05:00:00Z",
+      "url": "https://arxiv.org/abs/2609.40301",
+      "title": "Need for Coherent Access in Constructing Quantum Cryptography",
+      "published_at": "2026-12-17T05:00:00Z",
       "category": "research",
       "importance": "medium",
       "takeaway": {
@@ -52,7 +52,35 @@
         "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
         "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
       },
-      "id": "23a3e8e1464bdb4a"
+      "id": "839259c171503931"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.25886",
+      "title": "Pre-Q-Day Watch: A Daily Web Tracker for the Post-Quantum Transition After Early AI-Driven Cryptographic Warnings",
+      "published_at": "2026-12-17T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "fca0aa35ff690a39"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.26575",
+      "title": "An Absorbing Problem: Second-Order Key Recovery from the Masked Keccak Absorption of a Unified ML-KEM/ML-DSA FPGA Implementation",
+      "published_at": "2026-12-17T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "2f48685d4d74f39e"
     },
     {
       "source": "Cloudflare Blog",
