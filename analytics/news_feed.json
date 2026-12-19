@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18T11:54:29Z",
+  "updated_at": "2026-12-19T11:24:24Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,43 +31,15 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 218
+      "entries": 0
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 90
+      "entries": 0
     }
   ],
   "items": [
-    {
-      "source": "arXiv quant-ph",
-      "url": "https://arxiv.org/abs/2612.28634",
-      "title": "Shor Cuts: Factoring RSA-2048 with Fewer Logical Qubits and Fewer Shots",
-      "published_at": "2026-12-18T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "f43ff30c80b67aff"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.28210",
-      "title": "Measuring the Network Cost of Post-Quantum Signatures in Bitcoin Core",
-      "published_at": "2026-12-18T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "6abe4ee90e93cfe0"
-    },
     {
       "source": "Cloudflare Blog",
       "url": "https://blog.cloudflare.com/pq-your-domain/",
