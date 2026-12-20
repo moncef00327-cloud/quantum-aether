@@ -225,9 +225,17 @@
     }
     else if (domain && domain.type !== "hidden" && !domVal && FREE.indexOf(v.split("@").pop()) >= 0) { problem = "domain"; field = domain; }
     else if (domain && domain.type !== "hidden" && domVal) {
-      var cleanDom = domVal.toLowerCase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
-      if (!cleanDom || /\s/.test(domVal) || cleanDom.indexOf(".") < 0 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(cleanDom)) {
+      var cleanDom = domVal.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0].replace(/\.+$/, "");
+      // Umlaut/Arabic domains (müller.at, موقع.السعودية) are valid and the server accepts them: check their
+      // punycode form here instead of rejecting them, but keep what the person typed in the field.
+      var asciiDom = cleanDom;
+      if (/[^\x00-\x7f]/.test(cleanDom) && !/\s/.test(cleanDom)) {
+        try { asciiDom = new URL("http://" + cleanDom).hostname; } catch (x) { asciiDom = ""; }
+      }
+      if (!cleanDom || /\s/.test(cleanDom) || asciiDom.indexOf(".") < 0 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(asciiDom)) {
         problem = "badDomain"; field = domain;
+      } else if (cleanDom !== domVal) {
+        domain.value = cleanDom;
       }
     }
     if (!problem && consent && !consent.checked) { problem = "consent"; field = consent; }

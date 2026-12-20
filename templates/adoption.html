@@ -20,6 +20,7 @@
   <h1>{{ t.adoption_title }}</h1>
   <p>{{ lead }}</p>
   <p><a href="{{ url_for('site.chrome_p256_tracker_page', lang=lang) }}"><strong>{{ 'مجتمع ومتتبّع جاهزية Chrome 2027 (P-256 CA) ←' if lang == 'ar' else ('Chrome 2027 P-256 Readiness-Tracker →' if lang == 'de' else 'Live Chrome 2027 P-256 Readiness Tracker →') }}</strong></a> · <a href="{{ url_for('site.reports_latest', lang=lang) }}">{{ t.rep_link }} →</a> · <a href="{{ url_for('site.press_page', lang=lang) }}">{{ t.press_title }}</a> · <a href="{{ url_for('site.mcp_index_page', lang=lang) }}">{{ 'مؤشر خوادم MCP' if lang == 'ar' else ('MCP-Server-Index' if lang == 'de' else 'MCP Server Index') }}</a> · <a href="{{ url_for('site.vs_censys_page', lang=lang) }}">vs Censys</a> · <a href="{{ url_for('site.vs_securitytrails_page', lang=lang) }}">vs SecurityTrails</a></p>
+  <p class="small"><a href="{{ url_for('site.monitoring', lang=lang) }}">{{ 'المراقبة اليومية للنطاقات ←' if lang == 'ar' else ('Tägliches Domain-Monitoring →' if lang == 'de' else 'Daily domain monitoring →') }}</a> · <a href="{{ url_for('site.audit_page', lang=lang) }}">{{ 'تدقيق كامل للنطاق (490 €) ←' if lang == 'ar' else ('Vollständiges Domain-Audit (490 €) →' if lang == 'de' else 'Full-domain audit (490 €) →') }}</a></p>
 </section>
 
 {% with box_id='adoption-top-scan', box_src='adoption_top' %}{% include "_scan_box.html" %}{% endwith %}

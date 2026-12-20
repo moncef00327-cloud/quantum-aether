@@ -1248,13 +1248,17 @@ def register(bp, services):
   params=message.get('params')
   name=params.get('name') if isinstance(params,dict) else None
   known={tool['name'] for tool in TOOLS} | ucp_commerce.UCP_MCP_TOOL_NAMES
-  name=name if isinstance(name,str) and name in known else 'unknown_tool'
+  if isinstance(name,str) and name in known:
+   logged_name=name
+  else:
+   raw_name=re.sub(r'[^a-zA-Z0-9_.:-]','',name)[:40] if isinstance(name,str) else ''
+   logged_name=f'unknown_tool:{raw_name}' if raw_name else 'unknown_tool'
   status=request.environ.get('qa.mcp_tool_status',response.status_code)
   settled=request.environ.get('qa.mcp_payment_settled',False)
   outcome=f'http_{status}' if not settled else f'http_{status}_settled'
   if services.get('audit'):
    protocol='ucp_mcp' if request.path=='/ucp/mcp' else 'mcp'
-   services['audit'](protocol,name,agent_audit.client_label(request.headers),request.environ.get('qa.mcp_tool_domain',''),outcome)
+   services['audit'](protocol,logged_name,agent_audit.client_label(request.headers),request.environ.get('qa.mcp_tool_domain',''),outcome)
   return response
 
  def rpc_error(code,message,request_id=None,status=400):

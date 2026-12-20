@@ -4,7 +4,7 @@
    Company billing details are asked only at the upgrade step in the trial dashboard.
    static/trial-form.js checks the fields before sending and shows a clear inline message (ar/de/en).
    `source` (e.g. scan_result, monitoring, home) is sent with analytics events so we can measure each CTA. #}
-{% macro trial_cta(form_id, domain='', title='', sub='', compact=false, prefill='', email='', error='', focus='', source='', urgent=false, show_title=true, editable_domain=false, scan_ref='') %}
+{% macro trial_cta(form_id, domain='', title='', sub='', compact=false, prefill='', email='', error='', focus='', source='', urgent=false, show_title=true, editable_domain=false, scan_ref='', consented=false) %}
 {% set sel_plan = 'business' if request.args.get('plan') == 'business' else 'starter' %}
 {% set cur_sym = '€' if sub_currency == 'EUR' else sub_currency %}
 {% set sp_label = ('%g'|format(starter_price|float)) ~ ' ' ~ cur_sym %}
@@ -56,7 +56,7 @@
     <p class="form-error trial-error" id="{{ form_id }}-email-msg" data-trial-email-error role="alert"{% if not (error and focus == 'email') %} hidden{% endif %}>{% if error and focus == 'email' %}{{ error }}{% endif %}</p>
     {% if not domain or editable_domain %}<p><label for="{{ form_id }}-domain" class="small">{{ t.trial_cta_domain }}</label><br>
       <input id="{{ form_id }}-domain" name="domain" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" dir="ltr" maxlength="253" inputmode="url" autocomplete="url" placeholder="company.com"{% if prefill %} value="{{ prefill }}"{% endif %}{% if focus == 'domain' %} autofocus aria-invalid="true"{% endif %} style="width:100%;box-sizing:border-box"></p>{% endif %}
-    <p class="consent"><label><input type="checkbox" name="consent" value="1" required{% if focus == 'consent' %} autofocus aria-invalid="true"{% endif %}>
+    <p class="consent"><label><input type="checkbox" name="consent" value="1" required{% if consented %} checked{% endif %}{% if focus == 'consent' %} autofocus aria-invalid="true"{% endif %}>
       <span>{{ t.trial_consent }} (<a href="{{ url_for('site.legal_page', slug='agb', lang=legal_lang) }}" target="_blank">{{ t.legal_terms }}</a> · <a href="{{ url_for('site.legal_page', slug='datenschutz', lang=legal_lang) }}" target="_blank">{{ t.legal_privacy }}</a>)</span></label></p>
     <p class="consent"><label><input type="checkbox" name="follow_up" value="1">
       {{ 'أوافق على تلقي رسالة مساعدة واحدة بعد 48 ساعة من بدء التجربة (اختياري).' if lang == 'ar' else ('Ich möchte nach 48 Stunden einmalig eine E-Mail mit Hilfe zum Test erhalten (freiwillig).' if lang == 'de' else 'Email me one message with help getting started 48 hours after my trial begins (optional).') }}

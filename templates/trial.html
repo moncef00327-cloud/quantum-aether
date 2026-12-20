@@ -5,10 +5,11 @@
 {% block content %}
 {% set fixable = {'consent_missing': 'consent', 'bad_email': 'email', 'empty_email': 'email', 'need_domain': 'domain', 'bad_domain': 'domain'} %}
 {% if state in fixable %}
-{# Fixable input problem: show the form again, filled in, with the reason next to it (no "Back" round trip). #}
+{# Fixable input problem: show the form again, filled in, with the reason next to it (no "Back" round trip).
+   A consent the person already gave stays ticked: unticked, people fixed the domain, clicked and failed again (2026-12-20). #}
 {{ trial_cta('trial-retry', title=t.trial_title, compact=true, prefill=domain, email=email,
              error=(t.trial_email_required if state == 'empty_email' or (state == 'bad_email' and not email) else t.trial_states[state].format(email=email, domain=domain)),
-             focus=fixable[state]) }}
+             focus=fixable[state], consented=(state != 'consent_missing' and request.form.get('consent') == '1')) }}
 {% else %}
 <section class="card">
   <h1>{{ t.trial_title }}</h1>

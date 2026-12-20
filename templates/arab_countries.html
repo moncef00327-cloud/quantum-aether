@@ -9,19 +9,23 @@
 </section>
 {% include "_chatgpt_welcome.html" %}
 <section class="card">
-  <table class="kv">
-    <thead><tr><th>{{ c.country }}</th><th>{{ c.sites }}</th><th>{{ c.ready }}</th><th>{{ c.share }}</th></tr></thead>
+  <div class="table-scroll">
+  <table class="arab-table">
+    <thead><tr><th>#</th><th>{{ c.country }}</th><th>{{ c.sites }}</th><th>{{ c.ready }}</th><th>{{ c.share }}</th><th>{{ c.change }}</th></tr></thead>
     <tbody>
     {% for e in snap.entries %}
       <tr>
-        <td><a href="{{ url_for('site.arab_country_page', code=e.code, lang=lang) }}">{{ e.name }}</a></td>
-        <td dir="ltr">{{ e.measured }}</td>
-        <td dir="ltr">{{ e.pq }}</td>
-        <td dir="ltr"><strong>{{ e.pct }}%</strong></td>
+        <td><bdi dir="ltr">{{ e.rank }}</bdi></td>
+        <td><a href="{{ url_for('site.arab_country_page', code=e.code, lang=lang) }}"><span aria-hidden="true">{{ e.flag }}</span> {{ e.name }}</a></td>
+        <td><bdi dir="ltr">{{ e.measured }}</bdi></td>
+        <td><bdi dir="ltr">{{ e.pq }}</bdi></td>
+        <td><bdi dir="ltr"><strong>{{ e.pct }}%</strong></bdi></td>
+        <td><bdi dir="ltr">{% if e.delta_pp is none %}<span class="muted">—</span>{% elif e.delta_pp > 0 %}<span class="ok">▲ +{{ e.delta_pp }}</span>{% elif e.delta_pp < 0 %}<span class="warn">▼ {{ e.delta_pp|abs }}</span>{% else %}<span class="muted">•</span>{% endif %}</bdi></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
   <p class="muted small">{{ c.method }}</p>
 </section>
 <section class="card">

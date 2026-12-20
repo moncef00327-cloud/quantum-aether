@@ -4010,7 +4010,10 @@ def site_page(domain):
         response.headers['Cache-Control'] = 'no-cache'
         # Always deliver the new directive instead of an old-data-date 304.
         return response
-    return with_last_modified(response, summary["scanned_at"]) if summary else response
+    if summary:
+        response.headers.setdefault('Cache-Control', 'public, max-age=3600')
+        return with_last_modified(response, summary["scanned_at"])
+    return response
 
 
 @bp.get("/executive-brief/<domain>")

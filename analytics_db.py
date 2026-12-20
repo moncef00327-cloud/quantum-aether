@@ -1,8 +1,12 @@
 # analytics_db.py
 # إحصاءات زيارات بسيطة تحترم الخصوصية: لا عناوين IP ولا ملفات تعريف (كوكيز).
 # الزائر الفريد يُحسب ببصمة يومية (IP + المتصفح + ملح + التاريخ) لا يمكن ربطها بين الأيام.
+import bisect
+import gzip
 import ipaddress
+import os
 import re
+import threading
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS pageviews (
@@ -49,8 +53,81 @@ def is_bot_ip(ip):
     return any(addr in net for net in STEALTH_BOT_NETS)
 
 
+# 2026-12-20: headless crawlers on cloud servers fake phone/desktop browsers (e.g. ~27 "visitors"/day on /adoption
+# from AWS us-west-2 with iPhone/Galaxy UAs and no referrer). People do not browse from these server networks, so a
+# page view from them counts as a bot. Analytics only: nothing is blocked. Microsoft 8075 and Google 15169 are left out
+# on purpose (company egress and browser proxies carry real people).
+CLOUD_ASNS = frozenset({
+    16509, 14618,   # Amazon AWS
+    396982,         # Google Cloud
+    14061,          # DigitalOcean
+    24940,          # Hetzner
+    16276,          # OVH
+    20473,          # Vultr / Choopa
+    63949,          # Akamai Connected Cloud (Linode)
+    31898,          # Oracle Cloud
+    45102,          # Alibaba Cloud
+    132203,         # Tencent Cloud
+})
+ASN_DB_PATH = os.environ.get("QS_ASN_DB", "/var/lib/quantum_saas/ip2asn-v4.tsv.gz")
+_cloud = {"starts": None, "ends": None, "loading": False}
+_cloud_lock = threading.Lock()
+
+
+def _load_cloud_ranges(path):
+    """Only the cloud ASNs' IPv4 ranges (a few thousand), not the whole 540k-row table: small in every worker."""
+    rows = []
+    try:
+        with gzip.open(path, "rt", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                parts = line.split("\t", 3)
+                if len(parts) < 3 or not parts[2].isdigit() or int(parts[2]) not in CLOUD_ASNS:
+                    continue
+                try:
+                    rows.append((int(ipaddress.IPv4Address(parts[0])), int(ipaddress.IPv4Address(parts[1]))))
+                except ValueError:
+                    continue
+    except OSError:
+        rows = []
+    rows.sort()
+    return [r[0] for r in rows], [r[1] for r in rows]
+
+
+def _ensure_cloud_ranges():
+    with _cloud_lock:
+        if _cloud["starts"] is not None or _cloud["loading"]:
+            return
+        _cloud["loading"] = True
+
+    def load():
+        starts, ends = _load_cloud_ranges(ASN_DB_PATH)
+        _cloud["ends"] = ends
+        _cloud["starts"] = starts
+
+    threading.Thread(target=load, daemon=True).start()
+
+
+def is_cloud_ip(ip):
+    """True when the IPv4 address belongs to a cloud/server network (CLOUD_ASNS). False while the table loads."""
+    if _cloud["starts"] is None:
+        _ensure_cloud_ranges()
+        return False
+    try:
+        addr = ipaddress.ip_address((ip or "").strip())
+        if getattr(addr, "ipv4_mapped", None) is not None:
+            addr = addr.ipv4_mapped
+        if addr.version != 4:
+            return False
+        value = int(addr)
+    except ValueError:
+        return False
+    i = bisect.bisect_right(_cloud["starts"], value) - 1
+    return i >= 0 and value <= _cloud["ends"][i]
+
+
 def is_bot_request(ua, ip="", wd=False, is_prefetch=False):
-    return (not ua) or bool(BOT_RE.search(ua)) or bool(wd) or bool(is_prefetch) or is_bot_ip(ip)
+    return ((not ua) or bool(BOT_RE.search(ua)) or bool(wd) or bool(is_prefetch) or is_bot_ip(ip)
+            or is_cloud_ip(ip))
 TRACKED_PREFIXES = ("/", "/monitoring", "/guides", "/study", "/research", "/scan/", "/deadlines", "/site/", "/adoption", "/compare",
                     "/pricing", "/business", "/agency", "/sample-report", "/audit", "/banks", "/reports", "/analytics",
                     "/exposure", "/gravity", "/tools", "/agents", "/press", "/transparency", "/scanning", "/data-license",

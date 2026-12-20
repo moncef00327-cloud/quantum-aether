@@ -4,10 +4,10 @@
 {% block head %}{% for obj in jsonld %}<script type="application/ld+json">{{ obj | tojson }}</script>{% endfor %}{% endblock %}
 {% block content %}
 <section class="card result-head">
-  <div class="grade grade-{{ 'A' if e.pct >= 50 else 'B' }}" dir="ltr">{{ e.pct }}%</div>
+  <div class="grade grade-pct grade-{{ 'A' if e.pct >= 50 else 'B' }}" dir="ltr">{{ e.pct }}%</div>
   <div>
     <p class="muted"><a href="{{ url_for('site.arab_countries_page', lang=lang) }}">{{ c.all_countries }}</a></p>
-    <h1>{{ c.h1.format(name=country_name) }}</h1>
+    <h1><span aria-hidden="true">{{ e.flag }}</span> {{ c.h1.format(name=country_name) }}</h1>
   </div>
 </section>
 {% include "_chatgpt_welcome.html" %}
@@ -25,19 +25,21 @@
 </section>
 {% for g in e.groups %}
 <section class="card">
-  <h2>{{ c.groups[g.key] }} <span class="muted small" dir="ltr">({{ g.pq }} / {{ g.measured }})</span></h2>
-  <table class="kv">
+  <h2>{{ c.groups[g.key] }} <span class="muted small"><bdi dir="ltr">({{ g.pq }} / {{ g.measured }})</bdi></span></h2>
+  <div class="table-scroll">
+  <table class="arab-table">
     <thead><tr><th>{{ c.col_site }}</th><th>{{ c.col_result }}</th><th>{{ c.col_group }}</th></tr></thead>
     <tbody>
     {% for r in g.rows %}
       <tr>
-        <td dir="ltr">{% if domain_discoverable(r.domain) %}<a href="{{ url_for('site.site_page', domain=r.domain, lang=lang) }}">{{ r.domain }}</a>{% else %}{{ r.domain }}{% endif %}</td>
-        <td>{% if not r.measured %}<span class="muted">{{ c.res_unmeasured }}</span>{% elif r.pq %}<strong>{{ c.res_pq }}</strong>{% else %}{{ c.res_classical }}{% endif %}</td>
-        <td dir="ltr" class="small">{{ r.grp or '—' }}</td>
+        <td><bdi dir="ltr">{% if domain_discoverable(r.domain) %}<a href="{{ url_for('site.site_page', domain=r.domain, lang=lang) }}">{{ r.domain }}</a>{% else %}{{ r.domain }}{% endif %}</bdi></td>
+        <td>{% if not r.measured %}<span class="muted"><span aria-hidden="true">—</span> {{ c.res_unmeasured }}</span>{% elif r.pq %}<span class="pq-on"><span aria-hidden="true">✓</span> <strong>{{ c.res_pq }}</strong></span>{% else %}<span class="pq-off"><span aria-hidden="true">✕</span> {{ c.res_classical }}</span>{% endif %}</td>
+        <td class="small"><bdi dir="ltr">{{ r.grp or '—' }}</bdi></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
 </section>
 {% endfor %}
 <section class="card">

@@ -76,7 +76,7 @@ COPY = {
         lead="في قياس {day} تفاوض {pq} من أصل {measured} موقعاً عاماً مقاساً لمؤسسات {name} على تبادل المفاتيح الهجين المقاوم للكم X25519MLKEM768 ({pct}٪).",
         short="الإجابة المختصرة",
         trend="الأسبوع السابق: {pct}٪ ({pq} من {measured}).",
-        country="الدولة", sites="مواقع مقاسة", ready="جاهزة", share="النسبة",
+        country="الدولة", sites="مواقع مقاسة", ready="جاهزة", share="النسبة", change="التغيير",
         groups=dict(finance="البنوك والمؤسسات المالية", government="الجهات الحكومية والمؤسسات العامة",
                     telecom="الاتصالات", popular="مواقع شائعة في الدولة", other="مؤسسات أخرى"),
         col_site="الموقع", col_result="النتيجة", col_group="مجموعة المفاتيح",
@@ -100,7 +100,7 @@ COPY = {
         lead="In the measurement of {day}, {pq} of {measured} measured public websites of {name}'s institutions negotiated the hybrid post-quantum key exchange X25519MLKEM768 ({pct}%).",
         short="Short answer",
         trend="Previous week: {pct}% ({pq} of {measured}).",
-        country="Country", sites="Measured sites", ready="Ready", share="Share",
+        country="Country", sites="Measured sites", ready="Ready", share="Share", change="Change",
         groups=dict(finance="Banks and financial institutions", government="Government and public bodies",
                     telecom="Telecom", popular="Popular websites in the country", other="Other institutions"),
         col_site="Website", col_result="Result", col_group="Key exchange",
@@ -116,6 +116,11 @@ COPY = {
         all_countries="All Arab countries", open_data="Open data (JSON)",
     ),
 }
+
+
+def flag(code):
+    """Country flag emoji from ISO 3166-1 alpha-2 code."""
+    return "".join(chr(0x1F1E6 + ord(c) - ord("A")) for c in code.upper())
 
 
 def _bare(domain):
@@ -179,18 +184,22 @@ def snapshot(conn, optout=None):
                        (weeks[-1],)).fetchone()[0]
     entries = []
     for code, per in cur.items():
-        rows = sorted(per.values(), key=lambda r: (GROUP_ORDER.index(r["group"]), not r["pq"], not r["measured"], r["domain"]))
+        rows = sorted(per.values(), key=lambda r: (GROUP_ORDER.index(r["group"]), not r["pq"], not r["measured"], _bare(r["domain"])))
         s = _summary(rows)
         if s["measured"] < MIN_MEASURED:
             continue
         p = _summary(list(prev.get(code, {}).values())) if code in prev else None
+        prev_entry = p if p and p["measured"] else None
+        delta_pp = (s["pct"] - prev_entry["pct"]) if prev_entry else None
         groups = []
         for g in GROUP_ORDER:
             g_rows = [r for r in rows if r["group"] == g]
             if g_rows:
                 groups.append({"key": g, "rows": g_rows, **_summary(g_rows)})
-        entries.append({"code": code, **s, "previous": p if p and p["measured"] else None, "groups": groups})
-    entries.sort(key=lambda e: (-e["pct"], -e["measured"], e["code"]))
+        entries.append({"code": code, "flag": flag(code), **s, "previous": prev_entry, "delta_pp": delta_pp, "groups": groups})
+    entries.sort(key=lambda e: (-(e["pq"] / e["measured"]) if e["measured"] else 0, -e["measured"], e["code"]))
+    for rank, e in enumerate(entries, 1):
+        e["rank"] = rank
     return {"week": weeks[-1], "day": day, "entries": entries}
 
 

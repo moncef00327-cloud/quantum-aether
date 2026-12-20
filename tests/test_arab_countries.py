@@ -49,6 +49,7 @@ class ArabCountriesTests(unittest.TestCase):
         self.assertEqual(codes, ["sa"])  # Qatar has 1 measured site < MIN_MEASURED
         sa = snap["entries"][0]
         self.assertEqual((sa["measured"], sa["pq"], sa["pct"]), (5, 3, 60))
+        self.assertEqual((sa["rank"], sa["flag"], sa["delta_pp"]), (1, "🇸🇦", 20))
         self.assertEqual((sa["previous"]["pq"], sa["previous"]["measured"]), (2, 5))
         self.assertEqual([g["key"] for g in sa["groups"]], ["finance", "government", "telecom"])
 
@@ -56,10 +57,17 @@ class ArabCountriesTests(unittest.TestCase):
         hub = self.client.get("/adoption/arab-countries?lang=ar").get_data(as_text=True)
         self.assertIn("جاهزية الدول العربية", hub)
         self.assertIn("/adoption/arab-countries/sa", hub)
+        self.assertIn("🇸🇦", hub)
+        self.assertIn("arab-table", hub)
+        self.assertNotIn('<table class="kv">', hub)
         r = self.client.get("/adoption/arab-countries/sa?lang=ar")
         self.assertEqual(r.status_code, 200)
         body = r.get_data(as_text=True)
         self.assertIn("هل مؤسسات السعودية جاهزة", body)
+        self.assertIn("🇸🇦", body)
+        self.assertIn("pq-on", body)
+        self.assertIn("pq-off", body)
+        self.assertNotIn('<table class="kv">', body)
         self.assertIn("3 من أصل 5", body)
         self.assertIn("482021280", body)
         self.assertIn("FAQPage", body)

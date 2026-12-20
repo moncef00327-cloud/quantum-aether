@@ -181,7 +181,7 @@ def collect_friction_telemetry(db_path: str) -> dict:
             {"protocol": r[0], "action": r[1], "status": r[2], "count": int(r[3])}
             for r in conn.execute(
                 "SELECT protocol, action, status, COUNT(*) AS n FROM agent_calls "
-                "WHERE ts >= datetime('now', '-24 hours') AND (status LIKE 'http_4%' OR status LIKE 'http_5%' OR action='unknown_tool' OR status='error') "
+                "WHERE ts >= datetime('now', '-24 hours') AND (status LIKE 'http_4%' OR status LIKE 'http_5%' OR action LIKE 'unknown_tool%' OR status='error') "
                 "GROUP BY protocol, action, status ORDER BY n DESC LIMIT 15"
             ).fetchall()
         ]
