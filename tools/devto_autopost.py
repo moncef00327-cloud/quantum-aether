@@ -328,6 +328,111 @@ Everything is self-discoverable from one canonical hub:
 
 For anyone building agent-native APIs: are you sticking to prepaid API keys, or testing `HTTP 402` micropayments?""",
         },
+        {
+            "key": "nisg_austria_tls_measurement",
+            "title": "Austria's NIS2 Law Is Live: We Measured TLS at 135 NIS-Sector Organisations",
+            "tags": ["security", "devops", "cybersecurity", "webdev"],
+            "body_markdown": f"""Austria's **NISG 2026** (the national NIS2 law) has applied since 1 October 2026. Essential and important entities must register with the Bundesamt für Cybersicherheit within three months: in principle by 1 January 2027 (at the latest 4 January 2027), and most guides recommend getting it done by **31 December 2026**.
+
+Registration is the easy part. Within twelve months comes the self-declaration of risk-management measures, and like NIS2 Art. 21(2)(h) it covers **policies for the use of cryptography following the state of the art**.
+
+So we asked a simple question: what do the public websites of Austrian NIS-sector organisations negotiate today?
+
+## What we measured
+
+Between 17 and 21 December 2026 we ran a single TLS handshake against the main website of 135 Austrian organisations in NIS sectors: energy, health, transport, waste, water, food, chemicals, manufacturing, logistics, digital infrastructure.
+
+| Result | Sites |
+|---|---|
+| Hybrid post-quantum key exchange (`X25519MLKEM768`) | **53 (39 %)** |
+| Classical key exchange only (`x25519` / `secp256r1` / `secp384r1`) | 82 (61 %) |
+
+A CDN or a current reverse proxy often enables `X25519MLKEM768` by default; a self-hosted stack on an older OpenSSL usually does not. One handshake per main site is a snapshot, not a full picture: portals, mail servers and subdomains are often further behind.
+
+## Why a key-exchange line matters for NISG
+
+Traffic encrypted today with classical key exchange can be recorded now and decrypted once a large enough quantum computer exists (**harvest now, decrypt later**). NISG sets no post-quantum deadline, but "state of the art" plus crypto-agility is exactly what an auditor will ask you to document.
+
+A public TLS check is **one line of your crypto inventory**, not a compliance certificate. But it is the cheapest line to get, and it is verifiable:
+
+```bash
+# OpenSSL 3.5+: does the server accept hybrid PQ key exchange?
+openssl s_client -connect example.at:443 -groups X25519MLKEM768 </dev/null 2>/dev/null | grep -i "group"
+```
+
+## A practical order before 31 December
+
+1. **Register** in the USP ("NIS2 Services", USP account + ID Austria).
+2. **Start the crypto inventory** with your public endpoints: main site, portals, mail, APIs, subdomains.
+3. **Record evidence per endpoint** (key exchange, TLS version, certificate chain) and note exceptions with a reason and a target date.
+
+## Try it
+
+- Free 5-second check, no signup: {BASE_URL}/?lang=en
+- NISG 2026 deadlines and process (DE/EN): {BASE_URL}/guides/nisg-2026-registrierung?lang=en
+- Pan-European adoption tracker: {BASE_URL}/adoption
+
+Not legal advice: the Bundesamt für Cybersicherheit is authoritative on deadlines and scope.
+
+If you run infrastructure for an Austrian or EU NIS2 entity: what is your plan for documenting cryptography in the self-declaration?""",
+        },
+        {
+            "key": "pq_tls_one_line_configs",
+            "title": "Hybrid Post-Quantum TLS in One Config Line: nginx, HAProxy, Caddy, Cloudflare",
+            "tags": ["devops", "security", "nginx", "webdev"],
+            "body_markdown": f"""NIS2 (and Austria's NISG 2026, where the recommended registration target is 31 December 2026) asks for cryptography "following the state of the art". For public TLS, the state of the art in 2026 is **hybrid post-quantum key exchange**: `X25519MLKEM768`, classical X25519 combined with ML-KEM-768 (FIPS 203).
+
+When we measured 135 Austrian NIS-sector websites in December 2026, 39 % already negotiated it. For most of the rest it is a one-line change.
+
+## nginx (built against OpenSSL 3.5+)
+
+```nginx
+ssl_protocols TLSv1.3 TLSv1.2;
+ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+```
+
+Check which OpenSSL nginx links against with `nginx -V`. With OpenSSL 3.0–3.4 the group name is unknown and nginx refuses the config, so upgrade OpenSSL first.
+
+## HAProxy (OpenSSL 3.5+)
+
+```haproxy
+global
+    ssl-default-bind-curves X25519MLKEM768:X25519:P-256
+```
+
+## Caddy
+
+Caddy is built with Go, whose `crypto/tls` offers `X25519MLKEM768` by default since Go 1.24. A current Caddy usually needs **no change**. Only an explicit `curves` list can turn it off again:
+
+```caddy
+tls {{
+    curves x25519mlkem768 x25519
+}}
+```
+
+## Cloudflare
+
+Hybrid PQ is enabled by default between browsers and the Cloudflare edge. The origin leg is separate: check your origin server too.
+
+## Verify, don't assume
+
+The classic trap: the config says PQ, but the server **prefers classical X25519** and a client never gets ML-KEM. Test the negotiated group:
+
+```bash
+openssl s_client -connect example.com:443 -groups X25519MLKEM768:X25519 </dev/null 2>/dev/null | grep -i "group"
+```
+
+Or use the free checker (5 seconds, no signup), which also flags "supported but not preferred": {BASE_URL}/?lang=en
+
+## For your NIS2 documentation
+
+Record per endpoint: hostname, negotiated group, TLS version, date, and exceptions with a reason and a target date. That is one honest line in your crypto inventory, not a compliance certificate, and auditors like lines they can re-check.
+
+- Config generator and guides: {BASE_URL}/guides/enable-x25519mlkem768-nginx
+- NISG 2026 registration guide: {BASE_URL}/guides/nisg-2026-registrierung?lang=en
+
+Which part of your stack is still stuck on classical key exchange: the edge, the origin, or the mail server?""",
+        },
     ]
 
 
