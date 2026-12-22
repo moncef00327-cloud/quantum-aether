@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T14:03:20Z",
+  "updated_at": "2026-12-22T13:22:57Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,15 +31,85 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 212
+      "entries": 350
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 86
+      "entries": 158
     }
   ],
   "items": [
+    {
+      "source": "arXiv quant-ph",
+      "url": "https://arxiv.org/abs/2605.05477",
+      "title": "Signed Reconstruction of Admissible Post-Quantum Behaviors with a Standard Quantum Walk",
+      "published_at": "2026-12-22T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "b5e7b7b5dd31eb6d"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.32281",
+      "title": "Compact Assumption-Robust Post-Quantum Signatures",
+      "published_at": "2026-12-22T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "25af8b0ebe863c35"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.33042",
+      "title": "CryptoCTBench: Can LLMs Write Correct, Constant-Time Cryptography? Evidence from ML-KEM and Ascon",
+      "published_at": "2026-12-22T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "7478b697ff16ba01"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.33376",
+      "title": "On the Impact of Quantum-Safe Authentication for Safety-Critical V2X Communications",
+      "published_at": "2026-12-22T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "82028fb318eedb2c"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.11211",
+      "title": "Can AI Migrate Us to the Post-Quantum Era? A Survey of Trustworthy Cryptographic Asset Discovery, Migration, and Security Assurance",
+      "published_at": "2026-12-22T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "bc040d3547ef8b2e"
+    },
     {
       "source": "Cloudflare Blog",
       "url": "https://blog.cloudflare.com/pq-your-domain/",
