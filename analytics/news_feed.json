@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T12:59:54Z",
+  "updated_at": "2026-12-24T13:07:58Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,20 +31,20 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 240
+      "entries": 190
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 85
+      "entries": 72
     }
   ],
   "items": [
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.35590",
-      "title": "Can You Track Your Post-Quantum Migration? Lessons from a Ground-Truth Testbed for PQC Readiness Tools",
-      "published_at": "2026-12-23T05:00:00Z",
+      "url": "https://arxiv.org/abs/2612.38273",
+      "title": "Testing Security Conditions for Bitcoin's Post-Quantum Migration: Spending Paths, Adoption and Residual Access",
+      "published_at": "2026-12-24T05:00:00Z",
       "category": "research",
       "importance": "medium",
       "takeaway": {
@@ -52,7 +52,21 @@
         "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
         "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
       },
-      "id": "1f6f4535c0a5dc5b"
+      "id": "febd7b58f891fd7e"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2608.02147",
+      "title": "Measuring Post-Quantum TLS Deployment Across UK Internet Sectors",
+      "published_at": "2026-12-24T05:00:00Z",
+      "category": "implementation",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: check relevant TLS library, proxy and CDN release notes, then retest the public endpoint after changes.",
+        "ar": "قراءة تحريرية: راجع ملاحظات إصدار مكتبات TLS والوكيل وCDN ذات الصلة، ثم أعد فحص نقطة الاتصال العامة بعد التغييرات.",
+        "de": "Redaktionelle Einordnung: Prüfen Sie relevante TLS-Bibliotheken, Proxy- und CDN-Änderungen und testen Sie den öffentlichen Endpunkt anschließend erneut."
+      },
+      "id": "355b5ad9a5973c18"
     },
     {
       "source": "Cloudflare Blog",
@@ -67,20 +81,6 @@
         "de": "Redaktionelle Einordnung: Prüfen Sie relevante TLS-Bibliotheken, Proxy- und CDN-Änderungen und testen Sie den öffentlichen Endpunkt anschließend erneut."
       },
       "id": "136ecec649a432d2"
-    },
-    {
-      "source": "Cloudflare Blog",
-      "url": "https://blog.cloudflare.com/project-quantum-leap/",
-      "title": "Project Quantum Leap: Cloudflare will be fully post-quantum in 2027",
-      "published_at": "2026-12-03T12:13:29Z",
-      "category": "implementation",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: check relevant TLS library, proxy and CDN release notes, then retest the public endpoint after changes.",
-        "ar": "قراءة تحريرية: راجع ملاحظات إصدار مكتبات TLS والوكيل وCDN ذات الصلة، ثم أعد فحص نقطة الاتصال العامة بعد التغييرات.",
-        "de": "Redaktionelle Einordnung: Prüfen Sie relevante TLS-Bibliotheken, Proxy- und CDN-Änderungen und testen Sie den öffentlichen Endpunkt anschließend erneut."
-      },
-      "id": "ec7310aae10d9a16"
     },
     {
       "source": "IBM Research",
