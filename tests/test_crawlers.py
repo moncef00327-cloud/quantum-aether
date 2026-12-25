@@ -130,6 +130,7 @@ class CrawlerTests(unittest.TestCase):
             "/audit?lang=de&domain=census.gov",
             "/monitoring?domain=so.com&plan=starter",
             "/monitoring?lang=de&domain=so.com",
+            "/api/v1/madar/domain?query=example.com&lang=en",
         )
         allowed = (
             "/",
@@ -138,6 +139,8 @@ class CrawlerTests(unittest.TestCase):
             "/audit?lang=en",
             "/monitoring",
             "/monitoring?lang=de",
+            "/api/v1/scan",
+            "/site/example.com",
             "/verify/example.com",
             "/site/example.com",
             "/llms.txt",

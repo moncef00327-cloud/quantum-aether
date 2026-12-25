@@ -5883,8 +5883,10 @@ def robots():
     # canonical listed in the sitemap and stays crawlable.
     # /?domain=…, /audit?domain=…, /monitoring?domain=…: duplicate pre-filled form parameters that
     # waste AI/search crawl budget without adding unique indexable content (2026-12-08).
+    # /api/v1/madar/: voice-widget context fetched by every rendered /site/ page; no search value and
+    # ~37% of Googlebot requests (110 of 295, 2026-12-24).
     body = (agents + "Disallow: /admin\nDisallow: /report/\nDisallow: /api/paypal/\nDisallow: /monitor/\nDisallow: /api/monitor/\n"
-            "Disallow: /badge/\nDisallow: /compare?a=\nDisallow: /compare?b=\nDisallow: /compare?*&a=\nDisallow: /compare?*&b=\n"
+            "Disallow: /badge/\nDisallow: /api/v1/madar/\nDisallow: /compare?a=\nDisallow: /compare?b=\nDisallow: /compare?*&a=\nDisallow: /compare?*&b=\n"
             "Disallow: /?domain=\nDisallow: /?lang=en&domain=\nDisallow: /?lang=ar&domain=\nDisallow: /?lang=de&domain=\nDisallow: /?*&domain=\n"
             "Disallow: /audit?domain=\nDisallow: /audit?lang=en&domain=\nDisallow: /audit?lang=ar&domain=\nDisallow: /audit?lang=de&domain=\nDisallow: /audit?*&domain=\n"
             "Disallow: /monitoring?domain=\nDisallow: /monitoring?lang=en&domain=\nDisallow: /monitoring?lang=ar&domain=\nDisallow: /monitoring?lang=de&domain=\nDisallow: /monitoring?*&domain=\n\n"

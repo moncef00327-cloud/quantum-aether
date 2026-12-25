@@ -433,6 +433,70 @@ Record per endpoint: hostname, negotiated group, TLS version, date, and exceptio
 
 Which part of your stack is still stuck on classical key exchange: the edge, the origin, or the mail server?""",
         },
+        {
+            "key": "openssl_too_old_to_test_pq",
+            "title": "Your OpenSSL Is Probably Too Old to Test Post-Quantum TLS (4 Ways That Work)",
+            "tags": ["security", "devops", "webdev", "tutorial"],
+            "body_markdown": f"""You want to know whether a website negotiates **post-quantum key exchange** (`X25519MLKEM768`). You run the obvious command on a normal Ubuntu 24.04 server, and get this:
+
+```text
+$ openssl s_client -connect example.com:443 -groups X25519MLKEM768
+Call to SSL_CONF_cmd(-groups, X25519MLKEM768) failed
+... group 'X25519MLKEM768' cannot be set
+```
+
+It is easy to read that as "the site does not support it". It says nothing about the site. The error is **local**: this machine has OpenSSL 3.0.13, and ML-KEM only arrived in **OpenSSL 3.5**. No handshake was ever sent.
+
+The same trap hits anything linked against the system library. On the same box:
+
+```text
+$ curl -v --curves X25519MLKEM768 https://example.com/
+* failed setting curves list: 'X25519MLKEM768'
+```
+
+Node.js 18 fails the same way with `Failed to set ECDH curve`. If a monitoring script treats any non-zero exit as "not post-quantum ready", it will report every site on the internet as failing.
+
+## 1. OpenSSL 3.5 or newer
+
+Check the version first, then test:
+
+```bash
+openssl version   # needs 3.5+
+openssl s_client -connect example.com:443 -servername example.com \\
+  -groups X25519MLKEM768 </dev/null 2>/dev/null | grep -i group
+```
+
+Offering only the hybrid group answers "is it **supported**?". To see what a browser would really get, offer both and read which one was chosen:
+
+```bash
+openssl s_client -connect example.com:443 -servername example.com \\
+  -groups X25519MLKEM768:X25519 </dev/null 2>/dev/null | grep -i group
+```
+
+A server can support the hybrid group and still pick classical X25519 when both are offered.
+
+## 2. Your browser
+
+In a current Chrome, open DevTools, go to the security panel, and look at the connection details for the key exchange. This is the quickest check for one page. It shows only your own connection, and only the leg up to the CDN if there is one.
+
+## 3. Cloudflare Radar
+
+[Cloudflare Radar](https://radar.cloudflare.com/post-quantum) can test a public host for post-quantum support, along with worldwide adoption figures. A good second opinion.
+
+## 4. A web checker
+
+We run a free one that needs no signup: [Post-Quantum TLS Checker]({BASE_URL}/tools/post-quantum-tls-checker). It opens a TLS 1.3 handshake from our server, offers the hybrid groups the way current browsers do, and records the group the server finally selects.
+
+Disclosure: this one is ours, so compare its answer with one of the other three.
+
+## What a pass does not tell you
+
+- **Key exchange only.** Certificates are still signed with RSA or ECDSA almost everywhere. That is a separate migration.
+- **One endpoint only.** The origin behind a CDN, the mail server and the API host each need their own test.
+- **One moment only.** A load balancer or library change can switch it off again, so test after upgrades.
+
+What does `openssl version` say on the machine that runs your TLS checks?""",
+        },
     ]
 
 
