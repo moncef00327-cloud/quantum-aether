@@ -165,6 +165,7 @@ TEXTS = {
             "dns_failure": "تعذّر العثور على هذا النطاق في DNS.",
             "connect_failure": "تعذّر الاتصال بالمنفذ 443 لهذا النطاق.",
             "tls_failure": "الخادم لا يقبل اتصال HTTPS حديثاً (TLS 1.2 أو أحدث).",
+            "pq_certificate_unread": "الخادم يستخدم تبادل مفاتيح ما بعد الكم، لكن تعذّرت قراءة شهادته، لذلك لم نعطِ درجة. حاول مجدداً بعد دقائق.",
         },
         "grades": {
             "A": "رُصد تبادل مفاتيح ما بعد الكم",
@@ -337,6 +338,7 @@ TEXTS = {
             "dns_failure": "That domain could not be found in DNS.",
             "connect_failure": "Could not connect to port 443 on that domain.",
             "tls_failure": "The server does not accept a modern HTTPS connection (TLS 1.2 or newer).",
+            "pq_certificate_unread": "The server uses post-quantum key exchange, but we could not read its certificate, so we gave no grade. Please try again in a few minutes.",
         },
         "grades": {
             "A": "Post-quantum key exchange observed",
@@ -943,6 +945,7 @@ TEXTS["de"].update({
         "dns_failure": "Diese Domain wurde im DNS nicht gefunden.",
         "connect_failure": "Port 443 dieser Domain ist nicht erreichbar.",
         "tls_failure": "Der Server akzeptiert keine moderne HTTPS-Verbindung (TLS 1.2 oder neuer).",
+        "pq_certificate_unread": "Der Server nutzt Post-Quantum-Schlüsselaustausch, aber sein Zertifikat konnte nicht gelesen werden. Deshalb gibt es keine Note. Bitte versuchen Sie es in einigen Minuten erneut.",
     },
     "mon_cta_home": "Für Unternehmen: tägliche Überwachung vieler Domains mit E-Mail-Benachrichtigungen, ab 29 € pro Monat",
     "scanbox_title": "Prüfen Sie Ihre Website jetzt kostenlos",

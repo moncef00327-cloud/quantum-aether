@@ -14,6 +14,7 @@ jinja2==3.1.6
 markupsafe==3.0.4
 pillow==12.3.0
 pycparser==3.11
+pyOpenSSL==26.5.1
 reedsolo==1.7.0
 requests==2.34.2
 typing_extensions==4.16.0

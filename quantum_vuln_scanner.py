@@ -18,6 +18,7 @@ import json
 import queue
 import re
 import secrets
+import select
 import socket
 import ssl
 import sys
@@ -858,6 +859,71 @@ def _ssl_handshake(ip: str, host: str, context: ssl.SSLContext, timeout: float, 
             return leaf_der, tls.version(), tls.cipher(), _peer_chain_ders(tls, leaf_der)
 
 
+def _pq_ssl_handshake(ip: str, host: str, timeout: float, port: int = PORT) -> dict:
+    """Certificate handshake for servers that accept only post-quantum key exchange.
+
+    The system OpenSSL behind the ssl module may have no ML-KEM, so such servers refuse it. pyOpenSSL uses the
+    OpenSSL bundled with cryptography, which offers X25519MLKEM768. Trust is checked against the same certifi
+    roots; the first verification error is reported, never ignored. One deadline covers the whole handshake.
+    """
+    from OpenSSL import SSL
+
+    errors = []
+
+    def record(_conn, _cert, errnum, _depth, ok):
+        if not ok:
+            errors.append(errnum)
+        return True  # finish the handshake so that the certificate can be described
+
+    context = SSL.Context(SSL.TLS_CLIENT_METHOD)
+    context.set_min_proto_version(SSL.TLS1_3_VERSION)
+    context.load_verify_locations(certifi.where())
+    context.set_verify(SSL.VERIFY_PEER, record)
+    deadline = time.monotonic() + timeout
+    with _connect_port(ip, port, timeout) as raw:
+        raw.setblocking(False)
+        conn = SSL.Connection(context, raw)
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            conn.set_tlsext_host_name(host.encode("ascii"))
+        conn.set_connect_state()
+        while True:
+            try:
+                conn.do_handshake()
+                break
+            except (SSL.WantReadError, SSL.WantWriteError) as want:
+                left = deadline - time.monotonic()
+                reading = isinstance(want, SSL.WantReadError)
+                ready = left > 0 and select.select([raw] if reading else [], [] if reading else [raw], [], left)
+                if not ready or not (ready[0] or ready[1]):
+                    raise TimeoutError("post-quantum TLS handshake timed out") from None
+            except SSL.Error as exc:
+                raise OSError(f"post-quantum TLS handshake failed: {exc}") from exc
+        chain = [c.to_cryptography().public_bytes(Encoding.DER) for c in conn.get_peer_cert_chain() or []]
+        if not chain:
+            raise OSError("the server sent no certificate")
+        return {
+            "chain": chain,
+            "version": conn.get_protocol_version_name(),
+            "cipher": (conn.get_cipher_name(),),
+            "verify_error": (SSL._ffi.string(SSL._lib.X509_verify_cert_error_string(errors[0])).decode() if errors else None),
+        }
+
+
+def _pq_certificate(ip: str, host: str, timeout: float, port: int = PORT) -> tuple:
+    """Same outcome fields as the ssl-module path in probe_certificate, read over a post-quantum handshake."""
+    seen = _pq_ssl_handshake(ip, host, timeout, port=port)
+    der = seen["chain"][0]
+    info = {"verified": True, "verify_error": None, "chain_valid": True, "hostname_match": True}
+    if seen["verify_error"]:
+        info.update(verified=False, verify_error=seen["verify_error"], chain_valid=False, hostname_match=None)
+    elif not _cert_matches_host(x509.load_der_x509_certificate(der), host):
+        info.update(verified=False, hostname_match=False,
+                    verify_error=f"Hostname mismatch, certificate is not valid for '{host}'.")
+    return info, der, seen["version"], seen["cipher"], seen["chain"]
+
+
 def probe_certificate(ip: str, host: str, timeout: float = TIMEOUT, port: int = PORT) -> dict:
     info = {"verified": True, "verify_error": None, "chain_valid": True, "hostname_match": True}
     cert_obj = None
@@ -892,7 +958,13 @@ def probe_certificate(ip: str, host: str, timeout: float = TIMEOUT, port: int = 
                 info["chain_valid"] = False
                 info["hostname_match"] = None
     except (ssl.SSLError, OSError) as exc:
-        raise ScanError("tls_failure", f"TLS handshake failed: {exc}") from exc
+        if isinstance(exc, TimeoutError):
+            raise ScanError("tls_failure", f"TLS handshake failed: {exc}") from exc
+        # Refused, not slow: the server may accept only post-quantum groups the system OpenSSL cannot offer.
+        try:
+            info, der, version, cipher, peer_chain = _pq_certificate(ip, host, timeout, port=port)
+        except (ImportError, OSError, ValueError, ScanError):
+            raise ScanError("tls_failure", f"TLS handshake failed: {exc}") from exc
     try:
         cert_obj = x509.load_der_x509_certificate(der)
         info.update(describe_certificate(cert_obj))
@@ -905,6 +977,17 @@ def probe_certificate(ip: str, host: str, timeout: float = TIMEOUT, port: int = 
     info["negotiated_version"] = version
     info["negotiated_cipher"] = cipher[0] if cipher else None
     return info
+
+
+def _certificate_for(kx: dict, ip: str, host: str, timeout: float, port: int) -> dict:
+    """probe_certificate, but a server that just answered with post-quantum key exchange is never called outdated."""
+    try:
+        return probe_certificate(ip, host, timeout) if port == PORT else probe_certificate(ip, host, timeout, port=port)
+    except ScanError as exc:
+        if exc.code == "tls_failure" and kx.get("pq"):
+            raise ScanError("pq_certificate_unread", "the server answered with post-quantum key exchange, "
+                            "but its certificate could not be read, so no grade was given") from exc
+        raise
 
 
 # ---------------------------------------------------------------- التقييم
@@ -1009,7 +1092,7 @@ def scan(raw_domain: str, timeout: float = TIMEOUT, all_endpoints: bool = False,
     ips = resolve_public_ips(domain)
     ip = ips[0]
     kx = probe_key_exchange(ip, domain, timeout) if port == PORT else probe_key_exchange(ip, domain, timeout, port=port)
-    cert = probe_certificate(ip, domain, timeout) if port == PORT else probe_certificate(ip, domain, timeout, port=port)
+    cert = _certificate_for(kx, ip, domain, timeout, port)
     legacy = probe_legacy_tls(ip, domain, timeout=min(timeout, 3.0), port=port) if check_legacy else None
     result = {
         "domain": domain,
@@ -1040,7 +1123,7 @@ def scan_target(host: str, port: int = PORT, timeout: float = TIMEOUT) -> dict:
     target_host, ips = resolve_public_target(host, port)
     ip = ips[0]
     kx = probe_key_exchange(ip, target_host, timeout) if port == PORT else probe_key_exchange(ip, target_host, timeout, port=port)
-    cert = probe_certificate(ip, target_host, timeout) if port == PORT else probe_certificate(ip, target_host, timeout, port=port)
+    cert = _certificate_for(kx, ip, target_host, timeout, port)
     legacy = probe_legacy_tls(ip, target_host, timeout=min(timeout, 3.0), port=port)
     return {
         "domain": target_host,
