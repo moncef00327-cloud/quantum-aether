@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T15:26:12Z",
+  "updated_at": "2026-12-29T14:27:27Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,15 +31,71 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 0
+      "entries": 313
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 0
+      "entries": 167
     }
   ],
   "items": [
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.42945",
+      "title": "Beyond Hybrid TLS: Fail-Closed Post-Quantum Tunnels to Web Sites from an Unmodified Browser",
+      "published_at": "2026-12-29T05:00:00Z",
+      "category": "implementation",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: check relevant TLS library, proxy and CDN release notes, then retest the public endpoint after changes.",
+        "ar": "قراءة تحريرية: راجع ملاحظات إصدار مكتبات TLS والوكيل وCDN ذات الصلة، ثم أعد فحص نقطة الاتصال العامة بعد التغييرات.",
+        "de": "Redaktionelle Einordnung: Prüfen Sie relevante TLS-Bibliotheken, Proxy- und CDN-Änderungen und testen Sie den öffentlichen Endpunkt anschließend erneut."
+      },
+      "id": "23fcda6a236dcbdb"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.43959",
+      "title": "Iterated Generative Grammars as Cryptographic Keys: A Non-Algebraic Post-Quantum Symmetric Scheme Anchored on Symbolic Path Inversion",
+      "published_at": "2026-12-29T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "44d03b8974ba1048"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.41766",
+      "title": "Reconfigurable Keccak Implementation in 65nm for Post-Quantum Applications",
+      "published_at": "2026-12-29T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "f87b9dd45a217542"
+    },
+    {
+      "source": "arXiv cs.CR",
+      "url": "https://arxiv.org/abs/2612.33042",
+      "title": "CryptoCTBench: Can LLMs Write Correct, Constant-Time Cryptography? Evidence from ML-KEM and Ascon",
+      "published_at": "2026-12-29T05:00:00Z",
+      "category": "research",
+      "importance": "medium",
+      "takeaway": {
+        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
+        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
+        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
+      },
+      "id": "7478b697ff16ba01"
+    },
     {
       "source": "Cloudflare Blog",
       "url": "https://blog.cloudflare.com/pq-your-domain/",
