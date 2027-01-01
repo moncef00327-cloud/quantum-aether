@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T13:48:38Z",
+  "updated_at": "2027-01-01T14:24:38Z",
   "classification": "Deterministic keyword rules; impact notes are editorial context, not source quotations or security advisories.",
   "sources": [
     {
@@ -31,20 +31,20 @@
     {
       "name": "arXiv quant-ph",
       "ok": true,
-      "entries": 198
+      "entries": 180
     },
     {
       "name": "arXiv cs.CR",
       "ok": true,
-      "entries": 74
+      "entries": 68
     }
   ],
   "items": [
     {
       "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.47454",
-      "title": "Same Hardware, New Trust: Towards Post-Quantum Secure Boot with U-Boot",
-      "published_at": "2026-12-31T05:00:00Z",
+      "url": "https://arxiv.org/abs/2612.50981",
+      "title": "Which \"Post-Quantum\"? Measuring What Password Managers' Post-Quantum Claims Protect",
+      "published_at": "2027-01-01T05:00:00Z",
       "category": "research",
       "importance": "medium",
       "takeaway": {
@@ -52,35 +52,7 @@
         "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
         "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
       },
-      "id": "74a7177c2096f05c"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2612.48789",
-      "title": "EPA: Extensible Post-Quantum Authorization",
-      "published_at": "2026-12-31T05:00:00Z",
-      "category": "research",
-      "importance": "medium",
-      "takeaway": {
-        "en": "Editorial takeaway: research context, not a production security advisory or evidence of a new cryptographic break; assess before changing policy.",
-        "ar": "قراءة تحريرية: هذا سياق بحثي، وليس تنبيهاً أمنياً للإنتاج أو دليلاً على كسر تشفيري جديد؛ قيّم النتائج قبل تغيير السياسة.",
-        "de": "Redaktionelle Einordnung: Forschungskontext, keine Produktionswarnung und kein Beleg für einen neuen kryptografischen Bruch; vor einer Richtlinienänderung bewerten."
-      },
-      "id": "ad7c0e12e5bc72f3"
-    },
-    {
-      "source": "arXiv cs.CR",
-      "url": "https://arxiv.org/abs/2505.01866",
-      "title": "PQS-BFL: A Post-Quantum Secure Blockchain-Based Federated Learning Framework",
-      "published_at": "2026-12-31T05:00:00Z",
-      "category": "vulnerability",
-      "importance": "high",
-      "takeaway": {
-        "en": "Editorial takeaway: read the original advisory and verify affected products and versions; this headline alone does not show that X25519MLKEM768 is affected.",
-        "ar": "قراءة تحريرية: راجع التنبيه الأصلي وتحقق من المنتجات والإصدارات المتأثرة؛ العنوان وحده لا يثبت تأثر X25519MLKEM768.",
-        "de": "Redaktionelle Einordnung: Lesen Sie die Originalwarnung und prüfen Sie betroffene Produkte und Versionen; diese Meldung belegt allein keine Betroffenheit von X25519MLKEM768."
-      },
-      "id": "bf004f42c1003571"
+      "id": "ea2e01b53a35d7e3"
     },
     {
       "source": "Cloudflare Blog",
